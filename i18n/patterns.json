@@ -2253,5 +2253,10 @@
     "source": "/^Consent until (\\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec))$/",
     "nl": "Toestemming tot $1",
     "ar": "الإذن حتى $1"
+  },
+  {
+    "source": "/^([\\d.]+) of ([\\d.]+) characters used this month$/",
+    "nl": "$1 van $2 tekens deze maand gebruikt",
+    "ar": "استُخدم $1 من $2 حرف هذا الشهر"
   }
 ]

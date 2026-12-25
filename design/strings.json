@@ -1,8 +1,8 @@
 {
-  "generated": "2026-12-25T14:59:56.245Z",
+  "generated": "2026-12-25T18:29:39.819Z",
   "source": "prototype/parts/8-ar.html, 9-i18n.html, 10-extra-i18n.html",
   "note": "English is the source: each record is { en, nl, ar } and its key is a stable slug of the English (a second translation of the same English gets \"-2\"). Patterns match English composed sentences and give Dutch (nl) and Arabic (ar). Numbers and amounts are written in the source notation (Dutch's own, € 1.234,56); `numbers` holds each language's own notation (decimal and group marks, the currency label and its place, sign spacing, default digits), which the prototype's t() and the app's formatter show them in; Arabic wraps each amount in an LRI/PDI isolate at render time.",
-  "count": 1822,
+  "count": 1897,
   "missingNl": 0,
   "missingAr": 1,
   "strings": {
@@ -5432,9 +5432,9 @@
       "ar": "تُحذف من هذا الهاتف ولا يمكن استعادتها إلا من نسخة احتياطية."
     },
     "all-data-on-this-phone-is-removed-and-kompas-sta": {
-      "en": "All data on this phone is removed and Kompas starts as new. Your AI keys, language and theme stay.",
-      "nl": "Alle gegevens op deze telefoon worden verwijderd en Kompas begint als nieuw. Je AI-sleutels, taal en thema blijven.",
-      "ar": "تُحذف كل البيانات على هذا الهاتف ويبدأ Kompas من جديد. تبقى مفاتيح الذكاء الاصطناعي واللغة والمظهر."
+      "en": "All data on this phone is removed and Kompas starts as new. Your AI keys, language and theme stay. So do the translation key and the list of names.",
+      "nl": "Alle gegevens op deze telefoon worden verwijderd en Kompas begint als nieuw. Je AI-sleutels, taal en thema blijven. De vertaalsleutel en de namenlijst blijven ook.",
+      "ar": "تُحذف كل البيانات على هذا الهاتف ويبدأ Kompas من جديد. تبقى مفاتيح الذكاء الاصطناعي واللغة والمظهر. ويبقى أيضًا مفتاح الترجمة وقائمة الأسماء."
     },
     "reset": {
       "en": "Reset",
@@ -5477,9 +5477,9 @@
       "ar": "TypeSafe"
     },
     "shop-and-item-names-cleaned-up-descriptions-and-": {
-      "en": "Shop and item names, cleaned-up descriptions and amounts",
-      "nl": "Winkel- en productnamen, opgeschoonde omschrijvingen en bedragen",
-      "ar": "أسماء المتاجر والعناصر، والأوصاف المنظفة والمبالغ"
+      "en": "Shop and item names, cleaned-up descriptions and amounts, and the words of a doubted translation",
+      "nl": "Winkel- en productnamen, opgeschoonde omschrijvingen en bedragen, en de woorden van een twijfelachtige vertaling",
+      "ar": "أسماء المتاجر والعناصر، والأوصاف المنظفة والمبالغ، وكلمات الترجمة المشكوك فيها"
     },
     "your-ai-model": {
       "en": "Your AI model",
@@ -8042,9 +8042,9 @@
       "ar": "no-reply@thuisbezorgd.nl · 'تأكيد #88213' · 9 سبتمبر"
     },
     "shop-and-item-names-receipt-photos-the-mail-you-": {
-      "en": "Shop and item names, receipt photos, the mail you chose and the figures the Assistant needs",
-      "nl": "Winkel- en productnamen, bonfoto's, de mail die je koos en de cijfers die de assistent nodig heeft",
-      "ar": "أسماء المتاجر والأصناف وصور الإيصالات والبريد الذي اخترته والأرقام التي يحتاجها المساعد"
+      "en": "Shop and item names, receipt photos, the mail you chose, the figures the Assistant needs, and short texts to translate",
+      "nl": "Winkel- en productnamen, bonfoto's, de mail die je koos, de cijfers die de assistent nodig heeft, en korte teksten om te vertalen",
+      "ar": "أسماء المتاجر والأصناف وصور الإيصالات والبريد الذي اخترته والأرقام التي يحتاجها المساعد، ونصوص قصيرة للترجمة"
     },
     "transactions-and-receipts-older-than-this-are-re": {
       "en": "Transactions and receipts older than this are removed from this phone. Yearly costs need 3 years of history to be found.",
@@ -9045,6 +9045,381 @@
       "en": "This budget counts cash, and what you still owe in full on the day you bought it. Money shows what left your account.",
       "nl": "Dit budget telt ook contant geld mee, en wat je nog moet betalen volledig op de dag dat je het kocht. Geld laat zien wat er van je rekening ging.",
       "ar": "تشمل هذه الميزانية المدفوعات النقدية، وكل ما لم تسدده بعد بكامل مبلغه في يوم شرائه. أما صفحة المال فتعرض ما خرج من حسابك."
+    },
+    "original": {
+      "en": "Original",
+      "nl": "Origineel",
+      "ar": "الأصل"
+    },
+    "translated": {
+      "en": "Translated",
+      "nl": "Vertaald",
+      "ar": "المترجَم"
+    },
+    "description": {
+      "en": "Description",
+      "nl": "Omschrijving",
+      "ar": "الوصف"
+    },
+    "edit-translation": {
+      "en": "Edit translation",
+      "nl": "Vertaling aanpassen",
+      "ar": "تعديل الترجمة"
+    },
+    "as-received": {
+      "en": "As received",
+      "nl": "Zoals ontvangen",
+      "ar": "كما ورد"
+    },
+    "in-my-language": {
+      "en": "In my language",
+      "nl": "In mijn taal",
+      "ar": "بلغتي"
+    },
+    "restore-automatic": {
+      "en": "Restore automatic",
+      "nl": "Automatische vertaling terugzetten",
+      "ar": "استعادة الترجمة التلقائية"
+    },
+    "kompas-keeps-your-words-also-where-the-same-text": {
+      "en": "Kompas keeps your words, also where the same text comes back.",
+      "nl": "Kompas houdt jouw woorden aan, ook waar dezelfde tekst terugkomt.",
+      "ar": "يحتفظ Kompas بكلماتك، حتى حيث يتكرر النص نفسه."
+    },
+    "translated-by-google": {
+      "en": "Translated by Google",
+      "nl": "Vertaald door Google",
+      "ar": "ترجمة Google"
+    },
+    "translated-by-your-ai-model": {
+      "en": "Translated by your AI model",
+      "nl": "Vertaald door je AI-model",
+      "ar": "ترجمة نموذج الذكاء الاصطناعي الخاص بك"
+    },
+    "translation": {
+      "en": "Translation",
+      "nl": "Vertaling",
+      "ar": "الترجمة"
+    },
+    "google-translates-your-bank-and-receipt-texts-in": {
+      "en": "Google translates your bank and receipt texts into the language of the app, with your own key.",
+      "nl": "Google vertaalt je bank- en bonteksten naar de taal van de app, met je eigen sleutel.",
+      "ar": "يترجم Google نصوص البنك والإيصالات إلى لغة التطبيق، بمفتاحك الخاص."
+    },
+    "nothing-is-sent-texts-stay-as-they-came-in": {
+      "en": "Nothing is sent. Texts stay as they came in.",
+      "nl": "Er wordt niets verstuurd. Teksten blijven zoals ze binnenkwamen.",
+      "ar": "لا يُرسل شيء. تبقى النصوص كما وصلت."
+    },
+    "what-google-can-read": {
+      "en": "What Google can read",
+      "nl": "Wat Google kan lezen",
+      "ar": "ما يمكن لـ Google قراءته"
+    },
+    "what-a-payment-is-about-rent-a-fine-the-hospital": {
+      "en": "What a payment is about: rent, a fine, the hospital, a benefit, a church contribution, a debt. And what you bought, as printed, medicines too.",
+      "nl": "Waar een betaling over gaat: huur, een boete, het ziekenhuis, een uitkering, een kerkbijdrage, een schuld. En wat je kocht, zoals het op de bon staat, ook medicijnen.",
+      "ar": "موضوع الدفعة: إيجار، أو غرامة، أو مستشفى، أو إعانة، أو مساهمة للكنيسة، أو دين. وما اشتريته كما هو مطبوع، والأدوية أيضًا."
+    },
+    "google-does-not-get-who-how-much-which-day-or-wh": {
+      "en": "Google does not get who, how much, which day or which account number. It comes from your own Google account, so Google can know it is about you.",
+      "nl": "Google krijgt niet wie, hoeveel, welke dag of welk rekeningnummer. Het komt van je eigen Google-account, dus Google kan weten dat het over jou gaat.",
+      "ar": "لا يصل إلى Google اسم صاحب الدفعة ولا المبلغ ولا اليوم ولا رقم الحساب. لكن النصوص تأتي من حسابك في Google، فيمكنه أن يعرف أنها عنك."
+    },
+    "when-a-translation-is-doubted-typesafe-and-your-": {
+      "en": "When a translation is doubted, TypeSafe and your Assistant's provider get the same words.",
+      "nl": "Als er twijfel is over een vertaling, krijgen TypeSafe en de aanbieder van je Assistent dezelfde woorden.",
+      "ar": "عند الشك في ترجمة ما، تصل الكلمات نفسها إلى TypeSafe وإلى مزوّد المساعد."
+    },
+    "names-we-recognise-are-taken-out-a-name-we-do-no": {
+      "en": "Names we recognise are taken out. A name we do not know, on something you bought, can still go along.",
+      "nl": "Namen die we herkennen, halen we eruit. Een naam die we niet kennen, op iets wat je kocht, kan toch meegaan.",
+      "ar": "نحذف الأسماء التي نعرفها. أما اسم لا نعرفه على شيء اشتريته فقد يُرسل معه."
+    },
+    "appointments-and-to-dos-from-your-e-mail-never-g": {
+      "en": "Appointments and to-dos from your e-mail never go to Google. Your own AI model translates them.",
+      "nl": "Afspraken en to-do's uit je e-mail gaan nooit naar Google. Je eigen AI-model vertaalt ze.",
+      "ar": "المواعيد والمهام من بريدك لا تصل إلى Google أبدًا. يترجمها نموذج الذكاء الاصطناعي الخاص بك."
+    },
+    "never-sent-for-translation": {
+      "en": "Never sent for translation",
+      "nl": "Nooit ter vertaling verstuurd",
+      "ar": "لا يُرسل للترجمة أبدًا"
+    },
+    "everyone-in-your-household-is-on-the-list-alread": {
+      "en": "Everyone in your household is on the list already.",
+      "nl": "Iedereen in je huishouden staat al op de lijst.",
+      "ar": "كل أفراد أسرتك في القائمة بالفعل."
+    },
+    "cannot-be-read": {
+      "en": "Cannot be read",
+      "nl": "Niet te lezen",
+      "ar": "تتعذر قراءتها"
+    },
+    "no-names-yet": {
+      "en": "No names yet",
+      "nl": "Nog geen namen",
+      "ar": "لا توجد أسماء بعد"
+    },
+    "add-yourself-your-family-your-children-and-peopl": {
+      "en": "Add yourself, your family, your children and people you pay. Each name in Latin and in Arabic script.",
+      "nl": "Voeg jezelf, je familie, je kinderen en mensen die je betaalt toe. Elke naam in Latijns en in Arabisch schrift.",
+      "ar": "أضف نفسك وعائلتك وأطفالك ومن تدفع لهم. كل اسم بالحروف اللاتينية وبالحروف العربية."
+    },
+    "add-names": {
+      "en": "Add names",
+      "nl": "Namen toevoegen",
+      "ar": "إضافة أسماء"
+    },
+    "a-name-kompas-does-not-know-can-go-along-to-goog": {
+      "en": "A name Kompas does not know can go along to Google. Add yourself, your family and your children first.",
+      "nl": "Een naam die Kompas niet kent, kan meegaan naar Google. Voeg eerst jezelf, je familie en je kinderen toe.",
+      "ar": "قد يصل إلى Google اسم لا يعرفه Kompas. أضف نفسك وعائلتك وأطفالك أولًا."
+    },
+    "go-on-without-names": {
+      "en": "Go on without names",
+      "nl": "Doorgaan zonder namen",
+      "ar": "المتابعة بدون أسماء"
+    },
+    "your-own-name-and-everyone-who-can-be-in-your-pa": {
+      "en": "Your own name and everyone who can be in your payments and receipts: family, children, friends, your landlord.",
+      "nl": "Je eigen naam en iedereen die in je betalingen en bonnen kan staan: familie, kinderen, vrienden, je verhuurder.",
+      "ar": "اسمك وكل من قد يظهر في مدفوعاتك وإيصالاتك: العائلة والأطفال والأصدقاء ومالك البيت."
+    },
+    "write-each-name-twice-in-latin-and-in-arabic-scr": {
+      "en": "Write each name twice, in Latin and in Arabic script. Kompas does not know that Noor and نور are the same.",
+      "nl": "Schrijf elke naam twee keer, in Latijns en in Arabisch schrift. Kompas weet niet dat Noor en نور dezelfde naam is.",
+      "ar": "اكتب كل اسم مرتين، بالحروف اللاتينية وبالحروف العربية. لا يعرف Kompas أن Noor ونور اسم واحد."
+    },
+    "first-name-and-surname": {
+      "en": "First name and surname",
+      "nl": "Voornaam en achternaam",
+      "ar": "الاسم واسم العائلة"
+    },
+    "the-list-is-on-this-phone-and-in-your-encrypted-": {
+      "en": "The list is on this phone and in your encrypted backup.",
+      "nl": "De lijst staat op deze telefoon en in je versleutelde back-up.",
+      "ar": "القائمة على هذا الهاتف وفي نسختك الاحتياطية المشفرة."
+    },
+    "how-to-get-a-key": {
+      "en": "How to get a key",
+      "nl": "Zo krijg je een sleutel",
+      "ar": "كيف تحصل على مفتاح"
+    },
+    "open-console-cloud-google-com-in-the-browser-and": {
+      "en": "Open console.cloud.google.com in the browser and sign in with your Google account.",
+      "nl": "Open console.cloud.google.com in de browser en log in met je Google-account.",
+      "ar": "افتح console.cloud.google.com في المتصفح وسجّل الدخول بحسابك في Google."
+    },
+    "create-a-project-and-turn-on-billing-for-it-goog": {
+      "en": "Create a project and turn on Billing for it. Google itself asks for a card there.",
+      "nl": "Maak een project aan en zet Billing ervoor aan. Google zelf vraagt daar om een betaalkaart.",
+      "ar": "أنشئ مشروعًا وفعّل له Billing. يطلب Google نفسه بطاقة دفع هناك."
+    },
+    "search-for-cloud-translation-api-and-choose-enab": {
+      "en": "Search for Cloud Translation API and choose Enable.",
+      "nl": "Zoek Cloud Translation API en kies Enable.",
+      "ar": "ابحث عن Cloud Translation API واختر Enable."
+    },
+    "under-credentials-create-an-api-key-choose-restr": {
+      "en": "Under Credentials, create an API key. Choose Restrict key and tick only Cloud Translation API.",
+      "nl": "Maak bij Credentials een API key aan. Kies Restrict key en vink alleen Cloud Translation API aan.",
+      "ar": "في Credentials أنشئ API key. اختر Restrict key وحدد Cloud Translation API فقط."
+    },
+    "under-quotas-system-limits-of-that-api-set-the-c": {
+      "en": "Under Quotas & System Limits of that API, set the characters per day to 20.000. Under Billing, add a budget alert.",
+      "nl": "Zet bij Quotas & System Limits van die API het aantal tekens per dag op 20.000. Voeg bij Billing een budget alert toe.",
+      "ar": "في Quotas & System Limits لتلك الواجهة، اجعل عدد الأحرف في اليوم 20.000. وفي Billing أضف تنبيهًا للميزانية."
+    },
+    "copy-the-key-and-paste-it-here": {
+      "en": "Copy the key and paste it here.",
+      "nl": "Kopieer de sleutel en plak hem hier.",
+      "ar": "انسخ المفتاح والصقه هنا."
+    },
+    "google-gives-500-000-characters-a-month-free-abo": {
+      "en": "Google gives 500.000 characters a month free; above that you pay Google. Kompas stops at 450.000.",
+      "nl": "Google geeft 500.000 tekens per maand gratis; daarboven betaal je Google. Kompas stopt bij 450.000.",
+      "ar": "يمنح Google 500.000 حرف مجانًا كل شهر، وما زاد تدفعه لـ Google. يتوقف Kompas عند 450.000."
+    },
+    "google-key": {
+      "en": "Google key",
+      "nl": "Google-sleutel",
+      "ar": "مفتاح Google"
+    },
+    "kompas-never-asks-for-your-google-password-or-a-": {
+      "en": "Kompas never asks for your Google password or a card. The key stays on this phone and in no backup.",
+      "nl": "Kompas vraagt nooit om je Google-wachtwoord of een betaalkaart. De sleutel blijft op deze telefoon en komt in geen enkele back-up.",
+      "ar": "لا يطلب Kompas أبدًا كلمة مرور Google ولا بطاقة دفع. يبقى المفتاح على هذا الهاتف ولا يدخل في أي نسخة احتياطية."
+    },
+    "test-translation": {
+      "en": "Test translation",
+      "nl": "Vertaling testen",
+      "ar": "اختبار الترجمة"
+    },
+    "translation-works": {
+      "en": "Translation works",
+      "nl": "Vertaling werkt",
+      "ar": "الترجمة تعمل"
+    },
+    "kompas-stops-there-google-gives-500-000-characte": {
+      "en": "Kompas stops there. Google gives 500.000 characters a month free.",
+      "nl": "Daar stopt Kompas. Google geeft 500.000 tekens per maand gratis.",
+      "ar": "يتوقف Kompas عندها. يمنح Google 500.000 حرف مجانًا كل شهر."
+    },
+    "your-ai-model-refused-the-last-translation-check": {
+      "en": "Your AI model refused the last translation. Check its name under Answers.",
+      "nl": "Je AI-model weigerde de laatste vertaling. Controleer de naam van het model bij Antwoorden.",
+      "ar": "رفض نموذج الذكاء الاصطناعي آخر ترجمة. تحقق من اسم النموذج في \"الإجابات\"."
+    },
+    "google-refused-check-key-and-billing": {
+      "en": "Google refused: check key and billing",
+      "nl": "Google weigert: controleer sleutel en facturering",
+      "ar": "رفض Google: تحقق من المفتاح والفوترة"
+    },
+    "nothing-is-sent-until-a-test-works-new-texts-sta": {
+      "en": "Nothing is sent until a test works. New texts stay as received.",
+      "nl": "Er wordt niets verstuurd tot een test lukt. Nieuwe teksten blijven zoals ontvangen.",
+      "ar": "لا يُرسل شيء حتى ينجح الاختبار. تبقى النصوص الجديدة كما وردت."
+    },
+    "this-month-s-limit-is-reached": {
+      "en": "This month's limit is reached",
+      "nl": "De limiet van deze maand is bereikt",
+      "ar": "بلغت حد هذا الشهر"
+    },
+    "google-goes-on-next-month-until-then-your-own-ai": {
+      "en": "Google goes on next month. Until then your own AI model translates; without one, texts stay as received.",
+      "nl": "Google gaat volgende maand verder. Tot dan vertaalt je eigen AI-model; zonder model blijven teksten zoals ontvangen.",
+      "ar": "يواصل Google الشهر القادم. وحتى ذلك الحين يترجم نموذج الذكاء الاصطناعي الخاص بك، ومن دونه تبقى النصوص كما وردت."
+    },
+    "google-s-limit-for-today-is-reached": {
+      "en": "Google's limit for today is reached",
+      "nl": "De limiet van Google voor vandaag is bereikt",
+      "ar": "بلغت حد Google لهذا اليوم"
+    },
+    "kompas-cannot-read-your-list-of-names": {
+      "en": "Kompas cannot read your list of names",
+      "nl": "Kompas kan je namenlijst niet lezen",
+      "ar": "لا يستطيع Kompas قراءة قائمة أسمائك"
+    },
+    "nothing-is-sent-write-the-list-again-also-who-le": {
+      "en": "Nothing is sent. Write the list again, also who left your household.",
+      "nl": "Er wordt niets verstuurd. Schrijf de lijst opnieuw, ook wie je huishouden verliet.",
+      "ar": "لا يُرسل شيء. اكتب القائمة من جديد، ومعها من غادر أسرتك."
+    },
+    "write-the-list": {
+      "en": "Write the list",
+      "nl": "Lijst schrijven",
+      "ar": "كتابة القائمة"
+    },
+    "new-texts-stay-as-received-kompas-translates-the": {
+      "en": "New texts stay as received. Kompas translates them when you are online.",
+      "nl": "Nieuwe teksten blijven zoals ontvangen. Kompas vertaalt ze zodra je online bent.",
+      "ar": "تبقى النصوص الجديدة كما وردت. يترجمها Kompas عندما تتصل بالإنترنت."
+    },
+    "remove-key-and-names": {
+      "en": "Remove key and names",
+      "nl": "Sleutel en namen verwijderen",
+      "ar": "حذف المفتاح والأسماء"
+    },
+    "remove-key-and-names-2": {
+      "en": "Remove key and names?",
+      "nl": "Sleutel en namen verwijderen?",
+      "ar": "حذف المفتاح والأسماء؟"
+    },
+    "what-is-translated-stays-new-texts-stay-as-recei": {
+      "en": "What is translated stays. New texts stay as received. The key still exists at Google: delete it there too.",
+      "nl": "Wat vertaald is, blijft. Nieuwe teksten blijven zoals ontvangen. Bij Google bestaat de sleutel nog: verwijder hem daar ook.",
+      "ar": "يبقى ما تُرجم. وتبقى النصوص الجديدة كما وردت. المفتاح ما زال موجودًا لدى Google، فاحذفه هناك أيضًا."
+    },
+    "key-and-names-removed": {
+      "en": "Key and names removed",
+      "nl": "Sleutel en namen verwijderd",
+      "ar": "حُذف المفتاح والأسماء"
+    },
+    "google-translate": {
+      "en": "Google Translate",
+      "nl": "Google Translate",
+      "ar": "Google Translate"
+    },
+    "bank-and-receipt-texts-in-your-language": {
+      "en": "Bank and receipt texts in your language",
+      "nl": "Bank- en bonteksten in jouw taal",
+      "ar": "نصوص البنك والإيصالات بلغتك"
+    },
+    "short-bank-and-receipt-texts-numbers-addresses-a": {
+      "en": "Short bank and receipt texts. Numbers, addresses and the names Kompas recognises are taken out first.",
+      "nl": "Korte bank- en bonteksten. Nummers, adressen en de namen die Kompas herkent, worden er eerst uitgehaald.",
+      "ar": "نصوص قصيرة من البنك والإيصالات. تُحذف منها أولًا الأرقام والعناوين والأسماء التي يعرفها Kompas."
+    },
+    "incoming-text": {
+      "en": "Incoming text",
+      "nl": "Binnenkomende tekst",
+      "ar": "النصوص الواردة"
+    },
+    "bank-and-receipt-texts-are-translated-the-receiv": {
+      "en": "Bank and receipt texts are translated. The received text stays under it.",
+      "nl": "Bank- en bonteksten worden vertaald. De ontvangen tekst blijft eronder staan.",
+      "ar": "تُترجم نصوص البنك والإيصالات، ويبقى النص الوارد تحتها."
+    },
+    "google-translates-some-texts-in-kompas-a-transla": {
+      "en": "Google translates some texts in Kompas. A translation can be wrong; the received text stays under it.",
+      "nl": "Google vertaalt een deel van de teksten in Kompas. Een vertaling kan fout zijn; de ontvangen tekst blijft eronder staan.",
+      "ar": "يترجم Google بعض النصوص في Kompas. قد تخطئ الترجمة، ويبقى النص الوارد تحتها."
+    },
+    "rent-september": {
+      "en": "Rent September",
+      "nl": "Huur september",
+      "ar": "إيجار سبتمبر"
+    },
+    "desk-lamp": {
+      "en": "Desk lamp",
+      "nl": "Bureaulamp",
+      "ar": "مصباح مكتب"
+    },
+    "batteries-aa-8-pack": {
+      "en": "Batteries AA 8-pack",
+      "nl": "Batterijen AA 8 stuks",
+      "ar": "بطاريات AA، عبوة من 8"
+    },
+    "dentist-check-up": {
+      "en": "Dentist: check-up",
+      "nl": "Tandarts — controle",
+      "ar": "طبيب الأسنان: فحص"
+    },
+    "half-yearly-check-up-bring-your-care-pass": {
+      "en": "Half-yearly check-up; bring your care pass.",
+      "nl": "Halfjaarlijkse controle; neem je zorgpas mee.",
+      "ar": "فحص نصف سنوي؛ أحضر بطاقة التأمين الصحي."
+    },
+    "return-the-school-form": {
+      "en": "Return the school form",
+      "nl": "Formulier school terugsturen",
+      "ar": "إعادة نموذج المدرسة"
+    },
+    "information-evening": {
+      "en": "Information evening",
+      "nl": "Informatieavond",
+      "ar": "أمسية تعريفية"
+    },
+    "car-inspection": {
+      "en": "Car inspection",
+      "nl": "Keuring auto",
+      "ar": "فحص السيارة"
+    },
+    "renew-passport-make-an-appointment": {
+      "en": "Renew passport: make an appointment",
+      "nl": "Paspoort verlengen — afspraak maken",
+      "ar": "تجديد جواز السفر: حجز موعد"
+    },
+    "parent-teacher-meeting": {
+      "en": "Parent-teacher meeting",
+      "nl": "Oudergesprek",
+      "ar": "لقاء أولياء الأمور"
+    },
+    "pick-up-driving-licence": {
+      "en": "Pick up driving licence",
+      "nl": "Rijbewijs ophalen",
+      "ar": "استلام رخصة القيادة"
     },
     "paid-1-sep": {
       "en": "paid 1 Sep",
@@ -11372,6 +11747,11 @@
       "source": "/^Consent until (\\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec))$/",
       "nl": "Toestemming tot $1",
       "ar": "الإذن حتى $1"
+    },
+    {
+      "source": "/^([\\d.]+) of ([\\d.]+) characters used this month$/",
+      "nl": "$1 van $2 tekens deze maand gebruikt",
+      "ar": "استُخدم $1 من $2 حرف هذا الشهر"
     }
   ],
   "brands": [

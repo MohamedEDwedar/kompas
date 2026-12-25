@@ -660,6 +660,16 @@ button.kv{width:100%;text-align:start}
 .receipt-thumb{width:96px;height:140px;background:var(--color-sheet);border-radius:8px;margin:32px auto 24px;display:flex;flex-direction:column;gap:6px;padding:10px;box-shadow:var(--shadow-card)}
 .receipt-thumb i{display:block;height:4px;background:var(--color-rule);border-radius:2px}
 .howto{margin:0;padding-inline-start:22px;display:flex;flex-direction:column;gap:10px;font:400 16px/24px var(--font-family);color:var(--color-ink)} .howto li::marker{color:var(--color-brand);font-weight:600}
+/* Incoming text (Clarity §8): the translation, and the received text small under it. The Original button shows only what was received. A text that
+   was Dutch already (.dutch, .orig in Dutch) has nothing to add in the Dutch app: no second line, no button, no attribution. */
+.orig{display:block;font:400 14px/20px var(--font-family);color:var(--color-ink-2)}
+.screen:not([data-original="1"]) [data-or],.sheet:not([data-original="1"]) [data-or],.screen[data-original="1"] [data-tr],.sheet[data-original="1"] [data-tr]{display:none}
+.phone[lang="nl"] .orig[lang="nl"],.phone[lang="nl"] .dutch{display:none}
+.row[data-component="OriginalLine"]{border-top:1px solid var(--color-rule);border-bottom:1px solid var(--color-rule);min-height:var(--size-row-2);padding:8px 0}
+/* Google's own badge "translated by Google", its files as they came (docs.cloud.google.com/translate/attribution; the app's copies: assets/attribution).
+   Never redrawn, recoloured or translated; 122 × 16. It stands under what Google translated, once per page or list. */
+.by-google{width:122px;height:16px;margin-top:8px;background:image-set(url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAHoAAAAQCAYAAADZNmvYAAAAAXNSR0IArs4c6QAACKBJREFUWAntmQ1wVNUVx+99+/JBEkwiJOJUKGIQGwhtxUAKBAi7CVCFKa2YgpMWS7W1WIViJYSZTJnKBosdp450xn6pBbQkjjIWhXxBp3woIaNFbTukILSACguEj+zma987/f+XfckmbD6wY5uOnJkf9757z73vvnPOPfdu0OqaXJUFCsr8EyxRD2LQ7UokXin9gXZJefXKxI1aa7mqyf5D5UnlC6batpQobaw7UFj+596mM3rrvNbXaYEF5RI70xsog5P3i8gSJWpYuHeObakX3GX+as86Se4c8enXxJYbRckcpeXGvt5m9qVwrf+yBc4d8Xvh3BVKq92xpnn/jpXxh9izYIMknb3QvBp72VVTrC8MVHv9tx2dBEOUgsc+JYPMwryDwNZu8/8Yzy+Do93a+/Xo9jbnKtterpWquz4jIa/iHm05AyuW6ibUVznPA7V0HL0YC9wDDg+QheZgHUPBtoGwHlH2D5USw9TGw5FO7mttTV/NHtbSph9Ces3C4X1CGWpLetWBLmep1MZPs8QqVFrfBJ33TCPmGZ3n/9iZe94TMthvB5YpW01Qhhx2addrQVvmanFtvKTuddQ6Sl/BpAli29/RSn9OtKpL0ym/0FVVfjo6C/C8uRVcAghcLEmpFBAAx8B1YDRg9B4BQcCdMxJ8CDj2ZLiOIiTsvw00gn8BG3SXaPMOh9LNgOcd520AFK6Ha7gIQmkTJYXt1OsrSGOg82XA7/sbaAEcdwacA5SRoBmcAp0iuHhp3ZycMai+s1Gp/LLAQltJamQbjHt0Z3Hidt+snNub2+wa9OEbdQNSe56y5MEznuySoTUH1nGMVRtbbCnLixU1iagTWsmdlt32A6mN8Wh3+9tzn5Sh/rYA7wSjtFYNYqvpQWU/gqAzxVB1ke9l/bQ7p1BZ9iZUz4uWQzhqSn3S+E3fvClT6FDuHDqchk0AXwQPgKmAbTzoHwIMBhoKLwoZiwZeBArBDWAxmAQo14NHAce4wWLQXXqal85PAgwUzkO5BSwFnG82uAtQqLsMjAMzwB2gJ5mHjpvAdPC9sNIXUM4I11lwiyRGPF+uahUH47Z0382W2KW4EG2IRNmygoMkaD+HnRwHS+Wk1dRlmoMTRiAI9onSj5+dlT1WdsaOhQMfxy7e50pOGh7jact0uWJy4Jy4oNLPcY5Aa6CMTjaUUVhbkjRmSEricFzs32Rfd5G5cxOUtjegvcHUyRlpU++chnHrMV+W9rcX09G7AHfJX8BRQPkA/AocBAyCCvA6+ANwgZHAkd+jsg1UgbHhRgYL59oOngfc7bEgUnqa969Q+gf4ELwVHjAf5VbwR/AbwPm5MzMBdX8HXgHvg56kEh0c/xSgMxmcbwNmNNqBQUBxbHD5KfRvaHekFqxvvjmiUblMtVBrYzIxDFcefl5ZSJknmLLh6vFaGZvTquvqOSZ165/OuwxjDRznsoLKbSvtFtpSjDX6jsYL1NF5gXr8VNqMn23jZVfiMHxhATLJwZrVCeXs531AG2ot693lbKsvC+OGiNav2fri93273ziCI6cEa9qGt9TS2NGEjnfkBCo5YZJRDgY0VAtoD5coQsHCHUZh0NCAPwIMFjqsDUQ6u6d5odZF4vGUDqaD3HAP38+MMAY0hNtYcE3MBNGkKaLxGOoZYC/g8TQKMGtw3bB/N9FqE1rdwXZZg55vOb3VjyVRPyQzywLzYWgXnP6uZZnISEF4TngUdoodOhoRVjoJOz/UbrqMLjoidvg5iDkE36mPd07AiDQu2VFPQZs2wRC7GGekDwHzW9M0nk3d8dYxNjOS+xI6jHBHPQM+Bn1JIxSeBpsA0p5aDngsREp/53UMvwODK8L8HKUP0CgMhKsVGDHkYI57B4wHY0GH41DvkJ2rkp7HTq2EEYvcXv/aB56VmI5OVPK9gSlw8i9RPR+rBm28bse+I9iNPrTdfc7j4eYIiS3yXVa0od+0lRFKwUj/oTa2S31qMt5zN85jn5rRgh2p9+Nszy7wtt7GfoptSdHlWtd/zZjYdzCuDeNPmip5dHrN/lUpOfEnfJ7s+2XxjHgzrN6KssviI6b5POqOUdNQJ30FyDeg0wzeANWAZzcdzgzgSG/zcj3O7mf9n4BpmkcBHc/5DoC/g/xwnTuTc54G0eRWNB4FNwBe+DYDCtM3A5FZ7CSIKmaCuq89oF9G6i05fCZw70xv014Y9iNl63G4kHm0CNKvec/2Eu3TJTBY/sRHcHa/aOkL7572ZG/TosfhzJ4GN7+aVrl/l6rEnq+NfRU35CXttTGj4dD3rfP+u6AzAs5ahJQrnnWtxWIF6y1p34sAq8Cnj0Kw8HuvkJTX9zSezp+4BsG11pKLe32eibt9uwOToTj+7MlAquMwRvJ8MOWKGXBZQBsNsxrwJefAENCb7EQnU2ExWAb2AO7ySOlt3kNQHAGWhAdsQcn0yjWsBIMBcmPofIaBQ+/5NkoGRU/CNcMFHevxhxX5PcxSUXdzWEdVLk/8aFpJQi6243I42EK4LcIteAX6M+GcLWaCHle7Or7a0cfZ/BLy+GxE5XE4uQg7PA2XitK0W75U6Oi4krMKDUOXKtFp6C/CTfm4MozZprvtJerUFMe9h9zxFfQdhAMXQm8Izv317HOJXPGt6dV1XsNQ9yEgWrGmIqwzBql+6dDqup9xjCPccS7nIUoZE6WtrybOie/rVXqal2vh+EhhmnaCM7Ld2f2RbdHqzGDd38f5HgXMVP0W/rnza09JSr8HfALFOU9LnLusaXbkULc38PDMtU3ieaKVvxj6LX05od8T/Z8qMlPlhtf+4kD7Bjj5SWYNpPKfuuL1r+02Y4yI9QJ2tz93cmLmT/I0s1q/5LPu6AxYKR3wnOaNfUBJwXpJDLYHXoFjC5yFIR2fws+0r1cVJ/Do67d81h3db0P9LxVDf2vXdhZ29imlB9V8kv88+TdyWwAfQbs4jgAAAABJRU5ErkJggg==") 1x,url("data:image/png;base64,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") 2x) 0 0/122px 16px no-repeat}
+.phone[data-app-theme="dark"] .by-google{background-image:image-set(url("data:image/png;base64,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") 1x,url("data:image/png;base64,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") 2x)}
 .steps{display:flex;flex-direction:column;gap:12px;align-items:center}
 .steps div{display:flex;gap:10px;align-items:center;color:var(--color-ink-3)}
 .steps div.done{color:var(--color-fine)} .steps div.cur{color:var(--color-ink);font-weight:500}
@@ -858,7 +868,7 @@ button.kv{width:100%;text-align:start}
           <div class="section-header"><span class="t-section">Coming up</span><a href="#" onclick="go('agenda');return false">All</a></div>
           <div class="list card" data-component="ComingUp">
             <button class="row two" onclick="go('plan-fixed-detail-contract')"><div class="main"><div class="l1"><span class="name" dir="auto">Odido</span></div><div class="l2"><span>15 Sep</span><span class="chip sm">Certain</span></div></div><span class="t-amount">€ 27,00</span></button>
-            <button class="row two" onclick="openSheet('sh-agenda-detail')"><div class="main"><div class="l1"><span class="name" translate="no" dir="auto">Tandarts — controle</span></div><div class="l2"><span><span>16 Sep</span> · <span dir="ltr">10:30</span></span></div></div></button>
+            <button class="row two" onclick="openSheet('sh-agenda-detail')"><div class="main"><div class="l1"><span class="name" dir="auto">Dentist: check-up</span></div><div class="l2"><span><span>16 Sep</span> · <span dir="ltr">10:30</span></span></div></div></button>
             <button class="row two" onclick="go('plan-fixed-detail')"><div class="main"><div class="l1"><span class="name" dir="auto">Rent</span></div><div class="l2"><span>24 Sep</span><span class="chip sm">Certain</span></div></div><span class="t-amount">€ 1.150,00</span></button>
           </div>
 
@@ -942,7 +952,7 @@ button.kv{width:100%;text-align:start}
           <div class="section-header"><span class="t-section">Coming up</span><a href="#" onclick="go('agenda');return false">All</a></div>
           <div class="list card" data-component="ComingUp">
             <button class="row two" onclick="go('plan-fixed-detail-contract')"><div class="main"><div class="l1"><span class="name" dir="auto">Odido</span></div><div class="l2"><span>15 Sep</span><span class="chip sm">Certain</span></div></div><span class="t-amount">€ 27,00</span></button>
-            <button class="row two" onclick="openSheet('sh-agenda-detail')"><div class="main"><div class="l1"><span class="name" translate="no" dir="auto">Tandarts — controle</span></div><div class="l2"><span><span>16 Sep</span> · <span dir="ltr">10:30</span></span></div></div></button>
+            <button class="row two" onclick="openSheet('sh-agenda-detail')"><div class="main"><div class="l1"><span class="name" dir="auto">Dentist: check-up</span></div><div class="l2"><span><span>16 Sep</span> · <span dir="ltr">10:30</span></span></div></div></button>
             <button class="row two" onclick="go('plan-fixed-detail')"><div class="main"><div class="l1"><span class="name" dir="auto">Rent</span></div><div class="l2"><span>24 Sep</span><span class="chip sm">Certain</span></div></div><span class="t-amount">€ 1.150,00</span></button>
           </div>
           <div class="section-header"><span class="t-section">Budgets</span><a href="#" onclick="go('plan-budgets');return false">All</a></div>
@@ -976,7 +986,7 @@ button.kv{width:100%;text-align:start}
           <div class="section-header"><span class="t-section">Coming up</span><a href="#" onclick="go('agenda');return false">All</a></div>
           <div class="list card" data-component="ComingUp">
             <button class="row two" onclick="go('plan-fixed-detail-contract')"><div class="main"><div class="l1"><span class="name" dir="auto">Odido</span></div><div class="l2"><span>15 Sep</span><span class="chip sm">Certain</span></div></div><span class="t-amount">€ 27,00</span></button>
-            <button class="row two" onclick="openSheet('sh-agenda-detail')"><div class="main"><div class="l1"><span class="name" translate="no" dir="auto">Tandarts — controle</span></div><div class="l2"><span><span>16 Sep</span> · <span dir="ltr">10:30</span></span></div></div></button>
+            <button class="row two" onclick="openSheet('sh-agenda-detail')"><div class="main"><div class="l1"><span class="name" dir="auto">Dentist: check-up</span></div><div class="l2"><span><span>16 Sep</span> · <span dir="ltr">10:30</span></span></div></div></button>
             <button class="row two" onclick="go('plan-fixed-detail')"><div class="main"><div class="l1"><span class="name" dir="auto">Rent</span></div><div class="l2"><span>24 Sep</span><span class="chip sm">Certain</span></div></div><span class="t-amount">€ 1.150,00</span></button>
           </div>
           <div class="section-header"><span class="t-section">Budgets</span><a href="#" onclick="go('plan-budgets');return false">All</a></div>
@@ -1040,7 +1050,7 @@ button.kv{width:100%;text-align:start}
           <div class="section-header"><span class="t-section">Coming up</span><a href="#" onclick="go('agenda');return false">All</a></div>
           <div class="list card" data-component="ComingUp">
             <button class="row two" onclick="go('plan-fixed-detail-contract')"><div class="main"><div class="l1"><span class="name" dir="auto">Odido</span></div><div class="l2"><span>15 Sep</span><span class="chip sm">Certain</span></div></div><span class="t-amount">€ 27,00</span></button>
-            <button class="row two" onclick="openSheet('sh-agenda-detail')"><div class="main"><div class="l1"><span class="name" translate="no" dir="auto">Tandarts — controle</span></div><div class="l2"><span><span>16 Sep</span> · <span dir="ltr">10:30</span></span></div></div></button>
+            <button class="row two" onclick="openSheet('sh-agenda-detail')"><div class="main"><div class="l1"><span class="name" dir="auto">Dentist: check-up</span></div><div class="l2"><span><span>16 Sep</span> · <span dir="ltr">10:30</span></span></div></div></button>
             <button class="row two" onclick="go('plan-fixed-detail')"><div class="main"><div class="l1"><span class="name" dir="auto">Rent</span></div><div class="l2"><span>24 Sep</span><span class="chip sm">Certain</span></div></div><span class="t-amount">€ 1.150,00</span></button>
           </div>
 
@@ -1081,7 +1091,7 @@ button.kv{width:100%;text-align:start}
           <div class="section-header"><span class="t-section">Coming up</span><a href="#" onclick="go('agenda');return false">All</a></div>
           <div class="list card" data-component="ComingUp">
             <button class="row two" onclick="go('plan-fixed-detail-contract')"><div class="main"><div class="l1"><span class="name" dir="auto">Odido</span></div><div class="l2"><span>15 Sep</span><span class="chip sm">Certain</span></div></div><span class="t-amount">€ 27,00</span></button>
-            <button class="row two" onclick="openSheet('sh-agenda-detail')"><div class="main"><div class="l1"><span class="name" translate="no" dir="auto">Tandarts — controle</span></div><div class="l2"><span><span>16 Sep</span> · <span dir="ltr">10:30</span></span></div></div></button>
+            <button class="row two" onclick="openSheet('sh-agenda-detail')"><div class="main"><div class="l1"><span class="name" dir="auto">Dentist: check-up</span></div><div class="l2"><span><span>16 Sep</span> · <span dir="ltr">10:30</span></span></div></div></button>
             <button class="row two" onclick="go('plan-fixed-detail')"><div class="main"><div class="l1"><span class="name" dir="auto">Rent</span></div><div class="l2"><span>24 Sep</span><span class="chip sm">Certain</span></div></div><span class="t-amount">€ 1.150,00</span></button>
           </div>
 
@@ -1122,7 +1132,7 @@ button.kv{width:100%;text-align:start}
           <div class="section-header"><span class="t-section">Coming up</span><a href="#" onclick="go('agenda');return false">All</a></div>
           <div class="list card" data-component="ComingUp">
             <button class="row two" onclick="go('plan-fixed-detail-contract')"><div class="main"><div class="l1"><span class="name" dir="auto">Odido</span></div><div class="l2"><span>15 Sep</span><span class="chip sm">Certain</span></div></div><span class="t-amount">€ 27,00</span></button>
-            <button class="row two" onclick="openSheet('sh-agenda-detail')"><div class="main"><div class="l1"><span class="name" translate="no" dir="auto">Tandarts — controle</span></div><div class="l2"><span><span>16 Sep</span> · <span dir="ltr">10:30</span></span></div></div></button>
+            <button class="row two" onclick="openSheet('sh-agenda-detail')"><div class="main"><div class="l1"><span class="name" dir="auto">Dentist: check-up</span></div><div class="l2"><span><span>16 Sep</span> · <span dir="ltr">10:30</span></span></div></div></button>
             <button class="row two" onclick="go('plan-fixed-detail')"><div class="main"><div class="l1"><span class="name" dir="auto">Rent</span></div><div class="l2"><span>24 Sep</span><span class="chip sm">Certain</span></div></div><span class="t-amount">€ 1.150,00</span></button>
           </div>
 
@@ -1187,7 +1197,7 @@ button.kv{width:100%;text-align:start}
 
       <!-- ================= RECEIPT DETAIL ================= -->
       <section class="screen" id="s-receipt-detail" data-tab="money" data-component="Screen/ReceiptDetail">
-        <div class="header sub"><button class="back" onclick="back()"><svg class="i"><use href="#i-chev-l"/></svg>Back</button><div class="spacer" style="flex:1"></div><button class="btn text" onclick="openSheet('sh-receipt-store')">Edit</button></div>
+        <div class="header sub"><button class="back" onclick="back()"><svg class="i"><use href="#i-chev-l"/></svg>Back</button><div class="spacer" style="flex:1"></div><button class="btn text" data-component="OriginalToggle" aria-pressed="false" onclick="originalToggle(this)">Original</button><button class="btn text" onclick="openSheet('sh-receipt-store')">Edit</button></div>
         <div class="scroll">
           <div class="kv" style="margin-top:4px"><span class="t-title" style="font-weight:500;cursor:pointer" role="link" onclick="go('store-detail')">Albert Heijn, Veghel</span><span class="t-meta ink-2">10 Sep</span></div>
           <div class="kv"><span class="t-amount-l">€ 67,42</span><span class="t-meta ink-2">14 items</span></div>
@@ -1198,7 +1208,7 @@ button.kv{width:100%;text-align:start}
           <div class="list card">
             <button class="item-row" data-component="ReceiptItemRow" onclick="openSheet('sh-item-edit')"><span class="name">Semi-skimmed milk 1,5L<br><span class="t-meta ink-2">2×</span></span><span class="chip sm cat" style="--c:var(--cat-boodschappen)">staple</span><span class="t-amount">€ 2,58</span></button>
             <button class="item-row" data-component="ReceiptItemRow" onclick="openSheet('sh-item-edit')"><span class="name">Cucumber</span><span class="chip sm cat" style="--c:var(--cat-vers)">fresh</span><span class="t-amount">€ 0,99</span></button>
-            <button class="item-row" data-component="ReceiptItemRow" onclick="openSheet('sh-item-edit')"><span class="name">Chicken fillet 500g<br><span class="t-meta ink-2">AH Kipfilet 500g</span></span><span class="chip sm cat" style="--c:var(--cat-vers)">fresh</span><span class="t-amount">€ 6,49</span></button>
+            <button class="item-row" data-component="ReceiptItemRow" onclick="openSheet('sh-item-edit')"><span class="name"><span data-tr>Chicken fillet 500g</span><span data-or translate="no" lang="nl" dir="auto">AH Kipfilet 500g</span><br data-tr><span class="t-meta ink-2" data-tr translate="no" lang="nl"><bdi>AH Kipfilet 500g</bdi></span></span><span class="chip sm cat" style="--c:var(--cat-vers)">fresh</span><span class="t-amount">€ 6,49</span></button>
             <button class="item-row" data-component="ReceiptItemRow" onclick="openSheet('sh-item-edit')"><span class="name">Doritos nacho</span><span class="chip sm cat" style="--c:var(--cat-uiteten)">snack</span><span class="t-amount">€ 2,19</span></button>
             <button class="item-row" data-component="ReceiptItemRow" onclick="openSheet('sh-item-edit')"><span class="name">Cola zero 1,5L</span><span class="chip sm cat" style="--c:var(--cat-vervoer)">drink</span><span class="t-amount">€ 2,09</span></button>
             <button class="item-row discount" data-component="ReceiptItemRow" onclick="openSheet('sh-item-edit')"><span class="name">Bonus discount</span><span class="t-amount">− € 1,20</span></button>
@@ -1241,7 +1251,7 @@ button.kv{width:100%;text-align:start}
            A receipt announced by mail is a normal receipt (source e-mail). It is recorded at once and links to its bank debit by itself
            when the debit arrives (same amount, within 3 days, same shop). One quiet line says it is not linked; nothing to confirm. -->
       <section class="screen" id="s-receipt-detail-mail" data-tab="money" data-component="Screen/ReceiptDetail-Mail">
-        <div class="header sub"><button class="back" onclick="back()"><svg class="i"><use href="#i-chev-l"/></svg>Back</button><div class="spacer" style="flex:1"></div><button class="btn text" onclick="openSheet('sh-receipt-store')">Edit</button></div>
+        <div class="header sub"><button class="back" onclick="back()"><svg class="i"><use href="#i-chev-l"/></svg>Back</button><div class="spacer" style="flex:1"></div><button class="btn text dutch" data-component="OriginalToggle" aria-pressed="false" onclick="originalToggle(this)">Original</button><button class="btn text" onclick="openSheet('sh-receipt-store')">Edit</button></div>
         <div class="scroll">
           <div class="kv" style="margin-top:4px"><span class="t-title" style="font-weight:500">bol.com</span><span class="t-meta ink-2">11 Sep</span></div>
           <div class="kv"><span class="t-amount-l">€ 61,50</span><span class="t-meta ink-2">2 items</span></div>
@@ -1250,9 +1260,10 @@ button.kv{width:100%;text-align:start}
           <p class="t-meta ink-2" style="margin:4px 0 0">The bank payment has not appeared yet. It links by itself when it does.</p>
           <div class="section-header"><span class="t-section">Items</span></div>
           <div class="list card">
-            <button class="item-row" data-component="ReceiptItemRow" onclick="openSheet('sh-item-edit')"><span class="name">Desk lamp</span><span class="t-amount">€ 46,50</span></button>
-            <button class="item-row" data-component="ReceiptItemRow" onclick="openSheet('sh-item-edit')"><span class="name">Batteries AA 8-pack</span><span class="t-amount">€ 15,00</span></button>
+            <button class="item-row" data-component="ReceiptItemRow" onclick="openSheet('sh-item-edit')"><span class="name"><span data-tr>Desk lamp</span><span data-or translate="no" lang="nl" dir="auto">Bureaulamp</span><span class="orig" data-tr translate="no" lang="nl"><bdi>Bureaulamp</bdi></span></span><span class="t-amount">€ 46,50</span></button>
+            <button class="item-row" data-component="ReceiptItemRow" onclick="openSheet('sh-item-edit')"><span class="name"><span data-tr>Batteries AA 8-pack</span><span data-or translate="no" lang="nl" dir="auto">Batterijen AA 8 stuks</span><span class="orig" data-tr translate="no" lang="nl"><bdi>Batterijen AA 8 stuks</bdi></span></span><span class="t-amount">€ 15,00</span></button>
           </div>
+          <div class="by-google dutch" data-tr data-component="TranslatedBy" role="img" aria-label="Translated by Google"></div>
           <button class="link body" style="display:block;margin-top:12px;background:none;border:0;padding:0" onclick="openSheet('sh-item-edit')">+ Add item</button>
           <button class="btn text danger" style="margin-top:32px;padding:0" onclick="openDialog('dlg-delete-receipt')">Delete receipt</button>
         </div>
@@ -1447,7 +1458,7 @@ button.kv{width:100%;text-align:start}
 
       <!-- ================= TRANSACTION DETAIL: commitment ================= -->
       <section class="screen" id="s-tx-detail-commit" data-tab="money" data-component="Screen/TransactionDetail-Commitment">
-        <div class="header sub"><button class="back" onclick="back()"><svg class="i"><use href="#i-chev-l"/></svg>Transactions</button></div>
+        <div class="header sub"><button class="back" onclick="back()"><svg class="i"><use href="#i-chev-l"/></svg>Transactions</button><div class="spacer" style="flex:1"></div><button class="btn text dutch" data-component="OriginalToggle" aria-pressed="false" onclick="originalToggle(this)">Original</button></div>
         <div class="scroll">
           <div class="t-amount-l" style="margin-top:8px">€ 1.150,00</div>
           <div style="display:flex;align-items:center;gap:12px;margin-top:4px"><span class="avatar" style="--c:var(--cat-wonen)">HW</span><div class="t-title" style="font-weight:600">Rent · Housing association</div></div>
@@ -1459,6 +1470,10 @@ button.kv{width:100%;text-align:start}
           <div class="chips"><span class="chip cat" style="--c:var(--cat-wonen)">Housing</span></div>
           <div class="section-header"><span class="t-section">Receipt</span></div>
           <button class="btn secondary" onclick="openSheet('sh-link-receipt')">Link receipt</button>
+          <!-- Incoming text: the free part of the bank's line in the app language, the received words under it. A tap corrects it. -->
+          <div class="section-header"><span class="t-section">Description</span></div>
+          <button class="row" data-component="OriginalLine" onclick="openSheet('sh-translation-edit')"><div class="main"><div class="l1"><span class="name" data-tr>Rent September</span><span class="name" data-or translate="no" lang="nl" dir="auto">Huur september</span></div><span class="orig" data-tr translate="no" lang="nl"><bdi>Huur september</bdi></span></div><svg class="i chev dutch"><use href="#i-chev-r"/></svg></button>
+          <div class="by-google dutch" data-tr data-component="TranslatedBy" role="img" aria-label="Translated by Google"></div>
           <div class="section-header"><span class="t-section">Bank description</span></div>
           <div class="block t-meta ink-2" style="background:var(--color-sheet);border-radius:var(--radius-input);padding:12px 14px;display:flex;gap:10px;align-items:flex-start"><span style="flex:1;word-break:break-word">SEPA Overboeking · IBAN: NL•• •••• 9876 · Naam: Woningstichting · Omschrijving: Huur september</span><svg class="i"><use href="#i-copy"/></svg></div>
         </div>
@@ -2029,7 +2044,7 @@ button.kv{width:100%;text-align:start}
           </div>
           <div class="section-header"><span class="t-section">Overdue</span></div>
           <div class="list card" data-kind="todo">
-            <button class="row two" onclick="openSheet('sh-agenda-detail')"><span class="tile" style="--c:var(--color-brand)"><svg class="i"><use href="#i-flag"/></svg></span><div class="main"><div class="l1"><span class="name" translate="no" dir="auto">Formulier school terugsturen</span><span class="chip sm">Is this right?</span></div><div class="l2"><span>by 17 Sep</span> · <span>E-mail</span> · <span translate="no">School</span></div></div><span class="tick" role="checkbox" aria-checked="false" aria-label="Done" onclick="event.stopPropagation();this.classList.toggle('on');this.setAttribute('aria-checked',this.classList.contains('on'))"><svg class="i"><use href="#i-check"/></svg></span></button>
+            <button class="row two" onclick="openSheet('sh-agenda-detail')"><span class="tile" style="--c:var(--color-brand)"><svg class="i"><use href="#i-flag"/></svg></span><div class="main"><div class="l1"><span class="name" dir="auto">Return the school form</span><span class="chip sm">Is this right?</span></div><div class="l2"><span>by 17 Sep</span> · <span>E-mail</span> · <span translate="no">School</span></div></div><span class="tick" role="checkbox" aria-checked="false" aria-label="Done" onclick="event.stopPropagation();this.classList.toggle('on');this.setAttribute('aria-checked',this.classList.contains('on'))"><svg class="i"><use href="#i-check"/></svg></span></button>
           </div>
           <div class="section-header"><span class="t-section">Today</span></div>
           <div class="list card" data-kind="payment">
@@ -2037,22 +2052,22 @@ button.kv{width:100%;text-align:start}
           </div>
           <div class="section-header"><span class="t-section">Tomorrow</span></div>
           <div class="list card" data-kind="appointment todo payment">
-            <button class="row two" onclick="openSheet('sh-agenda-detail')"><span class="tile" style="--c:var(--color-brand)"><svg class="i"><use href="#i-calendar"/></svg></span><div class="main"><div class="l1"><span class="name" translate="no" dir="auto">Tandarts — controle</span></div><div class="l2"><span dir="ltr">10:30</span> · <span translate="no">Tandartspraktijk Centrum</span> · <span>E-mail</span> · <span translate="no">Tandarts</span></div><div class="l2"><span>Alert</span> <span dir="ltr">09:30</span></div></div><svg class="i chev"><use href="#i-chev-r"/></svg></button>
+            <button class="row two" onclick="openSheet('sh-agenda-detail')"><span class="tile" style="--c:var(--color-brand)"><svg class="i"><use href="#i-calendar"/></svg></span><div class="main"><div class="l1"><span class="name" dir="auto">Dentist: check-up</span></div><div class="l2"><span dir="ltr">10:30</span> · <span translate="no">Tandartspraktijk Centrum</span> · <span>E-mail</span> · <span translate="no">Tandarts</span></div><div class="l2"><span>Alert</span> <span dir="ltr">09:30</span></div></div><svg class="i chev"><use href="#i-chev-r"/></svg></button>
             <button class="row two" onclick="openSheet('sh-agenda-detail')"><span class="tile" style="--c:var(--color-brand)"><svg class="i"><use href="#i-flag"/></svg></span><div class="main"><div class="l1"><span class="name" translate="no" dir="auto">Huurverhoging bekijken</span></div><div class="l2"><span>All day</span> · <span>Added by hand</span></div><div class="l2"><span>Alert</span> <span dir="ltr">09:00</span></div></div><span class="tick" role="checkbox" aria-checked="false" aria-label="Done" onclick="event.stopPropagation();this.classList.toggle('on');this.setAttribute('aria-checked',this.classList.contains('on'))"><svg class="i"><use href="#i-check"/></svg></span></button>
             <button class="row two" onclick="go('plan-liabilities')"><span class="tile" style="--c:var(--cat-bezorgd)"><svg class="i"><use href="#i-tx"/></svg></span><div class="main"><div class="l1"><span class="name" translate="no" dir="auto">Klarna</span></div><div class="l2"><span>All day</span> · <span>Outstanding</span></div></div><span class="val">€ 47,50</span><svg class="i chev"><use href="#i-chev-r"/></svg></button>
           </div>
           <div class="section-header"><span class="t-section">Thu 8 Oct</span></div>
           <div class="list card" data-kind="appointment payment">
-            <button class="row two" onclick="openSheet('sh-agenda-detail')"><span class="tile" style="--c:var(--color-brand)"><svg class="i"><use href="#i-calendar"/></svg></span><div class="main"><div class="l1"><span class="name" translate="no" dir="auto">Informatieavond</span><span class="chip sm">Cancelled</span></div><div class="l2"><span dir="ltr">19:30</span> · <span>E-mail</span> · <span translate="no">School</span></div></div><svg class="i chev"><use href="#i-chev-r"/></svg></button>
+            <button class="row two" onclick="openSheet('sh-agenda-detail')"><span class="tile" style="--c:var(--color-brand)"><svg class="i"><use href="#i-calendar"/></svg></span><div class="main"><div class="l1"><span class="name" dir="auto">Information evening</span><span class="chip sm">Cancelled</span></div><div class="l2"><span dir="ltr">19:30</span> · <span>E-mail</span> · <span translate="no">School</span></div></div><svg class="i chev"><use href="#i-chev-r"/></svg></button>
             <button class="row two" onclick="go('plan-fixed-detail')"><span class="tile" style="--c:var(--cat-abonnementen)"><svg class="i"><use href="#i-bank"/></svg></span><div class="main"><div class="l1"><span class="name" dir="auto">Energy</span></div><div class="l2"><span>All day</span> · <span>Notice deadline</span></div></div><svg class="i chev"><use href="#i-chev-r"/></svg></button>
           </div>
           <div class="section-header"><span class="t-section">Mon 12 Oct</span></div>
           <div class="list card" data-kind="appointment">
-            <button class="row two" onclick="openSheet('sh-agenda-detail')"><span class="tile" style="--c:var(--color-brand)"><svg class="i"><use href="#i-calendar"/></svg></span><div class="main"><div class="l1"><span class="name" translate="no" dir="auto">Keuring auto</span><span class="chip sm">Changed</span></div><div class="l2"><span dir="ltr">09:00</span> · <span>E-mail</span> · <span translate="no">Garage</span></div></div><svg class="i chev"><use href="#i-chev-r"/></svg></button>
+            <button class="row two" onclick="openSheet('sh-agenda-detail')"><span class="tile" style="--c:var(--color-brand)"><svg class="i"><use href="#i-calendar"/></svg></span><div class="main"><div class="l1"><span class="name" dir="auto">Car inspection</span><span class="chip sm">Changed</span></div><div class="l2"><span dir="ltr">09:00</span> · <span>E-mail</span> · <span translate="no">Garage</span></div></div><svg class="i chev"><use href="#i-chev-r"/></svg></button>
           </div>
           <div class="section-header"><span class="t-section">No date</span></div>
           <div class="list card" data-kind="todo">
-            <button class="row two" onclick="openSheet('sh-agenda-detail')"><span class="tile" style="--c:var(--color-brand)"><svg class="i"><use href="#i-flag"/></svg></span><div class="main"><div class="l1"><span class="name" translate="no" dir="auto">Paspoort verlengen — afspraak maken</span><span class="chip sm">Urgent</span></div><div class="l2"><span>E-mail</span> · <span translate="no">Gemeente Utrecht</span></div></div><span class="tick" role="checkbox" aria-checked="false" aria-label="Done" onclick="event.stopPropagation();this.classList.toggle('on');this.setAttribute('aria-checked',this.classList.contains('on'))"><svg class="i"><use href="#i-check"/></svg></span></button>
+            <button class="row two" onclick="openSheet('sh-agenda-detail')"><span class="tile" style="--c:var(--color-brand)"><svg class="i"><use href="#i-flag"/></svg></span><div class="main"><div class="l1"><span class="name" dir="auto">Renew passport: make an appointment</span><span class="chip sm">Urgent</span></div><div class="l2"><span>E-mail</span> · <span translate="no">Gemeente Utrecht</span></div></div><span class="tick" role="checkbox" aria-checked="false" aria-label="Done" onclick="event.stopPropagation();this.classList.toggle('on');this.setAttribute('aria-checked',this.classList.contains('on'))"><svg class="i"><use href="#i-check"/></svg></span></button>
           </div>
           <p class="t-meta ink-2 agenda-none" hidden style="margin:12px 4px 0">Nothing on this list yet.</p>
           <div class="section-header"><span class="t-section">Past</span><a href="#" onclick="go('agenda-past');return false">Show past items</a></div>
@@ -2090,7 +2105,7 @@ button.kv{width:100%;text-align:start}
             <button class="chip filter" aria-pressed="false" onclick="setAgendaFilter(this)">Payments</button>
           </div>
 <div class="section-header" style="margin-top:20px"><span class="t-section">This week</span></div>
-<div class="list card"><button class="row two" onclick="openSheet('sh-share-item')"><span class="tile" style="--c:var(--cat-vers)"><svg class="i"><use href="#i-flag"/></svg></span><div class="main"><div class="l1"><span class="name" translate="no" dir="auto">Verzekering vergelijken</span></div><div class="l2"><span>by 20 Sep</span><span class="by" data-component="SharedMarker"><span class="avatar sm" style="--c:var(--cat-vers)">S</span><span>added by</span> <span translate="no">Sara</span> · <span dir="ltr">09:12</span></span></div></div><svg class="i chev"><use href="#i-chev-r"/></svg></button><button class="row two" onclick="openSheet('sh-share-item')"><span class="tile" style="--c:var(--color-brand)"><svg class="i"><use href="#i-calendar"/></svg></span><div class="main"><div class="l1"><span class="name" translate="no" dir="auto">Tandarts — controle</span></div><div class="l2"><span dir="ltr">10:30</span> · <span translate="no">Tandarts</span><span class="chip sm">only on this phone</span></div></div><svg class="i chev"><use href="#i-chev-r"/></svg></button></div>
+<div class="list card"><button class="row two" onclick="openSheet('sh-share-item')"><span class="tile" style="--c:var(--cat-vers)"><svg class="i"><use href="#i-flag"/></svg></span><div class="main"><div class="l1"><span class="name" translate="no" dir="auto">Verzekering vergelijken</span></div><div class="l2"><span>by 20 Sep</span><span class="by" data-component="SharedMarker"><span class="avatar sm" style="--c:var(--cat-vers)">S</span><span>added by</span> <span translate="no">Sara</span> · <span dir="ltr">09:12</span></span></div></div><svg class="i chev"><use href="#i-chev-r"/></svg></button><button class="row two" onclick="openSheet('sh-share-item')"><span class="tile" style="--c:var(--color-brand)"><svg class="i"><use href="#i-calendar"/></svg></span><div class="main"><div class="l1"><span class="name" dir="auto">Dentist: check-up</span></div><div class="l2"><span dir="ltr">10:30</span> · <span translate="no">Tandarts</span><span class="chip sm">only on this phone</span></div></div><svg class="i chev"><use href="#i-chev-r"/></svg></button></div>
 <p class="t-meta ink-2" style="margin:12px 4px 0">Only to-dos you typed are shared. To-dos from your e-mail stay on this phone.</p>
         </div>
       </section>
@@ -2101,8 +2116,8 @@ button.kv{width:100%;text-align:start}
         <div class="scroll">
           <div class="t-title" style="margin-top:4px">Past</div>
           <div class="list card" style="margin-top:16px">
-            <button class="row two ink-3" onclick="openSheet('sh-agenda-detail')"><span class="tile" style="--c:var(--color-brand)"><svg class="i"><use href="#i-calendar"/></svg></span><div class="main"><div class="l1"><span class="name" translate="no" dir="auto">Oudergesprek</span></div><div class="l2"><span>10 Sep</span> <span dir="ltr">19:00</span> · <span>E-mail</span> · <span translate="no">School</span></div></div><svg class="i chev"><use href="#i-chev-r"/></svg></button>
-            <button class="row two ink-3" onclick="openSheet('sh-agenda-detail')"><span class="tile" style="--c:var(--color-brand)"><svg class="i"><use href="#i-flag"/></svg></span><div class="main"><div class="l1"><span class="name" translate="no" dir="auto">Rijbewijs ophalen</span></div><div class="l2"><span>E-mail</span> · <span translate="no">Utrecht</span></div></div><span class="tick on" role="checkbox" aria-checked="true" aria-label="Mark as not done"><svg class="i"><use href="#i-check"/></svg></span></button>
+            <button class="row two ink-3" onclick="openSheet('sh-agenda-detail')"><span class="tile" style="--c:var(--color-brand)"><svg class="i"><use href="#i-calendar"/></svg></span><div class="main"><div class="l1"><span class="name" dir="auto">Parent-teacher meeting</span></div><div class="l2"><span>10 Sep</span> <span dir="ltr">19:00</span> · <span>E-mail</span> · <span translate="no">School</span></div></div><svg class="i chev"><use href="#i-chev-r"/></svg></button>
+            <button class="row two ink-3" onclick="openSheet('sh-agenda-detail')"><span class="tile" style="--c:var(--color-brand)"><svg class="i"><use href="#i-flag"/></svg></span><div class="main"><div class="l1"><span class="name" dir="auto">Pick up driving licence</span></div><div class="l2"><span>E-mail</span> · <span translate="no">Utrecht</span></div></div><span class="tick on" role="checkbox" aria-checked="true" aria-label="Mark as not done"><svg class="i"><use href="#i-check"/></svg></span></button>
             <button class="row two ink-3" onclick="openSheet('sh-agenda-detail')"><span class="tile" style="--c:var(--color-brand)"><svg class="i"><use href="#i-flag"/></svg></span><div class="main"><div class="l1"><span class="name" translate="no" dir="auto">Tandartsrekening betalen</span></div><div class="l2"><span>Added by hand</span></div></div><span class="tick on" role="checkbox" aria-checked="true" aria-label="Mark as not done"><svg class="i"><use href="#i-check"/></svg></span></button>
           </div>
         </div>
@@ -2788,12 +2803,105 @@ button.kv{width:100%;text-align:start}
             <button class="row" onclick="openSheet('sh-ai-test')"><div class="main"><div class="l1"><span class="name c-action">Test the model</span></div></div><svg class="i chev"><use href="#i-chev-r"/></svg></button>
           </div>
           <p class="t-meta ink-2" style="margin:8px 4px 0"><span>Answers your questions in the Assistant.</span> <span>Without a TypeSafe key, this model does the sorting too.</span></p>
+          <!-- Incoming text: its own page (key, names, test, use of the month). The value says on or off. -->
+          <div class="section-header"><span class="t-section">Translation</span></div>
+          <div class="list card">
+            <button class="row two" onclick="go('settings-translation')"><div class="main"><div class="l1"><span class="name">Google Translate</span></div><div class="l2">Bank and receipt texts in your language</div></div><span class="val">on</span><svg class="i chev"><use href="#i-chev-r"/></svg></button>
+          </div>
           <div class="section-header"><span class="t-section">What is sent</span></div>
           <div class="list card">
-            <div class="row two"><div class="main"><div class="l1"><span class="name">TypeSafe</span></div><div class="l2">Shop and item names, cleaned-up descriptions and amounts</div></div></div>
-            <div class="row two"><div class="main"><div class="l1"><span class="name">Your AI model</span></div><div class="l2">Shop and item names, receipt photos, the mail you chose and the figures the Assistant needs</div></div></div>
+            <div class="row two"><div class="main"><div class="l1"><span class="name">TypeSafe</span></div><div class="l2">Shop and item names, cleaned-up descriptions and amounts, and the words of a doubted translation</div></div></div>
+            <div class="row two"><div class="main"><div class="l1"><span class="name">Your AI model</span></div><div class="l2">Shop and item names, receipt photos, the mail you chose, the figures the Assistant needs, and short texts to translate</div></div></div>
+            <div class="row two"><div class="main"><div class="l1"><span class="name">Google Translate</span></div><div class="l2">Short bank and receipt texts. Numbers, addresses and the names Kompas recognises are taken out first.</div></div></div>
           </div>
         </div>
+      </section>
+
+      <!-- ================= SETTINGS: translation of incoming text (Clarity §8; rulings P-13, S-3, S-27, S-28, S-32, S-33, S-35) =================
+           The Google key switches the whole feature on. This is the page with a key; s-settings-translation-setup is the page without one: there
+           what Google can read stands first and the names are asked before the key. The other states are this page with a banner on top
+           (filled in 7b-extra-js.html): key refused, limit of the month, list of names damaged, no connection.
+           "As received" is the one switch of the setting that Settings → Language names.
+           Real data only, hidden here: "This key is not valid" for a pasted text that is no key; the last answer of the owner's own AI model
+           when it refuses every request (its words follow as the provider wrote them, left to right).
+           "Test translation" sends one fixed sentence, never a text of the owner, and works with a damaged list too. It toasts "Translation
+           works", "Google refused: check key and billing", "Google's limit for today is reached" or "No connection". -->
+      <section class="screen" id="s-settings-translation" data-tab="today" data-component="Screen/SettingsTranslation">
+        <div class="header sub"><button class="back" onclick="back()"><svg class="i"><use href="#i-chev-l"/></svg>Assistant</button></div>
+        <div class="scroll">
+          <div class="t-title" style="margin-top:4px">Translation</div>
+          <p class="t-meta ink-2" style="margin:4px 0 0">Google translates your bank and receipt texts into the language of the app, with your own key.</p>
+          <div class="list card" style="margin-top:16px">
+            <button class="toggle" onclick="toggleSwitch(this.querySelector('.switch'))"><span>As received<br><span class="t-meta ink-2">Nothing is sent. Texts stay as they came in.</span></span><span class="switch" role="switch" aria-checked="false"></span></button>
+          </div>
+          <div class="section-header"><span class="t-section">Never sent for translation</span></div>
+          <div class="list card" data-component="PrivateNames">
+            <button class="row two" onclick="openSheet('sh-translation-names')"><div class="main"><div class="l1"><span class="name">Names</span></div><div class="l2"><bdi translate="no">Noor de Wit · نور دي ويت · Adam</bdi></div></div><span class="val">4</span><svg class="i chev"><use href="#i-chev-r"/></svg></button>
+          </div>
+          <p class="t-meta ink-2" style="margin:8px 4px 0">Everyone in your household is on the list already.</p>
+          <div class="section-header"><span class="t-section">Google key</span></div>
+          <div class="list card" data-component="TranslationKey">
+            <div class="row"><div class="main"><div class="l1"><span class="name">Key</span></div></div><span class="val" dir="ltr" translate="no">•••• 4f2a</span><button class="btn text">Paste</button></div>
+            <button class="row" onclick="toast('Translation works')"><div class="main"><div class="l1"><span class="name c-action">Test translation</span></div></div></button>
+            <div class="row"><div class="main t-meta" data-component="TranslationUsage">12.400 of 450.000 characters used this month</div></div>
+          </div>
+          <div class="t-meta c-over" hidden style="margin:8px 4px 0">This key is not valid</div>
+          <div class="t-meta c-over" hidden style="margin:8px 4px 0"><span>Your AI model refused the last translation. Check its name under Answers.</span> <bdi dir="ltr" translate="no">404 model not found</bdi></div>
+          <p class="t-meta ink-2" style="margin:8px 4px 0">Kompas stops there. Google gives 500.000 characters a month free.</p>
+          <div class="section-header"><span class="t-section">What Google can read</span></div>
+          <div class="card" style="padding:14px 16px;display:flex;flex-direction:column;gap:10px" id="tr-reads" data-component="WhatGoogleReads">
+            <p class="t-meta" style="margin:0">What a payment is about: rent, a fine, the hospital, a benefit, a church contribution, a debt. And what you bought, as printed, medicines too.</p>
+            <p class="t-meta" style="margin:0">Google does not get who, how much, which day or which account number. It comes from your own Google account, so Google can know it is about you.</p>
+            <p class="t-meta" style="margin:0">When a translation is doubted, TypeSafe and your Assistant's provider get the same words.</p>
+            <p class="t-meta" style="margin:0">Names we recognise are taken out. A name we do not know, on something you bought, can still go along.</p>
+            <p class="t-meta" style="margin:0">Appointments and to-dos from your e-mail never go to Google. Your own AI model translates them.</p>
+          </div>
+          <button class="btn text danger" style="margin-top:24px;padding:0" onclick="openDialog('dlg-translation-remove')">Remove key and names</button>
+        </div>
+      </section>
+      <section class="screen" id="s-settings-translation-setup" data-tab="today" data-component="Screen/SettingsTranslation-Setup">
+        <div class="header sub"><button class="back" onclick="back()"><svg class="i"><use href="#i-chev-l"/></svg>Assistant</button></div>
+        <div class="scroll">
+          <div class="t-title" style="margin-top:4px">Translation</div>
+          <p class="t-meta ink-2" style="margin:4px 0 0">Google translates your bank and receipt texts into the language of the app, with your own key.</p>
+          <div class="section-header"><span class="t-section">What Google can read</span></div>
+          <div class="card" style="padding:14px 16px;display:flex;flex-direction:column;gap:10px" data-component="WhatGoogleReads"></div>
+          <!-- First the names, then the key. With names on the list the row of the page with a key stands here instead of the banner. -->
+          <div class="section-header"><span class="t-section">Never sent for translation</span></div>
+          <div class="banner tight" style="margin-top:0" data-component="Banner"><svg class="i"><use href="#i-users"/></svg><div class="txt">No names yet<small>Add yourself, your family, your children and people you pay. Each name in Latin and in Arabic script.</small></div><button class="btn text" onclick="openSheet('sh-translation-names')">Add names</button></div>
+          <div class="section-header"><span class="t-section">How to get a key</span></div>
+          <ol class="howto" id="tr-steps" data-component="HowToSteps">
+            <li>Open console.cloud.google.com in the browser and sign in with your Google account.</li>
+            <li>Create a project and turn on Billing for it. Google itself asks for a card there.</li>
+            <li>Search for Cloud Translation API and choose Enable.</li>
+            <li>Under Credentials, create an API key. Choose Restrict key and tick only Cloud Translation API.</li>
+            <li>Under Quotas &amp; System Limits of that API, set the characters per day to 20.000. Under Billing, add a budget alert.</li>
+            <li>Copy the key and paste it here.</li>
+          </ol>
+          <p class="t-meta ink-2" style="margin:12px 0 0">Google gives 500.000 characters a month free; above that you pay Google. Kompas stops at 450.000.</p>
+          <div class="section-header"><span class="t-section">Google key</span></div>
+          <div class="list card" data-component="TranslationKey">
+            <div class="row"><div class="main"><div class="l1"><span class="name">Key</span></div></div><span class="val">not set</span><button class="btn text" onclick="openDialog('dlg-translation-nonames')">Paste</button></div>
+          </div>
+          <div class="t-meta c-over" hidden style="margin:8px 4px 0">This key is not valid</div>
+          <p class="t-meta ink-2" style="margin:8px 4px 0">Kompas never asks for your Google password or a card. The key stays on this phone and in no backup.</p>
+        </div>
+      </section>
+      <section class="screen" id="s-settings-translation-refused" data-tab="today" data-component="Screen/SettingsTranslation-Refused">
+        <div class="header sub"><button class="back" onclick="back()"><svg class="i"><use href="#i-chev-l"/></svg>Assistant</button></div>
+        <div class="scroll"></div>
+      </section>
+      <section class="screen" id="s-settings-translation-limit" data-tab="today" data-component="Screen/SettingsTranslation-Limit">
+        <div class="header sub"><button class="back" onclick="back()"><svg class="i"><use href="#i-chev-l"/></svg>Assistant</button></div>
+        <div class="scroll"></div>
+      </section>
+      <section class="screen" id="s-settings-translation-names" data-tab="today" data-component="Screen/SettingsTranslation-Names">
+        <div class="header sub"><button class="back" onclick="back()"><svg class="i"><use href="#i-chev-l"/></svg>Assistant</button></div>
+        <div class="scroll"></div>
+      </section>
+      <section class="screen" id="s-settings-translation-offline" data-tab="today" data-component="Screen/SettingsTranslation-Offline">
+        <div class="header sub"><button class="back" onclick="back()"><svg class="i"><use href="#i-chev-l"/></svg>Assistant</button></div>
+        <div class="scroll"></div>
       </section>
 
       <!-- ================= SETTINGS: IMPORT ================= -->
@@ -3101,6 +3209,12 @@ button.kv{width:100%;text-align:start}
             <button class="theme-pick" data-theme="dark" aria-pressed="false" onclick="setAppTheme('dark')"><span class="tp tp-dark"><i class="sky"></i><i class="bar"></i><i class="bar short"></i></span><span class="tl"><span class="radio"></span>Dark</span></button>
             <button class="theme-pick" data-theme="system" aria-pressed="false" onclick="themePress(this)"><span class="tp tp-system"><span class="tp tp-light"><i class="sky"></i><i class="bar"></i><i class="bar short"></i></span><span class="tp tp-dark"><i class="sky"></i><i class="bar"></i><i class="bar short"></i></span></span><span class="tl"><span class="radio"></span>System</span></button>
           </div>
+          <!-- One setting, one switch: this row says how it stands ("In my language" or "As received") and opens the page that has it. -->
+          <div class="section-header"><span class="t-section">Incoming text</span></div>
+          <div class="list card" data-component="IncomingTextRow">
+            <button class="row two" onclick="go('settings-translation')"><div class="main"><div class="l1"><span class="name">In my language</span></div><div class="l2">Bank and receipt texts are translated. The received text stays under it.</div></div><svg class="i chev"><use href="#i-chev-r"/></svg></button>
+            <button class="row two" hidden onclick="go('settings-translation')"><div class="main"><div class="l1"><span class="name">As received</span></div><div class="l2">Nothing is sent. Texts stay as they came in.</div></div><svg class="i chev"><use href="#i-chev-r"/></svg></button>
+          </div>
           <div class="digits-field" data-component="DigitsPicker"><div class="section-header"><span class="t-section">Digits</span></div>
             <div class="list card lang-list">
               <button class="row" data-digits="latn" aria-pressed="false" onclick="digitsPress(this)"><div class="main"><div class="l1"><span class="name"><bdi dir="ltr" translate="no">0 1 2 3</bdi></span></div><div class="l2"><bdi dir="ltr" translate="no">1٬234٫56 يورو</bdi></div></div><span class="pick"></span></button>
@@ -3122,6 +3236,12 @@ button.kv{width:100%;text-align:start}
             <button class="row"><div class="main">Licences</div><svg class="i chev"><use href="#i-chev-r"/></svg></button>
             <button class="row"><div class="main">Privacy</div><svg class="i chev"><use href="#i-chev-r"/></svg></button>
           </div>
+          <!-- Google asks for its name, its link and this disclaimer, word for word, in every app that shows its translations (P-6). -->
+          <div class="list card" style="margin-top:16px">
+            <button class="row" onclick="toast('Opens translate.google.com in the browser')"><div class="main" translate="no">Google Translate</div><svg class="i chev"><use href="#i-chev-r"/></svg></button>
+          </div>
+          <p class="t-meta ink-2" style="margin:8px 4px 0">Google translates some texts in Kompas. A translation can be wrong; the received text stays under it.</p>
+          <p class="t-small ink-3" style="margin:8px 4px 0" translate="no" lang="en" dir="ltr" data-component="GoogleDisclaimer">THIS SERVICE MAY CONTAIN TRANSLATIONS POWERED BY GOOGLE. GOOGLE DISCLAIMS ALL WARRANTIES RELATED TO THE TRANSLATIONS, EXPRESS OR IMPLIED, INCLUDING ANY WARRANTIES OF ACCURACY, RELIABILITY, AND ANY IMPLIED WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.</p>
         </div>
       </section>
 
@@ -3452,6 +3572,8 @@ button.kv{width:100%;text-align:start}
           <div class="sheet-body">
             <div class="t-title">Edit item</div>
             <div class="field"><label>Name on the receipt</label><label class="input"><input value="Chicken fillet 600g"></label></div>
+            <!-- Shown when the line has a translation: the name above stays what was received. -->
+            <button class="btn text" style="padding:0;margin-top:4px" onclick="openSheet('sh-translation-edit')">Edit translation</button>
             <div class="field"><label>Price</label><div class="amount-input"><span class="euro">€</span><input value="6,49" inputmode="decimal"></div></div>
             <div class="field"><div class="lbl">Product</div><label class="input"><input value="chicken fillet"><span class="chip sm ink-2">2 other names</span></label></div>
             <div class="field"><div class="lbl">Subcategory</div><div class="chips"><button class="chip filter">Fruit</button><button class="chip filter">Vegetables</button><button class="chip filter">Dairy &amp; eggs</button><button class="chip filter" aria-pressed="true">Meat &amp; fish</button><button class="chip filter">Bread</button><button class="chip filter">Snacks &amp; sweets</button><button class="chip filter">Drinks</button><button class="chip filter">Ready-made</button><button class="chip filter">Household@2</button></div></div>
@@ -3841,9 +3963,15 @@ button.kv{width:100%;text-align:start}
         <div class="sheet" id="sh-agenda-detail" hidden data-component="Sheet/AgendaDetail">
           <div class="handle"></div>
           <div class="sheet-body">
-            <div class="t-title" translate="no">Tandarts — controle</div>
+            <!-- Incoming text: the title and the line from the mail in the app language, the received words under each. Agenda texts never go to
+                 Google (P-3): the owner's own AI model translates them, so this page carries no Google badge. "Edit translation" opens the sheet
+                 with one field per text. -->
+            <div style="display:flex;align-items:flex-start;gap:8px"><div class="t-title" style="flex:1;min-width:0"><span data-tr>Dentist: check-up</span><span data-or translate="no" lang="nl" dir="auto">Tandarts — controle</span></div><button class="btn text dutch" data-component="OriginalToggle" aria-pressed="false" onclick="originalToggle(this)">Original</button></div>
+            <div class="orig" data-tr translate="no" lang="nl"><bdi>Tandarts — controle</bdi></div>
             <div class="chips" style="margin-top:8px" hidden><span class="chip sm">Changed</span><span class="chip sm">Cancelled</span><span class="chip sm">Is this right?</span></div>
-            <div class="t-meta ink-2" style="margin-top:4px" translate="no">Halfjaarlijkse controle; neem je zorgpas mee.</div>
+            <div class="t-body" style="margin-top:8px"><span data-tr>Half-yearly check-up; bring your care pass.</span><span data-or translate="no" lang="nl" dir="auto">Halfjaarlijkse controle; neem je zorgpas mee.</span></div>
+            <div class="orig" data-tr translate="no" lang="nl"><bdi>Halfjaarlijkse controle; neem je zorgpas mee.</bdi></div>
+            <div class="dutch" data-tr><div style="display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:4px"><span class="t-meta ink-3" data-component="TranslatedBy">Translated by your AI model</span><button class="btn text" style="padding:0" onclick="openSheet('sh-translation-edit')">Edit translation</button></div></div>
             <div class="list t-body" style="margin-top:12px">
               <div class="kv" style="min-height:40px"><span class="k">Date</span><span><span>Tomorrow</span> <span dir="ltr">10:30</span></span></div>
               <div class="kv" style="min-height:40px"><span class="k">Place</span><span translate="no">Tandartspraktijk Centrum</span></div>
@@ -4150,6 +4278,43 @@ button.kv{width:100%;text-align:start}
           <div class="sticky btn-row" style="margin-top:0"><button class="btn primary" onclick="closeSheet();toast('Saved')">Save</button><button class="btn secondary" onclick="closeSheet();openSheet('sh-ai-test')">Test</button></div>
         </div>
 
+        <!-- The names that are taken out before anything is sent (Settings → Assistant → Translation). Whole names; every script on its own line. -->
+        <div class="sheet" id="sh-translation-names" hidden data-component="Sheet/TranslationNames">
+          <div class="handle"></div>
+          <div class="sheet-body">
+            <div class="t-title">Never sent for translation</div>
+            <p class="t-meta ink-2" style="margin:4px 0 0">Your own name and everyone who can be in your payments and receipts: family, children, friends, your landlord.</p>
+            <p class="t-meta ink-2" style="margin:8px 0 0">Write each name twice, in Latin and in Arabic script. Kompas does not know that Noor and نور are the same.</p>
+            <div class="list card" style="margin-top:16px" id="tr-names">
+              <div class="row"><div class="main"><div class="l1"><span class="name" translate="no" dir="auto">Noor de Wit</span></div></div><button class="icon-btn" aria-label="Remove"><svg class="i"><use href="#i-x"/></svg></button></div>
+              <div class="row"><div class="main"><div class="l1"><span class="name" translate="no" dir="auto">نور دي ويت</span></div></div><button class="icon-btn" aria-label="Remove"><svg class="i"><use href="#i-x"/></svg></button></div>
+              <div class="row"><div class="main"><div class="l1"><span class="name" translate="no" dir="auto">Adam de Wit</span></div></div><button class="icon-btn" aria-label="Remove"><svg class="i"><use href="#i-x"/></svg></button></div>
+              <div class="row"><div class="main"><div class="l1"><span class="name" translate="no" dir="auto">آدم دي ويت</span></div></div><button class="icon-btn" aria-label="Remove"><svg class="i"><use href="#i-x"/></svg></button></div>
+            </div>
+            <div class="field"><label>First name and surname</label><label class="input"><input placeholder="" autocomplete="off"><button class="btn text" style="padding:0">Add</button></label></div>
+            <p class="t-meta ink-2" style="margin:12px 0 0">The list is on this phone and in your encrypted backup.</p>
+          </div>
+          <div class="sticky"><button class="btn primary" onclick="closeSheet();toast('Saved')">Save</button></div>
+        </div>
+
+        <!-- Correct a translation: from the row under Description, from "Edit translation" on an agenda item (one field per text) and on a receipt
+             line. "Restore automatic" shows only while the owner's own words stand; it brings the automatic translation back. -->
+        <div class="sheet" id="sh-translation-edit" hidden data-component="Sheet/TranslationEdit">
+          <div class="handle"></div>
+          <div class="sheet-body">
+            <div class="t-title">Edit translation</div>
+            <div class="field"><div class="lbl">As received</div><div translate="no" lang="nl"><bdi>Huur september</bdi></div></div>
+            <div class="field"><label>In my language</label><label class="input"><input value="Rent September"></label></div>
+            <button class="btn text" style="margin-top:8px;padding:0" hidden>Restore automatic</button>
+            <p class="t-meta ink-2" style="margin:12px 0 0">Kompas keeps your words, also where the same text comes back.</p>
+          </div>
+          <div class="sticky"><button class="btn primary" onclick="closeSheet();toast('Saved')">Save</button></div>
+        </div>
+
+        <!-- Paste without a name on the list: the names are asked first (S-27). The safe choice is focused. -->
+        <div class="dialog" id="dlg-translation-nonames" hidden data-component="Dialog"><div class="t-section">No names yet</div><p>A name Kompas does not know can go along to Google. Add yourself, your family and your children first.</p><div class="btn-row"><button class="btn secondary" onclick="openSheet('sh-translation-names')" autofocus>Add names</button><button class="btn text" onclick="closeSheet()">Go on without names</button></div></div>
+        <div class="dialog" id="dlg-translation-remove" hidden data-component="Dialog"><div class="t-section">Remove key and names?</div><p>What is translated stays. New texts stay as received. The key still exists at Google: delete it there too.</p><div class="btn-row"><button class="btn secondary" onclick="closeSheet()" autofocus>Cancel</button><button class="btn text danger" onclick="closeSheet();toast('Key and names removed')">Remove</button></div></div>
+
         <!-- Phase 1 Task 10 (owner ruling pending, kompas-ui-spec.md §12 #16): §5.29 "passphrase set/change" had no
              sheet. Set mode (this default state): the passphrase twice and "Onthouden op deze telefoon"; a backup
              without a remembered passphrase opens this same state with the button "Nu back-uppen". Restore mode shows
@@ -4406,7 +4571,7 @@ const SCREENS = [
   ['Agenda', [['agenda','Agenda'],['agenda-empty','Agenda — empty'],['agenda-past','Agenda — past'],['agenda-shared','Agenda — shared']]],
   ['Shopping', [['shopping','Shopping'],['shopping-empty','Shopping — empty'],['list-detail','List'],['list-detail-empty','List — empty'],['list-detail-checking','List — checking prices'],['list-detail-prices','List — prices'],['list-detail-offline','List — offline'],['list-detail-plan','List — plan'],['list-detail-shopped','List — shopped'],['list-detail-closed','List — closed'],['list-detail-shared','List — shared'],['stores','Shops'],['stores-empty','Shops — empty'],['store-detail','Shop detail'],['store-detail-shared','Shop detail — household'],['insights-groceries','Products'],['insights-subcategory','Product category'],['insights-product','Product']]],
   ['Inbox and Assistant', [['inbox','Inbox'],['inbox-empty','Inbox — empty'],['inbox-missing','Inbox — missing payment'],['inbox-price-rise','Inbox — price rise'],['inbox-budget','Inbox — budget'],['chat','Assistant'],['chat-empty','Assistant — empty'],['chat-live','Assistant — live'],['scan-camera','Scan — camera'],['scan-processing','Scan — processing'],['scan-failed','Scan — failed']]],
-  ['Settings', [['settings','Settings'],['settings-sources','Sources'],['sources-status','Sources — status'],['settings-banks','Banks'],['settings-bank','Bank'],['settings-bank-add','Add a bank'],['settings-receipts','Shop apps'],['settings-webview','Shop login'],['settings-mail','E-mail'],['settings-mail-senders','E-mail senders'],['settings-ai','Assistant settings'],['settings-import','Statement import'],['settings-import-bank','Import — bank steps'],['settings-import-done','Import — done'],['settings-import-error','Import — error'],['bank-callback','Bank callback'],['settings-backup','Backup'],['settings-reset','Reset data'],['settings-notifications','Notifications'],['settings-language','Language'],['settings-diagnostics','Diagnostics'],['settings-log','Log'],['settings-about','About'],['settings-sharing','Household'],['settings-sharing-empty','Household — none'],['settings-sharing-error','Household — error'],['sharing-invite','Invite'],['sharing-invite-expired','Invite — expired'],['sharing-join','Join'],['sharing-confirm','Confirm the code']]],
+  ['Settings', [['settings','Settings'],['settings-sources','Sources'],['sources-status','Sources — status'],['settings-banks','Banks'],['settings-bank','Bank'],['settings-bank-add','Add a bank'],['settings-receipts','Shop apps'],['settings-webview','Shop login'],['settings-mail','E-mail'],['settings-mail-senders','E-mail senders'],['settings-ai','Assistant settings'],['settings-translation','Translation'],['settings-translation-setup','Translation — no key'],['settings-translation-refused','Translation — key refused'],['settings-translation-limit','Translation — limit reached'],['settings-translation-names','Translation — list of names damaged'],['settings-translation-offline','Translation — no connection'],['settings-import','Statement import'],['settings-import-bank','Import — bank steps'],['settings-import-done','Import — done'],['settings-import-error','Import — error'],['bank-callback','Bank callback'],['settings-backup','Backup'],['settings-reset','Reset data'],['settings-notifications','Notifications'],['settings-language','Language'],['settings-diagnostics','Diagnostics'],['settings-log','Log'],['settings-about','About'],['settings-sharing','Household'],['settings-sharing-empty','Household — none'],['settings-sharing-error','Household — error'],['sharing-invite','Invite'],['sharing-invite-expired','Invite — expired'],['sharing-join','Join'],['sharing-confirm','Confirm the code']]],
 ];
 const NOTES = {
   'today':'Tap the hero for “Hoe is dit berekend?”. The + button adds; “Can I afford it?” opens the check sheet. The sync line is the quiet last line. Rulers are computed from the demo dataset: tick = day 21 of 31.',
@@ -4676,6 +4841,8 @@ function pickCat(key){
 function pickCheckCat(key){ $('#check-cat').dataset.value = key; $('#check-cat-label').textContent = (PICK_CATS.find(c=>c[0]===key)||[,'—'])[1]; openSheet('sh-check'); }
 let toastT; function toast(msg, action){ const t=$('#toast'); $('#toast-text').textContent=msg; const a=$('#toast-action'); a.style.display = action?'':'none'; if(action){ a.textContent=action; } t.setAttribute('data-show',''); clearTimeout(toastT); toastT=setTimeout(()=>t.removeAttribute('data-show'), 2500); }
 function toggleSwitch(sw){ sw.setAttribute('aria-checked', sw.getAttribute('aria-checked')!=='true'); }
+// Incoming text: "Original" shows only what was received on this page or sheet; "Translated" goes back (1-head.html [data-or] / [data-tr]).
+function originalToggle(b){ const host = b.closest('.screen, .sheet'), on = host.dataset.original !== '1'; host.dataset.original = on ? '1' : '0'; b.setAttribute('aria-pressed', on); b.textContent = on ? 'Translated' : 'Original'; }
 function pickCategory(name){ closeSheet(); toast(`Category ${name} saved, also applied to 14 earlier transactions`, 'Undo'); }
 // Settings → Language & theme → Digits (Arabic's own): every number the prototype shows follows the choice (9-i18n.html numDigits).
 function digitsPress(b){ digitsChoice = b.dataset.digits; setLang(lang); }
@@ -4720,7 +4887,7 @@ function pickTxFilter(kind, name, chipId){
 }
 /* Settings → Reset data: the dialog names the area; everything has its own body. */
 const RESET_TITLES = {"transactions": "Reset transactions?", "banks": "Reset banks & accounts?", "shops": "Reset shops?", "plan": "Reset plan?", "receipts": "Reset receipts?", "mail": "Reset e-mail?", "all": "Reset everything?"};
-function openReset(k){ $('#reset-title').textContent = t(RESET_TITLES[k]); $('#reset-body').textContent = t(k === 'all' ? 'All data on this phone is removed and Kompas starts as new. Your AI keys, language and theme stay.' : "They are removed from this phone and can't be brought back, except from a backup."); openDialog('dlg-reset'); }
+function openReset(k){ $('#reset-title').textContent = t(RESET_TITLES[k]); $('#reset-body').textContent = t(k === 'all' ? 'All data on this phone is removed and Kompas starts as new. Your AI keys, language and theme stay. So do the translation key and the list of names.' : "They are removed from this phone and can't be brought back, except from a backup."); openDialog('dlg-reset'); }
 /* Inbox filter All · Payments · Recorded · Questions: hides rows by data-kind, then a section (header + list) with no visible row, and shows #inbox-none when nothing is left. */
 function inboxFilter(k){ $$('#inbox-chips .chip').forEach(c => c.setAttribute('aria-pressed', c.dataset.k === k)); $$('#s-inbox [data-kind]').forEach(r => { r.style.display = k === 'all' || r.dataset.kind === k ? '' : 'none'; }); let any = false; $$('#s-inbox .list.card').forEach(l => { const on = [...l.querySelectorAll('[data-kind]')].some(r => !r.hidden && r.style.display !== 'none'); l.style.display = on ? '' : 'none'; const h = l.previousElementSibling; if (h && h.classList.contains('section-header')) h.style.display = on ? '' : 'none'; any = any || on; }); $('#inbox-none').hidden = any; }
 /* senderTab drives the sender lists in Settings → E-mail (settings-mail-senders). */
@@ -5000,6 +5167,21 @@ const s2Done = d => d.querySelectorAll('[id]').forEach(e => e.removeAttribute('i
 { const d = s2Clone('insights-category-differs', 'insights-category');
   d.querySelector('.t-meta').insertAdjacentHTML('afterend', '<p class="t-meta ink-2" style="margin:8px 0 0">This budget counts cash, and what you still owe in full on the day you bought it. Money shows what left your account.</p>');
   s2Done(d); }
+/* Settings → Assistant → Translation: every state is the page with a key and one banner under its sentence; What Google can read and the steps to a key
+   are written once (#tr-reads, #tr-steps). */
+$('#s-settings-translation-setup [data-component=WhatGoogleReads]').innerHTML = $('#tr-reads').innerHTML;
+const trBanner = (tone, icon, title, small, button) => `<div class="banner${tone}" style="margin-top:16px" data-component="Banner"><svg class="i"><use href="#i-${icon}"/></svg><div class="txt">${title}<small>${small}</small></div>${button || ''}</div>`;
+const trState = (id, banner) => { const d = s2Clone('settings-translation-' + id, 'settings-translation'); d.querySelector('p').insertAdjacentHTML('afterend', banner); return d; };
+{ const d = trState('refused', trBanner(' over', 'lock', 'Google refused: check key and billing', 'Nothing is sent until a test works. New texts stay as received.', `<button class="btn text" onclick="toast('Translation works')">Test</button>`));
+  d.querySelector('#tr-reads').previousElementSibling.insertAdjacentHTML('beforebegin', '<div class="section-header"><span class="t-section">How to get a key</span></div>' + $('#tr-steps').outerHTML);
+  s2Done(d); }
+{ const d = trState('limit', trBanner(' tight', 'activity', "This month's limit is reached", 'Google goes on next month. Until then your own AI model translates; without one, texts stay as received.'));
+  d.querySelector('[data-component=TranslationUsage]').textContent = '450.000 of 450.000 characters used this month';
+  s2Done(d); }
+{ const d = trState('names', trBanner(' over', 'users', 'Kompas cannot read your list of names', 'Nothing is sent. Write the list again, also who left your household.', `<button class="btn text" onclick="openSheet('sh-translation-names')">Write the list</button>`));
+  const row = d.querySelector('[data-component=PrivateNames]'); row.querySelector('.l2').innerHTML = '<span class="c-over">Cannot be read</span>'; row.querySelector('.val').remove();
+  s2Done(d); }
+s2Done(trState('offline', trBanner('', 'wifi-off', 'No connection', 'New texts stay as received. Kompas translates them when you are online.')));
 function markMenu(){ const cur = document.querySelector('#phone .screen[data-active]')?.id.slice(2); document.querySelectorAll('#sh-menu .drawer-row').forEach(b => b.dataset.screen === cur ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current')); }
 /* design-lane end */
 </script>
@@ -5503,7 +5685,7 @@ Object.assign(NL, {
 'Reset e-mail?':'E-mail wissen?',
 'Reset everything?':'Alles wissen?',
 'They are removed from this phone and can\'t be brought back, except from a backup.':'Ze worden van deze telefoon verwijderd en zijn alleen met een back-up terug te halen.',
-'All data on this phone is removed and Kompas starts as new. Your AI keys, language and theme stay.':'Alle gegevens op deze telefoon worden verwijderd en Kompas begint als nieuw. Je AI-sleutels, taal en thema blijven.',
+'All data on this phone is removed and Kompas starts as new. Your AI keys, language and theme stay. So do the translation key and the list of names.':'Alle gegevens op deze telefoon worden verwijderd en Kompas begint als nieuw. Je AI-sleutels, taal en thema blijven. De vertaalsleutel en de namenlijst blijven ook.',
 'Reset':'Wissen',
 'Reset done':'Gewist',
 'Two AI helpers sort and explain your money. Neither sees account numbers.':'Twee AI-hulpen sorteren en verklaren je geld. Geen van beide ziet rekeningnummers.',
@@ -5513,7 +5695,7 @@ Object.assign(NL, {
 'Test the model':'Test het model',
 'What is sent':'Wat wordt verstuurd',
 'TypeSafe':'TypeSafe',
-'Shop and item names, cleaned-up descriptions and amounts':'Winkel- en productnamen, opgeschoonde omschrijvingen en bedragen',
+'Shop and item names, cleaned-up descriptions and amounts, and the words of a doubted translation':'Winkel- en productnamen, opgeschoonde omschrijvingen en bedragen, en de woorden van een twijfelachtige vertaling',
 'Your AI model':'Je AI-model',
 
 'Alerts':'Meldingen',
@@ -6004,7 +6186,7 @@ Object.assign(NL, {
 'Only subject and sender were read. On confirming, Kompas reads this sender\'s receipts.':'Alleen onderwerp en afzender zijn gelezen. Na bevestigen leest Kompas de bonnen van deze afzender.',
 'noreply@bol.com · \'Your receipt 12345\' · 11 Sep':'noreply@bol.com · \'Jouw bon 12345\' · 11 sep',
 'no-reply@thuisbezorgd.nl · \'Confirmation #88213\' · 9 Sep':'no-reply@thuisbezorgd.nl · \'Bevestiging #88213\' · 9 sep',
-'Shop and item names, receipt photos, the mail you chose and the figures the Assistant needs':'Winkel- en productnamen, bonfoto\'s, de mail die je koos en de cijfers die de assistent nodig heeft',
+'Shop and item names, receipt photos, the mail you chose, the figures the Assistant needs, and short texts to translate':'Winkel- en productnamen, bonfoto\'s, de mail die je koos, de cijfers die de assistent nodig heeft, en korte teksten om te vertalen',
 'Transactions and receipts older than this are removed from this phone. Yearly costs need 3 years of history to be found.':'Transacties en bonnen die ouder zijn, worden van deze telefoon verwijderd. Voor jaarlijkse kosten is 3 jaar geschiedenis nodig.',
 'Fixed costs, income, budgets, goals and wishes':'Vaste lasten, inkomen, budgetten, doelen en wensen',
 'Mailboxes, senders, and receipts and to-dos from mail':'Mailboxen, afzenders, en bonnen en agenda-items uit mail',
@@ -6183,6 +6365,83 @@ Object.assign(NL, {
 'yearly, December':'jaarlijks, december',
 'month unknown · Edit':'maand onbekend · Wijzig',
 'This budget counts cash, and what you still owe in full on the day you bought it. Money shows what left your account.':'Dit budget telt ook contant geld mee, en wat je nog moet betalen volledig op de dag dat je het kocht. Geld laat zien wat er van je rekening ging.',
+/* Incoming text (Clarity §8, step 8). */
+'Original':'Origineel',
+'Translated':'Vertaald',
+'Description':'Omschrijving',
+'Edit translation':'Vertaling aanpassen',
+'As received':'Zoals ontvangen',
+'In my language':'In mijn taal',
+'Restore automatic':'Automatische vertaling terugzetten',
+'Kompas keeps your words, also where the same text comes back.':'Kompas houdt jouw woorden aan, ook waar dezelfde tekst terugkomt.',
+'Translated by Google':'Vertaald door Google',
+'Translated by your AI model':'Vertaald door je AI-model',
+'Translation':'Vertaling',
+'Google translates your bank and receipt texts into the language of the app, with your own key.':'Google vertaalt je bank- en bonteksten naar de taal van de app, met je eigen sleutel.',
+'Nothing is sent. Texts stay as they came in.':'Er wordt niets verstuurd. Teksten blijven zoals ze binnenkwamen.',
+'What Google can read':'Wat Google kan lezen',
+'What a payment is about: rent, a fine, the hospital, a benefit, a church contribution, a debt. And what you bought, as printed, medicines too.':'Waar een betaling over gaat: huur, een boete, het ziekenhuis, een uitkering, een kerkbijdrage, een schuld. En wat je kocht, zoals het op de bon staat, ook medicijnen.',
+'Google does not get who, how much, which day or which account number. It comes from your own Google account, so Google can know it is about you.':'Google krijgt niet wie, hoeveel, welke dag of welk rekeningnummer. Het komt van je eigen Google-account, dus Google kan weten dat het over jou gaat.',
+'When a translation is doubted, TypeSafe and your Assistant\'s provider get the same words.':'Als er twijfel is over een vertaling, krijgen TypeSafe en de aanbieder van je Assistent dezelfde woorden.',
+'Names we recognise are taken out. A name we do not know, on something you bought, can still go along.':'Namen die we herkennen, halen we eruit. Een naam die we niet kennen, op iets wat je kocht, kan toch meegaan.',
+'Appointments and to-dos from your e-mail never go to Google. Your own AI model translates them.':'Afspraken en to-do\'s uit je e-mail gaan nooit naar Google. Je eigen AI-model vertaalt ze.',
+'Never sent for translation':'Nooit ter vertaling verstuurd',
+'Everyone in your household is on the list already.':'Iedereen in je huishouden staat al op de lijst.',
+'Cannot be read':'Niet te lezen',
+'No names yet':'Nog geen namen',
+'Add yourself, your family, your children and people you pay. Each name in Latin and in Arabic script.':'Voeg jezelf, je familie, je kinderen en mensen die je betaalt toe. Elke naam in Latijns en in Arabisch schrift.',
+'Add names':'Namen toevoegen',
+'A name Kompas does not know can go along to Google. Add yourself, your family and your children first.':'Een naam die Kompas niet kent, kan meegaan naar Google. Voeg eerst jezelf, je familie en je kinderen toe.',
+'Go on without names':'Doorgaan zonder namen',
+'Your own name and everyone who can be in your payments and receipts: family, children, friends, your landlord.':'Je eigen naam en iedereen die in je betalingen en bonnen kan staan: familie, kinderen, vrienden, je verhuurder.',
+'Write each name twice, in Latin and in Arabic script. Kompas does not know that Noor and نور are the same.':'Schrijf elke naam twee keer, in Latijns en in Arabisch schrift. Kompas weet niet dat Noor en نور dezelfde naam is.',
+'First name and surname':'Voornaam en achternaam',
+'The list is on this phone and in your encrypted backup.':'De lijst staat op deze telefoon en in je versleutelde back-up.',
+'How to get a key':'Zo krijg je een sleutel',
+'Open console.cloud.google.com in the browser and sign in with your Google account.':'Open console.cloud.google.com in de browser en log in met je Google-account.',
+'Create a project and turn on Billing for it. Google itself asks for a card there.':'Maak een project aan en zet Billing ervoor aan. Google zelf vraagt daar om een betaalkaart.',
+'Search for Cloud Translation API and choose Enable.':'Zoek Cloud Translation API en kies Enable.',
+'Under Credentials, create an API key. Choose Restrict key and tick only Cloud Translation API.':'Maak bij Credentials een API key aan. Kies Restrict key en vink alleen Cloud Translation API aan.',
+'Under Quotas & System Limits of that API, set the characters per day to 20.000. Under Billing, add a budget alert.':'Zet bij Quotas & System Limits van die API het aantal tekens per dag op 20.000. Voeg bij Billing een budget alert toe.',
+'Copy the key and paste it here.':'Kopieer de sleutel en plak hem hier.',
+'Google gives 500.000 characters a month free; above that you pay Google. Kompas stops at 450.000.':'Google geeft 500.000 tekens per maand gratis; daarboven betaal je Google. Kompas stopt bij 450.000.',
+'Google key':'Google-sleutel',
+'Kompas never asks for your Google password or a card. The key stays on this phone and in no backup.':'Kompas vraagt nooit om je Google-wachtwoord of een betaalkaart. De sleutel blijft op deze telefoon en komt in geen enkele back-up.',
+'Test translation':'Vertaling testen',
+'Translation works':'Vertaling werkt',
+'Kompas stops there. Google gives 500.000 characters a month free.':'Daar stopt Kompas. Google geeft 500.000 tekens per maand gratis.',
+'Your AI model refused the last translation. Check its name under Answers.':'Je AI-model weigerde de laatste vertaling. Controleer de naam van het model bij Antwoorden.',
+'Google refused: check key and billing':'Google weigert: controleer sleutel en facturering',
+'Nothing is sent until a test works. New texts stay as received.':'Er wordt niets verstuurd tot een test lukt. Nieuwe teksten blijven zoals ontvangen.',
+'This month\'s limit is reached':'De limiet van deze maand is bereikt',
+'Google goes on next month. Until then your own AI model translates; without one, texts stay as received.':'Google gaat volgende maand verder. Tot dan vertaalt je eigen AI-model; zonder model blijven teksten zoals ontvangen.',
+'Google\'s limit for today is reached':'De limiet van Google voor vandaag is bereikt',
+'Kompas cannot read your list of names':'Kompas kan je namenlijst niet lezen',
+'Nothing is sent. Write the list again, also who left your household.':'Er wordt niets verstuurd. Schrijf de lijst opnieuw, ook wie je huishouden verliet.',
+'Write the list':'Lijst schrijven',
+'New texts stay as received. Kompas translates them when you are online.':'Nieuwe teksten blijven zoals ontvangen. Kompas vertaalt ze zodra je online bent.',
+'Remove key and names':'Sleutel en namen verwijderen',
+'Remove key and names?':'Sleutel en namen verwijderen?',
+'What is translated stays. New texts stay as received. The key still exists at Google: delete it there too.':'Wat vertaald is, blijft. Nieuwe teksten blijven zoals ontvangen. Bij Google bestaat de sleutel nog: verwijder hem daar ook.',
+'Key and names removed':'Sleutel en namen verwijderd',
+'Google Translate':'Google Translate',
+'Bank and receipt texts in your language':'Bank- en bonteksten in jouw taal',
+'Short bank and receipt texts. Numbers, addresses and the names Kompas recognises are taken out first.':'Korte bank- en bonteksten. Nummers, adressen en de namen die Kompas herkent, worden er eerst uitgehaald.',
+'Incoming text':'Binnenkomende tekst',
+'Bank and receipt texts are translated. The received text stays under it.':'Bank- en bonteksten worden vertaald. De ontvangen tekst blijft eronder staan.',
+'Google translates some texts in Kompas. A translation can be wrong; the received text stays under it.':'Google vertaalt een deel van de teksten in Kompas. Een vertaling kan fout zijn; de ontvangen tekst blijft eronder staan.',
+/* The demo's received texts: the Dutch is what came in. Kompas uses these pairs without asking Google. */
+'Rent September':'Huur september',
+'Desk lamp':'Bureaulamp',
+'Batteries AA 8-pack':'Batterijen AA 8 stuks',
+'Dentist: check-up':'Tandarts — controle',
+'Half-yearly check-up; bring your care pass.':'Halfjaarlijkse controle; neem je zorgpas mee.',
+'Return the school form':'Formulier school terugsturen',
+'Information evening':'Informatieavond',
+'Car inspection':'Keuring auto',
+'Renew passport: make an appointment':'Paspoort verlengen — afspraak maken',
+'Parent-teacher meeting':'Oudergesprek',
+'Pick up driving licence':'Rijbewijs ophalen',
 /* NL anchor (English first): add a new string's 'English':'Dutch' entry above this line. */
 /* English first: strings that had only an Arabic entry; their Dutch, so every string has all three languages. */
 'paid 1 Sep':'betaald 1 sep','Kompas · 08:00':'Kompas · 08:00','Test':'Test','Kompas 0.1':'Kompas 0.1','Bank':'Bank','Sneakers € 80 — beslis nu':'Sneakers € 80 — beslis nu','Lidl, Veghel':'Lidl, Veghel','Albert Heijn, Veghel':'Albert Heijn, Veghel','Lidl ✓, AH ✓, Jumbo –':'Lidl ✓, AH ✓, Jumbo –','Doritos nacho':'Doritos nacho','Cola zero 1,5L':'Cola zero 1,5L','English@2':'English','ING':'ING','Rabobank':'Rabobank',
@@ -6469,6 +6728,7 @@ RULES.push([/^(€ [\d.,]+) per day on average$/, '$1 per dag gemiddeld'], [/^Fo
   [/^(.+) consent ends today$/, 'Toestemming voor $1 eindigt vandaag'],
   [/^(.+) is disconnected$/, '$1 is losgekoppeld'],
   [/^Consent until (\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec))$/, 'Toestemming tot $1'],
+  [/^([\d.]+) of ([\d.]+) characters used this month$/, '$1 van $2 tekens deze maand gebruikt'],
   /* RULES anchor (English first): add a new English-anchored rule that produces Dutch above this line, and its Arabic partner at the
      same place above the AR_RULES anchor (extract.mjs pairs RULES[i] with AR_RULES[i]). */
 );
@@ -6624,7 +6884,7 @@ Object.assign(AR, {
 'Reset e-mail?':'مسح البريد الإلكتروني؟',
 'Reset everything?':'مسح كل شيء؟',
 'They are removed from this phone and can\'t be brought back, except from a backup.':'تُحذف من هذا الهاتف ولا يمكن استعادتها إلا من نسخة احتياطية.',
-'All data on this phone is removed and Kompas starts as new. Your AI keys, language and theme stay.':'تُحذف كل البيانات على هذا الهاتف ويبدأ Kompas من جديد. تبقى مفاتيح الذكاء الاصطناعي واللغة والمظهر.',
+'All data on this phone is removed and Kompas starts as new. Your AI keys, language and theme stay. So do the translation key and the list of names.':'تُحذف كل البيانات على هذا الهاتف ويبدأ Kompas من جديد. تبقى مفاتيح الذكاء الاصطناعي واللغة والمظهر. ويبقى أيضًا مفتاح الترجمة وقائمة الأسماء.',
 'Reset':'مسح',
 'Reset done':'تم المسح',
 'Two AI helpers sort and explain your money. Neither sees account numbers.':'مساعدان ذكيان يفرزان أموالك ويشرحانها. لا يرى أيٌّ منهما أرقام الحسابات.',
@@ -6634,7 +6894,7 @@ Object.assign(AR, {
 'Test the model':'اختبر النموذج',
 'What is sent':'ما الذي يُرسل',
 'TypeSafe':'TypeSafe',
-'Shop and item names, cleaned-up descriptions and amounts':'أسماء المتاجر والعناصر، والأوصاف المنظفة والمبالغ',
+'Shop and item names, cleaned-up descriptions and amounts, and the words of a doubted translation':'أسماء المتاجر والعناصر، والأوصاف المنظفة والمبالغ، وكلمات الترجمة المشكوك فيها',
 'Your AI model':'نموذج الذكاء الاصطناعي لديك',
 
 'Alerts':'التنبيهات',
@@ -7125,7 +7385,7 @@ Object.assign(AR, {
 'Only subject and sender were read. On confirming, Kompas reads this sender\'s receipts.':'قُرئ الموضوع والمرسل فقط. بعد التأكيد يقرأ كومباس إيصالات هذا المرسل.',
 'noreply@bol.com · \'Your receipt 12345\' · 11 Sep':'noreply@bol.com · \'إيصالك 12345\' · 11 سبتمبر',
 'no-reply@thuisbezorgd.nl · \'Confirmation #88213\' · 9 Sep':'no-reply@thuisbezorgd.nl · \'تأكيد #88213\' · 9 سبتمبر',
-'Shop and item names, receipt photos, the mail you chose and the figures the Assistant needs':'أسماء المتاجر والأصناف وصور الإيصالات والبريد الذي اخترته والأرقام التي يحتاجها المساعد',
+'Shop and item names, receipt photos, the mail you chose, the figures the Assistant needs, and short texts to translate':'أسماء المتاجر والأصناف وصور الإيصالات والبريد الذي اخترته والأرقام التي يحتاجها المساعد، ونصوص قصيرة للترجمة',
 'Transactions and receipts older than this are removed from this phone. Yearly costs need 3 years of history to be found.':'تُحذف من هذا الهاتف المعاملات والإيصالات الأقدم من ذلك. يلزم سجل 3 سنوات لاكتشاف التكاليف السنوية.',
 'Fixed costs, income, budgets, goals and wishes':'التكاليف الثابتة والدخل والميزانيات والأهداف والأمنيات',
 'Mailboxes, senders, and receipts and to-dos from mail':'صناديق البريد والمرسلون والإيصالات والمهام من البريد',
@@ -7303,6 +7563,83 @@ Object.assign(AR, {
 'yearly, December':'سنويًا، ديسمبر',
 'month unknown · Edit':'الشهر غير معروف · تعديل',
 'This budget counts cash, and what you still owe in full on the day you bought it. Money shows what left your account.':'تشمل هذه الميزانية المدفوعات النقدية، وكل ما لم تسدده بعد بكامل مبلغه في يوم شرائه. أما صفحة المال فتعرض ما خرج من حسابك.',
+/* Incoming text (Clarity §8, step 8). */
+'Original':'الأصل',
+'Translated':'المترجَم',
+'Description':'الوصف',
+'Edit translation':'تعديل الترجمة',
+'As received':'كما ورد',
+'In my language':'بلغتي',
+'Restore automatic':'استعادة الترجمة التلقائية',
+'Kompas keeps your words, also where the same text comes back.':'يحتفظ Kompas بكلماتك، حتى حيث يتكرر النص نفسه.',
+'Translated by Google':'ترجمة Google',
+'Translated by your AI model':'ترجمة نموذج الذكاء الاصطناعي الخاص بك',
+'Translation':'الترجمة',
+'Google translates your bank and receipt texts into the language of the app, with your own key.':'يترجم Google نصوص البنك والإيصالات إلى لغة التطبيق، بمفتاحك الخاص.',
+'Nothing is sent. Texts stay as they came in.':'لا يُرسل شيء. تبقى النصوص كما وصلت.',
+'What Google can read':'ما يمكن لـ Google قراءته',
+'What a payment is about: rent, a fine, the hospital, a benefit, a church contribution, a debt. And what you bought, as printed, medicines too.':'موضوع الدفعة: إيجار، أو غرامة، أو مستشفى، أو إعانة، أو مساهمة للكنيسة، أو دين. وما اشتريته كما هو مطبوع، والأدوية أيضًا.',
+'Google does not get who, how much, which day or which account number. It comes from your own Google account, so Google can know it is about you.':'لا يصل إلى Google اسم صاحب الدفعة ولا المبلغ ولا اليوم ولا رقم الحساب. لكن النصوص تأتي من حسابك في Google، فيمكنه أن يعرف أنها عنك.',
+'When a translation is doubted, TypeSafe and your Assistant\'s provider get the same words.':'عند الشك في ترجمة ما، تصل الكلمات نفسها إلى TypeSafe وإلى مزوّد المساعد.',
+'Names we recognise are taken out. A name we do not know, on something you bought, can still go along.':'نحذف الأسماء التي نعرفها. أما اسم لا نعرفه على شيء اشتريته فقد يُرسل معه.',
+'Appointments and to-dos from your e-mail never go to Google. Your own AI model translates them.':'المواعيد والمهام من بريدك لا تصل إلى Google أبدًا. يترجمها نموذج الذكاء الاصطناعي الخاص بك.',
+'Never sent for translation':'لا يُرسل للترجمة أبدًا',
+'Everyone in your household is on the list already.':'كل أفراد أسرتك في القائمة بالفعل.',
+'Cannot be read':'تتعذر قراءتها',
+'No names yet':'لا توجد أسماء بعد',
+'Add yourself, your family, your children and people you pay. Each name in Latin and in Arabic script.':'أضف نفسك وعائلتك وأطفالك ومن تدفع لهم. كل اسم بالحروف اللاتينية وبالحروف العربية.',
+'Add names':'إضافة أسماء',
+'A name Kompas does not know can go along to Google. Add yourself, your family and your children first.':'قد يصل إلى Google اسم لا يعرفه Kompas. أضف نفسك وعائلتك وأطفالك أولًا.',
+'Go on without names':'المتابعة بدون أسماء',
+'Your own name and everyone who can be in your payments and receipts: family, children, friends, your landlord.':'اسمك وكل من قد يظهر في مدفوعاتك وإيصالاتك: العائلة والأطفال والأصدقاء ومالك البيت.',
+'Write each name twice, in Latin and in Arabic script. Kompas does not know that Noor and نور are the same.':'اكتب كل اسم مرتين، بالحروف اللاتينية وبالحروف العربية. لا يعرف Kompas أن Noor ونور اسم واحد.',
+'First name and surname':'الاسم واسم العائلة',
+'The list is on this phone and in your encrypted backup.':'القائمة على هذا الهاتف وفي نسختك الاحتياطية المشفرة.',
+'How to get a key':'كيف تحصل على مفتاح',
+'Open console.cloud.google.com in the browser and sign in with your Google account.':'افتح console.cloud.google.com في المتصفح وسجّل الدخول بحسابك في Google.',
+'Create a project and turn on Billing for it. Google itself asks for a card there.':'أنشئ مشروعًا وفعّل له Billing. يطلب Google نفسه بطاقة دفع هناك.',
+'Search for Cloud Translation API and choose Enable.':'ابحث عن Cloud Translation API واختر Enable.',
+'Under Credentials, create an API key. Choose Restrict key and tick only Cloud Translation API.':'في Credentials أنشئ API key. اختر Restrict key وحدد Cloud Translation API فقط.',
+'Under Quotas & System Limits of that API, set the characters per day to 20.000. Under Billing, add a budget alert.':'في Quotas & System Limits لتلك الواجهة، اجعل عدد الأحرف في اليوم 20.000. وفي Billing أضف تنبيهًا للميزانية.',
+'Copy the key and paste it here.':'انسخ المفتاح والصقه هنا.',
+'Google gives 500.000 characters a month free; above that you pay Google. Kompas stops at 450.000.':'يمنح Google 500.000 حرف مجانًا كل شهر، وما زاد تدفعه لـ Google. يتوقف Kompas عند 450.000.',
+'Google key':'مفتاح Google',
+'Kompas never asks for your Google password or a card. The key stays on this phone and in no backup.':'لا يطلب Kompas أبدًا كلمة مرور Google ولا بطاقة دفع. يبقى المفتاح على هذا الهاتف ولا يدخل في أي نسخة احتياطية.',
+'Test translation':'اختبار الترجمة',
+'Translation works':'الترجمة تعمل',
+'Kompas stops there. Google gives 500.000 characters a month free.':'يتوقف Kompas عندها. يمنح Google 500.000 حرف مجانًا كل شهر.',
+'Your AI model refused the last translation. Check its name under Answers.':'رفض نموذج الذكاء الاصطناعي آخر ترجمة. تحقق من اسم النموذج في "الإجابات".',
+'Google refused: check key and billing':'رفض Google: تحقق من المفتاح والفوترة',
+'Nothing is sent until a test works. New texts stay as received.':'لا يُرسل شيء حتى ينجح الاختبار. تبقى النصوص الجديدة كما وردت.',
+'This month\'s limit is reached':'بلغت حد هذا الشهر',
+'Google goes on next month. Until then your own AI model translates; without one, texts stay as received.':'يواصل Google الشهر القادم. وحتى ذلك الحين يترجم نموذج الذكاء الاصطناعي الخاص بك، ومن دونه تبقى النصوص كما وردت.',
+'Google\'s limit for today is reached':'بلغت حد Google لهذا اليوم',
+'Kompas cannot read your list of names':'لا يستطيع Kompas قراءة قائمة أسمائك',
+'Nothing is sent. Write the list again, also who left your household.':'لا يُرسل شيء. اكتب القائمة من جديد، ومعها من غادر أسرتك.',
+'Write the list':'كتابة القائمة',
+'New texts stay as received. Kompas translates them when you are online.':'تبقى النصوص الجديدة كما وردت. يترجمها Kompas عندما تتصل بالإنترنت.',
+'Remove key and names':'حذف المفتاح والأسماء',
+'Remove key and names?':'حذف المفتاح والأسماء؟',
+'What is translated stays. New texts stay as received. The key still exists at Google: delete it there too.':'يبقى ما تُرجم. وتبقى النصوص الجديدة كما وردت. المفتاح ما زال موجودًا لدى Google، فاحذفه هناك أيضًا.',
+'Key and names removed':'حُذف المفتاح والأسماء',
+'Google Translate':'Google Translate',
+'Bank and receipt texts in your language':'نصوص البنك والإيصالات بلغتك',
+'Short bank and receipt texts. Numbers, addresses and the names Kompas recognises are taken out first.':'نصوص قصيرة من البنك والإيصالات. تُحذف منها أولًا الأرقام والعناوين والأسماء التي يعرفها Kompas.',
+'Incoming text':'النصوص الواردة',
+'Bank and receipt texts are translated. The received text stays under it.':'تُترجم نصوص البنك والإيصالات، ويبقى النص الوارد تحتها.',
+'Google translates some texts in Kompas. A translation can be wrong; the received text stays under it.':'يترجم Google بعض النصوص في Kompas. قد تخطئ الترجمة، ويبقى النص الوارد تحتها.',
+/* The demo's received texts. */
+'Rent September':'إيجار سبتمبر',
+'Desk lamp':'مصباح مكتب',
+'Batteries AA 8-pack':'بطاريات AA، عبوة من 8',
+'Dentist: check-up':'طبيب الأسنان: فحص',
+'Half-yearly check-up; bring your care pass.':'فحص نصف سنوي؛ أحضر بطاقة التأمين الصحي.',
+'Return the school form':'إعادة نموذج المدرسة',
+'Information evening':'أمسية تعريفية',
+'Car inspection':'فحص السيارة',
+'Renew passport: make an appointment':'تجديد جواز السفر: حجز موعد',
+'Parent-teacher meeting':'لقاء أولياء الأمور',
+'Pick up driving licence':'استلام رخصة القيادة',
 /* AR anchor (English first): add a new string's 'English':'Arabic' entry above this line. */
 });
 AR_RULES.push([/^(€ [\d.,]+) per day on average$/, '$1 في اليوم في المتوسط'], [/^Found: (€ [\d.,]+) on the (1|21|31)st$/, 'وُجد: $1 في يوم $2'], [/^Found: (€ [\d.,]+) on the (2|22)nd$/, 'وُجد: $1 في يوم $2'], [/^Found: (€ [\d.,]+) on the (3|23)rd$/, 'وُجد: $1 في يوم $2'], [/^Found: (€ [\d.,]+) on the (\d{1,2})th$/, 'وُجد: $1 في يوم $2'], [/^AI calls this month: (\d+) · ([\d.]+) tokens$/, 'استدعاءات الذكاء الاصطناعي هذا الشهر: $1 · $2 رمز'], [/^Backup made, ([\d,]+) MB$/, 'أُنشئت النسخة الاحتياطية، $1 MB'], [/^(\d+) of (\d+) correct · ([\d,]+) s average · (€ [\d.,]+|—) per 100$/, '$1 من $2 صحيحة · $3 ث متوسط · $4 لكل 100'], [/^([\d.]+) new, (\d+) duplicates, (\d+) accounts$/, '$1 جديدة، $2 مكررة، $3 حسابات'], [/^([\d.]+) new, (\d+) duplicates, 1 account$/, '$1 جديدة، $2 مكررة، حساب واحد'], [/^(€ [\d.,]+) per day$/, '$1 في اليوم'], [/^(\d+) days left$/, 'متبقٍ $1 يومًا'], [/^(\d+)× bought$/, '$1× مشتراة'], [/^(\d+) × (€ [\d.,]+) · next (.+)$/, '$1 × $2 · التالي $3'], [/^instalment (\d) of (\d) · (.+)$/, 'القسط $1 من $2 · $3'], [/^Also applied to ([3-9]|10) earlier items with the same name\.$/, 'يُطبَّق أيضًا على $1 عناصر سابقة بالاسم نفسه.'], [/^Also applied to (\d+) earlier items with the same name\.$/, 'يُطبَّق أيضًا على $1 عنصرًا سابقًا بالاسم نفسه.'], [/^Receipt saved, linked to (.+) (€ [\d.,]+)$/, 'حُفظ الإيصال، مرتبط بـ $1 $2'], [/^(\d+)× this period · usually (Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday)$/, '$1× هذه الفترة · غالبًا $2'], [/^(\d+)× this period$/, '$1× هذه الفترة'], [/^(.+) \(purchase unknown\)$/, '$1 (عملية شراء غير معروفة)'], [/^Opens (.+) in the browser$/, 'يفتح $1 في المتصفح'], [/^Consent valid until (\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec) \d{4})$/, 'الإذن ساري حتى $1'], [/^First payment seen on (\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec))\. What is still outstanding\?$/, 'شوهدت أول دفعة في $1. كم المتبقي؟'], [/^(.+) vs last period · (rising|falling|stable)$/, '$1 مقارنة بالفترة السابقة · $2'], [/^This replaces all data on this phone with the backup file (.+)\.$/, 'هذا يستبدل كل البيانات على هذا الهاتف بملف النسخة الاحتياطية $1.'],
@@ -7577,6 +7914,7 @@ AR_RULES.push([/^(€ [\d.,]+) per day on average$/, '$1 في اليوم في ا
   [/^(.+) consent ends today$/, 'ينتهي إذن ⁨$1⁩ اليوم'],
   [/^(.+) is disconnected$/, 'تم فصل ⁨$1⁩'],
   [/^Consent until (\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec))$/, 'الإذن حتى $1'],
+  [/^([\d.]+) of ([\d.]+) characters used this month$/, 'استُخدم $1 من $2 حرف هذا الشهر'],
   /* AR_RULES anchor (English first): add the Arabic partner of a new rule above this line, at the same index as in RULES. */
 );
 setLang(lang);
@@ -7721,7 +8059,7 @@ async function pushAll(){
   const runs = []; if (opts.screens) runs.push(['en','light',ids]); if (opts.ar) runs.push(['ar','light',['today','plan','money','transactions','settings']]); if (opts.dark) runs.push(['en','dark',['today','plan','money','transactions','settings']]);
   for (const [L,T,list] of runs){ setLang(L); setAppTheme(T); for (const id of list){ if (FX.stop) return; go(id, false); closeSheet(); await settle(); const sec = document.querySelector('.screen[data-active]'); const nm = (sec && sec.getAttribute('data-component')) || id; FX.log(`${nm} · ${L} · ${T}`); post({ type:'screen', payload: exportRoot(phone, nm, { lang:L, theme:T, dir: getComputedStyle(phone).direction, skipRoot:true }) }); await waitAck(); }
     if (L==='en' && T==='light' && opts.screens){ // sheets and dialogs on Today
-      go('today', false); for (const sh of ['sh-check','sh-cash','sh-income','sh-income-nomonth','sh-candidate','sh-category','sh-category-pick','sh-explain','sh-explain-money','sh-explain-due','sh-explain-outstanding','sh-explain-health','sh-period','sh-decide','sh-accounts','sh-link-receipt','sh-item-edit','sh-goal','sh-liability','sh-purchase','sh-tx-filter','sh-quiet','sh-ai-test','sh-provider','sh-passphrase','sh-menu']){ if (FX.stop) return; openSheet(sh); await settle(); FX.log('Sheet/'+sh); post({ type:'screen', payload: exportRoot(phone, document.getElementById(sh).getAttribute('data-component')||sh, { lang:L, theme:T, dir:'ltr', group:'Sheets', skipRoot:true }) }); await waitAck(); }
+      go('today', false); for (const sh of ['sh-check','sh-cash','sh-income','sh-income-nomonth','sh-candidate','sh-category','sh-category-pick','sh-explain','sh-explain-money','sh-explain-due','sh-explain-outstanding','sh-explain-health','sh-period','sh-decide','sh-accounts','sh-link-receipt','sh-item-edit','sh-goal','sh-liability','sh-purchase','sh-tx-filter','sh-quiet','sh-ai-test','sh-provider','sh-translation-names','sh-translation-edit','sh-passphrase','sh-menu']){ if (FX.stop) return; openSheet(sh); await settle(); FX.log('Sheet/'+sh); post({ type:'screen', payload: exportRoot(phone, document.getElementById(sh).getAttribute('data-component')||sh, { lang:L, theme:T, dir:'ltr', group:'Sheets', skipRoot:true }) }); await waitAck(); }
       for (const d of ['dlg-inactive','dlg-restore','dlg-history','dlg-reset','dlg-disconnect','dlg-delete-receipt','dlg-consent','dlg-mail','dlg-mail-disconnect','dlg-chat-confirm']){ openDialog(d); await settle(); post({ type:'screen', payload: exportRoot(phone, 'Dialog/'+d.slice(4), { lang:L, theme:T, dir:'ltr', group:'Dialogs', skipRoot:true }) }); await waitAck(); }
       closeSheet(); }
   }

@@ -1,5 +1,5 @@
 {
-  "generated": "2026-12-25T14:59:56.245Z",
+  "generated": "2026-12-25T18:29:39.819Z",
   "size": {
     "width": 412,
     "height": 915
@@ -1177,6 +1177,72 @@
       }
     },
     {
+      "id": "settings-translation",
+      "label": "Translation",
+      "group": "Settings",
+      "component": "Screen/SettingsTranslation",
+      "files": {
+        "en": "reference/en/settings-translation.png",
+        "nl": "reference/nl/settings-translation.png",
+        "ar": "reference/ar/settings-translation.png"
+      }
+    },
+    {
+      "id": "settings-translation-setup",
+      "label": "Translation — no key",
+      "group": "Settings",
+      "component": "Screen/SettingsTranslation-Setup",
+      "files": {
+        "en": "reference/en/settings-translation-setup.png",
+        "nl": "reference/nl/settings-translation-setup.png",
+        "ar": "reference/ar/settings-translation-setup.png"
+      }
+    },
+    {
+      "id": "settings-translation-refused",
+      "label": "Translation — key refused",
+      "group": "Settings",
+      "component": "Screen/SettingsTranslation-Refused",
+      "files": {
+        "en": "reference/en/settings-translation-refused.png",
+        "nl": "reference/nl/settings-translation-refused.png",
+        "ar": "reference/ar/settings-translation-refused.png"
+      }
+    },
+    {
+      "id": "settings-translation-limit",
+      "label": "Translation — limit reached",
+      "group": "Settings",
+      "component": "Screen/SettingsTranslation-Limit",
+      "files": {
+        "en": "reference/en/settings-translation-limit.png",
+        "nl": "reference/nl/settings-translation-limit.png",
+        "ar": "reference/ar/settings-translation-limit.png"
+      }
+    },
+    {
+      "id": "settings-translation-names",
+      "label": "Translation — list of names damaged",
+      "group": "Settings",
+      "component": "Screen/SettingsTranslation-Names",
+      "files": {
+        "en": "reference/en/settings-translation-names.png",
+        "nl": "reference/nl/settings-translation-names.png",
+        "ar": "reference/ar/settings-translation-names.png"
+      }
+    },
+    {
+      "id": "settings-translation-offline",
+      "label": "Translation — no connection",
+      "group": "Settings",
+      "component": "Screen/SettingsTranslation-Offline",
+      "files": {
+        "en": "reference/en/settings-translation-offline.png",
+        "nl": "reference/nl/settings-translation-offline.png",
+        "ar": "reference/ar/settings-translation-offline.png"
+      }
+    },
+    {
       "id": "settings-import",
       "label": "Statement import",
       "group": "Settings",
@@ -1578,6 +1644,16 @@
       "file": "reference/en/sh-provider.png"
     },
     {
+      "id": "sh-translation-names",
+      "component": "Sheet/TranslationNames",
+      "file": "reference/en/sh-translation-names.png"
+    },
+    {
+      "id": "sh-translation-edit",
+      "component": "Sheet/TranslationEdit",
+      "file": "reference/en/sh-translation-edit.png"
+    },
+    {
       "id": "sh-passphrase",
       "component": "Sheet/Passphrase",
       "file": "reference/en/sh-passphrase.png"
@@ -1743,6 +1819,16 @@
       "id": "dlg-share-stop",
       "component": "Dialog",
       "file": "reference/en/dlg-share-stop.png"
+    },
+    {
+      "id": "dlg-translation-nonames",
+      "component": "Dialog",
+      "file": "reference/en/dlg-translation-nonames.png"
+    },
+    {
+      "id": "dlg-translation-remove",
+      "component": "Dialog",
+      "file": "reference/en/dlg-translation-remove.png"
     },
     {
       "id": "dlg-restore",
