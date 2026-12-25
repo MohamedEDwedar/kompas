@@ -133,7 +133,7 @@ describe('an invite that was opened', () => {
   test('it asks, and nothing is made or queued before Join; Join tapped twice joins once', async () => {
     await opened();
     const r = await render(shell(<SharingJoin />));
-    expect(r.getByTestId('screen-sharing-join-ask')).toBeTruthy();
+    await waitFor(() => expect(r.getByTestId('screen-sharing-join-ask')).toBeTruthy());
     expect(r.getByText('Join this household?')).toBeTruthy();
     expect(r.getByText('Only go on when you know whose invite this is.')).toBeTruthy();
     expect(mockScan).toBeUndefined(); // no camera behind it
@@ -148,7 +148,7 @@ describe('an invite that was opened', () => {
   test('Cancel forgets it', async () => {
     await opened();
     const r = await render(shell(<SharingJoin />));
-    await fireEvent.press(r.getByText('Cancel'));
+    await fireEvent.press(await r.findByText('Cancel'));
     expect(usePairing.getState().invite).toBeNull();
     expect([[...mockCarrier.files.keys()], guest.store.size]).toEqual([[], 0]);
   });
@@ -157,7 +157,7 @@ describe('an invite that was opened', () => {
     await opened();
     mockSkew = 11 * 60_000;
     const r = await render(shell(<SharingJoin />));
-    await fireEvent.press(r.getByText('Join'));
+    await fireEvent.press(await r.findByText('Join'));
     await waitFor(() => expect(useOverlay.getState().toast?.text).toBe('This invite expired.'));
     expect(usePairing.getState().invite).toBeNull();
     expect(mockReplace).not.toHaveBeenCalledWith('/settings/household/confirm');

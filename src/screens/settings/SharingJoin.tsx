@@ -1,27 +1,82 @@
 import { useRef, useState } from 'react';
 import { useRouter } from 'expo-router';
-import { StyleSheet, useWindowDimensions, View } from 'react-native';
+import { ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Txt } from '@/components/primitives/Txt';
 import { Press } from '@/components/primitives/Pressable';
 import { Icon } from '@/components/Icon';
+import { EmptyState } from '@/components/EmptyState';
+import { JoinAsk } from '@/components/JoinAsk';
+import { ScreenHeader } from '@/components/ScreenHeader';
 import { cameraAccess } from '@/platform/registry';
 import { CamControl, WHITE, WHITE_15, WHITE_70, WHITE_90 } from '@/components/CameraChrome';
 import { DIM_35, useTheme } from '@/lib/theme';
 import { useSession } from '@/state/session';
 import { useOverlay } from '@/state/overlay';
+import { usePairing } from '@/state/pairing';
 import { useScan } from '@/hooks/useScan';
+import { useSharing } from '@/hooks/useSharing';
 import { pickShareFile, startJoin } from '@/hooks/pairingFlow';
+import { goBack } from '@/navigation/goBack';
 import { useQueryClient } from '@tanstack/react-query';
 import { t, tr } from '@/i18n';
 
 const GUIDE = 240;
 
-// prototype/parts/4d-shopping-sharing-screens.html Screen/SharingJoin (`no-tabs`): the camera reads the other phone's QR and
-// hands it to the pairing; the invite file is the alternative. The prototype's "Simulate a scan" chip is part of the clickable
-// prototype only and is not here. Without a camera (web, demo) the screen is the solid chrome, as the receipt scanner is.
-// The invite file (the file button) and a scan both start the join through startJoin.
+/** The join page: the scanner, or the question about an invite that was opened (the phone's own camera read the code, a file). */
 export function SharingJoin() {
+  const invite = usePairing((s) => s.invite);
+  const demo = useSession((s) => s.demo);
+  const state = useSession((s) => s.state);
+  // Once it asks it stays the question: a Join on its way must not turn into a camera.
+  const [asked, setAsked] = useState(false);
+  if (invite && !asked) setAsked(true);
+  return (demo ? state === 'ask' || state === 'member' : asked || !!invite) ? <Ask member={demo ? state === 'member' : undefined} /> : <Scanner />;
+}
+
+// prototype/parts/areas/settings-screens.html Screen/SharingJoin-Ask and -AskMember.
+function Ask({ member }: { member?: boolean }) {
+  const router = useRouter();
+  const lang = useSession((s) => s.lang);
+  const demo = useSession((s) => s.demo);
+  const { color, space } = useTheme();
+  const showToast = useOverlay((s) => s.showToast);
+  const { invite, forget } = usePairing();
+  const { model } = useSharing();
+  const busy = useRef(false);
+  const inOne = demo ? !!member : model && !!model.household;
+  const leave = () => { forget(); goBack(router, '/settings/household'); };
+
+  async function onJoin() {
+    if (demo) return router.replace('/settings/household/confirm');
+    if (busy.current || !invite) return;
+    busy.current = true;
+    const fail = await startJoin(invite, lang);
+    if (fail) { showToast(fail); return leave(); } // it lapsed, or is none: a new one has to be opened
+    router.replace('/settings/household/confirm');
+    forget();
+  }
+
+  return (
+    <View testID={inOne == null ? undefined : inOne ? 'screen-sharing-join-ask-member' : 'screen-sharing-join-ask'} style={{ flex: 1, backgroundColor: color.paper }}>
+      <ScreenHeader back={{ label: t('household-2', lang), onPress: leave }} />
+      <ScrollView contentContainerStyle={{ paddingHorizontal: space.screen, paddingBottom: 24 }}>
+        {inOne === false && <JoinAsk onJoin={() => { void onJoin(); }} onCancel={leave} />}
+        {inOne && (
+          <EmptyState
+            icon="users" text={t('you-are-already-in-a-household', lang)} paddingTop={72} note={t('to-join-another-one-leave-this-one-first', lang)}
+            action={{ label: t('to-your-household', lang), onPress: () => { forget(); router.replace('/settings/household'); } }}
+          />
+        )}
+      </ScrollView>
+    </View>
+  );
+}
+
+// prototype/parts/4d-shopping-sharing-screens.html Screen/SharingJoin (`no-tabs`): the camera reads the other phone's QR and
+// hands it to the pairing; the invite file is the alternative, and that asks first. The prototype's "Simulate a scan" chip is part of the clickable
+// prototype only and is not here. Without a camera (web, demo) the screen is the solid chrome, as the receipt scanner is.
+function Scanner() {
   const router = useRouter();
   const lang = useSession((s) => s.lang);
   const demo = useSession((s) => s.demo);

@@ -20,6 +20,7 @@ import { useActionToast } from '@/hooks/useActionToast';
 import { backupLabel, useBackup, type BackupModel } from '@/hooks/settings/backup';
 import { useBackupActions, useBackupList, useKeepHistory } from '@/hooks/useBackup';
 import { useSettingWrite } from '@/hooks/useSettingWrite';
+import { useSharing } from '@/hooks/useSharing';
 import { useClock } from '@/lib/clock';
 import { log } from '@/lib/log';
 import { t } from '@/i18n';
@@ -52,6 +53,7 @@ function BackupScreen({ backup }: { backup: BackupModel }) {
   const actions = useBackupActions();
   const write = useSettingWrite();
   const keepHistory = useKeepHistory();
+  const { model: sharing } = useSharing();
   const [includeReceipts, setIncludeReceipts] = useState(backup.includeReceipts);
   // Outside demo the switch is the stored choice (exportBackup takes it when backing up).
   const onIncludeReceipts = (v: boolean) => {
@@ -108,6 +110,7 @@ function BackupScreen({ backup }: { backup: BackupModel }) {
     openDialog('restore', {
       title: t('restore-backup', lang),
       body: 'when' in from ? restoreBody(from.when, lang) : restoreBodyFile(from.fileName, lang),
+      ...(sharing?.household && { more: t('your-household-is-not-in-a-backup-what-you-owe-e', lang) }),
       actions: [
         { label: t('cancel', lang), variant: 'secondary', autofocus: true, onPress: closeDialog },
         { label: t('restore', lang), variant: 'danger', onPress: () => { closeDialog(); onConfirm(); } },

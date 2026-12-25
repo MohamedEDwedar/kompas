@@ -23,16 +23,14 @@ import { useClock } from '@/lib/clock';
 import { useSession } from '@/state/session';
 import { useOverlay } from '@/state/overlay';
 import { useQueryClient } from '@tanstack/react-query';
-import { pickShareFile } from '@/hooks/pairingFlow';
+import { goScan, pickShareFile } from '@/hooks/pairingFlow';
 import { fileWhen, seenWhen, useSharing, type SharingModel } from '@/hooks/useSharing';
-import { useBalance } from '@/hooks/useSharingSplit';
-import { sourceCents } from '@/lib/money';
-import type { BalanceView } from '@/sharing/settle';
+import { useBalanceLine } from '@/hooks/useBalanceLine';
+import { useLeaveHousehold } from '@/hooks/useLeaveHousehold';
 import { carrierInfo, registry } from '@/sharing/carriers/registry';
-import { changesWaiting, lastFileFailed, lastFileText, lastSeenText, membersLine, needsSignIn, owesYouAmount, syncedChanges, youLeft, youOweAmount } from '@/i18n/compose';
+import { changesWaiting, lastFileFailed, lastFileText, lastSeenText, membersLine, needsSignIn, syncedChanges } from '@/i18n/compose';
 import { useNearby } from '@/hooks/useNearby';
-import { t, tr, trStored } from '@/i18n';
-import type { Lang } from '@/state/session';
+import { t, tr } from '@/i18n';
 
 // prototype/parts/4d-shopping-sharing-screens.html Screen/SettingsSharing, -Empty and -Error. A real household lists the
 // enabled carriers (the share file in S1); the prototype's own rows (the file and the same Wi-Fi), its problem banners
@@ -64,15 +62,6 @@ function SharingScreen({ model }: { model: SharingModel }) {
   );
 }
 
-/** The row's value: who owes what, as one sentence ("Sara owes you € 86,40", "You owe Sara € 86,40"); nothing when square or when more than one member has a balance (the screen lists them). */
-export function balanceValue(v: BalanceView | null | undefined, lang: Lang): string | undefined {
-  const open = v ? v.rows.filter((x) => x.cents !== 0) : [];
-  if (!v || v.netted || open.length !== 1) return undefined;
-  const [r] = open;
-  const name = trStored(r.name, lang), amount = sourceCents(Math.abs(r.cents));
-  return r.cents > 0 ? owesYouAmount(name, amount, lang) : youOweAmount(name, amount, lang);
-}
-
 function NoHousehold() {
   const router = useRouter();
   const lang = useSession((s) => s.lang);
@@ -82,8 +71,8 @@ function NoHousehold() {
     <>
       <EmptyState icon="users" text={t('share-lists-wishes-goals-and-costs-with-the-peop', lang)} paddingTop={72} paddingBottom={0} action={{ label: t('create-a-household', lang), onPress: () => openSheet('share-create') }} />
       <View style={{ alignItems: 'center', gap: 12, paddingHorizontal: 16, marginTop: 12 }}>
-        <Button label={t('join-with-a-code', lang)} variant="text" onPress={() => router.push('/settings/household/join')} />
-        <Txt style="meta" color={color['ink-2']} textStyle={{ maxWidth: 280, textAlign: 'center' }}>{t('kompas-has-no-server-changes-travel-between-your', lang)}</Txt>
+        <Button label={t('scan-the-code-on-the-other-phone', lang)} variant="text" onPress={() => goScan(router)} />
+        <Txt style="meta" color={color['ink-2']} textStyle={{ maxWidth: 280, textAlign: 'center' }}>{t('no-account-and-no-server-what-you-share-goes-fro', lang)}</Txt>
       </View>
     </>
   );
@@ -99,10 +88,11 @@ function Household({ model, household }: { model: SharingModel; household: NonNu
   const { color } = useTheme();
   const now = useClock();
   const client = useQueryClient();
-  const { openSheet, openDialog, closeDialog, showToast } = useOverlay();
-  const { leave, syncNow } = useSharing();
+  const { openSheet, showToast } = useOverlay();
+  const { syncNow } = useSharing();
+  const { ask: askLeave } = useLeaveHousehold();
   const nearby = useNearby();
-  const { data: balance } = useBalance();
+  const { line } = useBalanceLine();
   const others = model.members.filter((m) => !m.isMe);
   const only = others.length === 1 ? others[0] : null;
   const carrierProblem = demo ? null : model.problems.carrier;
@@ -120,28 +110,6 @@ function Household({ model, household }: { model: SharingModel; household: NonNu
     : demoProblems
       ? [{ id: 'drive', value: t('sign-in-expired', lang) }, { id: 'wifi', icon: 'wifi-off', value: tr('Sara is not on this network', lang) }]
       : [{ id: 'file', value: lastFileText('15 Sep', '21:14', lang) }, { id: 'wifi', value: t('ready-when-both-phones-are-home', lang) }];
-
-  function askLeave() {
-    openDialog('share-leave', {
-      title: t('leave-household-2', lang),
-      body: tr('You keep what you already have and get no new changes. The others get a new key.', lang),
-      actions: [
-        { label: t('cancel', lang), variant: 'secondary', autofocus: true, onPress: closeDialog },
-        {
-          label: t('leave', lang), variant: 'danger',
-          onPress: async () => {
-            closeDialog();
-            try {
-              if (!demo && (await leave.mutateAsync()) === 'send') return openSheet('share-send', { leaving: household.name });
-              showToast(youLeft(household.name, lang));
-            } catch {
-              showToast(t('couldn-t-save-try-again', lang));
-            }
-          },
-        },
-      ],
-    });
-  }
 
   return (
     <>
@@ -239,10 +207,10 @@ function Household({ model, household }: { model: SharingModel; household: NonNu
 
       <SectionHeader title={t('shared-costs', lang)} />
       <List card>
-        <ListRow title={t('split-and-settle-up', lang)} tile={{ icon: 'scale', color: categoryColor(CATEGORY_KEY.savings) }} value={balanceValue(balance, lang)} chevron onPress={() => router.push('/plan/shared')} />
+        <ListRow title={t('split-and-settle-up', lang)} tile={{ icon: 'scale', color: categoryColor(CATEGORY_KEY.savings) }} value={line && line.kind !== 'net' ? line.text : undefined} chevron onPress={() => router.push('/plan/shared')} />
       </List>
 
-      <Button label={t('leave-household', lang)} variant="text" color={color.over} padding={0} style={{ marginTop: 24 }} onPress={askLeave} />
+      <Button label={t('leave-household', lang)} variant="text" color={color.over} padding={0} style={{ marginTop: 24 }} onPress={() => askLeave()} />
       <Txt style="meta" color={color['ink-2']} textStyle={{ marginTop: 12, marginHorizontal: 4 }}>{t('kompas-has-no-server-changes-travel-between-your-2', lang)}</Txt>
     </>
   );

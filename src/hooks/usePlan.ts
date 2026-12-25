@@ -9,7 +9,7 @@ import { listIncomeSources } from '@/data/repos/income';
 import { planTotals } from '@/data/repos/plan';
 import { listWishlist } from '@/data/repos/wishlist';
 import { t } from '@/i18n';
-import { bufferPct, fixedMonthlyPosts, owesYouAmount, incomeOnPayday, inWishes, perPeriod } from '@/i18n/compose';
+import { bufferPct, fixedMonthlyPosts, incomeOnPayday, inWishes, perPeriod } from '@/i18n/compose';
 import { formatCents } from '@/lib/money';
 import { useClock } from '@/lib/clock';
 import { useSession, type Lang } from '@/state/session';
@@ -21,7 +21,7 @@ import { FORMATTED } from '@/lib/queryMeta';
 export type PlanRowKey = 'left' | 'due' | 'income' | 'fixed' | 'liabilities' | 'budgets' | 'savings' | 'shared' | 'wishlist';
 export const EMPTY_HUB_KEYS: PlanRowKey[] = ['income', 'fixed', 'savings', 'budgets'];
 
-/** `left` and `due` have no value here: Plan.tsx takes them from Today and from the Due page (useToday, useDue), so they cannot differ. `route` null: the row opens a sheet. */
+/** `left`, `due` and `shared` have no value here: Plan.tsx takes them from Today, the Due page and the balance (useToday, useDue, useBalanceLine), so they cannot differ. `route` null: the row opens a sheet. */
 export interface PlanHubModel {
   rows: { key: PlanRowKey; label: string; icon: IconName; colorKey: string; value: string; route: string | null }[];
   empty: boolean;
@@ -68,7 +68,7 @@ export function buildPlanHub(i: PlanHubInput): PlanHubModel {
     { key: 'liabilities', label: t('outstanding', i.lang), icon: 'tx', colorKey: CATEGORY_KEY.outstanding, value: formatCents(i.liabilitiesCents, { lang: i.lang, whole: true }), route: '/plan/outstanding' },
     { key: 'budgets', label: t('budgets', i.lang), icon: 'scale', colorKey: 'brand', value: i.demo ? t('eur-1-120-per-period', i.lang) : perPeriod(formatCents(i.budgetsTotalCents, { lang: i.lang, whole: true }), i.lang), route: '/plan/budgets' },
     { key: 'savings', label: t('savings', i.lang), icon: 'star', colorKey: CATEGORY_KEY.savings, value: bufferPct(bufferPercent, i.lang), route: '/plan/savings' },
-    { key: 'shared', label: t('shared', i.lang), icon: 'users', colorKey: 'vers', value: i.demo ? owesYouAmount('Sara', formatCents(8640, { lang: i.lang }), i.lang) : '', route: '/plan/shared' },
+    { key: 'shared', label: t('shared', i.lang), icon: 'users', colorKey: 'vers', value: '', route: '/plan/shared' },
     { key: 'wishlist', label: t('wishes', i.lang), icon: 'bookmark', colorKey: CATEGORY_KEY.delivery, value: inWishes(formatCents(wishlistParkedCents, { lang: i.lang, whole: true }), i.lang), route: '/plan/wishlist' },
   ];
 

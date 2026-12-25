@@ -122,6 +122,8 @@ export type Incoming =
   | { kind: 'full' }
   | { kind: 'already-member' }
   | { kind: 'changes'; size: number; names: string[]; rows: { area: ImportArea; count: number }[] }
+  /** An answer to an invite of this household that is not open any more: it lapsed, or another took its place. */
+  | { kind: 'expired' }
   | { kind: 'stored' }
   | { error: 'other-household' | 'unreadable' };
 
@@ -129,7 +131,8 @@ export type Incoming =
  * Opens a `.kompas` file by what is in it, in this order. An invite: the other phone starts a join from it (like a scan; nothing is
  * stored). Entries go to the inbox; then, on a phone that is joining and whose owner already said the digits match, the welcome
  * in it finishes the join (the file's state then applies too); on the inviter's phone a join request of the open invite is the
- * code to compare; otherwise batches are previewed for Apply. A file of entries that changes nothing is "stored".
+ * code to compare; otherwise batches are previewed for Apply. A file of entries that changes nothing is "stored", or "expired" when it answers an invite that is
+ * over from somebody who is not in the household.
  */
 export async function openIncoming(db: Db, uri: string, now: Date): Promise<Incoming> {
   let bytes: Uint8Array;
@@ -169,7 +172,11 @@ export async function openIncoming(db: Db, uri: string, now: Date): Promise<Inco
     if (e instanceof HouseholdFull) return { kind: 'full' };
     throw e;
   }
-  if (!f.batches.length) return { kind: 'stored' };
+  if (!f.batches.length) {
+    const answer = `pair-join-${h.id}-`;
+    const known = new Set((await db.select({ id: shareMembers.id }).from(shareMembers)).map((m) => m.id));
+    return { kind: entries.some((e) => e.name.startsWith(answer) && !known.has(e.name.slice(answer.length))) ? 'expired' : 'stored' };
+  }
   const p = await previewFile(db, uri);
   if ('error' in p) { await noteFileProblem(db); return p; }
   return { kind: 'changes', ...p };

@@ -1,12 +1,10 @@
-import type { ReactNode } from 'react';
 import { useOverlay, type DialogId } from '@/state/overlay';
 import { Sheet } from './Sheet';
-import { Dialog } from './Dialog';
+import { Dialog, type DialogProps } from './Dialog';
 import { Toast } from './Toast';
 import { NavDrawer } from './NavDrawer';
 import { SHEETS } from './sheets';
 
-type DialogProps = { title: string; body: string; actions: { label: string; variant: 'secondary' | 'primary' | 'danger'; onPress: () => void; autofocus?: boolean }[]; children?: ReactNode };
 
 export function OverlayHost() {
   const sheet = useOverlay((s) => s.sheet);
@@ -38,5 +36,5 @@ export function OverlayHost() {
 function DialogFromState({ props }: { id: DialogId; props?: Record<string, unknown> }) {
   const p = (props ?? {}) as Partial<DialogProps>;
   if (!p.title || typeof p.body !== 'string' || !p.actions) return null;
-  return <Dialog title={p.title} body={p.body} actions={p.actions} children={p.children} />;
+  return <Dialog title={p.title} lead={p.lead} body={p.body} more={p.more} actions={p.actions} children={p.children} />;
 }

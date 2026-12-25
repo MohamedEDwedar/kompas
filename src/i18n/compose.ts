@@ -685,6 +685,7 @@ export const changesFor = (n: number, name: string, lang?: Lang) => tr(n === 1 ?
 export const youLeft = (household: string, lang?: Lang) => tr(`You left ${kept(household)}`, lang);
 export const memberRemoved = (name: string, lang?: Lang) => tr(`${kept(name)} removed`, lang);
 export const memberJoined = (name: string, household: string, lang?: Lang) => tr(`${kept(name)} joined ${kept(household)}`, lang);
+export const resetInHousehold = (name: string, lang?: Lang) => tr(`Reset everything clears only this phone. Your shared costs would go on for ${kept(name)}.`, lang);
 export const stopSharingAsk = (cost: string, lang?: Lang) => tr(`Stop sharing ${kept(cost)}?`, lang);
 // Shared costs (Screen/SharingSplit): the other member's name goes through kept(), a day label is English source.
 export const paidBy = (name: string, lang?: Lang) => tr(`Paid by ${kept(name)}`, lang);

@@ -12,6 +12,7 @@ import { useOverlay } from '@/state/overlay';
 import { usePlan, EMPTY_HUB_KEYS, type PlanHubModel } from '@/hooks/usePlan';
 import { useDue } from '@/hooks/useDue';
 import { useToday } from '@/hooks/useToday';
+import { useBalanceLine } from '@/hooks/useBalanceLine';
 import { t } from '@/i18n';
 import { thisPeriod } from '@/i18n/compose';
 import { formatCents } from '@/lib/money';
@@ -35,18 +36,20 @@ export function Plan() {
   const { data: model } = usePlan();
   const { data: due } = useDue();
   const { data: today } = useToday();
+  const { line } = useBalanceLine();
 
   if (!model) return null;
 
   type Row = PlanHubModel['rows'][number];
   // The frame's own order: the empty hub has Savings before Budgets.
   const rows = model.empty ? EMPTY_HUB_KEYS.flatMap((k) => model.rows.filter((r) => r.key === k)) : model.rows;
-  // Two rows show another screen's figure, from that screen's own read. Without a payday, or while Today is in its first run and shows its checklist, there is no
+  // Three rows show another screen's figure, from that screen's own read. Without a payday, or while Today is in its first run and shows its checklist, there is no
   // Left to spend: a dash, with nothing to explain.
   const hero = today?.setup ? null : today?.hero;
   function valueFor(r: Row): string {
     if (r.key === 'left') return hero ? formatCents(hero.safeCents, { lang }) : today ? '—' : '';
     if (r.key === 'due') return due ? thisPeriod(formatCents(due.periodDueCents, { lang, whole: true }), lang) : '';
+    if (r.key === 'shared') return line && line.kind !== 'net' ? line.text : ''; // several balances have no one name: Plan → Shared lists them
     return r.value;
   }
   function opens(r: Row): (() => void) | undefined {

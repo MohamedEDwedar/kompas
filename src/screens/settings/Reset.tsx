@@ -12,10 +12,12 @@ import { useTheme, categoryColor } from '@/lib/theme';
 import { useSession } from '@/state/session';
 import { useOverlay } from '@/state/overlay';
 import { useActionToast } from '@/hooks/useActionToast';
+import { useLeaveHousehold } from '@/hooks/useLeaveHousehold';
 import { useReset } from '@/hooks/useReset';
 import { RESET_AREAS, type ResetArea } from '@/services/reset';
 import { log } from '@/lib/log';
-import { t } from '@/i18n';
+import { resetInHousehold } from '@/i18n/compose';
+import { t, tr } from '@/i18n';
 
 // prototype/parts/4-insights-settings.html Screen/SettingsReset: one row per area (tile, name, what goes), each asking first.
 const AREA: Record<ResetArea, { label: string; sub: string; title: string; icon: IconName; category: string }> = {
@@ -37,6 +39,7 @@ export function Reset() {
   const showToast = useOverlay((s) => s.showToast);
   const actionToast = useActionToast();
   const runReset = useReset();
+  const { others, ask: askLeave } = useLeaveHousehold();
 
   // The demo keeps its data (the prototype only toasts); outside demo the area goes and every screen reloads.
   async function reset(area: ResetArea | 'all') {
@@ -50,6 +53,18 @@ export function Reset() {
       showToast(t('couldn-t-save-try-again', lang));
     }
   }
+  // Only this phone would be cleared: the shared costs would go on for the others. So the household is left first, and then the reset asks its own question.
+  const everything = () => {
+    if (!others?.length) return confirm('all');
+    openDialog('reset-household', {
+      title: t('leave-the-household-first', lang),
+      body: resetInHousehold(others.length === 1 ? others[0] : tr('the others', lang), lang),
+      actions: [
+        { label: t('cancel', lang), variant: 'secondary', autofocus: true, onPress: closeDialog },
+        { label: t('leave', lang), variant: 'text', onPress: () => { closeDialog(); askLeave(() => confirm('all')); } },
+      ],
+    });
+  };
   const confirm = (area: ResetArea | 'all') =>
     openDialog('reset', {
       title: t(area === 'all' ? 'reset-everything-2' : AREA[area].title, lang),
@@ -73,7 +88,7 @@ export function Reset() {
             ))}
           </List>
         </View>
-        <Button label={t('reset-everything', lang)} variant="secondary" color={color.over} style={{ marginTop: 24 }} onPress={() => confirm('all')} />
+        <Button label={t('reset-everything', lang)} variant="secondary" color={color.over} style={{ marginTop: 24 }} onPress={everything} />
       </ScrollView>
     </View>
   );

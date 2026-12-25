@@ -5,7 +5,18 @@ import { Button } from './Button';
 import { useTheme } from '@/lib/theme';
 import { boxShadow } from '@/lib/shadow';
 
-export function Dialog({ title, body, actions, children }: { title: string; body: string; actions: { label: string; variant: 'secondary' | 'primary' | 'danger'; onPress: () => void; autofocus?: boolean }[]; children?: ReactNode }) {
+export interface DialogProps {
+  title: string;
+  /** What the owner decides on, before the body: one line each, in ink (`p` in 500: what is owed, what the balance becomes). */
+  lead?: string;
+  body: string;
+  /** A second paragraph. */
+  more?: string;
+  actions: { label: string; variant: 'secondary' | 'primary' | 'danger' | 'text'; onPress: () => void; autofocus?: boolean }[];
+  children?: ReactNode;
+}
+
+export function Dialog({ title, lead, body, more, actions, children }: DialogProps) {
   const { color, radius, shadow } = useTheme();
   const focusRef = useRef<View>(null);
   useEffect(() => {
@@ -36,7 +47,9 @@ export function Dialog({ title, body, actions, children }: { title: string; body
         }}
       >
         <Txt style="section">{title}</Txt>
+        {lead ? <Txt weight="500" textStyle={{ fontSize: 15, lineHeight: 20, marginTop: 8 }}>{lead}</Txt> : null}
         {body ? <Txt color={color['ink-2']} textStyle={{ fontSize: 15, lineHeight: 20, marginTop: 8 }}>{body}</Txt> : null}
+        {more ? <Txt color={color['ink-2']} textStyle={{ fontSize: 15, lineHeight: 20, marginTop: 8 }}>{more}</Txt> : null}
         {children}
         <View style={{ flexDirection: 'row', gap: 12, marginTop: 16 }}>
           {actions.map((a) => (

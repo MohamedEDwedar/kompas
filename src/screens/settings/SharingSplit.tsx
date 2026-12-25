@@ -22,6 +22,7 @@ import { categoryColor, useTheme } from '@/lib/theme';
 import { useSession } from '@/state/session';
 import { useOverlay } from '@/state/overlay';
 import { formatDay, formatTime } from '@/lib/dates';
+import { isListed, nothingShared } from '@/hooks/useBalanceLine';
 import { useSharingSplit } from '@/hooks/useSharingSplit';
 import { useSharing } from '@/hooks/useSharing';
 import type { BalanceEntry, BalanceView } from '@/sharing/settle';
@@ -42,19 +43,22 @@ export function SharingSplit() {
   const { color, space } = useTheme();
   const { view, loading } = useSharingSplit();
   const { model } = useSharing();
+  const openSheet = useOverlay((s) => s.openSheet);
   if (loading) return null;
-  // No household (left while the screen was open, a stale route) reads as the empty state, with the header and its way back.
-  const empty = !view || (!view.fixed.length && view.sinceDay == null && !view.settled.length);
+  const none = demo ? state === 'nohousehold' : !view;
+  const empty = !view || nothingShared(view);
   const listAll = !!view && isListed(view);
   // Marking a cost shared needs someone to share it with.
   const canShare = !!view && view.members.filter((m) => !m.removedAt).length > 1;
-  const id = empty ? 'sharing-split-empty' : listAll ? 'sharing-split-group' : view!.proposals.length ? 'sharing-split-proposal' : demo && state === 'owe' ? 'sharing-split-owe' : 'sharing-split';
+  const id = none ? 'sharing-split-nohousehold' : empty ? 'sharing-split-empty' : listAll ? 'sharing-split-group' : view!.proposals.length ? 'sharing-split-proposal' : demo && state === 'owe' ? 'sharing-split-owe' : 'sharing-split';
   return (
     <View testID={`screen-${id}`} style={{ flex: 1, backgroundColor: color.paper }}>
       <ScreenHeader back={{ label: t('plan', lang), onPress: () => goBack(router, '/plan') }} />
       <ScrollView contentContainerStyle={{ paddingHorizontal: space.screen, paddingBottom: 24 }}>
         <Txt style="title" textStyle={{ marginTop: 4 }}>{t('shared', lang)}</Txt>
-        {empty ? (
+        {none ? (
+          <EmptyState icon="users" text={t('do-you-share-costs-with-a-partner', lang)} paddingTop={96} action={{ label: t('set-up', lang), onPress: () => openSheet('share-pair') }} note={t('no-account-and-no-server-what-you-share-goes-fro', lang)} />
+        ) : empty ? (
           <EmptyState icon="scale" text={t('no-shared-costs-yet', lang)} paddingTop={96} action={canShare ? { label: t('mark-a-fixed-cost-as-shared', lang), onPress: () => router.push('/plan/fixed') } : undefined} />
         ) : (
           <Body view={view!} household={model?.household?.name ?? 'Thuis'} />
@@ -64,8 +68,6 @@ export function SharingSplit() {
   );
 }
 
-/** More than one pair to settle (a netted household, or a member who left and still owes next to an active one): the card cannot name just one. */
-const isListed = (v: BalanceView): boolean => v.netted || v.rows.filter((r) => r.cents !== 0).length > 1;
 
 function Body({ view, household }: { view: BalanceView; household: string }) {
   const router = useRouter();

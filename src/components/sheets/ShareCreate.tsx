@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useRouter } from 'expo-router';
 import { Txt } from '../primitives/Txt';
 import { TextField } from '../primitives/Field';
 import { Button } from '../Button';
@@ -12,7 +13,9 @@ import { t } from '@/i18n';
 
 // prototype/parts/5c-shopping-sharing-sheets.html Sheet/ShareCreate: the household's name and the owner's, then Choose what
 // to share. Bare in demo, the prototype's "Thuis" and "Mohamed"; outside demo both start empty and Create waits for them.
-export function ShareCreate() {
+// `invite`: it was asked for on the way to the code ("Show my code"), so the code is next, not the switches.
+export function ShareCreate({ invite }: { invite?: boolean }) {
+  const router = useRouter();
   const lang = useSession((s) => s.lang);
   const demo = useSession((s) => s.demo);
   const { color } = useTheme();
@@ -26,7 +29,8 @@ export function ShareCreate() {
     try {
       if (!demo) await create.mutateAsync({ name, myName });
       closeSheet();
-      openSheet('share-types');
+      if (invite) router.push('/settings/household/invite');
+      else openSheet('share-types');
     } catch (e) {
       log.warn('share: create failed', { error: e instanceof Error ? e.name : 'error' });
       showToast(t('couldn-t-save-try-again', lang));

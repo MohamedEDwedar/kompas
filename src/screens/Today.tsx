@@ -2,6 +2,7 @@ import { CATEGORY_KEY } from '@/lib/categoryKeys';
 import { useState, type ReactNode } from 'react';
 import { openBankApp } from '@/integrations/banks/launcher';
 import { SetupChecklist, SetupHero } from '@/components/SetupChecklist';
+import { ShareOffer } from '@/components/ShareOffer';
 import { Txt } from '@/components/primitives/Txt';
 import { Press } from '@/components/primitives/Pressable';
 import { log } from '@/lib/log';
@@ -31,6 +32,7 @@ import { useSession, type Lang } from '@/state/session';
 import { useClock } from '@/lib/clock';
 import { useOverlay } from '@/state/overlay';
 import { useToday, type BannerModel, type TodayModel } from '@/hooks/useToday';
+import { useBalanceLine } from '@/hooks/useBalanceLine';
 import { useComingUp } from '@/hooks/useAgenda';
 import type { ComingUpRow } from '@/hooks/agendaRows';
 import { useReconnect } from '@/hooks/useReconnect';
@@ -85,6 +87,7 @@ export function Today() {
   const writeSetting = useSettingWrite();
   const reconnect = useReconnect();
   const comingUp = useComingUp();
+  const { noHousehold } = useBalanceLine();
   const [heroBottom, setHeroBottom] = useState<number | null>(null);
 
   if (!model) return null;
@@ -187,6 +190,7 @@ export function Today() {
       {checklist && (
         <>
           <SetupChecklist model={checklist} onStep={(st) => (st.route ? router.push(st.route as Href) : st.sheet ? openSheet(st.sheet) : undefined)} />
+          {noHousehold && <ShareOffer />}
           <Txt color={color['ink-2']} textStyle={{ fontSize: 14, lineHeight: 20, textAlign: 'center', marginTop: 20, marginHorizontal: 8 }}>{t('after-you-add-a-source-left-to-spend-and-your-bu', lang)}</Txt>
         </>
       )}

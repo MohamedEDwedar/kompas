@@ -13,12 +13,14 @@ import { useTheme } from '@/lib/theme';
 import { useSession } from '@/state/session';
 import { useOverlay } from '@/state/overlay';
 import { useInvite } from '@/hooks/usePairingFlow';
+import { inviteLink } from '@/sharing/inviteLink';
 import { t, tr } from '@/i18n';
 
 // prototype/parts/4d-shopping-sharing-screens.html Screen/SharingInvite and -Expired: the QR, the six-digit code and the
 // invite as a file; after 10 minutes the code greys out and New invite replaces it. The code itself exists only once the
 // other phone has connected (it is derived from both public keys), so a real invite shows a placeholder until then and
-// moves on to Check the code. Demo: the prototype's own picture and code.
+// moves on to Check the code. The QR holds the invite as a link (C8, P-14), so that the other phone's own camera can open it too; Kompas asks before it
+// joins. Demo: the prototype's own picture and code.
 export function SharingInvite() {
   const router = useRouter();
   const lang = useSession((s) => s.lang);
@@ -40,7 +42,7 @@ export function SharingInvite() {
 
         <Card padded={false} style={{ marginTop: 16, paddingVertical: 20, paddingHorizontal: 16, alignItems: 'center' }}>
           <View style={{ width: 232, height: 232, padding: 12, borderRadius: radius.card, backgroundColor: color.sheet, borderWidth: 1, borderColor: color.rule }}>
-            {(demo || invite) && <QrCode label={t('invitation-code', lang)} dim={expired} {...(demo ? { rows: DEMO_QR } : { value: invite!.qr })} />}
+            {(demo || invite) && <QrCode label={t('invitation-code', lang)} dim={expired} {...(demo ? { rows: DEMO_QR } : { value: inviteLink(invite!.qr) })} />}
           </View>
           <Txt style="meta" color={color['ink-2']} textStyle={{ marginTop: 12, textAlign: 'center' }}>
             {expired ? t('expired-2', lang) : `${t('expires-in', lang)} `}

@@ -8,6 +8,7 @@ import { useOverlay } from '@/state/overlay';
 import { usePairing } from '@/state/pairing';
 import type { Lang } from '@/state/session';
 import { joinFromQr, QrExpired } from '@/sharing/household';
+import { inviteFrom } from '@/sharing/inviteLink';
 import { openIncoming, registry, type Incoming } from '@/sharing/carriers/registry';
 import { invalidate } from './queryKeys';
 import { loadSharing } from './useSharing';
@@ -19,10 +20,12 @@ type Opened = Incoming | { error: 'other-household' | 'unreadable' };
 type Handled = Exclude<Opened, { kind: 'changes' }>;
 
 /**
- * A scanned or opened invite starts the join: this phone makes its member key, queues its reply and shows the six digits.
- * The one place a scan and an invite file both go through. Returns the toast text on failure, null on success.
+ * A scanned code, or an opened invite after the owner's Join, starts the join: this phone makes its member key, queues its reply and shows the six digits.
+ * `text` is the link or the bare payload. Returns the toast text on failure, null on success.
  */
-export async function startJoin(payload: string, lang: Lang): Promise<string | null> {
+export async function startJoin(text: string, lang: Lang): Promise<string | null> {
+  const payload = inviteFrom(text);
+  if (!payload) return tr("This isn't a Kompas invite.", lang);
   try {
     const carrier = registry.defaultCarrier();
     if (!carrier) return t('not-available-yet', lang);
@@ -36,6 +39,12 @@ export async function startJoin(payload: string, lang: Lang): Promise<string | n
     log.warn('share: join failed', { error: e instanceof Error ? e.name : 'error' });
     return t('no-connection-try-again', lang);
   }
+}
+
+/** To the scanner, for the code on the other phone. An invite that was opened earlier and never answered is not asked about there. */
+export function goScan(router: Pick<ReturnType<typeof useRouter>, 'push'>): void {
+  usePairing.getState().forget();
+  router.push('/settings/household/join');
 }
 
 /** The joiner is in: refresh the household, go to Sharing, and open the member sheet on their own row to set the name. */
@@ -53,9 +62,14 @@ export function handleIncoming(r: Handled, router: Router, lang: Lang, client?: 
   const { openSheet, showToast } = useOverlay.getState();
   if ('error' in r) return openSheet('share-import-error', { name: '' });
   switch (r.kind) {
-    case 'invite':
-      void startJoin(r.payload, lang).then((fail) => { if (fail) showToast(fail); else router.replace('/settings/household/confirm'); });
+    case 'invite': {
+      // A file can come from anybody: the join page asks first.
+      const payload = inviteFrom(r.payload);
+      if (!payload) return showToast(tr("This isn't a Kompas invite.", lang));
+      usePairing.getState().open(payload);
+      router.replace('/settings/household/join');
       return;
+    }
     case 'join-request':
       usePairing.getState().set({ role: 'inviter', code: r.code, pendingId: r.pendingId, name: r.name });
       router.replace('/settings/household/confirm');
@@ -67,6 +81,8 @@ export function handleIncoming(r: Handled, router: Router, lang: Lang, client?: 
       return showToast(tr('This household is full.', lang));
     case 'already-member':
       return showToast(t('you-are-already-in-a-household', lang));
+    case 'expired':
+      return showToast(t('this-invite-expired', lang), { label: t('new-invite', lang), onPress: () => router.replace('/settings/household/invite') });
     case 'stored':
       return showToast(t('nothing-new', lang));
   }
