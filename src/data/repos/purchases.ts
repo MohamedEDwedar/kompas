@@ -1,5 +1,6 @@
 import { NEUTRAL_LABEL, payeeLabel, safeLabel } from '@/sharing/adapters/split';
 import { BANK_ROW, SHARED_NOW } from '@/sharing/scope';
+import { onJoint } from './jointRows';
 import { isBusinessName, isCardPayment, storeKeyForName } from '@/normalise/merchant';
 import { and, asc, eq, sql, type SQL } from 'drizzle-orm';
 import type { Db } from '../db';
@@ -118,7 +119,7 @@ export async function relinkSharedPurchases(db: Db): Promise<number> {
     select p.id, t.id from share_splits s join purchases p on p.id = s.attached_id join transactions t on t.merchant_key = p.merchant_key and t.booking_date = substr(p.purchased_at, 1, 10) and t.amount_cents = -p.total_cents
     where s.kind = 'purchase' and p.origin = 'own' and p.receipt_id is null and p.merchant_key <> '' and not exists (select 1 from transactions x where x.id = p.transaction_id)
       and t.id not in (select ${BANK_ROW} from purchases p where p.origin = 'own' and ${BANK_ROW} is not null)
-    order by p.id, t.id`)) as unknown as [number, number][];
+    order by p.id, ${onJoint()}, t.id`)) as unknown as [number, number][]; // an equal row on a joint account comes last: what I paid myself is what is shared
   const linked = new Set<number>(), taken = new Set<number>();
   for (const [p, t] of fits) {
     if (linked.has(p) || taken.has(t)) continue;

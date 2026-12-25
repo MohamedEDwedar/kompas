@@ -136,6 +136,7 @@ export function alertCopy(kind: AlertKind, p: AlertPayload, lang: Lang): AlertCo
       return { title: c.paymentIsYourWish(str(p.payee), str(p.wish), lang), body: t('if-so-the-wish-is-marked-as-bought', lang), ...none };
     // Household sharing: a shared cost whose contract is over (src/data/repos/sharedCosts.ts).
     case 'share_ended':
+      if (p.reason === 'joint') return { title: c.noLongerShared(str(p.label), lang), body: '', ...none }; // the joint account pays it now: its sentence comes with the pages of that account (C8, J-7)
       return { title: c.noLongerShared(str(p.label), lang), body: t(p.cadence === 'monthly' ? 'it-was-not-paid-for-two-months' : 'it-was-not-paid-when-it-was-due', lang), ...none };
     case 'share_again_question':
       return { title: c.paidAgain(str(p.label), dayNl(p.day), lang), body: t('share-it-again-from-that-bill-on', lang), ...none };

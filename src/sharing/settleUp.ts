@@ -2,8 +2,8 @@ import { eq } from 'drizzle-orm';
 import type { Db } from '@/data/db';
 import { deleteCommitment, deleteIncomeSource, linkRecurringTransactions } from '@/data/repos/planWrite';
 import { forgetPayer, keepPlanned, knownPayers, listSettleCredits, paidPairs, paymentsInPlan, receivedPairs, refuseSettleRow, setSettleRow, type PlannedPayment, type SettlePair } from '@/data/repos/settleRows';
-import { endExpiredSplits, followEndedCosts } from '@/data/repos/sharedCosts';
-import { followPayments, insertSettlement } from '@/data/repos/split';
+import { endCostsOfJoint, endExpiredSplits, followEndedCosts } from '@/data/repos/sharedCosts';
+import { endJointPayments, followPayments, insertSettlement } from '@/data/repos/split';
 import { shareMembers, shareSettlements } from '@/data/schema';
 import { addDays, amsterdamDay } from '@/lib/dateMath';
 import { MATCH_WINDOW_DAYS } from '@/match/receipt';
@@ -22,7 +22,7 @@ const RECORDS_BY_ITSELF = false;
 
 export interface Settled {
   linked: number;
-  /** Splits that ended: of a cost that ran out, or a payment's own when its cost has one. */
+  /** Splits that ended: of a cost that ran out, of what a joint account paid, or a payment's own when its cost has one. */
   ended?: number;
   /** Rows of the Inbox that are new or closed. */
   said?: number;
@@ -35,9 +35,10 @@ export const settleStep = (db: Db, now: Date, byItself = RECORDS_BY_ITSELF): Pro
   const h = await getHousehold(db);
   if (!h) return { linked: 0 };
   await linkRecurringTransactions(db); // first: the debits that this sync or import brought are not a cost's yet, and one that was paid would look unpaid (I-1)
+  const joint = await endJointPayments(db, 'late', now), byJoint = await endCostsOfJoint(db, now); // what a joint account paid is nobody's debt
   const double = await followPayments(db, now); // what the app filed or linked since: counted as waiting, not only found when a file is made
   const costs = await endExpiredSplits(db, now);
-  const ended = double + costs.ended, said = costs.said + (await followEndedCosts(db, now));
+  const ended = joint + byJoint.ended + double + costs.ended, said = byJoint.said + costs.said + (await followEndedCosts(db, now));
   let linked = await matchReceived(db, h.myMemberId);
   while (byItself && (await recordKnown(db, now))) linked++; // one at a time: with three members a payment can move what another one owes
   return { linked: linked + (await matchPaid(db, h.myMemberId)), ...(ended && { ended }), ...(said && { said }) };

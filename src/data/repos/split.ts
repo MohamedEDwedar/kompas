@@ -2,6 +2,7 @@ import { and, asc, eq, gte, inArray, isNotNull, isNull, lt, lte, sql, type SQL }
 import type { Db } from '../db';
 import { categories, commitments, incomeSources, shareFields, shareMembers, shareOutbox, shareSettlements, shareSplits, transactions } from '../schema';
 import { countedOn } from './countedOn';
+import { onJoint } from './jointRows';
 import { getPurchaseByReceipt, getPurchaseByTransaction } from './purchases';
 import { allowSettleRow, confirmPayer, freeSettleCredit, setSettleRow } from './settleRows';
 import { deleteSetting, setSetting } from './settings';
@@ -299,12 +300,12 @@ interface InBill { cost: number; mode: Row['mode']; percents: Record<string, num
  * told once: the caller shares them again. One statement when there is none.
  */
 export async function takeBackPayments(db: Db, commitmentId: number): Promise<{ transactionId: number; mode: Row['mode']; percents: Record<string, number> | null }[]> {
-  type Marked = [purchaseId: number, value: string, transactionId: number | null, cost: number | null, day: string | null];
-  const marks = (await db.values<Marked>(sql`select m.pid, m.value, t.id, t.commitment_id, t.booking_date from (select cast(substr(key, ${IN_BILL.length + 1}) as integer) as pid, value from settings
+  type Marked = [purchaseId: number, value: string, transactionId: number | null, cost: number | null, day: string | null, joint: number | null];
+  const marks = (await db.values<Marked>(sql`select m.pid, m.value, t.id, t.commitment_id, t.booking_date, ${onJoint()} from (select cast(substr(key, ${IN_BILL.length + 1}) as integer) as pid, value from settings
       where key >= ${IN_BILL} and key < ${`${IN_BILL.slice(0, -1)}/`} and json_extract(value, '$.cost') = ${commitmentId}) m left join purchases p on p.id = m.pid left join transactions t on t.id = ${BANK_ROW} order by m.pid`)) as unknown as Marked[];
   const back: { transactionId: number; mode: Row['mode']; percents: Record<string, number> | null }[] = [];
-  for (const [purchaseId, value, transactionId, cost, day] of marks) {
-    const linked = transactionId != null && Number(cost) === commitmentId; // one that is no payment of this cost any more has its own switch
+  for (const [purchaseId, value, transactionId, cost, day, joint] of marks) {
+    const linked = transactionId != null && Number(cost) === commitmentId && !joint; // one that is no payment of this cost any more has its own switch; one that a joint account paid is nobody's
     if (linked && (await paysSharedBill(db, { transactionId: Number(transactionId), commitmentId, day: day! }))) continue;
     await deleteSetting(db, `${IN_BILL}${purchaseId}`);
     const { mode, percents } = JSON.parse(value) as InBill;
@@ -322,6 +323,20 @@ async function paysSharedBill(db: Db, t: { transactionId: number; commitmentId: 
   const debits = (await db.select({ id: transactions.id, day: transactions.bookingDate, cents: transactions.amountCents }).from(transactions)
     .where(and(eq(transactions.commitmentId, t.commitmentId), lt(transactions.amountCents, 0), gte(transactions.bookingDate, from), lte(transactions.bookingDate, to))).orderBy(asc(transactions.bookingDate), asc(transactions.id))).map((d) => ({ ...d, cents: -d.cents }));
   return [...debitsOfBills(debits, billsOf(windows, from, to))].some(([bill, d]) => !!bill.window && d.id === t.transactionId);
+}
+
+/** The payments of mine that are shared though a joint account paid them (C8). `late`: booked since it was marked, so nobody could know when it was shared: a receipt that waited for its debit. */
+async function jointPayments(db: Db): Promise<{ purchaseId: number; late: boolean }[]> {
+  const rows = (await db.values<[number, number]>(sql`select p.id, t.booking_date >= a.joint_since from ${SHARED_NOW} x join purchases p on p.id = x.pid join transactions t on t.id = ${BANK_ROW} join accounts a on a.id = t.account_id
+    where p.origin = 'own' and ${onJoint()} order by p.id`)) as unknown as [number, number][];
+  return rows.map(([purchaseId, late]) => ({ purchaseId: Number(purchaseId), late: !!late }));
+}
+export const countJointPayments = async (db: Db): Promise<number> => (await jointPayments(db)).length;
+/** Stops sharing them, from today: the `late` ones by itself, `all` when the owner takes back what was shared before the mark. How many. For a caller that holds the lock. */
+export async function endJointPayments(db: Db, which: 'late' | 'all', now: Date): Promise<number> {
+  const over = (await jointPayments(db)).filter((p) => which === 'all' || p.late);
+  for (const p of over) await stopPurchase(db, p.purchaseId, now);
+  return over.length;
 }
 
 /**

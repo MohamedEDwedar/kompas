@@ -8,6 +8,7 @@ import { addDays, amsterdamDay } from '@/lib/dateMath';
 import { countsOn, lateBills, occurrencesOf, parseSplitData, SPLIT_JSON, type SplitLine } from '@/sharing/yourShare';
 import type { Scope } from '@/sharing/scope';
 import type { Db } from '../db';
+import { onJoint } from './jointRows';
 import { arr, parseShareDeltas, parseSharedOrders, SHARED_ORDERS, shareDeltasJson, within } from './myShare';
 
 // Money at your share (C8, ruling P-3): the bank's rows count in full, as before, and these corrections come on top, in the same category, so By category
@@ -35,7 +36,7 @@ export const moneySharesJson = (from: string, to: string): SQL => sql`(select ca
     'from', ${from}, 'to', ${to}, 'purchases', ${shareDeltasJson(from, to)}, 'orders', ${SHARED_ORDERS}, 'costs', ${SPLIT_JSON},
     'debits', (select json_group_array(json_object('cost', cost, 'day', day, 'cents', cents, 'cat', cat)) from (select t.commitment_id as cost, t.booking_date as day, -t.amount_cents as cents, k.key as cat
       from (select distinct attached_id as id from share_splits where kind = 'commitment' and attached_id is not null) c cross join transactions t on t.commitment_id = c.id left join categories k on k.id = t.category_id
-      where t.booking_date >= date(${from}, ${`-${BEFORE} days`}) and t.booking_date <= date(${to}, ${`+${AROUND} days`}) and t.amount_cents < 0 and t.source <> 'manual' and t.income_source_id is null
+      where t.booking_date >= date(${from}, ${`-${BEFORE} days`}) and t.booking_date <= date(${to}, ${`+${AROUND} days`}) and t.amount_cents < 0 and t.source <> 'manual' and not ${onJoint()} and t.income_source_id is null
         and coalesce(k.kind, 'variable') in ('fixed', 'variable') order by t.booking_date, t.id)),
     'categories', (select json_group_array(json_object('key', key, 'label', name, 'kind', kind)) from categories)) end)`;
 

@@ -10,13 +10,14 @@ import { listBudgetsWithSpend } from '../repos/budgets';
 import { categoryActualsMany, categorySpendMany, loadCycleInputsMany } from '../repos/cycleBatch';
 import { loadCycleInputs } from '../repos/engineInputs';
 import { upsertAccount } from '../repos/import';
+import { isJointCost } from '../repos/jointRows';
 import { loadInstalmentFacts } from '../repos/liabilities';
 import { categoryAndUnbanked, categoryOutMany, categoryTotals, explainFigures, moneyTotals } from '../repos/money';
 import { shareDeltas } from '../repos/myShare';
 import { getPurchaseByTransaction } from '../repos/purchases';
-import { listSettleCredits, paidPairs, paymentsInPlan, receivedPairs } from '../repos/settleRows';
-import { endExpiredSplits, followEndedCosts } from '../repos/sharedCosts';
-import { endPaymentsOfCosts } from '../repos/split';
+import { listSettleCredits, paidPairs, paymentsInPlan, receivedPairs, settledOnJoint } from '../repos/settleRows';
+import { countJointBills, endCostsOfJoint, endExpiredSplits, followEndedCosts } from '../repos/sharedCosts';
+import { countJointPayments, endPaymentsOfCosts } from '../repos/split';
 import { dailySpend } from '../repos/today';
 import { listTransactionsLite } from '../repos/transactions';
 import { schema } from '../schema';
@@ -87,6 +88,24 @@ async function fill(db: Db): Promise<void> {
   for (const k of [CATEGORY_KEY.groceries, CATEGORY_KEY.clothing]) await db.insert(s.budgets).values({ categoryId: cat(k), limitCents: 50000, createdAt: 't' });
 }
 
+/** The account the two have together, marked on the 10th: before that a payment from it was shared, money put on it was taken for a settle-up, and it paid the energy, which is shared. */
+async function fillJoint(db: Db): Promise<void> {
+  const cat = new Map((await db.select().from(s.categories)).map((c) => [c.key, c.id]));
+  await db.insert(s.accounts).values({ id: 2, iban: 'NL00TEST0000000777', provider: 'camt', name: 'Joint', role: 'current', inBudget: 0, jointSince: '2026-10-10', createdAt: 't' });
+  await db.insert(s.commitments).values({ id: 2, label: 'Energy', amountCents: 16000, cadence: 'monthly', dueDay: 5, categoryId: cat.get(CATEGORY_KEY.housing)!, confirmed: 1, active: 1 });
+  const tx = (id: number, day: string, cents: number, o: Partial<typeof s.transactions.$inferInsert> = {}) => db.insert(s.transactions).values({
+    id, accountId: 2, bookingDate: day, amountCents: cents, currency: 'EUR', descriptionRaw: 'x', merchantKey: 'name:SHOP', displayName: 'Shop', source: 'camt', dedupeHash: `t${id}`, needsReview: 0, createdAt: 't', categoryId: cat.get(CATEGORY_KEY.groceries), ...o,
+  });
+  await tx(20, '2026-10-06', -8000);
+  await tx(21, '2026-10-07', 7000, { merchantKey: 'iban:NL00TEST0000000011', counterpartyIban: 'NL00TEST0000000011', counterpartyName: 'S. Example' });
+  await tx(22, '2026-10-05', -16000, { commitmentId: 2, categoryId: cat.get(CATEGORY_KEY.housing) });
+  await db.insert(s.purchases).values({ id: 3, source: 'manual', merchant: 'Shop', merchantKey: 'name:SHOP', purchasedAt: '2026-10-06', totalCents: 8000, status: 'matched', transactionId: 20, dedupeHash: 'split-tx:20', createdAt: 't' });
+  const split = { label: 'x', mode: 'equal' as const, updatedAt: '2026-10-06T10:00:00.000Z', payerId: 'me' };
+  await db.insert(s.shareSplits).values({ ...split, shareId: 'j', kind: 'purchase', attachedId: 3, amountCents: 8000, sharesJson: JSON.stringify({ me: 4000, sa: 4000 }), purchaseShareId: 'pj', since: '2026-10-06', categoryKey: CATEGORY_KEY.groceries });
+  await db.insert(s.shareSplits).values({ ...split, shareId: 'l', kind: 'commitment', attachedId: 2, amountCents: 16000, since: '2026-09-24', cadence: 'monthly', dueDay: 5, categoryKey: CATEGORY_KEY.housing });
+  await db.insert(s.shareSettlements).values({ shareId: 'k', fromId: 'sa', toId: 'me', amountCents: 7000, day: '2026-10-07', transactionId: 21, createdAt: 't' });
+}
+
 const NOW = new Date('2026-10-22T10:00:00Z');
 const OCT = cycleFor(24, new Date('2026-10-04T10:00:00Z')), NOV = cycleFor(24, new Date('2026-11-04T10:00:00Z'));
 const W = { start: OCT.start, end: OCT.end, days: 30 }, P = { window: W, compare: { start: '2026-08-24', end: '2026-09-23', days: 31 } } as ResolvedPeriod;
@@ -101,6 +120,25 @@ const READS: Record<string, (db: Db) => Promise<unknown>> = {
   'payments whose cost is shared': (db) => endPaymentsOfCosts(db, NOW), 'shared costs past their last day': (db) => endExpiredSplits(db, NOW), 'the questions about them': (db) => followEndedCosts(db, NOW),
 };
 
+const JOINT_READS: Record<string, (db: Db) => Promise<unknown>> = {
+  'shared payments from a joint account': countJointPayments, 'bills it paid': (db) => countJointBills(db, NOW), 'settle-ups on it': (db) => settledOnJoint(db, 'me'),
+  'a cost it pays': (db) => isJointCost(db, 2), 'one it does not pay': (db) => isJointCost(db, 1), 'shared costs it pays': (db) => endCostsOfJoint(db, NOW),
+};
+const CORRECTIONS = [['2026-10-02', -5000], ['2026-10-14', 2000], ['2026-10-05', -15450], ['2026-10-08', 3000], ['2026-10-09', 1000], ['2026-10-12', 5000]];
+
+test('the same with a joint account, whose rows are never corrected', async () => {
+  const web = await webDb(), here = makeTestDb().db;
+  for (const db of [web, here]) { await fill(db); await fillJoint(db); }
+  const got: unknown[] = [];
+  for (const [name, read] of Object.entries({ ...JOINT_READS, ...READS })) {
+    const value = await read(here);
+    expect([name, await read(web)]).toEqual([name, value]);
+    if (name in JOINT_READS) got.push(value);
+  }
+  expect(got).toEqual([1, 1, ['k'], true, false, { ended: 1, said: 1 }]);
+  expect((await shareDeltas(web, OCT.start, OCT.end)).map((d) => [d.day, d.cents])).toEqual(CORRECTIONS);
+});
+
 test('every statement of your share runs on the oldest SQLite the app meets, and gives the same there', async () => {
   const web = await webDb(), here = makeTestDb().db;
   for (const db of [web, here]) await fill(db);
@@ -108,5 +146,5 @@ test('every statement of your share runs on the oldest SQLite the app meets, and
     const value = await read(here);
     expect([name, await read(web)]).toEqual([name, value]);
   }
-  expect((await shareDeltas(web, OCT.start, OCT.end)).map((d) => [d.day, d.cents])).toEqual([['2026-10-02', -5000], ['2026-10-14', 2000], ['2026-10-05', -15450], ['2026-10-08', 3000], ['2026-10-09', 1000], ['2026-10-12', 5000]]);
+  expect((await shareDeltas(web, OCT.start, OCT.end)).map((d) => [d.day, d.cents])).toEqual(CORRECTIONS);
 });

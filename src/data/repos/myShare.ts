@@ -7,12 +7,14 @@ import { scheduleOf, type Instalment, type PartsChange, type ScheduleSource } fr
 import { addDays, amsterdamDay } from '@/lib/dateMath';
 import { BANK_ROW } from '@/sharing/scope';
 import type { Db } from '../db';
+import { onJoint } from './jointRows';
 
 // Household sharing (C8), the one definition of your share: what counts for me is what I paid less what the others owe me of it, and my part of
 // what they paid. Not "my part of what I paid": the two differ as soon as an amount changes after the split (a refund, a tip), and only this one
 // keeps every cent in exactly one place. A settle-up is no spending on either phone, whatever its bank row was filed under.
 // A change that is made later (money back, another division, no longer shared) is an entry of its own and counts on its own day, on both phones: a
 // period that is closed stays as each of us saw it.
+// A row of a joint account is never corrected, also not by what was shared or settled on it before it was marked: nobody owes anybody for it (repos/jointRows.ts).
 // The readers count bank rows as before and add these corrections; the others' parts and the balance (sharing/settle.ts) come from the same
 // entries. A shared fixed cost is not in here: sharing/yourShare.ts applyShares puts your share in its place.
 
@@ -81,7 +83,7 @@ export const shareDeltasJson = (from: string, to: string): SQL => sql`(select ca
     'gone', (select json_group_array(json_object('id', id, 'at', removed_at)) from share_members where removed_at is not null),
     'mine', (with m as (select s.id as sid, s.kind as what, s.attached_id as pid, s.shares_json as shares, s.amount_cents as total, s.since as since, s.updated_at as at, ${COUNTED_ON} as counted, ${creditOf(from, to)} as credit, ${ROW}
         from share_splits s cross join purchases p on p.id = s.attached_id cross join transactions t on t.id = ${BANK_ROW} left join categories k on k.id = t.category_id
-        where s.attached_id in (${nearby(from, to)}) and s.kind <> 'commitment' and s.share_id is not null and s.payer_id = ${ME} and p.origin = 'own' and t.amount_cents < 0)
+        where s.attached_id in (${nearby(from, to)}) and s.kind <> 'commitment' and s.share_id is not null and s.payer_id = ${ME} and p.origin = 'own' and t.amount_cents < 0 and not ${onJoint()})
       select json_group_array(json_object(${ROW_JSON}, 'pid', pid, 'what', what, 'shares', shares, 'total', total, 'since', since, 'at', at, 'counted', counted, 'credit', credit))
       from (select * from m where pid in (select pid from m where day between ${from} and ${to} or since between ${from} and ${to} or counted between ${from} and ${to}
         or substr(credit, 1, 10) between ${from} and ${to} or (total < 0 and date(since, ${`+${CREDIT_DAYS} days`}) between ${from} and ${to})) order by sid)),
@@ -92,7 +94,7 @@ export const shareDeltasJson = (from: string, to: string): SQL => sql`(select ca
       where s.kind <> 'commitment' and s.share_id is not null and s.payer_id <> ${ME} and ${SPLIT_DAY} >= date(${from}, '-1 day') and ${SPLIT_DAY} <= ${to} order by s.id)),
     'settled', (select json_group_array(json_object(${ROW_JSON})) from (select ${ROW}
       from share_settlements x cross join transactions t on t.id = x.transaction_id left join categories k on k.id = t.category_id
-      where t.booking_date >= ${from} and t.booking_date <= ${to} order by x.id))) end)`;
+      where t.booking_date >= ${from} and t.booking_date <= ${to} and not ${onJoint()} order by x.id))) end)`;
 
 interface BankRow { id: number; day: string; cents: number; cat: string | null; kind: string | null; cost: number | null; income: number; later: number; manual: number }
 interface Dated { since: string | null; at: string | null; counted: string | null }

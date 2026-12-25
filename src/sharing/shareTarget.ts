@@ -1,6 +1,7 @@
 import { eq, sql } from 'drizzle-orm';
 import type { Db } from '@/data/db';
 import { getRules } from '@/data/repos/rules';
+import { isJointCost, onJoint } from '@/data/repos/jointRows';
 import { ensurePurchaseForReceipt, ensurePurchaseForTransaction, getPurchaseByReceipt, getPurchaseByTransaction, payableCents, paymentLabel } from '@/data/repos/purchases';
 import { endPaymentsOfCosts, liveOf, loadPurchaseSplit, removeSplit, setSplitNow, takeBackPayments } from '@/data/repos/split';
 import { paysMember } from '@/data/repos/settleRows';
@@ -23,7 +24,9 @@ import { withShareLock } from './sync';
 export type ShareTarget = { kind: 'transaction' | 'receipt' | 'commitment' | 'list'; id: number };
 /** Why something cannot be shared; the switch is not shown then. */
 export type NotShareable =
-  | 'nobody' | 'gone' | 'no-amount' | 'credit' | 'fixed-cost' | 'own-transfer' | 'savings' | 'cash' | 'instalment' | 'settle-up' | 'estimate' | 'private' | 'refunded';
+  | 'nobody' | 'gone' | 'no-amount' | 'credit' | 'fixed-cost' | 'own-transfer' | 'savings' | 'cash' | 'instalment' | 'settle-up' | 'estimate' | 'private' | 'refunded'
+  /** Paid from the joint account, so by both already; or the fixed cost by which I put money on it (C8). The page says so in the switch's place. */
+  | 'joint';
 
 /** The members now, in the order they joined, with their income for splitting. */
 const members = (db: Db) => db.select({ id: shareMembers.id, income: shareMembers.splitIncomeCents }).from(shareMembers).where(sql`${shareMembers.removedAt} is null`).orderBy(shareMembers.joinedAt, shareMembers.id);
@@ -59,6 +62,7 @@ async function canShareCost(db: Db, id: number): Promise<true | NotShareable> {
   const [c] = await db.select({ cents: commitments.amountCents, active: commitments.active, unknown: commitments.amountUnknown, merchantKey: commitments.merchantKey, detectedJson: commitments.detectedJson, cadence: commitments.cadence, reserveCents: commitments.reserveCents, kind: categories.kind })
     .from(commitments).innerJoin(categories, eq(categories.id, commitments.categoryId)).where(eq(commitments.id, id));
   if (!c?.active) return 'gone';
+  if (await isJointCost(db, id)) return 'joint';
   if (c.kind === 'savings') return 'savings';
   if (c.kind === 'transfer') return 'own-transfer';
   if (estimateOf(c)) return 'estimate';
@@ -66,20 +70,21 @@ async function canShareCost(db: Db, id: number): Promise<true | NotShareable> {
   return c.unknown || c.cents <= 0 ? 'no-amount' : true;
 }
 
-type PaymentRow = [cents: number, commitment: number | null, toRole: string | null, key: string, category: string | null, kind: string | null, instalment: number, settled: number, refunded: number, priv: number];
+type PaymentRow = [cents: number, commitment: number | null, toRole: string | null, key: string, category: string | null, kind: string | null, instalment: number, settled: number, refunded: number, priv: number, joint: number];
 async function canSharePayment(db: Db, id: number): Promise<true | NotShareable> {
   const [t] = (await db.values<PaymentRow>(sql`select t.amount_cents, t.commitment_id, (select a.role from accounts a where a.iban = t.counterparty_iban), t.merchant_key, k.key, k.kind,
       exists (select 1 from liability_payments l where l.transaction_id = t.id), exists (select 1 from share_settlements s where s.transaction_id = t.id),
-      t.refunded_at is not null, exists (select 1 from purchases p where p.origin = 'own' and p.private = 1 and p.transaction_id = t.id) or exists (select 1 from receipts r where r.transaction_id = t.id and r.private = 1)
+      t.refunded_at is not null, exists (select 1 from purchases p where p.origin = 'own' and p.private = 1 and p.transaction_id = t.id) or exists (select 1 from receipts r where r.transaction_id = t.id and r.private = 1), ${onJoint()}
     from transactions t left join categories k on k.id = t.category_id where t.id = ${id}`)) as unknown as PaymentRow[];
   if (!t) return 'gone';
-  const [cents, commitment, toRole, key, category, kind, instalment, settled, refunded, priv] = t;
+  const [cents, commitment, toRole, key, category, kind, instalment, settled, refunded, priv, joint] = t;
   if (cents >= 0) return 'credit';
   if (priv) return 'private';
   if (settled) return 'settle-up';
-  if (commitment != null) return 'fixed-cost'; // its own page has the switch
-  if (toRole === 'savings' || kind === 'savings') return 'savings';
-  if (toRole != null || key === 'transfer:own' || kind === 'transfer') return 'own-transfer';
+  if (commitment != null && !joint) return 'fixed-cost'; // its own page has the switch
+  if (toRole === 'savings' || (kind === 'savings' && !joint)) return 'savings';
+  if (toRole != null || key === 'transfer:own' || (kind === 'transfer' && !joint)) return 'own-transfer';
+  if (joint) return 'joint'; // whatever it was for: cash, a bill, an order paid later
   if (key === 'atm' || category === CATEGORY_KEY.cash) return 'cash';
   if (instalment || category === CATEGORY_KEY.outstanding) return 'instalment';
   return refunded || (await payableCents(db, id)) <= 0 ? 'refunded' : true;

@@ -3,6 +3,7 @@ import { CATEGORY_KEY } from '@/lib/categoryKeys';
 import type { Db } from '../db';
 import { shareSettlements, transactions } from '../schema';
 import { isBusinessName } from '@/normalise/merchant';
+import { newestRow, onJoint, withJoint } from './jointRows';
 import { deleteSetting, getSetting, setSetting } from './settings';
 
 // The bank rows a settle-up can stand for (C8, sharing/settleUp.ts decides). What the owner said about them is kept in two kinds of setting: they stay
@@ -33,8 +34,8 @@ export interface SettleCredit {
 }
 
 // Claimed by nothing: no receipt, fixed cost, purchase (a shared debit is one, by itself or through its receipt) or settle-up, no transfer between own accounts,
-// and not refused by the owner.
-const UNCLAIMED = sql`t.receipt_id is null and t.commitment_id is null
+// and not refused by the owner. Never one on a joint account: what comes in there is for both, and what goes out is paid by both (C8).
+const UNCLAIMED = sql`t.receipt_id is null and t.commitment_id is null and not ${onJoint()}
       and not exists (select 1 from receipts r where r.transaction_id = t.id)
       and not exists (select 1 from purchases p where p.transaction_id = t.id)
       and not exists (select 1 from share_settlements y where y.transaction_id = t.id)
@@ -128,6 +129,22 @@ export async function forgetPayer(db: Db, memberId: string, transactionId: numbe
   if (left.length) await setSetting(db, PAYER + memberId, left); else await deleteSetting(db, PAYER + memberId);
 }
 
+/** This account is no member's own (it is a joint one, repos/joint.ts): whoever was confirmed as paying from it has no account known by it any more. */
+export async function forgetAccount(db: Db, iban: string): Promise<void> {
+  const rows = (await db.values<[string]>(sql`select x.key from settings x where ${under('x', PAYER)}`)) as unknown as [string][];
+  for (const [key] of rows) {
+    const known = (await getSetting<PayerAccount[]>(db, key)) ?? [], left = known.filter((a) => a.iban !== iban);
+    if (left.length === known.length) continue;
+    if (left.length) await setSetting(db, key, left); else await deleteSetting(db, key);
+  }
+}
+
+/** The settle-ups `me` received whose bank row is on a joint account or came from one: no member paid them. Their share ids. */
+export async function settledOnJoint(db: Db, me: string): Promise<string[]> {
+  const rows = (await db.values<[string]>(sql`select s.share_id from share_settlements s join transactions t on t.id = s.transaction_id where s.to_id = ${me} and s.share_id is not null and (${onJoint()} or ${withJoint()}) order by s.id`)) as unknown as [string][];
+  return rows.map((r) => r[0]);
+}
+
 // ---- A member's payment and the plan (3b, point 5) ------------------------------------------------------
 
 export type PlanKind = 'income' | 'commitment';
@@ -135,10 +152,11 @@ const memberKeys = (kind: PlanKind): SQL => sql`(select 'iban:' || json_extract(
       where ${under('x', PAYER)} and not exists (select 1 from settings z where z.key = ${`${KEEP}${kind}:iban:`} || json_extract(j.value, '$.iban')))`;
 /**
  * A condition on `transactions`: no payment between members. What stands for a settle-up, and what comes from or goes to an account the owner confirmed as a
- * member's, is no income and no fixed cost, however regular it is; detection does not look at it. What the owner keeps in the plan stays what it is there.
+ * member's, is no income and no fixed cost, however regular it is; detection does not look at it. What the owner keeps in the plan stays what it is there. On a joint account
+ * nothing is between members: what one of them puts on it every month is what it is.
  */
-export const NOT_BETWEEN_MEMBERS: SQL = sql`(transactions.id not in (select transaction_id from share_settlements where transaction_id is not null)
-      and not (transactions.amount_cents > 0 and transactions.merchant_key in ${memberKeys('income')}) and not (transactions.amount_cents < 0 and transactions.merchant_key in ${memberKeys('commitment')}))`;
+export const NOT_BETWEEN_MEMBERS: SQL = sql`(${onJoint('transactions')} or (transactions.id not in (select transaction_id from share_settlements where transaction_id is not null)
+      and not (transactions.amount_cents > 0 and transactions.merchant_key in ${memberKeys('income')}) and not (transactions.amount_cents < 0 and transactions.merchant_key in ${memberKeys('commitment')})))`;
 
 /** A payment between members that is in the plan as income or as a fixed cost: it counts there, and in the balance too. `members`: whose it is; two can share an account. */
 export interface PlannedPayment { kind: PlanKind; id: number; label: string; amountCents: number; cadence: string; members: { id: string; name: string }[] }
@@ -148,12 +166,14 @@ type Found = [kind: PlanKind, id: number, label: string, cents: number, cadence:
 function plannedJson(kinds: readonly PlanKind[], alsoKept = false): SQL {
   const [me, member] = [sql`(select my_member_id from share_household limit 1)`, sql`substr(x.key, ${PAYER.length + 1})`];
   const kept = (kind: PlanKind) => (alsoKept ? sql`1` : sql`not exists (select 1 from settings z where z.key = ${`${KEEP}${kind}:`} || i.merchant_key)`);
+  // Paid from a joint account, or coming in on it: no payment between two members, whoever is at the other end.
+  const ofJoint = (kind: PlanKind) => newestRow(kind === 'income' ? 'income_source_id' : 'commitment_id', sql`i.id`, onJoint('y'));
   const known = (kind: PlanKind, table: SQL) => sql`select ${kind} as kind, i.id as id, i.label as label, i.amount_cents as cents, i.cadence as cadence, ${member} as member, m.name as name, null as payee from settings x, json_each(x.value) j
-      join ${table} i on i.merchant_key = 'iban:' || json_extract(j.value, '$.iban') join share_members m on m.id = ${member} where ${under('x', PAYER)} and i.active = 1 and ${kept(kind)}`;
+      join ${table} i on i.merchant_key = 'iban:' || json_extract(j.value, '$.iban') join share_members m on m.id = ${member} where ${under('x', PAYER)} and i.active = 1 and ${kept(kind)} and not ${ofJoint(kind)}`;
   const fits = (kind: PlanKind, table: SQL, link: SQL, mine: SQL, other: SQL, cents: SQL, before: number, after: number) => sql`select ${kind}, i.id, i.label, i.amount_cents, i.cadence, ${other}, m.name, t.counterparty_name
       from share_settlements s cross join transactions t cross join ${table} i on i.id = ${link} join share_members m on m.id = ${other}
       where ${mine} = ${me} and s.transaction_id is null and t.booking_date >= date(s.day, ${`-${before} days`}) and t.booking_date <= date(s.day, ${`+${after} days`}) and t.amount_cents = ${cents}
-        and t.merchant_key like 'iban:%' and t.merchant_key = i.merchant_key and i.active = 1 and ${kept(kind)}`;
+        and t.merchant_key like 'iban:%' and t.merchant_key = i.merchant_key and i.active = 1 and ${kept(kind)} and not ${onJoint()}`;
   const of: Record<PlanKind, SQL[]> = {
     income: [known('income', sql`income_sources`), fits('income', sql`income_sources`, sql`t.income_source_id`, sql`s.to_id`, sql`s.from_id`, sql`s.amount_cents`, 3, 3)],
     commitment: [known('commitment', sql`commitments`), fits('commitment', sql`commitments`, sql`t.commitment_id`, sql`s.from_id`, sql`s.to_id`, sql`-s.amount_cents`, 4, 1)],

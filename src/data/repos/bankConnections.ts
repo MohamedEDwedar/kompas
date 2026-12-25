@@ -83,8 +83,15 @@ async function linkBufferToSavings(db: Db, ids: number[], list: { accountKind: A
   await db.update(goals).set({ savingsAccountId: savingsId }).where(and(eq(goals.isBuffer, 1), eq(goals.active, 1), isNull(goals.savingsAccountId)));
 }
 
+/** The accounts that one Count switch goes for: this one, and when it is a joint one every other joint one too (C8). A joint savings account goes by itself. */
+export function countsTogether(all: readonly { id: number; role: string; jointSince: string | null }[], accountId: number): number[] {
+  const joint = all.filter((a) => a.jointSince != null && a.role !== 'savings').map((a) => a.id);
+  return joint.includes(accountId) ? joint : [accountId];
+}
+
 export async function setAccountInBudget(db: Db, accountId: number, inBudget: boolean): Promise<void> {
-  await db.update(accounts).set({ inBudget: inBudget ? 1 : 0 }).where(eq(accounts.id, accountId));
+  const all = await db.select({ id: accounts.id, role: accounts.role, jointSince: accounts.jointSince }).from(accounts);
+  await db.update(accounts).set({ inBudget: inBudget ? 1 : 0 }).where(inArray(accounts.id, countsTogether(all, accountId)));
 }
 
 /** The connections that hold an account. */

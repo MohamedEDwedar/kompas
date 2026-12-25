@@ -1,15 +1,16 @@
-import { and, eq, sql } from 'drizzle-orm';
+import { and, eq, sql, type SQL } from 'drizzle-orm';
 import type { Db } from '../db';
 import { categories, commitments, shareMembers, shareSplits } from '../schema';
 import { occurrencesBetween } from '@/engine/occurrence';
-import { billOpens, paidWindowDays } from '@/engine/paidWindow';
+import { billOpens, billsOf, debitsOfBills, paidWindowDays } from '@/engine/paidWindow';
 import { renormalise } from '@/engine/split';
 import { addDays, amsterdamDay } from '@/lib/dateMath';
 import type { DefaultSplit } from '@/sharing/defaults';
 import { getHousehold } from '@/sharing/repo';
 import { withShareLock } from '@/sharing/sync';
 import { closeAlerts, raiseAlert } from './alerts';
-import { deleteSetting, setSetting } from './settings';
+import { onJoint } from './jointRows';
+import { deleteSetting, getSetting, setSetting } from './settings';
 import { billOf, liveOf, startWindow, stopOn, type SplitRow } from './split';
 
 // The end of a shared fixed cost of mine whose contract is over (3b point 6, G-2, H-3). A contract often runs on, so its last day ends nothing: the debits say it.
@@ -18,13 +19,15 @@ import { billOf, liveOf, startWindow, stopOn, type SplitRow } from './split';
 // - It is paid after all: the Inbox asks whether to share it again, from that bill on. Never by itself.
 // - Nothing can be told, because no debit was ever linked to it (paid from an account that Kompas does not know), or its account shows nothing any more: the Inbox
 //   asks once whether it has ended, and it stays shared until the owner says so.
+// - A joint account pays it from now on (C8): shared no longer from the first bill that it paid, for that is paid by both. When an account of my own pays again, the Inbox asks.
 // What was ended and what the owner keeps are settings of this phone; they go with the household (`share.%`).
 const ENDED = 'share.ended.'; // `share.ended.<cost>`: how it was divided, until it is asked about
 const KEPT = 'share.kept.'; // `share.kept.<cost>`: the end date the owner said that it goes on after
 /** A bank is waited for this long after the days of a bill have passed; then its account is taken to show nothing any more. */
 const BEHIND_DAYS = 31;
 
-interface EndedCost { until: string; mode: SplitRow['mode']; percents: Record<string, number> | null }
+interface EndedCost { until: string; mode: SplitRow['mode']; percents: Record<string, number> | null; /** A joint account took it over: what that paid since is never shared. */ joint?: boolean }
+const markOf = (row: SplitRow, until: string, joint?: boolean): EndedCost => ({ until, mode: row.mode, percents: row.percentsJson ? (JSON.parse(row.percentsJson) as Record<string, number>) : null, ...(joint && { joint }) });
 /** The bills after the last day that no debit came for: every one whose days begin after the newest debit, which has paid the last bill before that (engine/paidWindow.ts debitsOfBills). */
 const unpaid = (row: SplitRow, endDate: string, last: string | null, today: string): string[] =>
   occurrencesBetween(billOf(row), addDays(endDate, 1), today).filter((d) => d >= row.since! && (last == null || billOpens(d, row.cadence!) > last));
@@ -48,7 +51,7 @@ export async function endExpiredSplits(db: Db, now: Date): Promise<{ ended: numb
     if (last != null && (!over || today <= over)) continue;
     if (last != null && (shown && shown < today ? shown : today) > over!) {
       await stopOn(db, row, missed[0], now);
-      await setSetting(db, `${ENDED}${costId}`, { until: missed[0], mode: row.mode, percents: row.percentsJson ? JSON.parse(row.percentsJson) : null } satisfies EndedCost);
+      await setSetting(db, `${ENDED}${costId}`, markOf(row, missed[0]));
       if (await raiseAlert(db, { kind: 'share_ended', dedupeKey: `share_ended:${costId}:${missed[0]}`, severity: 'info', payload: { ...said, cadence: row.cadence }, scheduleAt: null, route }, now)) out.said++;
       out.ended++;
     } else if (last == null || today > addDays(over!, BEHIND_DAYS)) {
@@ -58,6 +61,77 @@ export async function endExpiredSplits(db: Db, now: Date): Promise<{ ended: numb
   return out;
 }
 
+type Window = SplitRow & { since: string; cadence: NonNullable<SplitRow['cadence']> };
+interface PaidBill { due: string; /** The window that shares it. */ window: Window | null; /** The debit that paid it, null while nobody saw one. */ debit: { day: string; joint: boolean } | null }
+/** The bills of a shared cost of mine from its first window up to the coming days, the oldest first, each with the debit that paid it (engine/paidWindow.ts debitsOfBills). */
+async function billsPaid(db: Db, costId: number, today: string): Promise<PaidBill[]> {
+  const windows = (await db.select().from(shareSplits).where(and(eq(shareSplits.kind, 'commitment'), eq(shareSplits.attachedId, costId)))).flatMap((w) => (w.since && w.cadence ? [{ ...w, since: w.since, cadence: w.cadence }] : []));
+  if (!windows.length) return [];
+  const first = windows.reduce((a, w) => (w.since < a ? w.since : a), windows[0].since), days = paidWindowDays('yearly');
+  const debits = ((await db.values<[string, number, number]>(sql`select t.booking_date, -t.amount_cents, ${onJoint()} from transactions t where t.commitment_id = ${costId} and t.amount_cents < 0 and t.booking_date >= ${addDays(first, -days)}
+    order by t.booking_date, t.id`)) as unknown as [string, number, number][]).map(([day, cents, joint]) => ({ day, cents: Number(cents), joint: !!joint }));
+  const bills = billsOf<Window>(windows, first, addDays(today, days)), paid = debitsOfBills(debits, bills);
+  return bills.map((b) => ({ due: b.due, window: b.window, debit: paid.get(b) ?? null })).sort((a, b) => a.due.localeCompare(b.due));
+}
+/** The costs of mine that have a window (`live`: one that runs) and a debit from a joint account, with the day that account was marked. */
+async function costsOfJoint(db: Db, live: boolean): Promise<{ id: number; label: string; since: string }[]> {
+  const rows = (await db.values<[number, string, string]>(sql`select c.id, c.label, min(a.joint_since) from (select distinct attached_id as id from share_splits where kind = 'commitment' and attached_id is not null and payer_id = (select my_member_id from share_household limit 1)${live ? sql` and until is null` : sql``}) s
+    cross join commitments c on c.id = s.id cross join transactions t on t.commitment_id = c.id cross join accounts a on a.id = t.account_id where ${onJoint()} and t.amount_cents < 0 group by c.id order by c.id`)) as unknown as [number, string, string][];
+  return rows.map(([id, label, since]) => ({ id: Number(id), label, since }));
+}
+
+/**
+ * A shared cost of mine that a joint account pays: nobody owes a part of what both pay. It is shared no longer from the first bill that account paid since it was marked; when it had
+ * paid the last one already, from the day of the mark (what was shared before that is the owner's to take back: endJointBills). `said`: the rows it put in the Inbox. For a caller that holds the lock.
+ */
+export async function endCostsOfJoint(db: Db, now: Date): Promise<{ ended: number; said: number }> {
+  const today = amsterdamDay(now), out = { ended: 0, said: 0 };
+  for (const { id, label, since } of await costsOfJoint(db, true)) {
+    const row = await liveOf(db, id), bills = await billsPaid(db, id, today);
+    if (!row?.since) continue;
+    const taken = bills.find((b) => b.window?.id === row.id && b.debit?.joint && b.debit.day >= since);
+    const until = taken?.due ?? (bills.filter((b) => b.debit).at(-1)?.debit?.joint ? since : null);
+    if (!until) continue;
+    await stopOn(db, row, until, now);
+    await setSetting(db, `${ENDED}${id}`, markOf(row, until, true));
+    if (await raiseAlert(db, { kind: 'share_ended', dedupeKey: `share_ended:${id}:${until}`, severity: 'info', payload: { commitmentId: id, label, cadence: row.cadence, reason: 'joint' }, scheduleAt: null, route: `/plan/fixed/${id}` }, now)) out.said++;
+    out.ended++;
+  }
+  return out;
+}
+
+/** The bills that were shared though a joint account paid them, by window: only the last ones in a row, since a window can end earlier but not leave one bill out. `from`: the first of them. */
+async function jointBills(db: Db, today: string): Promise<{ window: Window; from: string; count: number }[]> {
+  const out: { window: Window; from: string; count: number }[] = [];
+  for (const { id } of await costsOfJoint(db, false)) {
+    const bills = await billsPaid(db, id, today), own = bills.map((b) => !!b.debit && !b.debit.joint).lastIndexOf(true);
+    for (const b of bills.slice(own + 1)) {
+      if (!b.window || !b.debit) continue;
+      const have = out.find((x) => x.window.id === b.window!.id);
+      if (have) have.count++;
+      else out.push({ window: b.window, from: b.due, count: 1 });
+    }
+  }
+  return out;
+}
+export const countJointBills = async (db: Db, now: Date): Promise<number> => (await jointBills(db, amsterdamDay(now))).reduce((a, x) => a + x.count, 0);
+/** The owner takes them back: each window ends before the first of them. How many bills. For a caller that holds the lock and has ended the live ones (endCostsOfJoint). */
+export async function endJointBills(db: Db, now: Date): Promise<number> {
+  const over = await jointBills(db, amsterdamDay(now));
+  for (const x of over) await stopOn(db, x.window, x.from, now);
+  return over.reduce((a, x) => a + x.count, 0);
+}
+
+/**
+ * The first debit that paid a cost again after it ended, and the bill it paid: the last one whose days had begun. `debits`: their days, without those of a joint account: what that
+ * pays is never shared again.
+ */
+function paidAgain(c: Parameters<typeof billOf>[0], until: string, debits: readonly string[]): { day: string; bill: string } | null {
+  const days = paidWindowDays(c.cadence!), day = debits.filter((d) => d >= addDays(until, -days)).sort()[0];
+  return day ? { day, bill: occurrencesBetween(billOf(c), until, addDays(day, days)).at(-1) ?? until } : null;
+}
+const OWN_DEBITS = (cost: SQL): SQL => sql`(select json_group_array(t.booking_date) from transactions t where t.commitment_id = ${cost} and t.amount_cents < 0 and not ${onJoint()})`;
+
 /**
  * The questions about a shared cost: asks when one that ended is paid after all, and closes what holds no more (it is shared again, shared no longer, or paid since). How
  * many rows of the Inbox changed. For a caller that holds the lock.
@@ -65,18 +139,15 @@ export async function endExpiredSplits(db: Db, now: Date): Promise<{ ended: numb
 export async function followEndedCosts(db: Db, now: Date): Promise<number> {
   type Marked = [costId: number, value: string, label: string | null, active: number | null, live: number, debits: string];
   const marks = (await db.values<Marked>(sql`select m.cost, m.value, c.label, c.active, exists (select 1 from share_splits s where s.kind = 'commitment' and s.attached_id = m.cost and s.until is null),
-      (select json_group_array(t.booking_date) from transactions t where t.commitment_id = m.cost and t.amount_cents < 0)
+      ${OWN_DEBITS(sql`m.cost`)}
     from (select cast(substr(key, ${ENDED.length + 1}) as integer) as cost, value from settings where key >= ${ENDED} and key < ${ENDED.slice(0, -1) + '/'}) m left join commitments c on c.id = m.cost`)) as unknown as Marked[];
   let changed = 0;
   for (const [cost, value, label, active, live, debits] of marks) {
     if (live || !active) { await deleteSetting(db, `${ENDED}${cost}`); continue; }
     const { until } = JSON.parse(value) as EndedCost;
     const [c] = await db.select({ cadence: commitments.cadence, dueDay: commitments.dueDay, dueMonth: commitments.dueMonth }).from(commitments).where(eq(commitments.id, Number(cost)));
-    const days = paidWindowDays(c.cadence), day = (JSON.parse(debits) as string[]).filter((d) => d >= addDays(until, -days)).sort()[0];
-    if (!day) continue;
-    // The bill it paid: the last one whose days had begun.
-    const bill = occurrencesBetween(billOf(c), until, addDays(day, days)).at(-1) ?? until;
-    if (await raiseAlert(db, { kind: 'share_again_question', dedupeKey: `share_again_question:${cost}:${until}`, severity: 'info', payload: { commitmentId: Number(cost), label, day, bill }, scheduleAt: null, route: `/plan/fixed/${cost}` }, now)) changed++;
+    const again = paidAgain(c, until, JSON.parse(debits) as string[]);
+    if (again && await raiseAlert(db, { kind: 'share_again_question', dedupeKey: `share_again_question:${cost}:${until}`, severity: 'info', payload: { commitmentId: Number(cost), label, ...again }, scheduleAt: null, route: `/plan/fixed/${cost}` }, now)) changed++;
   }
   const over = (await db.values<[string]>(sql`select a.dedupe_key from alerts a where a.acknowledged_at is null and a.kind in ('share_end_question', 'share_again_question')
       and (a.kind = 'share_again_question') = exists (select 1 from share_splits s join commitments c on c.id = s.attached_id where s.kind = 'commitment' and s.until is null and s.attached_id = json_extract(a.payload_json, '$.commitmentId')
@@ -114,7 +185,14 @@ export const shareAgain = (db: Db, costId: number, bill: string, now: Date): Pro
  * tell a contract that is over from one that is paid from an account Kompas does not know; the owner can. False when the app ended none. For a caller that holds the lock.
  */
 export async function switchedOnAgain(db: Db, costId: number, split: DefaultSplit | undefined, now: Date): Promise<boolean> {
-  if (!(await resume(db, costId, { split }, now))) return false;
+  const mark = await getSetting<EndedCost>(db, `${ENDED}${costId}`);
+  let bill: string | undefined;
+  if (mark?.joint) { // the bills in between were paid by both: from the first one that my own account paid again
+    const [c] = await db.select({ cadence: commitments.cadence, dueDay: commitments.dueDay, dueMonth: commitments.dueMonth }).from(commitments).where(eq(commitments.id, costId));
+    const [r] = (await db.values<[string]>(sql`select ${OWN_DEBITS(sql`${costId}`)}`)) as unknown as [string][];
+    bill = (c && paidAgain(c, mark.until, JSON.parse(r[0]) as string[])?.bill) ?? amsterdamDay(now);
+  }
+  if (!(await resume(db, costId, { bill, split }, now))) return false;
   const [c] = await db.select({ endDate: commitments.endDate }).from(commitments).where(eq(commitments.id, costId));
   if (c?.endDate) await keepShared(db, costId, c.endDate);
   return true;
