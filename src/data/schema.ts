@@ -19,6 +19,8 @@ export const accounts = sqliteTable('accounts', {
   connectionId: integer('connection_id').references((): AnySQLiteColumn => bankConnections.id),
   // C8: the day the owner marked it as an account of the two partners together; null: an account of their own. What is paid from it is nobody's debt (repos/joint.ts).
   jointSince: text('joint_since'),
+  // The day it became the owner's alone again; null while it is joint. What was booked on it before that day stays the joint account's for good (J-14).
+  jointUntil: text('joint_until'),
 });
 
 export const categories = sqliteTable('categories', {
