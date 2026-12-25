@@ -28,7 +28,8 @@ jest.mock('@/data/db', () => ({ getDb: () => ({}) }));
 let mockNext: ComingUpRow[] = [];
 jest.mock('@/hooks/useAgenda', () => ({ useComingUp: () => mockNext }));
 let mockNoHousehold = false;
-jest.mock('@/hooks/useBalanceLine', () => ({ useBalanceLine: () => ({ line: null, noHousehold: mockNoHousehold }) }));
+let mockLine: object | null = null;
+jest.mock('@/hooks/useBalanceLine', () => ({ useBalanceLine: () => ({ line: mockLine, others: [{ name: 'Sara', hue: 'vers' }], noHousehold: mockNoHousehold }) }));
 const mockUseToday = useToday as unknown as jest.Mock;
 // Phase 5: pull-to-refresh runs a manual sync (the orchestrator has its own tests).
 const mockRunSync = jest.fn(async (_t: string) => ({ startedAt: '', finishedAt: '', steps: [] as { name: string; status: string }[] }));
@@ -91,6 +92,30 @@ test('the quick actions are one button: Can I afford it?', async () => {
   useOverlay.setState({ sheet: null });
   await act(async () => { fireEvent.press(r.getByText('Can I afford it?')); });
   expect(useOverlay.getState().sheet?.id).toBe('check');
+});
+
+describe('in a household', () => {
+  beforeEach(() => { mockLine = { kind: 'owed', text: 'Sara owes you €86.40' }; });
+  afterEach(() => { mockLine = null; useSession.setState({ demo: false }); });
+
+  test('one line under "Can I afford it?" says who owes whom and opens Plan → Shared', async () => {
+    const r = await renderState(null, baseModel());
+    await act(async () => { fireEvent.press(r.getByText('Sara owes you €86.40')); });
+    expect(mockPush).toHaveBeenCalledWith('/plan/shared');
+  });
+  test('also on payday and below zero; not in the first run and not without a payday, where nothing is counted yet', async () => {
+    const shown = async (state: string | null, m: TodayModel) => !!(await renderState(state, m)).queryByTestId('balance-line');
+    expect(await shown('payday', baseModel({ showReview: true }))).toBe(true);
+    expect(await shown('negative', baseModel({ hero: { safeCents: -8410, perDayEuros: 0, negative: true } }))).toBe(true);
+    expect(await shown('setup', setupModel())).toBe(false);
+    expect(await shown('nopayday', baseModel({ paydayBanner: true, hero: null }))).toBe(false);
+  });
+  test('the demo shows it on the frames of a household only, each under its own name', async () => {
+    useSession.setState({ demo: true });
+    expect((await renderState(null, baseModel())).queryByTestId('balance-line')).toBeNull();
+    const r = await renderState('sharedOwe', baseModel());
+    expect([r.getByTestId('screen-today-shared-owe'), r.getByTestId('balance-line')]).toHaveLength(2);
+  });
 });
 
 test('the hero says Left to spend, never Safe to spend', async () => {

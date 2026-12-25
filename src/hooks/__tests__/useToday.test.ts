@@ -240,3 +240,15 @@ test('instalments due lower the hero and are listed in the explain; an unknown b
   expect(m.liabilitiesUnknown).toBe(true);
   expect(buildToday(base()).liabilitiesUnknown).toBe(false);
 });
+
+test('a member\'s monthly payment that is in the plan as income: a banner with one button to where it is answered, and a line in the explanation, in no figure (G-4)', () => {
+  const asked = (over: object = {}) => [{ kind: 'income' as const, id: 1, label: 'S. Example', amountCents: 50000, cadence: 'monthly', members: [{ id: 's', name: 'Sara' }], ...over }];
+  const plain = buildToday({ ...base(), lang: 'en' });
+  const m = buildToday({ ...base(), lang: 'en', asked: asked() });
+  const banner = m.banners.find((b) => b.route === '/plan/shared');
+  expect(banner).toMatchObject({ title: '€500 a month from ⁨Sara⁩ is in your plan as income', sub: 'Not in Left to spend until you choose.', action: 'Choose' });
+  expect(m.explain).toEqual({ ...plain.explain, asked: [{ name: 'Sara', cents: 50000 }] });
+  expect(plain.banners.some((b) => b.route === '/plan/shared')).toBe(false);
+  const title = (over: object) => buildToday({ ...base(), lang: 'nl', asked: asked(over) }).banners.find((b) => b.route === '/plan/shared')!.title;
+  expect(title({ cadence: 'yearly', amountCents: 49550 })).toBe('€ 495,50 van ⁨Sara⁩ staat in je plan als inkomen'); // cents only when there are any, and no "a month"
+});

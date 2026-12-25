@@ -11,6 +11,7 @@ import { cycleFor, type Cycle } from '@/engine/cycle';
 import type { ResolvedPeriod } from '@/engine/period';
 import { CATEGORY_KEY } from '@/lib/categoryKeys';
 import { detectRecurringCandidates } from '@/services/sync/steps/detectRecurring';
+import { loadToday } from '@/hooks/useToday';
 import { loadBalance } from '../settle';
 import { keepInPlan, settlesUp, settleStep } from '../settleUp';
 import { canShare, setShared } from '../shareTarget';
@@ -101,6 +102,11 @@ describe('what Sara sends every month', () => {
     expect(await on(t.a, () => paymentsInPlan(t.a.db))).toEqual([{ kind: 'income', id: t.source, label: 'S. Example', amountCents: 50000, cadence: 'monthly', members: [{ id: t.B, name: 'Sara' }] }]);
     const q = await quantities(t.a, OCT);
     expect([q.incomeExpectedCents, q.incomeReceivedCents, q.safeCents]).toEqual([0, 0, -50000]); // not counted on until the owner has answered (G-4): my half of the rent is all there is
+    const today = () => on(t.a, () => loadToday(t.a.db, { now: at('2026-10-04'), lang: 'en', demo: false, state: null }));
+    expect((await today()).banners.map((b) => b.route)).toContain('/plan/shared');
+    expect((await today()).explain!.asked).toEqual([{ name: 'Sara', cents: 50000 }]);
+    await on(t.a, () => keepInPlan(t.a.db, { kind: 'income', id: t.source }));
+    expect((await today()).explain!.asked).toBeUndefined();
   });
 
   test('the main income is never asked about: whoever lives on what Sara sends has it in Left to spend, and nothing takes it out of the plan', async () => {
