@@ -58,6 +58,30 @@ describe('the notice that the salary is missing (K-3)', () => {
   });
 });
 
+// K-12, P-4: hours that change, or the first month of a job. What comes on the day or after it is the salary, however little it is.
+test.each([['2026-12-24', false], ['2026-12-26', false], ['2026-12-23', true]])('less than half of the salary, booked on %s: missing is %s', async (day, missing) => {
+  const s = await household();
+  await s.row(day, 90000, { income: true });
+  expect((await s.kinds()).includes('income_missing')).toBe(missing);
+});
+
+// K-12, P-3: what is moved with a salary that came early is the new period's.
+describe('the notice that the savings are missing, around an early salary', () => {
+  const asked = async (salary: string, moves: string[], day: string) => {
+    const s = await household();
+    await s.row('2026-11-24', 300000, { income: true });
+    await s.row(salary, 300000, { income: true });
+    for (const d of moves) await s.row(d, -20000, { category: 'sparen' });
+    return (await s.kinds(new Date(`${day}T11:00:00Z`))).includes('savings_not_moved');
+  };
+  test.each<[salary: string, moves: string[], day: string, asked: boolean]>([
+    ['2026-12-16', ['2026-11-25', '2026-12-17'], '2026-12-28', false],
+    ['2026-12-16', ['2026-11-25'], '2026-12-28', true],
+    ['2026-12-24', ['2026-11-25', '2026-12-17'], '2026-12-28', true], // the salary came on its day: that was for the period before
+    ['2026-12-16', ['2026-12-17'], '2026-12-18', true], // the period that is ending has none of its own
+  ])('salary %s, moved on %j: on %s it is asked for: %s', async (salary, moves, day, expected) => expect(await asked(salary, moves, day)).toBe(expected));
+});
+
 describe('moved to savings is one thing everywhere: a savings account of the owner, or the category Savings (K-4)', () => {
   const later = new Date('2026-12-28T11:00:00Z'); // from the fourth day on it asks
   const everywhere = async ({ db, kinds }: Awaited<ReturnType<typeof household>>) => {

@@ -16,6 +16,7 @@ import { visibleParts, type ExplainLine, type ExplainModel } from '@/engine/expl
 import { THIS_PERIOD } from '@/engine/period';
 import { refundPayLater } from '@/integrations/liabilities/bnplCommon';
 import { t, tr } from '@/i18n';
+import { formatCents } from '@/lib/money';
 import { buildDue } from '../useDue';
 import { EXPLAIN_BUILDERS, leftModel, type BuiltExplainKind } from '../useExplain';
 import { buildLiabilities } from '../useLiabilities';
@@ -177,6 +178,41 @@ test("Due: what is still to pay before the period ends, with each payment's day 
   expect(sum(m.lines)).toBe(14500);
 });
 
+// K-12, P-1: "Left after" takes off more than the payments. The sheet behind the total says what, or nobody can follow the figure.
+describe('Due says what Left after takes off besides the payments', () => {
+  const noteOf = async (moved: string[], o: { lang?: 'en' | 'nl' | 'ar'; balance?: null; buffer?: boolean } = {}) => {
+    const s = await start();
+    await s.income();
+    await s.cost('Odido', 2700, 20);
+    if (o.buffer !== false) await s.buffer();
+    for (const day of moved) await s.debit(day, 25000, { categoryId: s.cat.sparen });
+    if (o.balance === null) await s.db.update(accounts).set({ balanceCents: null });
+    const { q } = await loadDue(s.db, NOW);
+    return { note: (await build('due', { lang: o.lang })).note, perDay: formatCents(q.perDayCents, { lang: o.lang ?? 'en' }) };
+  };
+  test('the amount per day, and the savings still to be moved', async () => {
+    const r = await noteOf([]);
+    expect(r.note).toBe(`Left after also takes off ${r.perDay} per day, and €250.00 that has yet to go to savings.`);
+  });
+  test('moved already: those of the next payday', async () => {
+    const r = await noteOf(['2026-08-25']);
+    expect(r.note).toBe(`Left after also takes off ${r.perDay} per day, and €250.00 for savings on 24 Sep.`);
+  });
+  test('no savings: the amount per day alone; no balance: there is no Left after', async () => {
+    const r = await noteOf([], { buffer: false });
+    expect(r.note).toBe(`Left after also takes off ${r.perDay} per day.`);
+    expect((await noteOf([], { balance: null })).note).toBeUndefined();
+  });
+  test('in Dutch and in Arabic', async () => {
+    const nl = await noteOf([], { lang: 'nl' }), later = await noteOf(['2026-08-25'], { lang: 'nl' });
+    expect(nl.note).toBe(`In Daarna over is ook ${nl.perDay} per dag afgetrokken, en € 250,00 die nog naar sparen moet.`);
+    expect(later.note).toBe(`In Daarna over is ook ${later.perDay} per dag afgetrokken, en € 250,00 voor sparen op 24 sep.`);
+    const ar = (await noteOf(['2026-08-25'], { lang: 'ar' })).note!;
+    expect(ar).toMatch(/^«يتبقى بعده»/);
+    expect(ar).not.toMatch(/[A-Za-z]{2}/);
+  });
+});
+
 test('Due with nothing ahead: both lines are 0 without parts', async () => {
   await start();
   const m = await build('due');
@@ -295,6 +331,7 @@ test('demo Due, Outstanding and Health', async () => {
   const due = await demoBuild('due');
   expect([due.period, due.lines.map((l) => l.cents), due.total!.cents]).toEqual(['24 Aug – 23 Sep', [2700, 0], 2700]);
   expect(line(due, 'fixed').parts).toEqual([{ label: 'Odido · 15 Sep', cents: 2700, link: route('/plan/fixed/3') }]);
+  expect(due.note).toBe('Left after also takes off €28.12 per day, and €250.00 for savings on 24 Sep.');
   const owed = await demoBuild('outstanding');
   expect(owed.lines.map((l) => [l.label, l.cents, l.details])).toEqual([['Klarna', 41200, ['Next instalment · 5 Oct · €103.00']]]);
   expect(owed.total!.cents).toBe(41200);
