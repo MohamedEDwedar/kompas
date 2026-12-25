@@ -30,7 +30,7 @@ afterEach(() => expect(noFetch).not.toHaveBeenCalled());
 test('the newest line of the product at a shop is its price: one pack, before the discount, on the day of the receipt', async () => {
   const { buy, search } = await setup();
   await buy('Lidl', '2026-09-20', { name: 'HUISMERK HV MELK 2L', qty: 2, lineTotalCents: 338, discountCents: 40, quantityNorm: 4 });
-  await buy('Lidl', '2026-08-10');
+  await buy('Lidl', '2026-08-10', { name: 'HUISMERK HV MELK 2L', lineTotalCents: 159, quantityNorm: 2 });
   expect(await search('lidl')).toEqual([{ store: 'lidl', title: 'HUISMERK HV MELK 2L', sizeNorm: 2, unit: 'l', priceCents: 169, unitPriceCents: 85, kind: 'receipt', sourceId: 'receipts', fetchedAt: '2026-09-20' }]);
 });
 
