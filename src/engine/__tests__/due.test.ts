@@ -14,12 +14,12 @@ const netflix = { ...monthly(3, 'Netflix', 1200, 6), certain: false };
 const klarna: LiabilityFacts = { id: 9, label: 'Klarna', balanceKnown: true, balanceCents: 20600, instalmentCents: 10300, dueDay: 5, schedule: [{ merchant: '', due: '2026-10-05', amountCents: 10300 }, { merchant: '', due: '2026-11-05', amountCents: 10300 }] };
 const income = (o: Partial<IncomeRow>): IncomeRow => ({ id: 1, amountCents: 300000, cadence: 'monthly', dayOfMonth: 24, month: null, isPrimary: true, ...o });
 
-interface Setup { commitments?: CommitmentRow[]; paid?: number[]; liabilities?: LiabilityFacts[]; incomes?: IncomeRow[]; balance?: number | null; perDay?: number; days?: number }
+interface Setup { commitments?: CommitmentRow[]; paid?: [number, string][]; liabilities?: LiabilityFacts[]; incomes?: IncomeRow[]; balance?: number | null; perDay?: number; days?: number }
 // The payments the Agenda is built from (90 days of them), and what Due makes of them.
 function setup(o: Setup) {
   const to = addDays(TODAY, 90);
   const payments = [
-    ...commitmentPayments({ commitments: o.commitments ?? [], paidIds: new Set(o.paid ?? []), cycle, today: TODAY, to }),
+    ...commitmentPayments({ commitments: o.commitments ?? [], paidIds: new Set((o.paid ?? []).map(([id]) => id)), debitDays: new Map((o.paid ?? []).map(([id, day]) => [id, [day]])), cycle, today: TODAY, to }),
     ...liabilityPayments(o.liabilities ?? [], TODAY, to),
     ...reminderPayments([{ id: 4, label: 'Aangifte', month: 9, day: 20, typicalAmountCents: 5000 }], TODAY, to),
   ];
@@ -75,10 +75,10 @@ test('a cost with an unknown amount is listed without one and takes nothing off'
 test('paid in this period: left out; due today and unpaid: listed, no allowance for the day itself; due today and paid: not', () => {
   const odido = { ...monthly(4, 'Odido', 2700, 15), certain: true };
   expect(due({ commitments: [odido] }).map((x) => x.day)).toEqual(['2026-09-15', '2026-10-15']); // 15 Nov is past the 60 days
-  expect(due({ commitments: [odido], paid: [4] }).map((x) => x.day)).toEqual(['2026-10-15']);
+  expect(due({ commitments: [odido], paid: [[4, '2026-09-12']] }).map((x) => x.day)).toEqual(['2026-10-15']);
   const today = { ...monthly(5, 'Today', 500, 13), certain: true };
   expect(due({ commitments: [today], incomes: [income({ dayOfMonth: 13 })] })[0]).toMatchObject({ day: TODAY, leftAfterCents: 181240 - 500 });
-  expect(due({ commitments: [today], paid: [5] }).some((x) => x.day === TODAY)).toBe(false);
+  expect(due({ commitments: [today], paid: [[5, '2026-09-13']] }).some((x) => x.day === TODAY)).toBe(false);
 });
 
 test('two payments on one day: the fixed costs by label, then the instalment, then the notice date', () => {
@@ -144,4 +144,16 @@ describe('incomeBetween', () => {
   test('several incomes add up', () => {
     expect(incomeBetween([income({ amountCents: 100 }), income({ id: 2, amountCents: 7 })], '2026-09-24', '2026-09-24')).toBe(107);
   });
+});
+
+test('a bill that has passed and is not booked comes off every left after from the start, with or without a row on its day', () => {
+  const payments = setup({ commitments: [huur] }).payments;
+  const left = (openCents?: number) => dueList({ payments, today: TODAY, incomes: [], balanceNowCents: 500000, perDayCents: 0, openCents }).map((x) => x.leftAfterCents);
+  expect(left()).toEqual([400000, 300000]);
+  expect(left(20000)).toEqual([380000, 280000]);
+});
+
+test('incomeBetween over New Year', () => {
+  expect(incomeBetween([income({ amountCents: 100 })], '2026-12-01', '2027-01-31')).toBe(200);
+  expect(incomeBetween([income({ cadence: 'yearly', month: 1, amountCents: 100 })], '2026-12-01', '2027-01-31')).toBe(100);
 });

@@ -361,15 +361,15 @@ test('loadCycleInputs (a shared yearly cost with a reserve): four statements', a
   }
 });
 
-// Clarity C6: Plan, Due on the Agenda's own reads (2 cycle + 4 inputs + 1 instalment facts + 1 reminders); the Agenda itself no more than before.
-test('useDue: eight statements; loadAgenda: ten, as before', async () => {
+// Clarity C6: Plan, Due on the Agenda's own reads (2 cycle + 4 inputs + 1 instalment facts + 1 reminders + 1 debit days); the Agenda one more than before C6.
+test('useDue: nine statements; loadAgenda: eleven', async () => {
   useSession.setState({ lang: 'en', demo: false, state: null, demoKnown: true });
   const [q] = await queriesOf(() => H.useDue());
   const due = await within(BUDGET.screenMs, () => timeFn('useDue', () => q.queryFn!(ctx(q, undefined))));
-  expect(due.stmts).toBeLessThanOrEqual(8);
+  expect(due.stmts).toBeLessThanOrEqual(9);
   expect(due.cost).toBeLessThanOrEqual(BUDGET.screenMs * SCALE * due.load);
   const agenda = await timeFn('loadAgenda', () => loadAgenda(seed.db, NOW), 1);
-  expect(agenda.stmts).toBeLessThanOrEqual(10);
+  expect(agenda.stmts).toBeLessThanOrEqual(11);
 });
 
 // Settings → Sharing reads a household, its members, the switches, the outbox, two counts and the problems: eight statements however large the data.

@@ -15,7 +15,7 @@ const ORDER: Record<PaymentSource, number> = { fixed_cost: 0, outstanding: 1, co
  * balance already), less the payments so far and the daily allowance for the days until then. Nothing without a balance, or
  * on a row without an amount. `received`: that income came early and is in the balance, so its paydays up to `until` add nothing.
  */
-export function dueList(i: { payments: readonly AgendaPayment[]; today: string; days?: number; incomes: readonly IncomeRow[]; balanceNowCents: number | null; perDayCents: number; received?: { incomeId: number; until: string } }): DueItem[] {
+export function dueList(i: { payments: readonly AgendaPayment[]; today: string; days?: number; incomes: readonly IncomeRow[]; balanceNowCents: number | null; perDayCents: number; received?: { incomeId: number; until: string }; openCents?: number }): DueItem[] {
   const until = addDays(i.today, i.days ?? DUE_DAYS);
   const tomorrow = addDays(i.today, 1);
   const early = i.incomes.filter((x) => x.id === i.received?.incomeId);

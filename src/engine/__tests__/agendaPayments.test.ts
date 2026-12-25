@@ -19,8 +19,8 @@ describe('commitmentPayments', () => {
     expect(p.map((x) => [x.day, x.amountCents, x.source])).toEqual([['2026-10-23', 115000, 'fixed_cost'], ['2026-11-23', 115000, 'fixed_cost']]);
     expect(p[0]).toMatchObject({ key: 'pay:fixed_cost:1:2026-10-23', target: { type: 'commitment', id: 1 } });
   });
-  test('an occurrence already paid in this cycle is left out; the next cycle still shows', () => {
-    const p = commitmentPayments({ ...base, commitments: [C({})], paidIds: new Set([1]) });
+  test('an occurrence already paid is left out; the next one still shows', () => {
+    const p = commitmentPayments({ ...base, commitments: [C({})], paidIds: new Set([1]), debitDays: new Map([[1, ['2026-10-23']]]) });
     expect(p.map((x) => x.day)).toEqual(['2026-11-23']);
   });
   test('a shared line (synthetic negative id) keeps its id for the router', () => {
@@ -84,5 +84,41 @@ describe('reminderPayments', () => {
       ['pay:yearly_cost:e7:2026-11-01', 'Vakantiegeld', '2026-11-01', null, 'yearly_cost', 'calendar'],
       ['pay:yearly_cost:e8:2026-12-31', 'Aangifte', '2026-12-31', null, 'yearly_cost', 'calendar'],
     ]);
+  });
+});
+
+// T6-d: paid is a linked debit within 7 days of the due day, as in the alerts, not any debit in the period.
+describe('paid by a debit near its day', () => {
+  const rows = (debits: string[], o: Partial<CommitmentRow> = {}, paidIds: number[] = [o.id ?? 1]) =>
+    commitmentPayments({ commitments: [C(o)], paidIds: new Set(paidIds), debitDays: new Map(debits.length ? [[o.id ?? 1, debits]] : []), cycle, today: '2026-10-05', to: '2026-11-30' }).map((x) => x.day);
+
+  test('within 7 days either way, not 8', () => {
+    expect(rows(['2026-10-16'])).toEqual(['2026-11-23']);
+    expect(rows(['2026-10-30'])).toEqual(['2026-11-23']);
+    expect(rows(['2026-10-15'])).toEqual(['2026-10-23', '2026-11-23']);
+    expect(rows([])).toEqual(['2026-10-23', '2026-11-23']);
+  });
+  test('a partner\'s line has no debit: paid in this period is paid', () => {
+    expect(rows([], { id: -7 }, [-7])).toEqual(['2026-11-23']);
+  });
+});
+
+// T6-c: a part paid early is in the balance already, so it is not listed or taken off again.
+describe('a purchase table against what is still owed', () => {
+  const parts = (balanceCents: number, ...schedule: [string, number][]) =>
+    liabilityPayments([L({ balanceCents, schedule: schedule.map(([due, amountCents]) => ({ merchant: '', due, amountCents })) })], '2026-10-09', '2026-12-31').map((x) => [x.day, x.amountCents]);
+
+  test('paid early in full: nothing, and no learned instalment in its place', () => {
+    expect(parts(0, ['2026-10-20', 10000])).toEqual([]);
+  });
+  test('the first of three paid early: it goes, and a part paid half is half', () => {
+    expect(parts(20000, ['2026-10-20', 10000], ['2026-11-20', 10000], ['2026-12-20', 10000])).toEqual([['2026-11-20', 10000], ['2026-12-20', 10000]]);
+    expect(parts(25000, ['2026-12-20', 10000], ['2026-10-20', 10000], ['2026-11-20', 10000])).toEqual([['2026-10-20', 5000], ['2026-11-20', 10000], ['2026-12-20', 10000]]);
+  });
+  test('paid today: not listed', () => {
+    expect(parts(10000, ['2026-10-09', 10000], ['2026-11-09', 10000])).toEqual([['2026-11-09', 10000]]);
+  });
+  test('a late part still open: nothing comes off', () => {
+    expect(parts(20000, ['2026-10-01', 10000], ['2026-10-20', 10000])).toEqual([['2026-10-20', 10000]]);
   });
 });

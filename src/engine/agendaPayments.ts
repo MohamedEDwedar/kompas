@@ -11,7 +11,7 @@ import { instalmentsDue, type LiabilityFacts } from './outstanding';
 // A negative commitment id is a shared line's synthetic id (applyShares): its row opens /plan/shared, not /plan/fixed/<id>.
 
 export function commitmentPayments(i: {
-  commitments: CommitmentRow[]; paidIds: ReadonlySet<number>; cycle: { start: string; end: string }; today: string; to: string;
+  commitments: CommitmentRow[]; paidIds: ReadonlySet<number>; debitDays?: ReadonlyMap<number, readonly string[]>; cycle: { start: string; end: string }; today: string; to: string;
 }): AgendaPayment[] {
   const out: AgendaPayment[] = [];
   for (const c of i.commitments) {

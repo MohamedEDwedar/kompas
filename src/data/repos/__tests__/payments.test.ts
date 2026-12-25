@@ -129,3 +129,71 @@ describe('an early salary', () => {
     expect(items[1].leftAfterCents).toBe(500000 + 300000 - 200000 - q.perDayCents * 30);
   });
 });
+
+// T6-d: a debit pays the due day it is near, not every day of its period (payday 24).
+describe('a fixed cost paid around payday', () => {
+  const days = async (s: Awaited<ReturnType<typeof setup>>, today: string) => (await loadDue(s.db, at(today))).items.map((x) => x.day);
+  const paid = async (s: Awaited<ReturnType<typeof setup>>, dueDay: number, ...debits: string[]) => {
+    const id = await s.cost('Huur', 100000, 'monthly', dueDay, null, { merchantKey: 'name:huur' });
+    for (const d of debits) await s.booked(d, -100000, { commitmentId: id });
+  };
+
+  test('due the 24th, debited the 23rd: the 24th is not listed, on the 23rd nor on the 24th', async () => {
+    const s = await setup();
+    await paid(s, 24, '2026-09-23');
+    for (const today of ['2026-09-23', '2026-09-24']) expect((await days(s, today))[0]).toBe('2026-10-24');
+  });
+  test('due Saturday 23 January, booked Monday the 25th: 23 February is listed', async () => {
+    const s = await setup();
+    await paid(s, 23, '2027-01-25');
+    expect((await days(s, '2027-01-26'))[0]).toBe('2027-02-23');
+  });
+  test('salary early on Friday 22 January: one debit hides 23 January, not 23 February too', async () => {
+    const s = await setup();
+    await s.booked('2027-01-22', 300000, { incomeSourceId: await s.income() });
+    await paid(s, 23, '2027-01-22');
+    const { cycle, items } = await loadDue(s.db, at('2027-01-22'));
+    expect(cycle).toMatchObject({ start: '2027-01-22', end: '2027-02-23' });
+    expect(items.map((x) => x.day)).toEqual(['2027-02-23', '2027-03-23']);
+  });
+  test('two debits pay their two days', async () => {
+    const s = await setup();
+    await paid(s, 23, '2027-01-25', '2027-02-22');
+    expect((await days(s, '2027-02-22'))[0]).toBe('2027-03-23');
+  });
+});
+
+// T6-e: a bill of the last 7 days that is not booked yet is still in the balance: every "Left after" takes it off.
+describe('a bill that has passed and is not booked yet', () => {
+  // Rent due Saturday 24 October 2026. The next row is 24 November, with one salary before it.
+  const rent = async (today: string, o: Partial<typeof commitments.$inferInsert> = { merchantKey: 'name:huur' }, debit?: string) => {
+    const s = await setup();
+    await s.income();
+    const id = await s.cost('Huur', 100000, 'monthly', 24, null, o);
+    if (debit) await s.booked(debit, -100000, { commitmentId: id });
+    const { items, q } = await loadDue(s.db, at(today));
+    expect(items[0].day).toBe('2026-11-24');
+    return { left: items[0].leftAfterCents, perDay: q.perDayCents };
+  };
+
+  test('booked on Monday, seen on Sunday: taken off', async () => {
+    const r = await rent('2026-10-25');
+    expect(r.left).toBe(500000 + 300000 - 200000 - r.perDay * 30);
+  });
+  test('once booked it is not taken off again', async () => {
+    const r = await rent('2026-10-26', { merchantKey: 'name:huur' }, '2026-10-26');
+    expect(r.left).toBe(500000 + 300000 - 100000 - r.perDay * 29);
+  });
+  test('after 8 days: nothing, the app asks about it then', async () => {
+    const r = await rent('2026-11-01');
+    expect(r.left).toBe(500000 + 300000 - 100000 - r.perDay * 23);
+  });
+  test('a cost typed by hand never gets a debit: nothing', async () => {
+    const r = await rent('2026-10-25', {});
+    expect(r.left).toBe(500000 + 300000 - 100000 - r.perDay * 30);
+  });
+  test('an estimate: nothing', async () => {
+    const r = await rent('2026-10-25', { merchantKey: 'provision:1', detectedJson: '{"origin":"provision"}' });
+    expect(r.left).toBe(500000 + 300000 - 100000 - r.perDay * 30);
+  });
+});

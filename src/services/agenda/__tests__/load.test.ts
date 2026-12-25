@@ -26,12 +26,12 @@ test('loads tasks and the payments of the next 90 days', async () => {
   expect(r.payments.map((p) => [p.label, p.day])).toEqual([['Rent', '2026-11-01'], ['Rent', '2026-12-01'], ['Rent', '2027-01-01']]);
 });
 
-test('a fixed cost already paid in this cycle is left out; the next one still shows', async () => {
+test('a fixed cost already paid is left out; the next one still shows', async () => {
   const { db, cat } = await setup();
   const [rent] = await db.insert(commitments).values({ label: 'Rent', amountCents: 115000, cadence: 'monthly', dueDay: 23, categoryId: cat.id, confirmed: 1, active: 1 }).returning({ id: commitments.id });
   const accountId = await upsertAccount(db, { iban: 'NL00ABNA0000001234', provider: 'camt', currency: 'EUR' });
-  await insertTransactions(db, [{ accountId, bookingDate: '2026-10-01', amountCents: -115000, currency: 'EUR', descriptionRaw: 'Rent', merchantKey: 'name:rent', displayName: 'Rent', categoryId: cat.id, categorySource: 'manual', source: 'camt', dedupeHash: 'h1', createdAt: 'now', commitmentId: rent.id }]);
-  const r = await loadAgenda(db, NOW); // cycle 25 Sep to 24 Oct: 23 Oct is in it and paid
+  await insertTransactions(db, [{ accountId, bookingDate: '2026-10-16', amountCents: -115000, currency: 'EUR', descriptionRaw: 'Rent', merchantKey: 'name:rent', displayName: 'Rent', categoryId: cat.id, categorySource: 'manual', source: 'camt', dedupeHash: 'h1', createdAt: 'now', commitmentId: rent.id }]);
+  const r = await loadAgenda(db, NOW); // a debit within 7 days of 23 Oct pays it
   expect(r.payments.filter((p) => p.label === 'Rent').map((p) => p.day)).toEqual(['2026-11-23', '2026-12-23']);
 });
 
