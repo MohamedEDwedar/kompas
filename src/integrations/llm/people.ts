@@ -21,6 +21,8 @@ export interface KnownNames {
   companies: readonly string[];
   /** Words that name nobody, whoever is called so ("Huur"). */
   words: readonly string[];
+  /** Names that a tool gave earlier today: who was renamed since then is on no other list, and the old name can still stand in an answer. A company's stays one. */
+  earlier?: readonly string[];
 }
 export interface Codes {
   /** Codes for the names in a text. `own`: the owner's own question, where a first name counts in small letters too (K-16). */
@@ -105,8 +107,14 @@ export function codesFor(names: KnownNames): Codes {
     if (list) list.push({ words, person });
     else byFirst.set(words[0], [{ words, person }]);
   };
+  const companyWords = (name: string): string[] => {
+    const words = wordsOf(name).map((w) => w.fold);
+    while (words.length && /^\p{N}+$/u.test(words[words.length - 1])) words.pop(); // "Albert Heijn 1427"
+    return words;
+  };
+  const companies = new Set(names.companies.map((n) => companyWords(n).join(' ')));
   const written = new Map<string, string>(); // how the app writes a whole name
-  for (const name of names.people) {
+  for (const name of [...names.people, ...(names.earlier ?? []).filter((n) => !companies.has(companyWords(n).join(' ')))]) {
     const words = wordsOf(name);
     if (!words.length) continue;
     if (words.length > 1 && !written.has(sameName(name))) written.set(sameName(name), name);
@@ -115,11 +123,7 @@ export function codesFor(names: KnownNames): Codes {
     if (single && !nobody.has(single)) alone.add(single);
     if (words.length > 1) known(words.map((w) => w.fold), true);
   }
-  for (const name of names.companies) {
-    const words = wordsOf(name).map((w) => w.fold);
-    while (words.length && /^\p{N}+$/u.test(words[words.length - 1])) words.pop(); // "Albert Heijn 1427"
-    if (words.length > 1 && !persons.has(words.join(' '))) known(words, false);
-  }
+  for (const name of companies) if (name.includes(' ') && !persons.has(name)) known(name.split(' '), false);
   for (const list of byFirst.values()) list.sort((a, b) => b.words.length - a.words.length || Number(b.person) - Number(a.person));
 
   const numbers = new Map<string, number>();

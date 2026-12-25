@@ -126,6 +126,11 @@ test('a shop with something like a code in its name: that has a code of its own,
   expect(codes.showIn({ merchant: 'Parkeergarage [p-2]' })).toEqual({ value: { merchant: 'Parkeergarage P-1' }, unknown: [] });
 });
 
+test('a name that a tool gave earlier today and that is on no list any more is a person\'s; that of a company is not (M-6)', () => {
+  const codes = codesFor({ ...known, earlier: ['Mama', 'ALBERT HEIJN', 'Lisa Anker'] });
+  expect(codes.hide('Mama, Albert Heijn en Lisa Anker')).toBe('[p-1], Albert Heijn en [p-2]');
+});
+
 test('codes as a model may write them: an Arabic prefix joined to one, and brackets with a backslash (M-4)', () => {
   const codes = codesFor(known);
   codes.hide('Lisa Anker');

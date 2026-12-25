@@ -37,8 +37,7 @@ export async function runChat(db: Db, question: string, opts: { ctx: ToolCtx; on
   const { onEvent } = opts;
   const threadId = await currentThreadId(db, opts.ctx.now);
   const thread = await listMessages(db, threadId);
-  const known = await knownNames(db);
-  const codes = codesFor({ ...known, people: [...known.people, ...namesGiven(thread).filter((n) => n !== NAME_WITHHELD && !known.companies.includes(n))] });
+  const codes = codesFor({ ...await knownNames(db), earlier: namesGiven(thread) });
   const ctx: ToolCtx = { ...opts.ctx, codes };
   const llm = opts.llm ?? chatLlm(db);
   const earlier = answeredTurns(thread, codes);
@@ -84,11 +83,11 @@ export async function runChat(db: Db, question: string, opts: { ctx: ToolCtx; on
   return '';
 }
 
-/** The names of payments that the tools gave earlier today. Who was renamed since then is on no list any more, and the old name can still stand in an answer. */
+/** The names of payments that the tools gave earlier today (KnownNames.earlier). */
 function namesGiven(rows: ChatMessageRow[]): string[] {
   const out: string[] = [];
   const walk = (v: unknown, field: string): void => {
-    if (typeof v === 'string') { if (NAME_FIELDS.has(field)) out.push(v); }
+    if (typeof v === 'string') { if (NAME_FIELDS.has(field) && v !== NAME_WITHHELD) out.push(v); }
     else if (Array.isArray(v)) v.forEach((x) => walk(x, field));
     else if (v && typeof v === 'object') {
       const nameField = field === 'store' ? 'name' : field === 'leaks' && (v as { kind?: unknown }).kind === 'merchant' ? 'label' : null;
