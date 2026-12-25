@@ -1,6 +1,7 @@
 import { CATEGORY_KEY } from '@/lib/categoryKeys';
 import { z } from 'zod';
 import { affordAnswer, affordView, yourShare } from '@/engine/afford';
+import { parseWhen } from '@/engine/affordText';
 import { cycleQuantities, paceStatus } from '@/engine/budget';
 import { compare, dataStart, movers, patterns, ranked, receiptCoverage, spendTree, totalsBy, type AnalyticsInput, type Ranked, type TreeNode } from '@/engine/itemAnalytics';
 import { occurrencesBetween } from '@/engine/occurrence';
@@ -151,12 +152,16 @@ const OLDER_WORD = { yes: 'fits', notYet: 'tight', no: 'notNow' } as const;
 
 defineTool({
   name: 'check_purchase',
-  description: 'Can the owner afford a purchase of amount_cents (integer cents)? Read-only. on is the day of buying (yyyy-MM-dd, today when left out, at most a year ahead). shared is equal or income when the household shares it: the budget takes the owner\'s part, the account pays all of it. answer (yes|notYet|no) holds for the budget and the account together; repeat it as it is. reason: fits; tight (less than half of the usual amount per day would stay); below_zero; short (the accounts would go below zero, first on short.day, by short.cents); income_not_in (the income of this period has not arrived); buffer_low. sum is Left to spend of that period before and after, due_cents is still to pay before payday and already taken off. fits_on is the payday on which a notYet fits; null means no date can be given. plan is a saving plan for a no. balance_known false means that only the budget was looked at: say so, and say from which day the balance is when balance_as_of is older than yesterday. amounts_not_known are bills whose amount or month nobody knows: name them. share_note income_missing_counted_half means that an income is not known and half was taken: say so. ready false means no answer: missing is income (a payday and an income are needed first) or date (only a day within a year). With a category key also that category\'s spend after buying against its limit. word is the same answer in older words. For what if I cancel or cut something use simulate_plan.',
-  input: z.object({ amount_cents: z.number().int().positive(), on: day.optional(), shared: z.enum(['equal', 'income']).optional(), category: z.string().optional(), label: z.string().max(80).optional() }).strip(),
+  description: 'Can the owner afford one single payment of amount_cents (integer cents, the whole price; for several things together their total)? Read-only. It cannot answer for something that comes back every week, month or year, such as a lease or a subscription: say that. on is the day of buying in the owner\'s own words (next Saturday, in maart, 12 dec 2026); leave it out for today and never work a date out yourself. day in the result is the day that was read: name it. shared is equal or income when the household shares it: the budget takes the owner\'s part, the account pays all of it; an own amount for the owner\'s part cannot be given here: say so. answer (yes|notYet|no) holds for the budget and the account together; repeat it as it is. reason: fits; tight (less than half of the usual amount per day would stay); below_zero; short (the accounts would go below zero, first on short.day, and by short.most_cents on short.most_day); income_not_in (the income of this period has not arrived); buffer_low. sum is Left to spend of that period before and after, due_cents is still to pay before payday and already taken off. later_short: it fits, but a later period ends short with or without it: say so with its most_cents and most_day. fits_on is the payday on which a notYet fits; null means no date can be given. plan is a saving plan for a no. balance_known false means that only the budget was looked at: say so. balance_as_of is the day of the balance: name it when it is older than yesterday; null means that the day is not known. amounts_not_known are bills whose amount or month nobody knows: name them. share_note income_missing_counted_half means that an income is not known and half was taken, no_household that there is nobody to share with in the app and the whole price was counted: say so. ready false means no answer; missing is income (a payday and an income are needed first), balance (the balance is from balance_as_of, more than a week ago: the newest bank statement must come in first), date (the day was not understood, has passed or is further than a year; today is given: ask which day) or amount (the owner\'s part is nothing). With a category key also that category\'s spend after buying against its limit. word is the same answer in older words. For what if I cancel or cut something use simulate_plan.',
+  input: z.object({ amount_cents: z.number().int().positive(), on: z.string().max(40).optional(), shared: z.enum(['equal', 'income']).optional(), category: z.string().optional(), label: z.string().max(80).optional() }).strip(),
   run: async (a, ctx) => {
     // The sheet's own facts and function, so the Assistant and the app cannot give two answers. The facts take the payday and the salary dates from the same rows as ctx.
+    // The day is read here from the owner's own words, as the sheet reads it: the model does not know what day it is, so a day it works out can be in another
+    // year. One that has passed is a mistake then, where on the sheet the owner sees it and it means today (C-16).
+    const today = amsterdamDay(ctx.now), when = parseWhen(a.on ?? '', today);
+    if (!when.understood || (when.on != null && when.on < today)) return envelope(ctx, 0, { ready: false, missing: 'date', today });
     const facts = await loadAffordFacts(ctx.db, ctx.now);
-    const v = affordView(facts, a.on ?? null);
+    const v = affordView(facts, when.on);
     if (!v.ready) return envelope(ctx, 0, { ready: false, missing: v.missing });
     const mine = yourShare(a.amount_cents, a.shared ? { mode: a.shared } : null, facts.split);
     const r = affordAnswer(v, { yourCents: mine.cents, fullCents: a.amount_cents });
@@ -166,7 +171,7 @@ defineTool({
     const b = a.category && !r.period.isLater ? (await listBudgetsWithSpend(ctx.db, c.start, c.end)).find((x) => x.key === a.category) : undefined;
     if (a.category && !b) await categoryId(ctx, a.category);
     return envelope(ctx, 0, {
-      ready: true, answer: r.answer, word: OLDER_WORD[r.answer], reason: r.reason, amount_cents: a.amount_cents, your_share_cents: mine.cents,
+      ready: true, day: v.day, answer: r.answer, word: OLDER_WORD[r.answer], reason: r.reason, amount_cents: a.amount_cents, your_share_cents: mine.cents,
       share_note: a.shared && !facts.split ? 'no_household' : mine.fellBack ? 'income_missing_counted_half' : null,
       sum: {
         left_cents: r.sum.leftCents, this_cents: r.sum.thisCents, remaining_cents: r.sum.remainingCents, days: r.sum.days, per_day_after_cents: r.sum.perDayAfterCents,
