@@ -1,5 +1,6 @@
 import { eq, isNull } from 'drizzle-orm';
 import { makeTestDb } from '@/data/__tests__/testDb';
+import { applyMigration, dbAt } from '@/data/__tests__/migrateTo';
 import { insertAlerts } from '@/data/repos/alerts';
 import { currentCycle } from '@/data/repos/engineInputs';
 import { insertTransactions, upsertAccount } from '@/data/repos/import';
@@ -113,5 +114,48 @@ describe('days stored before', () => {
     await setSetting(db, 'payday.source', 'manual');
     await runRepairs(db, NOW);
     expect([await getSetting(db, 'payday'), (await income('iban:NL01')).dayOfMonth]).toEqual([16, 16]);
+  });
+});
+
+// Clarity C6: whatever was said about the old day goes, also the notice of 30 days and the one still to come; another cost keeps its own.
+test('every notice about the wrong day is closed, none of another cost', async () => {
+  const { db, cost } = await setup();
+  await upsertCandidates(db, [found({ cadence: 'quarterly', typicalMonth: null, seen: newestFirst(['2026-02-01', '2026-05-01', '2026-07-31', '2026-10-31']) }), found({ merchantKey: 'name:OTHER', displayName: 'Other', typicalDay: 5, seen: ['2026-11-05', '2026-10-05', '2026-09-05'] })], new Set());
+  const { id } = await cost('name:RENT'), other = (await cost('name:OTHER')).id;
+  const draft = (kind: string, dedupeKey: string, scheduleAt: string | null = null) => ({ kind: kind as 'commitment_missing', dedupeKey, severity: 'warn' as const, payload: {}, scheduleAt, route: null });
+  for (const x of [id, other]) await insertAlerts(db, [draft('commitment_missing', `commitment_missing:${x}:2026-10-16`), draft('calendar_upcoming', `calendar_upcoming:c${x}:2026-12-16`), draft('commitment_due', `commitment_due:${x}:2026-12-16`, '2026-12-14T09:00')], NOW);
+  await runRepairs(db, NOW);
+  const open = (await db.select().from(alerts).where(isNull(alerts.acknowledgedAt))).map((a) => a.dedupeKey).filter((k) => !k.startsWith('new_recurring'));
+  expect(open.sort()).toEqual([`calendar_upcoming:c${other}:2026-12-16`, `commitment_due:${other}:2026-12-16`, `commitment_missing:${other}:2026-10-16`]);
+});
+
+// The day repair and migration 0045 (Clarity C6) can come in either order: build 64 had the repair, a phone that skips it gets both at once.
+// A quarterly cost had no month before 0045, and from a wrong day 0045 can tell none.
+describe('with migration 0045', () => {
+  const EARLY = ['2026-02-01', '2026-05-01', '2026-07-31', '2026-10-31']; // of the 1st: the last one is November's
+  const LATE = ['2026-01-30', '2026-05-01', '2026-07-30', '2026-11-01']; // of the 31st: the last one is October's
+  async function phone(repaired: boolean) {
+    const { raw, db } = dbAt(44);
+    await seedTaxonomy(db);
+    const wonen = (raw.prepare("select id from categories where key = 'wonen'").get() as { id: number }).id;
+    const add = raw.prepare('insert into commitments (id, label, amount_cents, cadence, due_day, category_id, confirmed, active, merchant_key, last_seen, detected_json) values (?, ?, 9500, ?, ?, ?, 1, 1, ?, ?, ?)');
+    const put = (id: number, days: string[], day: number) => add.run(id, `Bill ${id}`, 'quarterly', repaired ? day : 16, wonen, `name:BILL${id}`, days.at(-1), JSON.stringify({ dates: newestFirst(days) }));
+    put(1, EARLY, 1);
+    put(2, LATE, 31);
+    if (repaired) await setSetting(db, 'recurring.day.v1', 'done');
+    applyMigration(raw, 45);
+    const due = async () => (await db.select().from(commitments).orderBy(commitments.id)).map((c) => [c.dueDay, c.dueMonth]);
+    return { db, due };
+  }
+  test('the repair ran first, in build 64', async () => {
+    const { db, due } = await phone(true);
+    await runRepairs(db, NOW);
+    expect(await due()).toEqual([[1, 11], [31, 10]]);
+  });
+  test('both at once', async () => {
+    const { db, due } = await phone(false);
+    expect(await due()).toEqual([[16, null], [16, null]]);
+    await runRepairs(db, NOW);
+    expect(await due()).toEqual([[1, 11], [31, 10]]);
   });
 });

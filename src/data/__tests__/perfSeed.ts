@@ -32,7 +32,8 @@ export async function buildPerfSeed() {
   const cat = new Map((raw.prepare('select id, key from categories').all() as { id: number; key: string }[]).map((r) => [r.key, r.id]));
   const subs = raw.prepare(`select s.id, s.name, c.key from subcategories s join categories c on c.id = s.category_id`).all() as { id: number; name: string; key: string }[];
   const grocerySubs = subs.filter((s) => s.key === 'boodschappen');
-  const commits = raw.prepare('select id, category_id as categoryId, amount_cents as amountCents, due_day as dueDay, label from commitments where active = 1').all() as { id: number; categoryId: number; amountCents: number; dueDay: number | null; label: string }[];
+  // Without the demo's yearly costs (Clarity C6): they have no monthly debit, and the seed stays the one the numbers were measured on.
+  const commits = raw.prepare('select id, category_id as categoryId, amount_cents as amountCents, due_day as dueDay, label from commitments where active = 1 and cadence <> \'yearly\'').all() as { id: number; categoryId: number; amountCents: number; dueDay: number | null; label: string }[];
   const primary = raw.prepare('select id, amount_cents as a from income_sources where is_primary = 1').get() as { id: number; a: number } | undefined;
   const accountIds = (raw.prepare('select id from accounts').all() as { id: number }[]).map((r) => r.id);
 

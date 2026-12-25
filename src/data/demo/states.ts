@@ -1,9 +1,9 @@
 import type { Fixture } from './fixture';
 
 export type DemoState = 'setup' | 'payday' | 'negative' | 'nopayday' | 'empty' | 'processing' | 'failed' | 'household' | 'shared'
-  | 'missing' | 'price-rise' | 'budget' | 'consent-soon' | 'consent-expired' | 'status';
+  | 'missing' | 'price-rise' | 'budget' | 'consent-soon' | 'consent-expired' | 'status' | 'nomonth';
 
-const DEMO_STATES: DemoState[] = ['setup', 'payday', 'negative', 'nopayday', 'empty', 'processing', 'failed', 'household', 'shared', 'missing', 'price-rise', 'budget', 'consent-soon', 'consent-expired', 'status'];
+const DEMO_STATES: DemoState[] = ['setup', 'payday', 'negative', 'nopayday', 'empty', 'processing', 'failed', 'household', 'shared', 'missing', 'price-rise', 'budget', 'consent-soon', 'consent-expired', 'status', 'nomonth'];
 
 export function isDemoState(v: string | null | undefined): v is DemoState {
   return !!v && (DEMO_STATES as string[]).includes(v);
@@ -180,6 +180,12 @@ export const states: Record<DemoState, (f: Fixture) => Fixture> = {
   'consent-soon': (f) => f,
   'consent-expired': (f) => f,
   status: (f) => f,
+  // Clarity C6, a month nobody knows: the yearly Holiday (fixed cost 15) and the Holiday allowance (income 2).
+  nomonth: (f) => ({
+    ...f,
+    commitments: (f.commitments ?? []).map((c) => (c.id === 15 ? { ...c, dueMonth: null } : c)),
+    incomeSources: (f.incomeSources ?? []).map((s) => (s.id === 2 ? { ...s, month: null, dayOfMonth: null } : s)),
+  }),
 
   // Scan states: the screens read session.state, the data is unchanged.
   processing: (f) => f,

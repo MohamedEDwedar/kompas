@@ -1,7 +1,7 @@
 import { fixture, type Fixture } from '@/data/demo/fixture';
 import type { TxRowRaw } from '@/data/repos/transactions';
 import { SENDERS } from '@/data/demo/senders';
-import { isFixedType } from '@/engine/fixedContract';
+import { estimateOf, isFixedType } from '@/engine/fixedContract';
 import { parseDetected, type CommitmentDetailRow } from '@/data/repos/commitments';
 import { savedCentsOf } from '@/data/repos/goals';
 import { LIABILITY_PURCHASES } from '@/data/demo/liabilities';
@@ -67,7 +67,9 @@ export function fixtureViews(f: Fixture) {
 
   const paidCommitmentIds = new Set(f.transactions!.filter((t) => t.commitmentId != null && inCycle(t.bookingDate!)).map((t) => t.commitmentId!));
   const activeCommitments = f.commitments!.filter((c) => c.active);
-  const dueTotal = activeCommitments.reduce((a, c) => a + c.amountCents, 0);
+  // The yearly costs are estimates (Clarity C6): set aside for, never due, so not in the fixed sum.
+  const yearly = activeCommitments.filter((c) => c.cadence === 'yearly' && estimateOf(c));
+  const dueTotal = activeCommitments.filter((c) => !yearly.includes(c)).reduce((a, c) => a + c.amountCents, 0);
   const paidCents = activeCommitments.filter((c) => paidCommitmentIds.has(c.id!)).reduce((a, c) => a + c.amountCents, 0);
   // Only Huur (id 1) has no matching in-cycle debit; its occurrence for *this* cycle is the next payday
   // (docs/DECISIONS.md ruling C), proven against the real migration in src/data/repos/__tests__/repos.test.ts.
@@ -102,6 +104,7 @@ export function fixtureViews(f: Fixture) {
     .map((c) => {
       const cat = categoriesById.get(c.categoryId)!;
       const { seen, lastSeenIso } = parseDetected(c.detectedJson ?? null);
+      const lastDebitIso = f.transactions!.filter((t) => t.commitmentId === c.id && t.amountCents < 0).map((t) => t.bookingDate).sort().at(-1);
       return {
         id: c.id!,
         label: c.label,
@@ -113,6 +116,7 @@ export function fixtureViews(f: Fixture) {
         confirmed: !!c.confirmed,
         detectedSeen: seen,
         lastSeenIso,
+        ...(lastDebitIso && { lastDebitIso }),
         showInFixed: c.showInFixed !== 0,
         provider: c.provider ?? null,
         type: isFixedType(c.type) ? c.type : null,
@@ -121,6 +125,9 @@ export function fixtureViews(f: Fixture) {
         noticeDays: c.noticeDays ?? null,
         notes: c.notes ?? null,
         amountUnknown: !!c.amountUnknown,
+        ...(c.dueMonth != null && { dueMonth: c.dueMonth }),
+        ...(c.reserveCents != null && { reserveCents: c.reserveCents }),
+        ...(estimateOf(c) && { estimate: true as const }),
       };
     });
 
@@ -134,26 +141,6 @@ export function fixtureViews(f: Fixture) {
     manualBalanceCents: g.manualBalanceCents ?? 0,
     savedCents: savedCentsOf({ isBuffer: g.isBuffer ?? 0, manualBalanceCents: g.manualBalanceCents ?? null, accountConnectionId: g.savingsAccountId != null ? (accountsById.get(g.savingsAccountId)?.connectionId ?? null) : null, accountBalanceCents: g.savingsAccountId != null ? (accountsById.get(g.savingsAccountId)?.balanceCents ?? null) : null }),
     isBuffer: !!g.isBuffer,
-  }));
-
-  const provisions = f.provisions!.map((p) => ({
-    id: p.id!,
-    label: p.label,
-    annualAmountCents: p.annualAmountCents,
-    monthlySetAsideCents: p.monthlySetAsideCents,
-    nextDue: p.nextDue ?? null,
-    covered: !!p.covered,
-    kind: p.kind ?? ('kosten' as const),
-  }));
-
-  const calendarEvents = (f.calendarEvents ?? []).map((e) => ({
-    id: e.id!,
-    label: e.label,
-    month: e.month,
-    day: e.day ?? null,
-    typicalAmountCents: e.typicalAmountCents ?? null,
-    kind: e.kind,
-    showInProvisions: e.showInProvisions !== 0,
   }));
 
   const incomeSources = (f.incomeSources ?? []).map((s) => {
@@ -228,7 +215,7 @@ export function fixtureViews(f: Fixture) {
     cycle: cycleFor(payday, DEMO_NOW),
     budgetsTotalCents: budgets.reduce((a, b) => a + b.limitCents, 0),
     budgets,
-    provisionsCents: f.provisions!.reduce((a, p) => a + p.monthlySetAsideCents, 0),
+    provisionsCents: yearly.reduce((a, c) => a + c.reserveCents!, 0),
     savingsCents: f.goals!.reduce((a, g) => a + g.monthlyContributionCents, 0),
     liabilitiesCents: f.liabilities!.reduce((a, l) => a + l.currentBalanceCents, 0),
     balance,
@@ -238,8 +225,6 @@ export function fixtureViews(f: Fixture) {
     commitments,
     senders: SENDERS,
     goals,
-    provisions,
-    calendarEvents,
     incomeSources,
     incomeSeen,
     wishlist,

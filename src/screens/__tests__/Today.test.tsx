@@ -4,6 +4,7 @@ import { withQueryClient } from '@/test-utils/query';
 import { color as palette } from '@theme';
 import { Today } from '../Today';
 import { useToday, type TodayModel } from '@/hooks/useToday';
+import type { ComingUpRow } from '@/hooks/agendaRows';
 import { useSession } from '@/state/session';
 import { useOverlay } from '@/state/overlay';
 import { belowZero } from '@/i18n/compose';
@@ -13,7 +14,8 @@ import { digitAfterDot, rtlParts } from '@/test-utils/arabic';
 // database. `expo-router`'s useRouter is only ever used inside onPress closures below, never called
 // during render, so a bare stub is enough (same reasoning as TabBar's tests using fake navigation props).
 const mockPush = jest.fn();
-jest.mock('expo-router', () => ({ usePathname: () => '/', useRouter: () => ({ push: mockPush }) }));
+const mockNavigate = jest.fn();
+jest.mock('expo-router', () => ({ usePathname: () => '/', useRouter: () => ({ push: mockPush, navigate: mockNavigate }) }));
 jest.mock('@/hooks/useToday', () => ({ useToday: jest.fn() }));
 // The area header reads this hook for the Inbox bell's unread count —
 // mocked the same way useToday is, since it hits react-query/the db and isn't what these tests assert on.
@@ -22,6 +24,9 @@ jest.mock('@/hooks/useUnreadAlertCount', () => ({ useUnreadAlertCount: () => 0 }
 const mockSetSetting = jest.fn(async () => undefined);
 jest.mock('@/data/repos/settings', () => ({ setSetting: (...a: unknown[]) => mockSetSetting(...(a as [])) }));
 jest.mock('@/data/db', () => ({ getDb: () => ({}) }));
+// Coming up is the Agenda's own read (useComingUp has its own tests); a test gives its rows.
+let mockNext: ComingUpRow[] = [];
+jest.mock('@/hooks/useAgenda', () => ({ useComingUp: () => mockNext }));
 const mockUseToday = useToday as unknown as jest.Mock;
 // Phase 5: pull-to-refresh runs a manual sync (the orchestrator has its own tests).
 const mockRunSync = jest.fn(async (_t: string) => ({ startedAt: '', finishedAt: '', steps: [] as { name: string; status: string }[] }));
@@ -298,6 +303,54 @@ describe('pull to refresh (Phase 5)', () => {
     useSession.setState({ demo: true });
     const r = await renderState(null, baseModel());
     expect(r.getByTestId('tab-scroll').props.refreshControl).toBeUndefined();
+  });
+});
+
+// Clarity C6: the next three items of the Agenda, under the day bars and above Budgets.
+describe('Coming up', () => {
+  const daily = { valuesCents: [1000, 3000, 2000], totalCents: 6000, averageCents: 2000, allowanceCents: 2300 };
+  const pay = (id: number, title: string): ComingUpRow => ({ key: `p${id}`, title, dateLabel: '24 Sep', time: null, amountText: '€1,150.00', certainty: 'certain', target: { type: 'commitment', id } });
+  const ROWS: ComingUpRow[] = [pay(3, 'Odido'), { key: 't2', title: 'Tandarts — controle', dateLabel: '16 Sep', time: '10:30', amountText: null, certainty: null, taskId: 2 }, pay(1, 'Rent')];
+  beforeEach(() => { mockNext = ROWS; useOverlay.setState({ sheet: null }); });
+  afterEach(() => { mockNext = []; });
+
+  test('after the day bars and before Budgets', async () => {
+    const r = await renderState(null, baseModel({ daily }));
+    const at = (s: string) => { const i = JSON.stringify(r.toJSON()).indexOf(s); expect(i).toBeGreaterThan(-1); return i; };
+    const order = [at('"day-bars"'), at('Coming up'), at('Odido'), at('Tandarts — controle'), at('"Rent"'), at('"Budgets"')];
+    expect(order).toEqual([...order].sort((a, b) => a - b));
+  });
+
+  test('a payment opens its own page, an appointment its sheet, All the Agenda', async () => {
+    const r = await renderState(null, baseModel());
+    await fireEvent.press(r.getByText('Odido'));
+    expect(mockPush).toHaveBeenLastCalledWith('/plan/fixed/3');
+    await fireEvent.press(r.getByText('Tandarts — controle'));
+    expect(useOverlay.getState().sheet).toMatchObject({ id: 'agenda-detail', props: { id: 2 } });
+    expect(mockPush).toHaveBeenCalledTimes(1);
+    await fireEvent.press(r.getAllByText('All')[0]);
+    expect(mockNavigate).toHaveBeenCalledWith('/agenda'); // an area root is gone to, as the menu does
+  });
+
+  test('on payday right after the hero, and below zero after the figures', async () => {
+    const payday = await renderState('payday', baseModel({ showReview: true, hero: { safeCents: 100500, perDayEuros: 32, negative: false } }));
+    expect(payday.getByText('Coming up')).toBeTruthy();
+    const neg = await renderState('negative', baseModel({ hero: { safeCents: -8410, perDayEuros: 0, negative: true } }));
+    const order = JSON.stringify(neg.toJSON());
+    expect(order.indexOf('Coming up')).toBeGreaterThan(order.indexOf('"Balance"'));
+    expect(order.indexOf('Coming up')).toBeLessThan(order.indexOf('"Budgets"'));
+  });
+
+  test('not in the first run and not without a payday', async () => {
+    expect((await renderState('setup', setupModel())).queryByText('Coming up')).toBeNull();
+    const noPayday = await renderState('nopayday', baseModel({ payday: null, cycle: null, hero: null, rulers: [], paydayBanner: true }));
+    expect(noPayday.queryByText('Coming up')).toBeNull();
+    expect(noPayday.queryByText('Odido')).toBeNull();
+  });
+
+  test('nothing ahead: no block', async () => {
+    mockNext = [];
+    expect((await renderState(null, baseModel())).queryByText('Coming up')).toBeNull();
   });
 });
 

@@ -25,8 +25,8 @@ test('the explain lists the instalments due, each with its day, when there are s
 
 test.each([
   ['− Fixed costs', '/plan/fixed'],
-  ['− Yearly fixed costs', '/plan/provisions'],
-  ['− Savings (Buffer)', '/plan/goals'],
+  ['− Yearly fixed costs', '/plan/fixed?filter=yearly'],
+  ['− Savings (Buffer)', '/plan/savings'],
   ['− Instalments due', '/plan/outstanding'],
   ['− Variable spent', '/money/transactions'],
 ])('the row %s closes the sheet and pushes %s', async (label, route) => {

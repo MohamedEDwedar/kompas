@@ -41,7 +41,6 @@ export interface TodayCounts {
   buffer: { label: string; monthlyCents: number } | null;
   /** Moved to the owner's own savings accounts in the cycle (0 without a cycle). */
   savingsMovedCents: number;
-  provisionsCents: number;
   savingsCents: number;
   liabilitiesCents: number;
   /** A provider is known but what is owed is not (balance_source = 'unknown'): Today shows "balance unknown · Edit". */
@@ -56,18 +55,16 @@ export async function todayCounts(db: Db, cycle: Cycle | null): Promise<TodayCou
     (select monthly_contribution_cents from goals where is_buffer = 1 and active = 1 limit 1),
     ${cycle ? sql`(select coalesce(-sum(amount_cents), 0) from transactions where booking_date >= ${s} and booking_date <= ${e} and amount_cents < 0
       and counterparty_iban in (select iban from accounts where role = 'savings' and iban is not null))` : sql`0`},
-    (select coalesce(sum(monthly_set_aside_cents), 0) from provisions where active = 1),
     (select coalesce(sum(monthly_contribution_cents), 0) from goals where active = 1),
     (select coalesce(sum(current_balance_cents), 0) from liabilities where active = 1),
     (select count(*) from liabilities where active = 1 and balance_source = 'unknown')`);
-  const v = r as unknown as [string | null, number | null, number, number, number, number, number];
+  const v = r as unknown as [string | null, number | null, number, number, number, number];
   return {
     buffer: v[0] != null ? { label: v[0], monthlyCents: Number(v[1] ?? 0) } : null,
     savingsMovedCents: Number(v[2]),
-    provisionsCents: Number(v[3]),
-    savingsCents: Number(v[4]),
-    liabilitiesCents: Number(v[5]),
-    liabilitiesUnknown: Number(v[6]) > 0,
+    savingsCents: Number(v[3]),
+    liabilitiesCents: Number(v[4]),
+    liabilitiesUnknown: Number(v[5]) > 0,
   };
 }
 

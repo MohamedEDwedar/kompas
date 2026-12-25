@@ -4,7 +4,7 @@ import { listLiabilities, listLiabilityPurchases, type LiabilityPurchaseRow, typ
 import { t, tr, trStored } from '@/i18n';
 import { balanceUnknownNext, klarnaPlan, outstandingAtProvider } from '@/i18n/compose';
 import { formatCents } from '@/lib/money';
-import { formatDay } from '@/lib/dates';
+import { amsterdamDay, formatDay } from '@/lib/dates';
 import { nextMonthlyOccurrence } from '@/lib/dateMath';
 import { useClock } from '@/lib/clock';
 import { useSession, type Lang } from '@/state/session';
@@ -73,13 +73,17 @@ function shareFields(id: number, m: Marker, now: Date, lang: Lang): Pick<Liabili
   return m.private || marker ? { receiptId: id, ...(marker ? { marker } : {}), ...(m.private ? { priv: true } : {}) } : {};
 }
 
+/** The next instalment, as the card and the explanation show it: the purchases' table (Phase 6c) wins over the monthly due day. */
+export const nextInstalmentOf = (l: LiabilityRow, now: Date): { date: string | null; cents: number | null } => ({
+  date: l.nextDue?.date ?? (l.dueDay != null ? nextMonthlyOccurrence(l.dueDay, now) : null),
+  cents: l.nextDue?.cents ?? l.instalmentCents,
+});
+
 export function buildLiabilities(i: LiabilitiesInput): LiabilitiesModel {
   const totalCents = i.liabilities.reduce((a, l) => a + l.currentBalanceCents, 0);
   let nextDay: string | null = null;
   const liabilities: LiabilityModel[] = i.liabilities.map((l) => {
-    // Phase 6c: an instalment table from the purchases wins over the monthly due day.
-    const nextDate = l.nextDue?.date ?? (l.dueDay != null ? nextMonthlyOccurrence(l.dueDay, i.now) : null);
-    const nextCents = l.nextDue?.cents ?? l.instalmentCents;
+    const { date: nextDate, cents: nextCents } = nextInstalmentOf(l, i.now);
     // The demo has no per-payment ledger yet (fixture: instalment is a fixed monthly amount) — "last
     // payment" is one cadence before `next`.
     const [ny, nm, nd] = (nextDate ?? '2026-01-01').split('-').map(Number);
@@ -134,7 +138,7 @@ export function useLiabilities() {
   const demo = useSession((s) => s.demo);
   const state = useSession((s) => s.state);
   return useQuery({
-    queryKey: [qk.liabilities, demo, state, lang], meta: FORMATTED,
+    queryKey: [qk.liabilities, demo, state, lang, amsterdamDay(now)], meta: FORMATTED,
     queryFn: async (): Promise<LiabilitiesModel> => {
       const db = getDb();
       const [liabilities, purchases] = await Promise.all([listLiabilities(db), listLiabilityPurchases(db, demo)]);

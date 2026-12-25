@@ -1,4 +1,4 @@
-import { detectRecurring } from '../recurring';
+import { detectRecurring, dueMonthOf } from '../recurring';
 import * as s from '@/test-utils/recurringSeries';
 
 const now = new Date('2026-09-13T12:00:00+02:00');
@@ -38,6 +38,28 @@ test('three occurrences → confidence 0.7 (not high)', () => {
 });
 test('seen dates are newest first', () => {
   expect(detectRecurring(s.monthly('disney+', 899, 11, 3), now)[0].seen).toEqual(['2026-09-11', '2026-08-11', '2026-07-11']);
+});
+
+// Clarity C6 (P-5, T3-f, T3-i): a quarterly or yearly cost without a month is due in no period, and one with the wrong month is asked about.
+test.each<[number | null, string, number | null]>([
+  [12, '2026-03-12', 3], [null, '2026-03-12', 3], [10, '2026-03-03', 3], [3, '2026-03-10', 3], // up to a week apart: the month of the booking
+  [30, '2026-03-01', 2], [31, '2026-01-02', 12], [28, '2026-03-05', 2], // booked late, past the month's end
+  [1, '2026-11-30', 12], [1, '2025-12-31', 1], [1, '2026-03-24', 4], // booked early, before the month began
+  [10, '2026-03-02', null], [2, '2026-03-10', null], [23, '2026-03-01', null], [1, '2026-03-23', null], [16, '2026-11-30', null], // 8 to 22 days: not of one bill
+])('due day %s, booked on %s: month %s', (day, booked, month) => {
+  expect(dueMonthOf(day, booked)).toBe(month);
+});
+const debits = (cents: number, ...days: string[]) => days.map((bookingDate) => ({ merchantKey: 'name:X', displayName: 'X', bookingDate, amountCents: cents, categoryId: null }));
+test('a quarterly cost gets the month of its last payment, also when that one was booked before the month began', () => {
+  expect(detectRecurring(s.quarterly(), now)[0]).toMatchObject({ cadence: 'quarterly', typicalDay: 1, typicalMonth: 9 });
+  expect(detectRecurring(debits(-9500, '2025-10-01', '2026-01-02', '2026-04-01', '2026-06-30'), now)[0]).toMatchObject({ cadence: 'quarterly', typicalDay: 1, typicalMonth: 7 });
+});
+test('a yearly cost whose last payment is off its usual day gets no month; a monthly one never has one', () => {
+  expect(detectRecurring(debits(-21200, '2024-03-03', '2025-03-03', '2026-03-14'), now)[0]).toMatchObject({ cadence: 'yearly', typicalDay: 3, typicalMonth: null });
+  expect(detectRecurring(s.monthly('ziggo', 5200, 10), now)[0].typicalMonth).toBeNull();
+});
+test('a yearly income keeps the month of its last payment: nothing asks about it, and without a month it would count in no period', () => {
+  expect(detectRecurring(debits(196000, '2024-05-23', '2025-05-24', '2026-05-08'), now)[0]).toMatchObject({ kind: 'income', cadence: 'yearly', typicalMonth: 5, role: 'vakantiegeld' });
 });
 
 // Seen on the owner's own statements (Oct 2026): real fixed costs the strict rules missed.
@@ -97,5 +119,27 @@ describe('the usual day around the end of a month', () => {
     expect(booked(['2026-01-26', '2026-02-25', '2026-03-25', '2026-04-27']).typicalDay).toBe(26);
     expect(booked(['2026-01-02', '2026-02-02', '2026-03-03', '2026-04-01']).typicalDay).toBe(2);
     expect(booked(['2026-01-30', '2026-02-27', '2026-03-31', '2026-04-30']).typicalDay).toBe(30);
+  });
+});
+
+// Clarity C6 with the usual day around a month's end: the day first, then the month it falls in.
+describe('the month of a bill booked around a month\'s end', () => {
+  const due = (...dates: string[]) => { const [c] = detectRecurring(debits(-9500, ...dates), now); return [c.cadence, c.typicalDay, c.typicalMonth]; };
+  test('a quarterly bill of the 1st booked on 31 October is November\'s', () => {
+    expect(due('2026-02-01', '2026-05-01', '2026-07-31', '2026-10-31')).toEqual(['quarterly', 1, 11]);
+  });
+  test('one of the 31st booked on 1 November is October\'s', () => {
+    expect(due('2026-01-30', '2026-05-01', '2026-07-30', '2026-11-01')).toEqual(['quarterly', 31, 10]);
+  });
+  test('across the turn of the year, both ways', () => {
+    expect(due('2026-04-01', '2026-07-01', '2026-09-30', '2026-12-31')).toEqual(['quarterly', 1, 1]);
+    expect(due('2026-03-31', '2026-06-30', '2026-09-30', '2027-01-02')).toEqual(['quarterly', 31, 12]);
+  });
+  test('a yearly bill: a day and the month of one booking', () => {
+    expect(due('2024-10-31', '2025-10-31', '2026-11-01')).toEqual(['yearly', 1, 11]);
+    expect(due('2024-11-01', '2025-11-01', '2026-10-31')).toEqual(['yearly', 31, 10]);
+  });
+  test('a yearly income the same', () => {
+    expect(detectRecurring(debits(196000, '2024-05-31', '2025-05-31', '2026-06-01'), now)[0]).toMatchObject({ kind: 'income', cadence: 'yearly', typicalDay: 1, typicalMonth: 6 });
   });
 });

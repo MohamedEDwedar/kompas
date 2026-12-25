@@ -5,7 +5,7 @@ import { addDays } from '@/lib/dateMath';
 export type AlertMode = 'none' | 'at' | '15m' | '1h' | '1d';
 export type AgendaFilter = 'all' | 'appointments' | 'todos' | 'payments';
 export type PaymentSource = 'fixed_cost' | 'outstanding' | 'contract_notice' | 'yearly_cost';
-export type PaymentTarget = { type: 'commitment' | 'liability' | 'provision' | 'calendar'; id: number };
+export type PaymentTarget = { type: 'commitment' | 'liability' | 'calendar'; id: number };
 
 export const ALL_DAY_ALERT_TIME = '09:00';
 export const PAST_VISIBLE_DAYS = 7;
@@ -19,11 +19,11 @@ export interface AgendaTask {
   /** Mail triage: Kompas is unsure of it ("Is this right?"), or a later mail changed or cancelled it. */
   summary?: string | null; needsCheck?: boolean; change?: 'changed' | 'cancelled' | null;
 }
-export interface AgendaPayment { key: string; source: PaymentSource; label: string; amountCents: number | null; day: string; target: PaymentTarget; /** A fixed cost's category key: its row's tile hue. */ category?: string }
+export interface AgendaPayment { key: string; source: PaymentSource; label: string; amountCents: number | null; day: string; target: PaymentTarget; certain?: boolean; /** A fixed cost's category key: its row's tile hue. */ category?: string }
 export interface AgendaItem {
   key: string; type: 'appointment' | 'todo' | 'payment'; sourceKind: 'mail' | 'manual' | PaymentSource;
   day: string | null; time: string | null; title: string; place: string | null; sender: string | null; amountCents: number | null;
-  alertAt: string | null; done: boolean; past: boolean; urgent: boolean; check: boolean; change: 'changed' | 'cancelled' | null; taskId?: number; target?: PaymentTarget; category?: string;
+  alertAt: string | null; done: boolean; past: boolean; urgent: boolean; check: boolean; change: 'changed' | 'cancelled' | null; taskId?: number; target?: PaymentTarget; category?: string; certain?: boolean;
 }
 export interface AgendaView { overdue: AgendaItem[]; days: { day: string; items: AgendaItem[] }[]; noDate: AgendaItem[] }
 
@@ -79,7 +79,7 @@ function taskItem(t: AgendaTask, today: string): AgendaItem | null {
 
 const paymentItem = (p: AgendaPayment): AgendaItem => ({
   key: p.key, type: 'payment', sourceKind: p.source, day: p.day, time: null, title: p.label, place: null, sender: null,
-  amountCents: p.amountCents, alertAt: null, done: false, past: false, urgent: false, check: false, change: null, target: p.target, ...(p.category ? { category: p.category } : {}),
+  amountCents: p.amountCents, alertAt: null, done: false, past: false, urgent: false, check: false, change: null, target: p.target, ...(p.category ? { category: p.category } : {}), ...(p.certain === undefined ? {} : { certain: p.certain }),
 });
 
 export function buildAgenda(i: { today: string; tasks: AgendaTask[]; payments: AgendaPayment[]; filter: AgendaFilter }): AgendaView {
@@ -96,4 +96,15 @@ export function buildAgenda(i: { today: string; tasks: AgendaTask[]; payments: A
   for (const x of dated) byDay.set(x.day!, [...(byDay.get(x.day!) ?? []), x]);
   const days = [...byDay].sort((a, b) => a[0].localeCompare(b[0])).map(([day, list]) => ({ day, items: list.sort(byTime) }));
   return { overdue, days, noDate };
+}
+
+/**
+ * The next `n` things to come (Today's Coming up): the Agenda's days in its own order, without what is overdue, undated, done,
+ * past or cancelled, and without a timed item of today whose time (`time`, 'HH:mm') has passed.
+ */
+export function nextItems(i: { today: string; time: string; tasks: AgendaTask[]; payments: AgendaPayment[] }, n = 3): AgendaItem[] {
+  return buildAgenda({ today: i.today, tasks: i.tasks, payments: i.payments, filter: 'all' }).days
+    .flatMap((d) => d.items)
+    .filter((x) => !x.done && !x.past && x.change !== 'cancelled' && !(x.day === i.today && x.time != null && x.time < i.time))
+    .slice(0, n);
 }

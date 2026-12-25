@@ -1,7 +1,7 @@
 import { create } from 'zustand';
 import type { ExplainSheetProps } from '@/engine/explain';
 
-export type SheetId = 'explain' | 'check' | 'cash' | 'income' | 'category' | 'category-pick' | 'accounts' | 'link-receipt' | 'item-edit' | 'candidate' | 'decide' | 'provision' | 'goal' | 'liability' | 'purchase' | 'purchase-assign' | 'quiet' | 'ai-test' | 'provider' | 'passphrase' | 'budget' | 'receipt-store' | 'menu' | 'store-rename' | 'store-merge' | 'store-split' | 'tx-filter' | 'new-list' | 'add-item' | 'pick-product' | 'list-settings' | 'list-item' | 'list-stores' | 'item-prices' | 'item-prices-differ' | 'plan' | 'share-import' | 'share-import-error' | 'share-types' | 'share-carrier' | 'share-send' | 'share-member' | 'share-create' | 'share-item' | 'share-split' | 'share-income' | 'share-split-custom' | 'share-split-purchase' | 'share-settle' | 'share-settle-owe' | 'liability-add' | 'purchase-edit' | 'plus' | 'plus-plan' | 'agenda-item' | 'agenda-detail' | 'period';
+export type SheetId = 'explain' | 'check' | 'cash' | 'income' | 'category' | 'category-pick' | 'accounts' | 'link-receipt' | 'item-edit' | 'candidate' | 'decide' | 'goal' | 'liability' | 'purchase' | 'purchase-assign' | 'quiet' | 'ai-test' | 'provider' | 'passphrase' | 'budget' | 'receipt-store' | 'menu' | 'store-rename' | 'store-merge' | 'store-split' | 'tx-filter' | 'new-list' | 'add-item' | 'pick-product' | 'list-settings' | 'list-item' | 'list-stores' | 'item-prices' | 'item-prices-differ' | 'plan' | 'share-import' | 'share-import-error' | 'share-types' | 'share-carrier' | 'share-send' | 'share-member' | 'share-create' | 'share-item' | 'share-split' | 'share-income' | 'share-split-custom' | 'share-split-purchase' | 'share-settle' | 'share-settle-owe' | 'liability-add' | 'purchase-edit' | 'plus' | 'plus-plan' | 'agenda-item' | 'agenda-detail' | 'period';
 export type DialogId = 'delete-receipt' | 'delete-income' | 'delete-fixed' | 'inactive' | 'restore' | 'history' | 'reset' | 'disconnect' | 'consent' | 'mail' | 'mail-disconnect' | 'chat-confirm' | 'list-delete' | 'share-leave' | 'share-remove' | 'share-stop' | 'delete-liability' | 'delete-purchase' | 'agenda-delete';
 
 export type ToastAction = { label: string; onPress: () => void };
@@ -43,12 +43,17 @@ export const useOverlay = create<Overlay>((set) => {
 // Every prototype sheet id is "sh-" + this store's SheetId, verbatim (design/screens.json's `sheets[].id`,
 // tools/design-sync's routes.json, and the `?sheet=` URL param app/_layout.tsx reads for the visual gate
 // all go through this one place, per task-8-brief.md's "map in one place" instruction).
-const SHEET_IDS: SheetId[] = ['explain', 'check', 'cash', 'income', 'category', 'category-pick', 'accounts', 'link-receipt', 'item-edit', 'candidate', 'decide', 'provision', 'goal', 'liability', 'purchase', 'purchase-assign', 'quiet', 'ai-test', 'provider', 'passphrase', 'budget', 'receipt-store', 'menu', 'store-rename', 'store-merge', 'store-split', 'tx-filter', 'new-list', 'add-item', 'pick-product', 'list-settings', 'list-item', 'list-stores', 'item-prices', 'item-prices-differ', 'plan', 'share-import', 'share-import-error', 'share-types', 'share-carrier', 'share-send', 'share-member', 'share-create', 'share-item', 'share-split', 'share-income', 'share-split-custom', 'share-split-purchase', 'share-settle', 'share-settle-owe', 'liability-add', 'purchase-edit', 'plus', 'plus-plan', 'agenda-item', 'agenda-detail', 'period'];
+const SHEET_IDS: SheetId[] = ['explain', 'check', 'cash', 'income', 'category', 'category-pick', 'accounts', 'link-receipt', 'item-edit', 'candidate', 'decide', 'goal', 'liability', 'purchase', 'purchase-assign', 'quiet', 'ai-test', 'provider', 'passphrase', 'budget', 'receipt-store', 'menu', 'store-rename', 'store-merge', 'store-split', 'tx-filter', 'new-list', 'add-item', 'pick-product', 'list-settings', 'list-item', 'list-stores', 'item-prices', 'item-prices-differ', 'plan', 'share-import', 'share-import-error', 'share-types', 'share-carrier', 'share-send', 'share-member', 'share-create', 'share-item', 'share-split', 'share-income', 'share-split-custom', 'share-split-purchase', 'share-settle', 'share-settle-owe', 'liability-add', 'purchase-edit', 'plus', 'plus-plan', 'agenda-item', 'agenda-detail', 'period'];
 
 // A prototype frame that is a state of one sheet: the edit frame is the item sheet on the demo's Tandarts (item 2).
 const FRAME_STATES: Record<string, { id: SheetId; props: Record<string, unknown> }> = {
   'agenda-item-edit': { id: 'agenda-item', props: { id: 2 } },
+  // The income sheet on a yearly income whose month nobody knows (Clarity C6).
+  'income-nomonth': { id: 'income', props: { edit: { id: 2, label: 'Holiday allowance', amountCents: 196000, cadence: 'yearly', dayOfMonth: null, month: null, isPrimary: false } } },
   'explain-money': { id: 'explain', props: { kind: 'kept' } },
+  'explain-due': { id: 'explain', props: { kind: 'due' } },
+  'explain-outstanding': { id: 'explain', props: { kind: 'outstanding' } },
+  'explain-health': { id: 'explain', props: { kind: 'health' } },
 };
 
 export function sheetIdFromPrototype(id: string): SheetId | null {

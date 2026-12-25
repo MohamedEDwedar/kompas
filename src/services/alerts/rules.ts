@@ -23,17 +23,17 @@ export const rules: Record<AlertKind, Rule> = {
     kind: 'commitment_due', dedupeKey: `commitment_due:${k.id}:${k.dueDate}`, scheduleAt: at(addDays(k.dueDate, -2) < c.today ? c.today : addDays(k.dueDate, -2), '19:00'), route: `/plan/fixed/${k.id}`,
     payload: { label: k.label, amountCents: k.amountCents, dueDate: k.dueDate, balanceAfterCents: (c.balanceCents ?? 0) - c.fixedRemainingCents },
   })),
-  commitment_risk: (c) => c.commitments.filter((k) => k.riskShortCents && k.riskShortCents > 0 && daysBetween(c.today, k.dueDate) <= 7).map((k) => draft({
+  commitment_risk: (c) => c.commitments.filter((k) => !k.paidThisCycle && k.riskShortCents && k.riskShortCents > 0 && daysBetween(c.today, k.dueDate) <= 7).map((k) => draft({
     kind: 'commitment_risk', severity: 'critical', dedupeKey: `commitment_risk:${k.id}:${k.dueDate}`, scheduleAt: at(c.today, '07:30'), route: `/plan/fixed/${k.id}`,
     payload: { label: k.label, dueDate: k.dueDate, shortCents: k.riskShortCents! },
   })),
   payday_save: (c) => {
     if (!c.goal || !c.cycle) return [];
     const d = daysBetween(c.today, c.cycle.nextPayday);
-    return d >= 0 && d <= 7 ? [draft({ kind: 'payday_save', dedupeKey: `payday_save:${c.cycle.nextPayday}`, scheduleAt: at(c.cycle.nextPayday, '08:00'), route: '/plan/goals', payload: { saveCents: c.goal.monthlyCents, goal: c.goal.label } })] : [];
+    return d >= 0 && d <= 7 ? [draft({ kind: 'payday_save', dedupeKey: `payday_save:${c.cycle.nextPayday}`, scheduleAt: at(c.cycle.nextPayday, '08:00'), route: '/plan/savings', payload: { saveCents: c.goal.monthlyCents, goal: c.goal.label } })] : [];
   },
   savings_not_moved: (c) => (c.goal && c.cycle && daysBetween(c.cycle.start, c.today) >= 3 && c.goal.transferredSincePaydayCents < c.goal.monthlyCents)
-    ? [draft({ kind: 'savings_not_moved', severity: 'warn', dedupeKey: `savings_not_moved:${c.cycle.start}`, route: '/plan/goals', payload: { saveCents: c.goal.monthlyCents, goal: c.goal.label, since: c.cycle.start } })] : [],
+    ? [draft({ kind: 'savings_not_moved', severity: 'warn', dedupeKey: `savings_not_moved:${c.cycle.start}`, route: '/plan/savings', payload: { saveCents: c.goal.monthlyCents, goal: c.goal.label, since: c.cycle.start } })] : [],
   income_missing: (c) => (c.primaryIncome && c.cycle && !c.primaryIncome.receivedThisCycle && daysBetween(c.cycle.start, c.today) >= 2)
     ? [draft({ kind: 'income_missing', severity: 'critical', dedupeKey: `income_missing:${c.cycle.start}`, route: '/plan/income', payload: { expectedCents: c.primaryIncome.expectedCents, expectedDay: c.primaryIncome.expectedDay } })] : [],
   // Retired (C10): budget_alert's 80/95/100 replace "ahead of pace" and "over budget"; stored rows still read.
@@ -70,7 +70,8 @@ export const rules: Record<AlertKind, Rule> = {
     return [addDays(deadline, -14), deadline].filter((d) => d >= c.today).map((d) => draft({ kind: 'contract_expiring', severity: 'warn', dedupeKey: `contract_expiring:${k.id}:${d}`, scheduleAt: at(d, '09:00'), route: `/plan/fixed/${k.id}`, payload: { label: k.label, endDate: k.endDate!, deadline, kind: k.type ?? 'other' } }));
   }),
   liability_due: (c) => c.liabilities.filter((l) => l.nextInstalment && l.projectedShort && daysBetween(c.today, l.nextInstalment.date) <= 3 && daysBetween(c.today, l.nextInstalment.date) >= 0).map((l) => draft({ kind: 'liability_due', severity: 'critical', dedupeKey: `liability_due:${l.id}:${l.nextInstalment!.date}`, scheduleAt: at(l.nextInstalment!.date, '07:30'), route: '/plan/outstanding', payload: { label: l.label, amountCents: l.nextInstalment!.amountCents, date: l.nextInstalment!.date } })),
-  calendar_upcoming: (c) => c.calendar.filter((e) => !e.funded && daysBetween(c.today, e.date) <= 30 && daysBetween(c.today, e.date) >= 0).map((e) => draft({ kind: 'calendar_upcoming', dedupeKey: `calendar_upcoming:${e.id}:${e.date}`, route: '/plan/provisions', payload: { label: e.label, amountCents: e.amountCents, date: e.date, days: daysBetween(c.today, e.date) } })),
+  // `c`: a fixed cost's id; keys without it are of the calendar events of versions before C6.
+  calendar_upcoming: (c) => c.calendar.filter((e) => daysBetween(c.today, e.date) <= 30 && daysBetween(c.today, e.date) >= 0).map((e) => draft({ kind: 'calendar_upcoming', dedupeKey: `calendar_upcoming:c${e.id}:${e.date}`, route: `/plan/fixed/${e.id}`, payload: { label: e.label, amountCents: e.amountCents, date: e.date, days: daysBetween(c.today, e.date) } })),
   bank_session_expiring: (c) => c.bankSessions.flatMap((s) => {
     const d = daysBetween(c.today, s.validUntil);
     // The key names the consent by its end date: a renewed connection has a new one. A connection the bank already refused (401, Phase 5) is expired whatever its date says.

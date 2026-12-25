@@ -21,6 +21,11 @@ export interface AgendaRow {
 }
 export interface AgendaSection { key: string; title: string; rows: AgendaRow[] }
 
+/** One line of Today's Coming up. `certainty` is a payment's only; `target` opens it (paymentRoute), `taskId` an appointment or a to-do; `notice`: the day is a notice deadline. */
+export interface ComingUpRow { key: string; title: string; dateLabel: string; time: string | null; amountText: string | null; certainty: 'certain' | 'likely' | null; notice?: true; target?: PaymentTarget; taskId?: number }
+/** What such a line is made from. */
+export type ComingUpItem = Pick<AgendaItem, 'key' | 'title' | 'day' | 'time' | 'amountCents' | 'certain' | 'target' | 'taskId'> & Partial<Pick<AgendaItem, 'sourceKind'>>;
+
 const SOURCE_LABEL: Record<PaymentSource, string> = { fixed_cost: 'fixed-cost', outstanding: 'outstanding', contract_notice: 'notice-deadline', yearly_cost: 'yearly-cost' };
 const CHIP_LABEL = { urgent: 'urgent', check: 'is-this-right', changed: 'changed', cancelled: 'cancelled' } as const;
 
@@ -69,6 +74,12 @@ export function buildAgendaSections(view: AgendaView, o: { lang: Lang; today: st
   if (view.noDate.length) out.push({ key: 'nodate', title: t('no-date', o.lang), rows: rows(view.noDate) });
   return out;
 }
+
+export const comingUpRowOf = (i: ComingUpItem, lang: Lang): ComingUpRow => ({
+  key: i.key, title: trStored(i.title, lang), dateLabel: i.day ? formatDay(i.day, lang) : '', time: i.time ? agendaTime(i.time, lang) : null,
+  amountText: i.amountCents == null ? null : formatCents(i.amountCents, { lang }), certainty: i.certain == null ? null : i.certain ? 'certain' : 'likely',
+  ...(i.sourceKind === 'contract_notice' ? { notice: true as const } : {}), ...(i.target ? { target: i.target } : {}), ...(i.taskId != null ? { taskId: i.taskId } : {}),
+});
 
 /**
  * A Past line (done to-dos and past appointments): greyed, an appointment names its own day and time, a to-do's ring is filled.

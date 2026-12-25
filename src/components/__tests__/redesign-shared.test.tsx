@@ -24,6 +24,12 @@ test('filter chip is a 36 px pill', async () => {
   expect(flat(getByTestId('c').props.style)).toEqual(expect.objectContaining({ height: 36, borderRadius: 18 }));
 });
 
+test('a small chip is 22 px and grows with the text, so large text is not cut off', async () => {
+  const { getByTestId } = await render(<Chip testID="c" sm label="Certain" />);
+  const style = flat(getByTestId('c').props.style);
+  expect([style.minHeight, style.height]).toEqual([22, undefined]);
+});
+
 test('review chip is 20 px with a dashed ink-3 hairline and no fill', async () => {
   const { getByTestId } = await render(<Chip testID="c" variant="review" label="?" />);
   expect(flat(getByTestId('c').props.style)).toEqual(expect.objectContaining({ height: 20, borderStyle: 'dashed', borderColor: color.light['ink-3'], backgroundColor: 'transparent' }));

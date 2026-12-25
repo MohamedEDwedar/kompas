@@ -70,6 +70,20 @@ test('two orders of one shop on one day, one refunded in part: each has one debt
   expect((await debts(t)).map((d) => d[1]).sort()).toEqual([7000, 8000]);
 });
 
+// L3 of the refund review: the order read first took the first lower debt, also one that another order's refund had left.
+test('two orders each lowered by a refund: read again, each takes the highest debt that is not above its own amount', async () => {
+  const t = await mailWorld();
+  const z = order({ id: 'z', order_id: 'Z-1001', total_cents: 7000 }), y = order({ id: 'y', order_id: 'Y-1002', total_cents: 8000, at: '2026-11-01T11:00:00Z' });
+  const mails = [z, y, refundMail({ id: 'rz', number: 'Z-1001', cents: 3000 }), refundMail({ id: 'ry', number: 'Y-1002', cents: 500 })];
+  await t.sync([], [z]); // its debt is the older one
+  await t.sync([], mails);
+  expect((await debts(t)).map((d) => d[1])).toEqual([4000, 7500]);
+  await resetArea(t.db, 'mail');
+  await again(t, mails); // newest first: Y is read before Z
+  expect(await t.owed()).toBe(11500);
+  expect((await debts(t)).map((d) => d[1])).toEqual([4000, 7500]);
+});
+
 test('a debt of another shop, another day or added by hand is never taken', async () => {
   const t = await mailWorld();
   await t.sync([], [order()]);

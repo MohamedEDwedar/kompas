@@ -62,7 +62,18 @@ jobs:
       - name: Wait for the app
         run: npx wait-on http://localhost:8090
       - name: Visual test
+        # RATIO <lang> <frame> <part of the pixels that differs>: the gate lets 2 % (Arabic 4 %) pass, so a row that stands 2 px off is
+        # only seen by comparing these lines with an earlier run's.
+        env:
+          KOMPAS_RATIO_LOG: '1'
         run: KOMPAS_APP_URL=http://localhost:8090 npx playwright test -c tools/design-sync/playwright.config.ts
+      # The prototype itself: retired words in any frame and language, the frame contract, and the fixed names in Dutch and Arabic.
+      - name: Audits of the prototype
+        if: ${{ !cancelled() }}
+        run: |
+          failed=0
+          for audit in names structure table; do echo "== $audit"; node tools/clarity/audit.mjs $audit || failed=1; done
+          exit $failed
       - uses: actions/upload-artifact@v4
         if: failure()
         with:

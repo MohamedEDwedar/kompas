@@ -158,7 +158,7 @@ async function structure() {
     if (document.querySelector('#tabbar .fab-slot')) p.push('tab bar still has the centre slot');
     if (!document.querySelector('#fab-plus')) p.push('no #fab-plus');
     const menuRows = [...document.querySelectorAll('#sh-menu .drawer-row[data-screen]')].map((b) => b.dataset.screen);
-    const MENU = ['transactions', 'money-changed', 'plan-income', 'plan-fixed', 'plan-liabilities', 'plan-budgets', 'plan-goals', 'sharing-split', 'plan-wishlist', 'insights-groceries', 'stores', 'settings-sources', 'settings-sharing'];
+    const MENU = ['transactions', 'money-changed', 'plan-income', 'plan-fixed', 'plan-liabilities', 'plan-budgets', 'plan-savings', 'sharing-split', 'plan-wishlist', 'insights-groceries', 'stores', 'settings-sources', 'settings-sharing'];
     p.push(...menuRules(document));
     if (document.querySelector('#sh-menu')) {
       if (menuRows.join() !== MENU.join()) p.push(`sh-menu rows are ${menuRows.join()}, expected ${MENU.join()}`);

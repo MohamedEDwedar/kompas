@@ -13,10 +13,10 @@ const T = '2026-09-13T12:00:00.000Z';
  * The salary rose to EUR 3.300 with the 24 Aug 2026 payment; the six closed cycles before it keep EUR 2.450.
  * Arithmetic the engine (Task 8) reads back out of these rows:
  *   income_expected      330000   Salaris Werkgever B.V., monthly on the 24th (the only source due in the cycle)
- *   fixed_due            183000   14 active commitments, each storing the amount due in this cycle
+ *   fixed_due            183000   the 14 monthly and quarterly commitments, each storing the amount due in this cycle
  *   fixed_paid            68000   13 in-cycle debits with a commitmentId (everything except Huur)
  *   fixed_remaining      115000   Huur, expected 24 Sep -> Today's "Vaste lasten nog te betalen EUR 1.150,00"
- *   provisions_monthly    16500   Vakantie 10000 + Eigen risico 3200 + APK/onderhoud 3300
+ *   set_aside             16500   the reserves of the 3 yearly commitments: Vakantie 10000 + Eigen risico 3200 + APK/onderhoud 3300
  *   savings_target        25000   Buffer goal (the laptop goal contributes 0 until the buffer is full)
  *   variable_spent        64270   debits in categories 1-7 without a commitmentId, 24 Aug - 23 Sep
  *   safe_to_spend         41230   330000 - 183000 - 16500 - 25000 - 64270, the hero's EUR 412,30 over 11 days
@@ -117,7 +117,7 @@ export const fixture: Fixture = {
   ],
 
   /*
-   * 14 rows, EUR 1.830,00 due this cycle. Ten come from Screen/PlanFixed (Wonen: Huur, Energie · Eneco,
+   * Rows 1-14, EUR 1.830,00 due this cycle (15-17, the yearly ones, are below). Ten come from Screen/PlanFixed (Wonen: Huur, Energie · Eneco,
    * Gemeente; Verzekeringen: Zorgverzekering, Autoverzekering; Abonnementen: Ziggo, Odido, Sportschool,
    * Netflix, Spotify — exact markup order, task-5-fix1.md ruling R2, kept via `sortOrder`). The four that
    * close the EUR 99,00 gap between those ten (EUR 1.731,00) and the EUR 1.830,00 the plan hub and UI spec
@@ -136,7 +136,7 @@ export const fixture: Fixture = {
     // Once confirmed, the Fixed row shows the curated name "Gemeente" (3-scan-plan.html:117), not the
     // detected candidate's own "Gemeente Veghel" (7-js.html CANDIDATES / repos/candidates.ts) — task-5-
     // fix2.md fix #1.
-    { id: 4, label: 'Gemeente', amountCents: 9500, cadence: 'quarterly', dueDay: 1, categoryId: 11, merchantRuleId: 19, confirmed: 0, active: 1, detectedJson: '{"seen":2,"lastSeen":"2026-07-01","sure":false}', sortOrder: 3, showInFixed: 1 },
+    { id: 4, label: 'Gemeente', amountCents: 9500, cadence: 'quarterly', dueDay: 1, categoryId: 11, merchantRuleId: 19, confirmed: 0, active: 1, detectedJson: '{"seen":2,"lastSeen":"2026-07-01","sure":false}', sortOrder: 3, showInFixed: 1, reserveCents: 0 }, // the 1.830 holds the two quarterly costs in full, so they set nothing aside
     { id: 5, label: 'Autoverzekering', amountCents: 6800, cadence: 'monthly', dueDay: 3, categoryId: 12, merchantRuleId: 15, confirmed: 1, active: 1, sortOrder: 2, showInFixed: 1, type: 'insurance', provider: 'ANWB', startDate: '2025-06-01', endDate: '2027-06-01', noticeDays: 30, notes: 'ends 1 Jun' },
     { id: 6, label: 'Ziggo', amountCents: 5200, cadence: 'monthly', dueDay: 10, categoryId: 10, merchantRuleId: 8, confirmed: 1, active: 1, sortOrder: 1, showInFixed: 1, type: 'internet', provider: 'Ziggo', startDate: '2024-09-10', noticeDays: 30, notes: 'cancel monthly' },
     { id: 7, label: 'Zorgverzekering', amountCents: 14200, cadence: 'monthly', dueDay: 28, categoryId: 12, merchantRuleId: 14, confirmed: 1, active: 1, sortOrder: 1, showInFixed: 1, type: 'health_insurance', provider: 'CZ', startDate: '2026-01-01', endDate: '2026-12-31', noticeDays: 31, notes: 'switch 12 Nov – 31 Dec' },
@@ -146,18 +146,15 @@ export const fixture: Fixture = {
     { id: 11, label: 'Disney+', amountCents: 899, cadence: 'monthly', dueDay: 11, categoryId: 10, merchantRuleId: 11, confirmed: 0, active: 1, detectedJson: '{"seen":3,"lastSeen":"2026-09-11","sure":true}', sortOrder: 6, showInFixed: 0 },
     { id: 12, label: 'Waterschap Aa en Maas', amountCents: 1767, cadence: 'monthly', dueDay: 8, categoryId: 11, merchantRuleId: 20, confirmed: 0, active: 1, detectedJson: '{"seen":1,"lastSeen":"2026-03-12","sure":false}', sortOrder: 4, showInFixed: 0 },
     { id: 13, label: 'Inboedel- & aansprakelijkheidsverzekering', amountCents: 4334, cadence: 'monthly', dueDay: 5, categoryId: 12, merchantRuleId: 16, confirmed: 1, active: 1, sortOrder: 3, showInFixed: 0 },
-    { id: 14, label: 'Brabant Water', amountCents: 2900, cadence: 'quarterly', dueDay: 5, categoryId: 11, merchantRuleId: 21, confirmed: 1, active: 1, sortOrder: 5, showInFixed: 0 },
+    { id: 14, label: 'Brabant Water', amountCents: 2900, cadence: 'quarterly', dueDay: 5, categoryId: 11, merchantRuleId: 21, confirmed: 1, active: 1, sortOrder: 5, showInFixed: 0, reserveCents: 0 },
+    // Clarity C6: the yearly costs money is set aside for (Screen/PlanFixed-Yearly), as migration 0045 makes the seeded ones: estimates,
+    // no bill due. Their reserves are the prototype's own round figures. Outside the Fixed costs list and its 1.830.
+    { id: 15, label: 'Vakantie', amountCents: 120000, cadence: 'yearly', dueDay: 1, dueMonth: 7, categoryId: 7, confirmed: 1, active: 1, showInFixed: 0, reserveCents: 10000, merchantKey: 'calendar:vakantie', detectedJson: '{"origin":"provision"}' },
+    { id: 16, label: 'Eigen risico', amountCents: 38500, cadence: 'yearly', dueDay: 1, dueMonth: 1, categoryId: 12, confirmed: 1, active: 1, showInFixed: 0, reserveCents: 3200, merchantKey: 'calendar:eigen-risico', detectedJson: '{"origin":"provision"}' },
+    { id: 17, label: 'APK & onderhoud', amountCents: 40000, cadence: 'yearly', dueDay: 1, dueMonth: 4, categoryId: 5, confirmed: 1, active: 1, showInFixed: 0, reserveCents: 3300, merchantKey: 'calendar:apk-onderhoud', detectedJson: '{"origin":"provision"}' },
   ],
 
-  // `covered` (task-5-fix1.md ruling R4): Screen/PlanProvisions shows Vakantie and Eigen risico "gedekt",
-  // APK & onderhoud "niet gedekt" — not `monthlySetAsideCents * 12 >= annualAmountCents` (Eigen risico is
-  // € 1/year short of that and still "gedekt"), so this is the prototype's own literal per Vakantie ruling
-  // 0; no formula reproduces it.
-  provisions: [
-    { id: 1, label: 'Vakantie', annualAmountCents: 120000, monthlySetAsideCents: 10000, nextDue: '2027-07-01', categoryId: 7, active: 1, covered: 1 },
-    { id: 2, label: 'Eigen risico', annualAmountCents: 38500, monthlySetAsideCents: 3200, nextDue: '2027-01-01', categoryId: 12, active: 1, covered: 1 },
-    { id: 3, label: 'APK & onderhoud', annualAmountCents: 40000, monthlySetAsideCents: 3300, nextDue: '2027-04-01', categoryId: 5, active: 1, covered: 0 },
-  ],
+  provisions: [], // fixed costs 15-17 (Clarity C6)
 
   budgets: [
     { id: 1, categoryId: 1, limitCents: 48000, referenceCents: 42000, medianCents: 54000, createdAt: T },
@@ -459,7 +456,6 @@ export const fixture: Fixture = {
     { id: 9, kind: 'daily_allowance', dedupeKey: 'daily_allowance:2026-09-12', payloadJson: '{"amountCents":2300}', severity: 'info', createdAt: '2026-09-12T06:00:00.000Z', acknowledgedAt: '2026-09-12T06:30:00.000Z' },
     { id: 6, kind: 'savings_not_moved', dedupeKey: 'savings_not_moved:2026-08-24', payloadJson: '{"goalId":1,"amountCents":25000}', severity: 'warn', createdAt: '2026-08-27T08:00:00.000Z', acknowledgedAt: '2026-08-27T09:00:00.000Z' },
     { id: 10, kind: 'leak_summary', dedupeKey: 'leak_summary:koffie', payloadJson: '{"categoryKey":"koffie","amountCents":3800,"visits":9}', severity: 'info', createdAt: '2026-08-26T08:00:00.000Z', acknowledgedAt: '2026-08-26T08:30:00.000Z' },
-    { id: 11, kind: 'commitment_risk', dedupeKey: 'commitment_risk:apk', payloadJson: '{"label":"APK & onderhoud","expectedCents":40000,"setAsideCents":26400}', severity: 'info', createdAt: '2026-08-25T08:00:00.000Z', acknowledgedAt: '2026-08-25T08:30:00.000Z' },
     { id: 12, kind: 'commitment_due', dedupeKey: 'commitment_due:ziggo-2026-09-10', payloadJson: '{"label":"Ziggo","amountCents":5200}', severity: 'info', createdAt: '2025-09-10T08:00:00.000Z', acknowledgedAt: '2025-09-10T08:30:00.000Z' },
     { id: 7, kind: 'bank_session_expiring', dedupeKey: 'bank_session_expiring:1', payloadJson: '{"validUntil":"2027-03-12"}', severity: 'critical', createdAt: '2024-09-08T08:00:00.000Z', acknowledgedAt: '2024-09-08T08:05:00.000Z' },
   ],
@@ -471,16 +467,10 @@ export const fixture: Fixture = {
     { id: 4, householdType: 'single', categoryId: 6, monthlyCents: 7000, source: 'nibud', validYear: 2026 },
   ],
 
-  // The dots on Screen/PlanProvisions' month strip (all 7 rows drive a dot, regardless of kind — the
-  // static prototype markup shows "on" for jan/mrt/apr/mei/jul/nov/dec alike). Its "Gebeurtenissen" list
-  // is narrower: the prototype's literal 4 rows are the 3 provisions plus Vakantiegeld only — 13e maand
-  // (id 7) still lights the December dot but has no row of its own (task-5-fix1.md ruling R4).
+  // Income and admin events only: a yearly cost is a fixed cost (Clarity C6).
   calendarEvents: [
-    { id: 1, label: 'Eigen risico', month: 1, typicalAmountCents: 38500, provisionId: 2, kind: 'cost', seeded: 1, showInProvisions: 1 },
     { id: 2, label: 'Energiecontract loopt af', month: 3, day: 1, kind: 'admin', seeded: 1, showInProvisions: 1 },
-    { id: 3, label: 'APK & onderhoud', month: 4, typicalAmountCents: 40000, provisionId: 3, kind: 'cost', seeded: 1, showInProvisions: 1 },
     { id: 4, label: 'Vakantiegeld', month: 5, typicalAmountCents: 196000, kind: 'income', seeded: 1, showInProvisions: 1 },
-    { id: 5, label: 'Vakantie', month: 7, typicalAmountCents: 120000, provisionId: 1, kind: 'cost', seeded: 1, showInProvisions: 1 },
     { id: 6, label: 'Zorgverzekering overstappen', month: 11, day: 12, kind: 'admin', seeded: 1, showInProvisions: 1 },
     { id: 7, label: '13e maand', month: 12, typicalAmountCents: 245000, kind: 'income', seeded: 1, showInProvisions: 0 },
   ],

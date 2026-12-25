@@ -20,7 +20,6 @@ import { GoalEdit } from '../GoalEdit';
 import { LiabilityEdit } from '../LiabilityEdit';
 import { PurchaseAdd } from '../PurchaseAdd';
 import { PurchaseAssign } from '../PurchaseAssign';
-import { ProvisionEdit } from '../ProvisionEdit';
 import { ReceiptStore } from '../ReceiptStore';
 import { WishDecide } from '../WishDecide';
 import { useToday, type TodayModel } from '@/hooks/useToday';
@@ -316,12 +315,6 @@ test('outside demo LiabilityEdit has no Klarna line and no question', async () =
   const { queryByText } = await renderSheet(<LiabilityEdit />);
   expect(queryByText(/Klarna/)).toBeNull();
   expect(queryByText(/First payment seen/)).toBeNull();
-});
-
-test('outside demo ProvisionEdit is not prefilled with the MOT provision', async () => {
-  const { queryByText, queryByDisplayValue } = await renderSheet(<ProvisionEdit />);
-  expect(queryByText('MOT & maintenance')).toBeNull();
-  expect(queryByDisplayValue('MOT & maintenance')).toBeNull();
 });
 
 test('outside demo WishDecide titles the pressed wish and shows no demo verdict', async () => {

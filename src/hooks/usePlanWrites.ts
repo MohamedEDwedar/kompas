@@ -8,8 +8,8 @@ import { readSender } from '@/integrations/mail/sync';
 import { evaluateAlerts } from '@/services/alerts/evaluateAlerts';
 import { requestReschedule } from '@/services/notifications/Scheduler';
 import {
-  candidateFromTransaction, relinkToCommitment, unlinkFromCommitment, deactivateCommitment, deleteCommitment, deleteIncomeSource, saveCommitment, saveGoal, saveIncome, saveProvision, setBudgetLimit,
-  type CandidateKind, type CommitmentInput, type GoalInput, type IncomeInput, type ProvisionInput,
+  candidateFromTransaction, relinkToCommitment, unlinkFromCommitment, deactivateCommitment, deleteCommitment, deleteIncomeSource, saveCommitment, saveGoal, saveIncome, setBudgetLimit,
+  type CandidateKind, type CommitmentInput, type GoalInput, type IncomeInput,
 } from '@/data/repos/planWrite';
 import { backfillHealth } from '@/services/sync/healthBackfill';
 import { getClock } from '@/lib/clock';
@@ -51,7 +51,6 @@ const andReschedule = async (write: Promise<unknown>) => {
 };
 export const useDeleteCommitment = () => usePlanWrite((db, id: number) => andReschedule(deleteCommitment(db, id)));
 export const useDeactivateCommitment = () => usePlanWrite((db, id: number) => andReschedule(deactivateCommitment(db, id)));
-export const useSaveProvision = () => usePlanWrite((db, v: ProvisionInput) => saveProvision(db, v));
 export const useSaveGoal = () => usePlanWrite((db, v: GoalInput) => saveGoal(db, v));
 export const useSetBudgetLimit = () => usePlanWrite((db, v: { categoryId: number; limitCents: number }) => setBudgetLimit(db, v.categoryId, v.limitCents), 'budgetLimits');
 
