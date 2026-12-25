@@ -289,7 +289,7 @@ function DataFigures({ model, nextLine, now }: { model: TodayModel; nextLine: Re
   const balance = model.balance!;
   const paidCents = model.fixed.foundCents - model.fixed.remainingCents;
   const partsTotal = model.liabilityParts.reduce((a, p) => a + p.cents, 0);
-  const klarna = [t('klarna', lang), ...model.liabilityParts.map((p) => `${p.name} ${whole(p.cents, lang)}`)].join(' · ');
+  const klarna = [t('klarna', lang), ...model.liabilityParts.map((p) => `${p.name}\u00a0${whole(p.cents, lang).replace(/ /g, '\u00a0')}`)].join(' · '); // a line breaks between two shops, never before an amount
   return (
     <>
       <View style={{ marginTop: 14 }}>

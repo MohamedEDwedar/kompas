@@ -119,15 +119,18 @@ export function useAgendaWrites() {
   };
 }
 
-/** One task for the sheets, read fresh (the list rows are translated views, not the row). The demo has item 2 only (the frames' Tandarts), and no item for a new one. */
-export function useAgendaItem(id: number | undefined): AgendaTask | undefined {
+/**
+ * One task for the sheets, read fresh (the list rows are translated views, not the row). Undefined while it is read and for a new one; null
+ * when it is gone: no row, or the row without its text that a deleted mail item leaves. The demo has item 2 only (the frames' Tandarts).
+ */
+export function useAgendaItem(id: number | undefined): AgendaTask | null | undefined {
   const demo = useSession((s) => s.demo);
   const q = useQuery({
     queryKey: [qk.agenda, 'item', id], enabled: id != null && !demo,
-    queryFn: async () => { const r = await getTask(getDb(), id!); return r ? toAgendaTask(r) : null; },
+    queryFn: async () => { const r = await getTask(getDb(), id!); return r && !(r.status === 'dismissed' && !r.title) ? toAgendaTask(r) : null; },
   });
-  if (demo) return id == null ? undefined : DEMO_AGENDA(null).tasks.find((k) => k.id === id);
-  return q.data ?? undefined;
+  if (demo) return id == null ? undefined : DEMO_AGENDA(null).tasks.find((k) => k.id === id) ?? null;
+  return q.data;
 }
 
 /** "Open e-mail": the message on the web, or null when the task has no mail any more (always null in the demo). */

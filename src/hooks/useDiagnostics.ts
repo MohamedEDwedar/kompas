@@ -82,9 +82,9 @@ export async function loadDiagnostics(db: ReturnType<typeof getDb>, now: Date, l
   };
 }
 
-// Phase 6a Task 11: Diagnose → Meldingen, outside demo only (not on the prototype's reference). The kind is the
-// alert kind as stored (a technical id, like the log lines); the time is the Amsterdam day and hour.
-export interface NotificationDiagnostics { permission: string; scheduled: number; next: { kind: string; at: string }[] }
+// Phase 6a Task 11: Diagnose → Meldingen, outside demo only (not on the prototype's reference). Each has the
+// title it will show, in the language it was scheduled in (one without: its alert kind); the time is the Amsterdam day and hour.
+export interface NotificationDiagnostics { permission: string; scheduled: number; next: { title: string; at: string }[] }
 const PERMISSION = { granted: 'allowed', denied: 'denied', undetermined: 'not-asked-yet' } as const;
 export async function loadNotificationDiagnostics(adapter: Pick<NotificationsAdapter, 'list' | 'permissionState'>, lang: Lang): Promise<NotificationDiagnostics> {
   const [list, permission] = await Promise.all([adapter.list(), adapter.permissionState()]);
@@ -92,7 +92,7 @@ export async function loadNotificationDiagnostics(adapter: Pick<NotificationsAda
   return {
     permission: t(PERMISSION[permission], lang),
     scheduled: list.length,
-    next: next.map((n) => ({ kind: n.kind, at: `${formatDay(amsterdamDay(n.fireAt!), lang)} ${formatTime(n.fireAt!.toISOString(), lang)}` })),
+    next: next.map((n) => ({ title: n.title || n.kind, at: `${formatDay(amsterdamDay(n.fireAt!), lang)} ${formatTime(n.fireAt!.toISOString(), lang)}` })),
   };
 }
 
