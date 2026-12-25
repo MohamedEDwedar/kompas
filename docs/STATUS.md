@@ -137,7 +137,7 @@ Shared fixed costs and purchases with split modes (equal, by income, custom), yo
 - Two members sharing a fixed cost and a purchase, a settle-up on the creditor's phone, and a bank credit proposal on real data.
 - **A joint account (C8), first part built, no page yet:** an account can be marked (`repos/joint.ts`), and nothing paid from it or put on it makes or settles a debt. Before a page may offer the mark:
   - Left to spend still counts the payments from it, and the pages still list them under Mine.
-  - One firm that is paid from both kinds of account is one fixed cost, and one income is one source: the newest payment decides which account it is of.
+  - After the mark, and after it goes off, the detector has to look at all rows once (`detectRecurringCandidates` without ids): what the joint account pays beside the owner's own accounts is free then, and a sync looks at new rows only.
   - Another phone does not know that the account is marked here; it can still share a payment from it.
   - The page has to ask whether there is one (`askJoint`, `noJoint`), and after each sync, import and opened file what `beforeJoint` finds, not only once: `takeBackBefore` or `leaveBefore` answers it (`sharing/joint.ts`). When the mark goes off on a later day than it was set: "Was it never a joint account?" (`setJoint`, `never`).
 - Known and accepted (C8, a joint account), both too low and never too high: a small first amount to try the account makes the whole agreed amount count in that month; an agreed amount put in as two halves that both come more than seven days before their due day counts on those days and again in the month it is for.

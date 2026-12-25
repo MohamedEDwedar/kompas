@@ -2,6 +2,7 @@ import { and, asc, eq, inArray, isNull, ne } from 'drizzle-orm';
 import type { Db } from '../db';
 import { accounts, bankConnections, goals } from '../schema';
 import { maskIban as mask } from './accounts';
+import { followMain } from './jointMain';
 import { isJoint } from './jointRows';
 import { getClock } from '@/lib/clock';
 
@@ -93,6 +94,7 @@ export function countsTogether(all: readonly { id: number; role: string; jointSi
 export async function setAccountInBudget(db: Db, accountId: number, inBudget: boolean): Promise<void> {
   const all = await db.select({ id: accounts.id, role: accounts.role, jointSince: accounts.jointSince, jointUntil: accounts.jointUntil }).from(accounts);
   await db.update(accounts).set({ inBudget: inBudget ? 1 : 0 }).where(inArray(accounts.id, countsTogether(all, accountId)));
+  if (all.some((a) => a.id === accountId && isJoint(a))) await followMain(db);
 }
 
 /** The connections that hold an account. */

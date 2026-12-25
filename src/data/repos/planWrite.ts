@@ -1,4 +1,4 @@
-import { and, desc, eq, gt, inArray, isNull, like, lt, or } from 'drizzle-orm';
+import { and, desc, eq, gt, inArray, isNull, like, lt, or, sql } from 'drizzle-orm';
 import { amsterdamDay } from '@/lib/dateMath';
 import type { Db } from '../db';
 import { budgets, categories, commitments, goals, incomeSources, settings, transactions } from '../schema';
@@ -12,8 +12,10 @@ import { isSeedAmount, seedCalendar, yearlyCostsFromCalendar } from './calendar'
 import { getClock } from '@/lib/clock';
 import { plainName } from '@/lib/slug';
 import { recordLocalChange } from '@/sharing/record';
+import { goesByAccount, isSalary, kindsOf, linkByAccount, MAIN_ASIDE } from './jointPlan';
+import { ANY_JOINT, JOINT_COUNTS, onJointNow } from './jointRows';
 import { syncCommitmentSplit } from './split';
-import type { Candidate } from '@/engine/recurring';
+import { candidateId, type Candidate } from '@/engine/recurring';
 import { band } from '@/engine/bands';
 import { RECURRING_TASK } from '@/engine/classifierTasks';
 import { reserveOf } from '@/engine/budget';
@@ -22,7 +24,7 @@ import { ESTIMATE_KEY, notesOf, suggestContract, type ContractGuess, type FixedT
 
 // Auto-record (owner, 4 Oct 2026): what the detector finds is recorded in the plan at once (`confirmed = 1`), there is no
 // confirm queue. The owner edits, adds and deletes every row; a deleted detected row is remembered as settings
-// `recurring.dismissed.<kind>:<merchantKey>` so detection never records it again.
+// `recurring.dismissed.<kind>:<merchantKey>` so detection never records it again (`recurring.dismissed.joint.<kind>:…` for one of a joint account).
 export type CandidateKind = 'commitment' | 'income';
 const DISMISSED = 'recurring.dismissed.';
 const SURE = 0.8;
@@ -43,12 +45,13 @@ export async function listDismissedKeys(db: Db): Promise<Set<string>> {
   return new Set(rows.map((r) => r.key.slice(DISMISSED.length)));
 }
 
-/** `commitment:<merchantKey>` / `income:<merchantKey>` of every row the owner made or edited: detection does not ask the classifier about them again. */
+/** The candidateId of every row the owner made or edited: detection does not ask the classifier about them again. */
 export async function listConfirmedKeys(db: Db): Promise<Set<string>> {
   const mine = (j: string | null) => { try { const d = JSON.parse(j ?? 'null') as { edited?: boolean; manual?: boolean } | null; return !d || !!d.edited || !!d.manual; } catch { return true; } };
-  const fixed = await db.select({ key: commitments.merchantKey, j: commitments.detectedJson }).from(commitments).where(eq(commitments.confirmed, 1));
-  const income = await db.select({ key: incomeSources.merchantKey, j: incomeSources.detectedJson }).from(incomeSources).where(eq(incomeSources.confirmed, 1));
-  return new Set([...fixed.filter((r) => r.key && mine(r.j)).map((r) => `commitment:${r.key}`), ...income.filter((r) => r.key && mine(r.j)).map((r) => `income:${r.key}`)]);
+  const fixed = await db.select({ key: commitments.merchantKey, j: commitments.detectedJson, onJoint: commitments.onJoint }).from(commitments).where(eq(commitments.confirmed, 1));
+  const income = await db.select({ key: incomeSources.merchantKey, j: incomeSources.detectedJson, onJoint: incomeSources.onJoint }).from(incomeSources).where(eq(incomeSources.confirmed, 1));
+  const ids = (kind: CandidateKind, rows: typeof fixed) => rows.flatMap((r) => (r.key && mine(r.j) ? [candidateId({ kind, merchantKey: r.key, joint: r.onJoint ? 'aside' : undefined })] : []));
+  return new Set([...ids('commitment', fixed), ...ids('income', income)]);
 }
 
 const sameName = (a: string, b: string) => {
@@ -78,14 +81,15 @@ const daysOff = (a: number, b: number) => Math.min(Math.abs(a - b), 31 - Math.ab
  * first of a month, or a month left as the sheet opened, would ask about a bill that is on time. Only a monthly cost typed by hand and debited monthly
  * keeps its day, when it is the bank's within the days a debit may be off. What the owner typed stays, but for an amount that is still the calendar's (a
  * guess) or that agreed a year and not a time: the bank's amount a time replaces it. A cost typed by hand is noted as the owner's (`edited`): it was
- * certain, and the bank only confirms it.
+ * certain, and the bank only confirms it. It is of the kind of account that pays it (C8), whatever was typed; of two of one name that one goes first.
  */
 async function adoptPlanned(db: Db, c: Candidate) {
   const rows = (await db.select().from(commitments).where(and(eq(commitments.confirmed, 1), eq(commitments.active, 1)))).filter((m) => m.merchantKey == null || ESTIMATE_KEY.test(m.merchantKey));
   const name = plainName(c.displayName);
   const named = rows.filter((m) => name !== '' && plainName(m.label) === name);
   const off = (m: { amountCents: number }) => Math.abs(m.amountCents - c.medianAmountCents);
-  const [exact] = named.filter((m) => m.cadence === c.cadence).sort((a, b) => off(a) - off(b) || a.id - b.id);
+  const onJoint = c.joint ? 1 : 0, account = (m: { onJoint: number }) => Math.abs(m.onJoint - onJoint);
+  const [exact] = named.filter((m) => m.cadence === c.cadence).sort((a, b) => account(a) - account(b) || off(a) - off(b) || a.id - b.id);
   const hit = exact ?? rows.find((m) => m.cadence === c.cadence && m.merchantKey == null && sameName(m.label, c.displayName)) ?? recounted(named, c);
   if (!hit) return undefined;
   const now = getClock()();
@@ -98,6 +102,7 @@ async function adoptPlanned(db: Db, c: Candidate) {
     cadence: c.cadence,
     detectedJson: JSON.stringify({ ...notesOf(hit.detectedJson), ...(hit.merchantKey == null && { edited: true }), joined: amsterdamDay(now), ...(guessed && { guessed }) }),
     ...(dated && { dueDay: c.typicalDay, dueMonth: c.typicalMonth }),
+    ...(hit.onJoint !== onJoint && { onJoint }),
     ...amount,
     ...reserveStart(now, { cadence: c.cadence, amountCents: hit.amountCents, reserveCents: hit.reserveCents, ...amount }, hit),
   };
@@ -127,10 +132,10 @@ export async function upsertCandidates(db: Db, cs: Candidate[], dismissed: Set<s
   const overig = await categoryIdByKey(db, CATEGORY_KEY.other);
   const keyOf = new Map((await db.select({ id: categories.id, key: categories.key }).from(categories)).map((r) => [r.id, r.key]));
   for (const c of cs) {
-    if (dismissed.has(`${c.kind}:${c.merchantKey}`)) continue;
-    const detectedJson = detectedJsonOf(c);
+    if (dismissed.has(candidateId(c))) continue;
+    const detectedJson = detectedJsonOf(c), onJoint = c.joint ? 1 : 0;
     if (c.kind === 'commitment') {
-      let row: typeof commitments.$inferSelect | undefined = (await db.select().from(commitments).where(eq(commitments.merchantKey, c.merchantKey)))[0];
+      let row: typeof commitments.$inferSelect | undefined = (await db.select().from(commitments).where(and(eq(commitments.merchantKey, c.merchantKey), eq(commitments.onJoint, onJoint))))[0];
       // A fixed cost the owner entered by hand has no merchant key, an estimate one of its own; one with the same name takes this
       // merchant's key instead of the merchant being recorded next to it.
       if (!row) { row = await adoptPlanned(db, c); joined ||= !!row; }
@@ -140,7 +145,7 @@ export async function upsertCandidates(db: Db, cs: Candidate[], dismissed: Set<s
         const jev = c.jev;
         const sure = !!jev && jev.contractConfidence != null && band(RECURRING_TASK, jev.contractConfidence) === 'act';
         const s = suggestContract({ label: c.displayName, categoryKey: keyOf.get(categoryId) ?? '', guess: (jev?.contract ?? null) as ContractGuess | null, guessIsSure: sure });
-        const [{ id }] = await db.insert(commitments).values({ type: s.type, provider: s.provider, label: c.displayName, amountCents: c.medianAmountCents, cadence: c.cadence, dueDay: c.typicalDay, dueMonth: c.typicalMonth, categoryId, confirmed: 1, active: 1, detectedJson, merchantKey: c.merchantKey, lastSeen: c.lastSeen, reserveSince: amsterdamDay(getClock()()) }).returning({ id: commitments.id });
+        const [{ id }] = await db.insert(commitments).values({ type: s.type, provider: s.provider, label: c.displayName, amountCents: c.medianAmountCents, cadence: c.cadence, dueDay: c.typicalDay, dueMonth: c.typicalMonth, categoryId, confirmed: 1, active: 1, detectedJson, merchantKey: c.merchantKey, lastSeen: c.lastSeen, reserveSince: amsterdamDay(getClock()()), onJoint }).returning({ id: commitments.id });
         added.push({ kind: 'commitment', id, c });
       } else if (row.lastSeen !== c.lastSeen || row.detectedJson !== keepNotes(detectedJson, row.detectedJson)) {
         await db.update(commitments).set({ detectedJson: keepNotes(detectedJson, row.detectedJson), lastSeen: c.lastSeen }).where(eq(commitments.id, row.id));
@@ -149,13 +154,18 @@ export async function upsertCandidates(db: Db, cs: Candidate[], dismissed: Set<s
     } else {
       const cadence = c.cadence === 'quarterly' ? null : c.cadence; // income has no quarterly cadence
       if (!cadence) continue;
-      const [row] = await db.select().from(incomeSources).where(eq(incomeSources.merchantKey, c.merchantKey));
+      const [row] = await db.select().from(incomeSources).where(and(eq(incomeSources.merchantKey, c.merchantKey), eq(incomeSources.onJoint, onJoint)));
       if (!row) {
-        const [{ id }] = await db.insert(incomeSources).values({ label: c.displayName, amountCents: c.medianAmountCents, cadence, dayOfMonth: c.typicalDay, month: c.typicalMonth, isPrimary: 0, confirmed: 1, active: 1, detectedJson, merchantKey: c.merchantKey, lastSeen: c.lastSeen }).returning({ id: incomeSources.id });
+        const [{ id }] = await db.insert(incomeSources).values({ label: c.displayName, amountCents: c.medianAmountCents, cadence, dayOfMonth: c.typicalDay, month: c.typicalMonth, isPrimary: 0, confirmed: 1, active: 1, detectedJson, merchantKey: c.merchantKey, lastSeen: c.lastSeen, onJoint }).returning({ id: incomeSources.id });
         added.push({ kind: 'income', id, c });
         // The first main income found sets the payday, unless the owner has set one (or a main income) already.
-        const hasPrimary = (await db.select({ id: incomeSources.id }).from(incomeSources).where(and(eq(incomeSources.isPrimary, 1), eq(incomeSources.active, 1))).limit(1)).length > 0;
-        if (c.role === 'primary-income' && !hasPrimary && (await getSetting(db, 'payday')) == null) await setPrimaryIncome(db, id, 'detected');
+        const [primary] = await db.select({ id: incomeSources.id, aside: sql<number>`${incomeSources.onJoint} = 1 and not ${JOINT_COUNTS}` }).from(incomeSources).where(and(eq(incomeSources.isPrimary, 1), eq(incomeSources.active, 1))).limit(1);
+        if (c.role === 'primary-income' && !primary && (await getSetting(db, 'payday')) == null) await setPrimaryIncome(db, id, 'detected');
+        // One that comes in on a joint account that stands aside kept its place because no salary of my own was known (jointMain.ts): this is one.
+        else if (c.role === 'primary-income' && primary?.aside && isSalary(c.jev?.kind, c.displayName) && (await getSetting(db, 'payday.source')) === 'detected') {
+          await setSetting(db, MAIN_ASIDE, primary.id);
+          await setPrimaryIncome(db, id, 'detected');
+        }
       } else if (row.lastSeen !== c.lastSeen || row.detectedJson !== detectedJson) {
         await db.update(incomeSources).set({ detectedJson, lastSeen: c.lastSeen }).where(eq(incomeSources.id, row.id));
         // A payday the detection chose follows the salary it keeps finding; one the owner chose is never touched.
@@ -181,17 +191,17 @@ export async function upsertCandidates(db: Db, cs: Candidate[], dismissed: Set<s
 
 // The owner deletes a recorded row (the dialogs "Delete this fixed cost / income?"). A detected one (it has a merchant key) is
 // remembered, so detection never records it again; earlier transactions stay and only lose the link. A hand-made row leaves no trace.
-const tombstone = async (db: Db, kind: CandidateKind, merchantKey: string | null) => {
-  if (merchantKey) await setSetting(db, `${DISMISSED}${kind}:${merchantKey}`, true);
+const tombstone = async (db: Db, kind: CandidateKind, merchantKey: string | null, joint: readonly boolean[] = [false]) => {
+  if (merchantKey) for (const j of joint) await setSetting(db, DISMISSED + candidateId({ kind, merchantKey, joint: j ? 'aside' : undefined }), true);
 };
 
 export async function deleteCommitment(db: Db, id: number, o: { remember?: boolean } = {}): Promise<void> {
-  const [row] = await db.select({ merchantKey: commitments.merchantKey }).from(commitments).where(eq(commitments.id, id));
+  const [row] = await db.select({ merchantKey: commitments.merchantKey, onJoint: commitments.onJoint, any: sql<number>`${ANY_JOINT}` }).from(commitments).where(eq(commitments.id, id));
   if (!row) return;
-  const now = getClock()();
+  const now = getClock()(), joint = row.onJoint || row.any ? await kindsOf(db, 'commitment', id, row.onJoint) : undefined;
   // One transaction: a crash never leaves a tombstoned row in the plan, or a row whose transactions were unlinked.
   await atomic(db, async () => {
-    if (o.remember !== false) await tombstone(db, 'commitment', row.merchantKey);
+    if (o.remember !== false) await tombstone(db, 'commitment', row.merchantKey, joint);
     await db.update(transactions).set({ commitmentId: null }).where(eq(transactions.commitmentId, id));
     await db.delete(commitments).where(eq(commitments.id, id));
     await deleteSetting(db, invoiceNewestKey(id));
@@ -206,21 +216,22 @@ export async function deleteCommitment(db: Db, id: number, o: { remember?: boole
  * unless the owner edited it (Save marks the row) or made it, or it was in the plan before the bank showed it (`joined`). Nothing is remembered: if
  * detection ever sees it differently it is recorded.
  */
-export async function withdrawCandidates(db: Db, cs: Pick<Candidate, 'merchantKey'>[]): Promise<number> {
+export async function withdrawCandidates(db: Db, cs: Pick<Candidate, 'merchantKey' | 'joint'>[]): Promise<number> {
   const keys = [...new Set(cs.map((c) => c.merchantKey))];
   if (!keys.length) return 0;
-  const rows = await db.select({ id: commitments.id, detectedJson: commitments.detectedJson }).from(commitments).where(inArray(commitments.merchantKey, keys));
-  const untouched = rows.filter((r) => { try { const d = JSON.parse(r.detectedJson ?? '{}') as { edited?: boolean; manual?: boolean; joined?: string }; return !d.edited && !d.manual && !d.joined; } catch { return false; } });
+  const rows = await db.select({ id: commitments.id, key: commitments.merchantKey, onJoint: commitments.onJoint, detectedJson: commitments.detectedJson }).from(commitments).where(inArray(commitments.merchantKey, keys));
+  const untouched = rows.filter((r) => cs.some((c) => c.merchantKey === r.key && !!c.joint === !!r.onJoint)).filter((r) => { try { const d = JSON.parse(r.detectedJson ?? '{}') as { edited?: boolean; manual?: boolean; joined?: string }; return !d.edited && !d.manual && !d.joined; } catch { return false; } });
   for (const r of untouched) await deleteCommitment(db, r.id, { remember: false });
   return untouched.length;
 }
 
 export async function deleteIncomeSource(db: Db, id: number): Promise<void> {
-  const [row] = await db.select({ merchantKey: incomeSources.merchantKey }).from(incomeSources).where(eq(incomeSources.id, id));
+  const [row] = await db.select({ merchantKey: incomeSources.merchantKey, onJoint: incomeSources.onJoint, any: sql<number>`${ANY_JOINT}` }).from(incomeSources).where(eq(incomeSources.id, id));
   if (!row) return;
+  const joint = row.onJoint || row.any ? await kindsOf(db, 'income', id, row.onJoint) : undefined;
   // The payday setting (and its source) stays: the owner keeps their period when the main income row goes.
   await atomic(db, async () => {
-    await tombstone(db, 'income', row.merchantKey);
+    await tombstone(db, 'income', row.merchantKey, joint);
     await db.update(transactions).set({ incomeSourceId: null }).where(eq(transactions.incomeSourceId, id));
     await db.delete(incomeSources).where(eq(incomeSources.id, id));
     await dropAlertByKey(db, `new_recurring:income:${id}`);
@@ -275,7 +286,7 @@ async function anchorFor(db: Db, input: IncomeInput): Promise<string | null> {
 }
 
 export async function saveIncome(db: Db, input: IncomeInput): Promise<number> {
-  const values = { label: input.label, amountCents: input.amountCents, cadence: input.cadence, anchorDate: await anchorFor(db, input), dayOfMonth: input.dayOfMonth, month: input.month, confirmed: 1 };
+  const values = { label: input.label, amountCents: input.amountCents, cadence: input.cadence, anchorDate: await anchorFor(db, input), dayOfMonth: input.dayOfMonth, month: input.month, confirmed: 1, ...(input.onJoint !== undefined && { onJoint: input.onJoint ? 1 : 0 }) };
   let id = input.id;
   if (id != null) await db.update(incomeSources).set(values).where(eq(incomeSources.id, id));
   else id = (await db.insert(incomeSources).values({ ...values, isPrimary: 0, active: 1 }).returning({ id: incomeSources.id }))[0].id;
@@ -315,6 +326,7 @@ export async function saveCommitment(db: Db, input: CommitmentInput): Promise<nu
     ...(input.type !== undefined && { type: input.type }), ...(input.provider !== undefined && { provider: input.provider }),
     ...(input.startDate !== undefined && { startDate: input.startDate }), ...(input.endDate !== undefined && { endDate: input.endDate }),
     ...(input.noticeDays !== undefined && { noticeDays: input.noticeDays }), ...(input.notes !== undefined && { notes: input.notes }), ...(input.reserveCents !== undefined && { reserveCents: input.reserveCents }),
+    ...(input.onJoint !== undefined && { onJoint: input.onJoint ? 1 : 0 }),
   };
   const values = { label: input.label, amountCents: input.amountCents, cadence: input.cadence, dueDay: input.dueDay, dueMonth: input.dueMonth, categoryId: input.categoryId, confirmed: 1, ...(input.amountCents > 0 && { amountUnknown: 0 }), ...facts };
   let id = input.id;
@@ -387,29 +399,30 @@ export async function applyBudgetLimits(db: Db, changes: { key: string; limitCen
 
 /**
  * U2, "Mark as fixed cost" / "Mark as income" on a transaction: recorded in the plan at once, made from the row. A merchant
- * already in the plan returns its row (once, not twice); an earlier delete of the merchant is lifted, the owner is asking for it now.
+ * already in the plan returns its row (once, not twice); an earlier delete of the merchant is lifted, the owner is asking for it now. What a joint account paid is another cost than what my own pays there.
  */
 export async function candidateFromTransaction(db: Db, txId: number, kind: CandidateKind): Promise<number | null> {
-  const [t] = await db.select().from(transactions).where(eq(transactions.id, txId));
-  if (!t) return null;
+  const [found] = await db.select({ t: transactions, joint: sql<number>`${onJointNow('transactions')}` }).from(transactions).where(eq(transactions.id, txId));
+  if (!found) return null;
+  const { t } = found, onJoint = found.joint ? 1 : 0;
   const table = kind === 'commitment' ? commitments : incomeSources;
   const key = t.merchantKey || null;
   if (key) {
-    const [row] = await db.select({ id: table.id }).from(table).where(eq(table.merchantKey, key)).limit(1);
+    const [row] = await db.select({ id: table.id }).from(table).where(and(eq(table.merchantKey, key), eq(table.onJoint, onJoint))).limit(1);
     if (row) return row.id;
-    await db.delete(settings).where(eq(settings.key, `${DISMISSED}${kind}:${key}`));
+    await db.delete(settings).where(eq(settings.key, DISMISSED + candidateId({ kind, merchantKey: key, joint: onJoint ? 'aside' : undefined })));
   }
   const label = t.displayName || t.counterpartyName || t.descriptionRaw.slice(0, 40);
   const day = Number(t.bookingDate.slice(8, 10));
   const detectedJson = JSON.stringify({ seen: 1, lastSeen: t.bookingDate, sure: false, manual: true });
   if (kind === 'income') {
-    const id = (await db.insert(incomeSources).values({ label, amountCents: Math.abs(t.amountCents), cadence: 'monthly', dayOfMonth: day, isPrimary: 0, confirmed: 1, active: 1, detectedJson, merchantKey: key, lastSeen: t.bookingDate }).returning({ id: incomeSources.id }))[0].id;
+    const id = (await db.insert(incomeSources).values({ label, amountCents: Math.abs(t.amountCents), cadence: 'monthly', dayOfMonth: day, isPrimary: 0, confirmed: 1, active: 1, detectedJson, merchantKey: key, lastSeen: t.bookingDate, onJoint }).returning({ id: incomeSources.id }))[0].id;
     await linkRecurringTransactions(db);
     return id;
   }
   const categoryId = t.categoryId ?? (await categoryIdByKey(db, CATEGORY_KEY.other));
   if (categoryId == null) return null;
-  const id = (await db.insert(commitments).values({ label, amountCents: Math.abs(t.amountCents), cadence: 'monthly', dueDay: day, categoryId, confirmed: 1, active: 1, detectedJson, merchantKey: key, lastSeen: t.bookingDate }).returning({ id: commitments.id }))[0].id;
+  const id = (await db.insert(commitments).values({ label, amountCents: Math.abs(t.amountCents), cadence: 'monthly', dueDay: day, categoryId, confirmed: 1, active: 1, detectedJson, merchantKey: key, lastSeen: t.bookingDate, onJoint }).returning({ id: commitments.id }))[0].id;
   await ensureBufferGoal(db);
   await linkRecurringTransactions(db);
   return id;
@@ -421,24 +434,25 @@ export async function unlinkFromCommitment(db: Db, txId: number): Promise<void> 
   await db.update(transactions).set({ categorySource: null }).where(and(eq(transactions.id, txId), eq(transactions.categorySource, 'commitment')));
 }
 
-// The confirmed fixed cost a debit belongs to by the linker's own rule: same merchant key, the nearest amount.
-async function commitmentFor(db: Db, t: { merchantKey: string; amountCents: number }) {
+// The confirmed fixed cost a debit belongs to by the linker's own rule: same merchant key, of its own kind of account when there is one (C8), the nearest amount.
+async function commitmentFor(db: Db, t: { merchantKey: string; amountCents: number; joint: number }) {
   if (!t.merchantKey || t.amountCents >= 0) return null;
-  const cs = await db.select({ id: commitments.id, label: commitments.label, amountCents: commitments.amountCents }).from(commitments)
+  const all = await db.select({ id: commitments.id, label: commitments.label, amountCents: commitments.amountCents, onJoint: commitments.onJoint }).from(commitments)
     .where(and(eq(commitments.merchantKey, t.merchantKey), eq(commitments.confirmed, 1), eq(commitments.active, 1)));
+  const same = all.filter((c) => !!c.onJoint === !!t.joint), cs = same.length ? same : all;
   return cs.length ? cs.reduce((a, b) => (Math.abs(-t.amountCents - b.amountCents) < Math.abs(-t.amountCents - a.amountCents) ? b : a)) : null;
 }
 
 /** The fixed cost a row the owner unlinked would go back to (the switch on its detail), or null when it was not unlinked. */
 export async function unlinkedCommitment(db: Db, txId: number): Promise<{ id: number; label: string } | null> {
-  const [t] = await db.select({ merchantKey: transactions.merchantKey, amountCents: transactions.amountCents, unlinked: transactions.commitmentUnlinked, commitmentId: transactions.commitmentId }).from(transactions).where(eq(transactions.id, txId));
+  const [t] = await db.select({ merchantKey: transactions.merchantKey, amountCents: transactions.amountCents, joint: sql<number>`${onJointNow('transactions')}`, unlinked: transactions.commitmentUnlinked, commitmentId: transactions.commitmentId }).from(transactions).where(eq(transactions.id, txId));
   if (!t || !t.unlinked || t.commitmentId != null) return null;
   return commitmentFor(db, t);
 }
 
 /** The switch turned back on: the row is the fixed cost's again (the match the linker would set), and syncs link it as before. */
 export async function relinkToCommitment(db: Db, txId: number): Promise<void> {
-  const [t] = await db.select({ merchantKey: transactions.merchantKey, amountCents: transactions.amountCents }).from(transactions).where(eq(transactions.id, txId));
+  const [t] = await db.select({ merchantKey: transactions.merchantKey, amountCents: transactions.amountCents, joint: sql<number>`${onJointNow('transactions')}` }).from(transactions).where(eq(transactions.id, txId));
   if (!t) return;
   const c = await commitmentFor(db, t);
   await db.update(transactions).set({ commitmentUnlinked: 0, ...(c && { commitmentId: c.id }) }).where(eq(transactions.id, txId));
@@ -454,11 +468,13 @@ export async function setCommitmentAmount(db: Db, id: number, cents: number, now
 
 // Phase 3: imported rows of a confirmed fixed cost or income point at it (commitment_id / income_source_id),
 // matched on the detector's merchant key — debits to fixed costs, credits to incomes. That is what "paid"
-// and "received" count. Rows the owner already linked are left alone. Returns the number of rows linked.
+// and "received" count. Rows the owner already linked are left alone. Returns the number of rows linked. With a joint account
+// (C8) a row goes to the cost or income of its own kind of account (jointPlan.ts linkByAccount).
 export async function linkRecurringTransactions(db: Db): Promise<number> {
   let n = 0;
-  const fixed = await db.select({ id: commitments.id, key: commitments.merchantKey, amountCents: commitments.amountCents }).from(commitments).where(and(eq(commitments.confirmed, 1), eq(commitments.active, 1)));
-  const incomes = await db.select({ id: incomeSources.id, key: incomeSources.merchantKey }).from(incomeSources).where(and(eq(incomeSources.confirmed, 1), eq(incomeSources.active, 1)));
+  const any = sql<number>`${ANY_JOINT}`;
+  const fixed = await db.select({ id: commitments.id, key: commitments.merchantKey, amountCents: commitments.amountCents, cadence: commitments.cadence, onJoint: commitments.onJoint, any }).from(commitments).where(and(eq(commitments.confirmed, 1), eq(commitments.active, 1)));
+  const incomes = await db.select({ id: incomeSources.id, key: incomeSources.merchantKey, amountCents: incomeSources.amountCents, cadence: incomeSources.cadence, onJoint: incomeSources.onJoint, any }).from(incomeSources).where(and(eq(incomeSources.confirmed, 1), eq(incomeSources.active, 1)));
   // Performance A: every sync runs this. One probe finds the merchants that still have rows to link (by the
   // merchant-key index); only those are written (it was an UPDATE per fixed cost and income, every sync).
   const keys = [...new Set([...fixed, ...incomes].map((x) => x.key).filter((k): k is string => !!k))];
@@ -466,6 +482,8 @@ export async function linkRecurringTransactions(db: Db): Promise<number> {
   const waiting = new Set((await db.selectDistinct({ key: transactions.merchantKey }).from(transactions).where(and(inArray(transactions.merchantKey, keys),
     or(and(lt(transactions.amountCents, 0), isNull(transactions.commitmentId), eq(transactions.commitmentUnlinked, 0)), and(gt(transactions.amountCents, 0), isNull(transactions.incomeSourceId)))))).map((r) => r.key));
   if (!waiting.size) return 0;
+  const plan = { commitment: fixed, income: incomes };
+  if (goesByAccount([...fixed, ...incomes].some((x) => !!x.any), plan)) return linkByAccount(db, plan, [...waiting]);
   const byKey = new Map<string, typeof fixed>();
   for (const c of fixed) if (c.key && waiting.has(c.key)) byKey.set(c.key, [...(byKey.get(c.key) ?? []), c]);
   for (const [key, cs] of byKey) {

@@ -80,7 +80,7 @@ interface JointCost {
   since: string | null;
   /** That account is joint now, and not the owner's alone again. */
   now: boolean;
-  /** The owner said that the joint account pays it (M-10), whatever the bank has shown. */
+  /** The plan has it as one of the joint account: the owner said so (M-10), or that account paid it last (jointPlan.ts). */
   said: boolean;
 }
 /** The costs of mine that have a window (`live`: one that runs) and are the joint account's: it paid one of their bills, or the owner said so. */
@@ -115,11 +115,11 @@ export async function endCostsOfJoint(db: Db, now: Date): Promise<{ ended: numbe
 
 /** A bill of a shared cost of mine that is shared though the joint account paid it. */
 export interface JointBill { costId: number; due: string }
-/** All of them. When the owner said that the joint account pays the cost, also those behind us that no debit was seen for. */
+/** All of them. When only the owner said that the joint account pays the cost, also those behind us that no debit was seen for. */
 export async function jointBills(db: Db, now: Date): Promise<JointBill[]> {
   const today = amsterdamDay(now), out: JointBill[] = [];
-  for (const { id, said } of await costsOfJoint(db, false)) {
-    for (const b of await billsPaid(db, id, today)) if (b.window && (b.debit ? b.debit.joint : said && b.due < today)) out.push({ costId: id, due: b.due });
+  for (const { id, since, said } of await costsOfJoint(db, false)) {
+    for (const b of await billsPaid(db, id, today)) if (b.window && (b.debit ? b.debit.joint : said && since == null && b.due < today)) out.push({ costId: id, due: b.due });
   }
   return out;
 }

@@ -2,7 +2,7 @@ import { inArray } from 'drizzle-orm';
 import type { Db } from '@/data/db';
 import { categories, transactions } from '@/data/schema';
 import { getSetting, setSetting } from '@/data/repos/settings';
-import { assignRoles, type Candidate, type KnownIncome } from '@/engine/recurring';
+import { assignRoles, candidateId, type Candidate, type KnownIncome } from '@/engine/recurring';
 import { engineFor } from '@/integrations/ai/route';
 import { NAME_WITHHELD } from '@/integrations/ai/classifyQuestions';
 import { descriptionSamples, withheldName } from '@/integrations/ai/samples';
@@ -15,12 +15,9 @@ import { contractQuestion, DATES_SHOWN, INCOME_ROLE, kindQuestion, NOT_A_FIXED_C
 // Code keeps the detection, the amounts and the flow; the owner still confirms everything. Without a key (engineFor)
 // or when the classifier fails nothing is known and the candidates are today's (there is no model prompt for this task).
 
-export { RECURRING_TASK };
+export { candidateId, RECURRING_TASK };
 
 export interface RecurringAnswer { kind: RecurringKind; kindConfidence: number; contract: ContractGuess | null; contractConfidence: number | null }
-
-/** A candidate's id across both queues: `commitment:<merchantKey>` or `income:<merchantKey>`. */
-export const candidateId = (c: Pick<Candidate, 'kind' | 'merchantKey'>) => `${c.kind}:${c.merchantKey}`;
 
 // An answer is kept per candidate until a newer payment arrives (or the wording changes): a sync asks only about
 // candidates that are new or have moved on.
@@ -108,7 +105,7 @@ export function applyRecurringKinds(cs: Candidate[], answers: Map<string, Recurr
     const a = answers.get(candidateId(c));
     if (a) c.jev = { kind: a.kind, kindConfidence: a.kindConfidence, contract: a.contract, contractConfidence: a.contractConfidence };
     const s = sure(c);
-    if (c.kind === 'commitment' && s && NOT_A_FIXED_COST.has(s.kind)) withdrawn.push(c);
+    if (c.kind === 'commitment' && !c.toJoint && s && NOT_A_FIXED_COST.has(s.kind)) withdrawn.push(c);
     else keep.push(c);
   }
   const known = (c: Candidate): KnownIncome | null => {

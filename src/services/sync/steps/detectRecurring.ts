@@ -37,7 +37,7 @@ export async function detectRecurringCandidates(db: Db, now: Date, newIds?: numb
   // M2 (Jev everywhere): payments to a payee Winkels' classifier answer says is a private person (act) are not a fixed
   // cost; the stored answer is read, nothing is asked. Income from a person stays.
   const persons = await personPayeeKeys(db);
-  const toPerson = (c: (typeof cs)[number]) => c.kind === 'commitment' && persons.has(c.merchantKey);
+  const toPerson = (c: (typeof cs)[number]) => c.kind === 'commitment' && !c.toJoint && persons.has(c.merchantKey); // a joint account has a person's name too
   await withdrawCandidates(db, [...applied.withdrawn, ...applied.keep.filter(toPerson)]);
   return upsertCandidates(db, applied.keep.filter((c) => !toPerson(c)), dismissed);
 }

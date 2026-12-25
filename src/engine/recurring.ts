@@ -9,7 +9,12 @@ import { median } from '@/lib/stats';
 // mid-month extra invoice sits between the monthly debits, two charges fall on one day each month (their total is the
 // cost), or the monthly debit's amount moves (a settlement month; proposed with less confidence). Pure: plain rows in,
 // candidates out.
-export interface TxLite { merchantKey: string; displayName: string; bookingDate: string; amountCents: number; categoryId: number | null }
+export interface TxLite {
+  merchantKey: string; displayName: string; bookingDate: string; amountCents: number; categoryId: number | null;
+  joint?: OnJoint; toJoint?: boolean;
+}
+/** Of a joint account (C8): one that counts in Left to spend, or one that stands aside. What it pays and what the owner's own accounts pay are looked at apart. */
+export type OnJoint = 'counts' | 'aside';
 export type Cadence = 'monthly' | 'quarterly' | 'yearly';
 export interface Candidate {
   kind: 'commitment' | 'income';
@@ -28,7 +33,12 @@ export interface Candidate {
   role: 'primary-income' | 'vakantiegeld' | '13e-maand' | null; // not a category key
   // H1 (Jev everywhere): what TypeSafe Jev said the candidate is, when a key is set (services/recurring).
   jev?: { kind: string; kindConfidence: number; contract: string | null; contractConfidence: number | null };
+  joint?: OnJoint; // it is paid from a joint account, or comes in on one
+  toJoint?: boolean; // it is what the owner puts on a joint account
 }
+
+/** One candidate among all: what was deleted or edited, and what the classifier said, is kept by it. The same firm on a joint account is another one. */
+export const candidateId = (c: Pick<Candidate, 'kind' | 'merchantKey' | 'joint'>): string => `${c.joint ? 'joint.' : ''}${c.kind}:${c.merchantKey}`;
 
 /** What is known for sure about an income (Jev's kind at ≥ 0.80); null leaves it to the month rules. */
 export type KnownIncome = 'salary' | 'vakantiegeld' | '13e-maand' | 'other'; // not a category key
@@ -143,7 +153,7 @@ export function detectRecurring(txs: TxLite[], _now: Date): Candidate[] {
   const groups = new Map<string, TxLite[]>();
   for (const t of txs) {
     if (!t.merchantKey || t.amountCents === 0) continue;
-    const k = `${t.amountCents < 0 ? 'd' : 'c'}:${t.merchantKey}`;
+    const k = `${t.amountCents < 0 ? 'd' : 'c'}:${t.joint ? 'j' : 'o'}:${t.merchantKey}`;
     const g = groups.get(k);
     if (g) g.push(t);
     else groups.set(k, [t]);
@@ -178,6 +188,8 @@ export function detectRecurring(txs: TxLite[], _now: Date): Candidate[] {
       confidence: Math.round(confidence * 100) / 100,
       suggestedCategoryId,
       role: null,
+      ...(sorted[0].joint && { joint: sorted[0].joint }),
+      ...(sorted[0].toJoint && { toJoint: true }),
     });
   }
   assignRoles(out);
@@ -188,11 +200,11 @@ export function detectRecurring(txs: TxLite[], _now: Date): Candidate[] {
  * Income roles. The main income is the largest monthly income, among the known salaries when there are any, and
  * never one known to be something else; a known holiday allowance or 13th month takes that role whatever its month;
  * an income with nothing known follows the month rules (a yearly credit in May is holiday pay, in December the 13th
- * month). With nothing known at all this is the detector's own rule.
+ * month). With nothing known at all this is the detector's own rule. What comes in on a joint account that stands aside is never the main income: the period would follow the partner's salary.
  */
 export function assignRoles(cs: Candidate[], known: (c: Candidate) => KnownIncome | null = () => null): void {
   for (const c of cs) c.role = null;
-  const monthly = cs.filter((c) => c.kind === 'income' && c.cadence === 'monthly' && (known(c) ?? 'salary') === 'salary');
+  const monthly = cs.filter((c) => c.kind === 'income' && c.cadence === 'monthly' && c.joint !== 'aside' && (known(c) ?? 'salary') === 'salary');
   const salaries = monthly.filter((c) => known(c) === 'salary');
   const primary = [...(salaries.length ? salaries : monthly)].sort((a, b) => b.medianAmountCents - a.medianAmountCents)[0];
   if (primary) primary.role = 'primary-income';

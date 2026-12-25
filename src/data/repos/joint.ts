@@ -1,11 +1,13 @@
 import { eq, inArray, sql } from 'drizzle-orm';
 import { amsterdamDay } from '@/lib/dateMath';
-import { isBusinessName } from '@/normalise/merchant';
 import { atomic } from '../atomic';
 import type { Db } from '../db';
 import { accounts } from '../schema';
 import { countsTogether } from './bankConnections';
+import { followMain } from './jointMain';
+import { giveBack, isSalary, takeApart, takeTyped } from './jointPlan';
 import { isJoint } from './jointRows';
+import { linkRecurringTransactions } from './planWrite';
 import { getSetting, setSetting } from './settings';
 import { forgetAccount } from './settleRows';
 
@@ -14,7 +16,7 @@ import { forgetAccount } from './settleRows';
 
 const ASKED = 'share.joint.asked'; // the owner has answered whether there is one; it goes with the household (`share.%`) and with the accounts (services/reset.ts)
 const COUNT = 'joint.count.'; // `joint.count.<account>`: whether it counted before the mark, and while it was joint; it goes with the accounts
-interface Counted { before: number; during?: number }
+interface Counted { before: number; during?: number; /** The costs typed by hand that were the joint account's when the mark went off. */ typed?: number[] }
 
 /** Whether to ask the owner if there is a joint account: in a household, once there is a current account on this phone, until it is answered. */
 export async function askJoint(db: Db): Promise<boolean> {
@@ -32,18 +34,15 @@ async function salaryOnJoint(db: Db, accountId: number): Promise<boolean> {
   const rows = (await db.values<[string | null, string | null, number | null]>(sql`select i.detected_json, t.counterparty_name, t.account_id = ${accountId} or t.account_id in (select id from accounts where joint_since is not null and joint_until is null)
     from income_sources i left join transactions t on t.id = (select x.id from transactions x where x.income_source_id = i.id and x.amount_cents > 0 order by x.booking_date desc, x.id desc limit 1)
     where i.confirmed = 1 and i.active = 1 and i.cadence in ('monthly', 'fourweekly')`)) as unknown as [string | null, string | null, number | null][];
-  const salary = (json: string | null, payer: string | null): boolean => {
-    try { if ((JSON.parse(json ?? 'null') as { kind?: string } | null)?.kind === 'salary') return true; } catch { /* unreadable: the name decides */ }
-    return isBusinessName(payer ?? '');
-  };
-  return rows.every((r) => !!r[2]) && rows.some(([json, payer]) => salary(json, payer));
+  const kind = (json: string | null): string | undefined => { try { return (JSON.parse(json ?? 'null') as { kind?: string } | null)?.kind; } catch { return undefined; } }; // unreadable: the name decides
+  return rows.every((r) => !!r[2]) && rows.some(([json, payer]) => isSalary(kind(json), payer));
 }
 
 /**
  * Marks an account as one of the two together, or (`on` false) as an account of the owner alone from today, which counts; what was booked on it before stays joint. Marked by mistake, that is
  * unmarked on the same day or when the owner says that it `never` was one: nothing is left of the mark, and it counts as it did before. Marked again on the day it was unmarked: as if that had not been.
  * `counts`: what the owner chose; left out, a joint account that is there already decides, for one switch goes for all of them, else salaryOnJoint. A joint savings account has no such choice.
- * Its number is no member's own any more.
+ * Its number is no member's own any more. The plan follows: which costs and incomes are of it (jointPlan.ts), and the main income (jointMain.ts).
  */
 export async function setJoint(db: Db, accountId: number, on: boolean, now: Date, o: { counts?: boolean; never?: boolean } = {}): Promise<void> {
   const all = await db.select({ id: accounts.id, iban: accounts.iban, role: accounts.role, inBudget: accounts.inBudget, jointSince: accounts.jointSince, jointUntil: accounts.jointUntil }).from(accounts);
@@ -52,8 +51,11 @@ export async function setJoint(db: Db, accountId: number, on: boolean, now: Date
   const today = amsterdamDay(now), savings = account.role === 'savings', key = `${COUNT}${accountId}`, counted = await getSetting<Counted>(db, key);
   if (!on) {
     const mistake = o.never || account.jointSince === today;
-    if (counted) await setSetting(db, key, { ...counted, during: account.inBudget });
     await db.update(accounts).set({ ...(mistake ? { jointSince: null, jointUntil: null } : { jointUntil: today }), ...(!savings && { inBudget: mistake ? counted?.before ?? 1 : 1 }) }).where(eq(accounts.id, accountId));
+    const typed = await giveBack(db, mistake);
+    await setSetting(db, key, { before: counted?.before ?? 1, during: account.inBudget, typed } satisfies Counted);
+    await linkRecurringTransactions(db);
+    await followMain(db);
     return;
   }
   const undone = account.jointUntil === today, before = isJoint(account) ? account : all.find((a) => isJoint(a) && a.role !== 'savings');
@@ -68,4 +70,10 @@ export async function setJoint(db: Db, accountId: number, on: boolean, now: Date
     await setSetting(db, ASKED, true);
   });
   if (account.iban) await forgetAccount(db, account.iban);
+  if (!isJoint(account)) {
+    await takeApart(db);
+    if (undone && counted?.typed) await takeTyped(db, counted.typed);
+    await linkRecurringTransactions(db);
+  }
+  await followMain(db);
 }
