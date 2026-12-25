@@ -118,8 +118,8 @@ describe('S-10, S-11: a bank text sends the words of the lists and nothing else'
           }
     expect({ count: left.length, first: left.slice(0, 20) }).toEqual({ count: 0, first: [] });
   });
-  test('no list holds a word the second review found to be a name', () => {
-    for (const w of ['bloemen', 'beste', 'trip', 'fee', 'loan', 'jan', 'april', 'august', 'june', 'loon', 'water', 'per', 'bel', 'pin', 'bill', 'dekking', 'tuin']) expect([w, EVERYDAY.has(w) || CALENDAR.has(w) || TITLES.has(w)]).toEqual([w, false]);
+  test('no list holds a word the second review, or a later look, found to be a name', () => {
+    for (const w of ['bloemen', 'beste', 'trip', 'fee', 'loan', 'jan', 'april', 'august', 'june', 'loon', 'water', 'per', 'bel', 'pin', 'bill', 'dekking', 'tuin', 'korting', 'eten', 'boeken', 'loten', 'erven', 'lenzen', 'date', 'purchase']) expect([w, EVERYDAY.has(w) || CALENDAR.has(w) || TITLES.has(w)]).toEqual([w, false]);
     expect(ALSO_SURNAMES.has('son')).toBe(true);
   });
 });

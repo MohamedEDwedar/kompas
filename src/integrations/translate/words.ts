@@ -46,7 +46,8 @@ export const ABBREVIATIONS = set('tav tnv tbv ivm ovv nav dmv twv aub svp zsm nv
 /**
  * Ordinary words of bank texts, of companies and authorities first. Left out on purpose, because they are names as well:
  * water, loon, schade, korting, eten, boeken, loten, winkel, markt, kamer, zaal, pas, borg, bus, reis, brand, opstal,
- * dekking, tuin, keuken, zomer, winter, goede, doel, bonus, post, diesel, tol, bel, pin, per, na, bill, price, gift, iban.
+ * dekking, lenzen, tuin, keuken, zomer, winter, goede, doel, bonus, post, diesel, tol, bel, pin, per, na, bill, price, gift,
+ * date, iban.
  */
 export const EVERYDAY = set(
   // paying
@@ -61,10 +62,10 @@ export const EVERYDAY = set(
   // home
   'huur huurprijs huurbetaling huurverhoging huurachterstand huurovereenkomst huurcontract huurwoning koopwoning kamerhuur zaalhuur woning huis appartement garage garagebox berging parkeerplaats servicekosten stookkosten erfpacht verhuizing onderhoud onderhoudscontract onderhoudsbeurt tuinonderhoud reparatie reparaties lekkage ontstopping installatie isolatie zonnepanelen badkamer schilderwerk schoonmaak vve vereniging eigenaren woningstichting woningcorporatie',
   'energie energienota energieverbruik energielevering elektra elektriciteit gas gasverbruik stroom stroomverbruik waterverbruik waterlevering drinkwater leidingwater warmte stadsverwarming verwarming verbruik netbeheer netbeheerder meterstand meterstanden',
-  'internet internetabonnement glasvezel televisie telefoon telefonie telefoonabonnement mobiel mobiele bundel databundel simkaart abonnement abonnementen licentie licenties website domeinnaam hosting software',
+  'internet internetabonnement glasvezel televisie telefoon telefonie telefoonabonnement mobiel mobiele databundel simkaart abonnement abonnementen licentie licenties website domeinnaam hosting software',
   // bank and insurance
   'bank betaalrekening spaarrekening spaargeld spaarrente spaaropdracht sparen lening leningen aflossing aflossingen hypotheek hypotheekrente hypotheeklasten rente rentebetaling debetrente krediet kredietrente roodstand creditcard creditcardafrekening belegging beleggingen beleggen dividend',
-  'verzekering verzekeringen premie premies premiebetaling eigen risico basis basispakket aanvullend aanvullende inboedel aansprakelijkheid rechtsbijstand pechhulp wegenhulp uitvaart zorgverzekeraar medicijnen apotheek brillen lenzen ziekenhuis fysio fysiotherapie behandeling behandelingen consult controle intake recept',
+  'verzekering verzekeringen premie premies premiebetaling eigen risico basis basispakket aanvullend aanvullende inboedel aansprakelijkheid rechtsbijstand pechhulp wegenhulp uitvaart zorgverzekeraar medicijnen apotheek brillen ziekenhuis fysio fysiotherapie behandeling behandelingen consult controle intake recept',
   // tax and authorities
   'belasting belastingen belastingdienst belastingaanslag gemeentebelastingen aanslag aanslagen aangifte voorlopige definitieve naheffing naheffingsaanslag heffing heffingen heffingskorting loonheffing loonheffingen rioolheffing afvalstoffenheffing reinigingsheffing waterschapsheffing watersysteemheffing zuiveringsheffing ozb woz leges boete boetes bekeuring verkeersboete parkeerboete verkeersovertreding snelheidsovertreding dwangsom aanmaning dwangbevel deurwaarder invordering invorderingsrente griffierecht kwijtschelding uittreksel vergunning vergunningen subsidie subsidies',
   'gemeente gemeentelijke provincie provinciale waterschap rijksoverheid overheid rijksbijdrage kadaster rechtbank toeslag toeslagen huurtoeslag zorgtoeslag kinderopvangtoeslag kindgebonden budget kinderbijslag uitkering uitkeringen bijstand bijstandsuitkering werkloosheidsuitkering arbeidsongeschiktheid pensioen pensioenen pensioenfonds ouderdomspensioen aow studiefinanciering studieschuld',
@@ -86,7 +87,7 @@ export const EVERYDAY = set(
   // small words
   'de het een dit dat deze die er uw is wordt worden werd zijn heeft hebt hebben niet geen voor op in bij met om als wanneer daarna ook alle alles tot van aan door naar uit over via zonder tijdens tussen te volgens conform wegens vanwege namens tbv ivm ovv mbt aub svp',
   // English
-  'rent invoice payment paid salary monthly yearly weekly subscription groceries birthday refund delivery shipping insurance tax mortgage deposit appointment meeting visit checkup check parents repair booking reservation hospital service electricity parking membership contribution tuition transfer transaction installment installments account purchase purchases orders expenses costs charges reimbursement benefits pension allowance amount number date month months year',
+  'rent invoice payment paid salary monthly yearly weekly subscription groceries birthday refund delivery shipping insurance tax mortgage deposit appointment meeting visit checkup check parents repair booking reservation hospital service electricity parking membership contribution tuition transfer transaction installment installments account orders expenses costs charges reimbursement benefits pension allowance amount number month months year',
   'the your this that it if when for from to with at on by',
 );
 
