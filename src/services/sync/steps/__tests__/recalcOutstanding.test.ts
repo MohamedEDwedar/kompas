@@ -5,6 +5,7 @@ import { upsertRule } from '@/data/repos/rules';
 import { setSetting } from '@/data/repos/settings';
 import { liabilities, liabilityPurchases } from '@/data/schema';
 import { CATEGORY_KEY } from '@/lib/categoryKeys';
+import { log } from '@/lib/log';
 import { freezeClock, klarna, mailWorld, NOW, orderMail, refundMail } from '@/test-utils/mailFixture';
 import { OUTSTANDING_MARKER } from '../repairOutstanding';
 import { runRepairs } from '../repairs';
@@ -24,7 +25,12 @@ test('what is owed is worked out once again; a balance the owner typed stays', a
   await t.db.update(liabilities).set({ currentBalanceCents: 0 }).where(eq(liabilities.provider, 'klarna'));
   const before = (await t.db.select().from(liabilities).where(eq(liabilities.id, typed)))[0];
 
+  const info = jest.spyOn(log, 'info');
   expect(await runRepairs(t.db, NOW)).toMatchObject({ plan: true });
+  // Why Outstanding rose can be looked up later: the liability is in the log, by id only.
+  const [klarnaId] = (await t.db.select().from(liabilities).where(eq(liabilities.provider, 'klarna'))).map((l) => l.id);
+  expect(info.mock.calls.filter(([m]) => m.startsWith('repair.outstanding'))).toEqual([['repair.outstanding worked out again', { liability: klarnaId }]]);
+  info.mockRestore();
   expect((await listLiabilities(t.db, NOW)).map((l) => [l.provider, l.currentBalanceCents, l.balanceSource]).sort()).toEqual([['klarna', 5000, 'derived'], ['riverty', 30000, 'owner']]);
   expect((await t.db.select().from(liabilities).where(eq(liabilities.id, typed)))[0]).toEqual(before);
   expect((await t.db.select().from(liabilityPurchases)).map((p) => p.remainingCents)).toEqual([5000]);

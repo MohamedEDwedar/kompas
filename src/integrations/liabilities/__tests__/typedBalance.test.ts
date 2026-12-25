@@ -47,6 +47,14 @@ test('the refund read again after "Reset mail" is not taken off twice', async ()
   expect(await t.owed()).toBe(10000);
 });
 
+// The mail of 7 Nov names no order day, so it dates the receipt; the order was placed on 1 Nov, and was in the balance typed on 5 Nov.
+test('an order dated by a later mail was in the balance all the same', async () => {
+  const other = order({ id: 'other', order_id: 'C-1003', merchant: 'Elders' });
+  const t = await typedAt(TYPED, [other]);
+  await t.sync([], [other, order(), orderMail({ id: 'later', at: '2026-11-07T09:00:00Z', purchased_at: null, payment_method: 'unknown' }), refundMail()]);
+  expect(await t.owed()).toBe(10000);
+});
+
 describe('left as typed', () => {
   test('an order placed later: it never raised the balance', async () => {
     const t = await typedAt(TYPED);

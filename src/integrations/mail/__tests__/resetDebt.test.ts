@@ -137,6 +137,35 @@ describe('a debt without its receipt, edited', () => {
     await again(t, [order()]);
     expect([await t.owed(), await t.instalments(), await debts(t)]).toEqual([8500, [['2026-12-01', 8500]], [['Shop', 8500, '2026-12-01']]]);
   });
+  describe('and a refund of the order', () => {
+    const typedOn = async (t: Awaited<ReturnType<typeof without>>, at: Date, amountCents: number) => {
+      jest.setSystemTime(at);
+      await updatePurchase(t.db, t.id, { merchant: 'Shop', amountCents });
+      jest.setSystemTime(NOW);
+    };
+    test('one that was in the amount the owner typed is not taken off again', async () => {
+      const t = await mailWorld();
+      const mails = [order(), refundMail({ cents: 3000 })];
+      await t.sync([], mails);
+      expect(await t.owed()).toBe(7000);
+      await resetArea(t.db, 'mail');
+      await updatePurchase(t.db, (await t.db.select().from(liabilityPurchases))[0].id, { merchant: 'Shop', amountCents: 6500 });
+      await again(t, mails);
+      expect([await t.owed(), await t.instalments()]).toEqual([6500, [['2026-12-01', 6500]]]);
+    });
+    test('one that came later is', async () => {
+      const t = await without();
+      await typedOn(t, new Date('2026-11-08T12:00:00Z'), 8500);
+      await again(t, [order(), refundMail({ cents: 3000 })]); // 10 Nov
+      expect(await t.owed()).toBe(5500);
+    });
+    test('an order refunded in full is not owed, whatever was typed and when', async () => {
+      const t = await without();
+      await typedOn(t, NOW, 9000);
+      await again(t, [order(), refundMail()]);
+      expect([await t.owed(), await debts(t)]).toEqual([0, []]);
+    });
+  });
 });
 
 // Before 24 Dec 2026 a part refund lowered the amount and not the table; the repair leaves a financing table alone (it holds the interest).

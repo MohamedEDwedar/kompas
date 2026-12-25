@@ -1,3 +1,4 @@
+import { addDays } from '@/lib/dateMath';
 import { cycleFor } from '../cycle';
 import { allRefunded, deriveRemaining, instalmentsDue, scheduleOf, tableAsOrdered, type LiabilityFacts, type OwedOrder, type Payment, type RefundedOrder } from '../outstanding';
 
@@ -52,7 +53,7 @@ describe('dividing payments over orders', () => {
   const inThree = (day: string, amountCents: number, id: number): OwedOrder => ({ ...later(day, amountCents, id), table: tableAsOrdered(amountCents, '{"plan":"pay_in_3","instalments":[]}', day) });
   const left = (orders: OwedOrder[], payments: Payment[], refunded: RefundedOrder[] = []) => Object.fromEntries(deriveRemaining(orders, payments, refunded).remaining);
 
-  test('without refunds and without payments from before an order, the total is that of the old rule, whatever was paid', () => {
+  test('without refunds the payments pay the most they can, on whatever days they and the orders fall', () => {
     let seed = 7;
     const rnd = (n: number) => { // mulberry32
       seed = (seed + 0x6d2b79f5) | 0;
@@ -60,14 +61,18 @@ describe('dividing payments over orders', () => {
       x = (x + Math.imul(x ^ (x >>> 7), 61 | x)) ^ x;
       return ((x ^ (x >>> 14)) >>> 0) % n;
     };
-    for (let run = 0; run < 400; run++) {
-      const orders = Array.from({ length: 1 + rnd(5) }, (_, i) => (rnd(2) ? later : inThree)(`2026-0${1 + rnd(6)}-${10 + rnd(18)}`, 100 + rnd(20000), i + 1));
+    const sum = (xs: number[]) => xs.reduce((a, x) => a + x, 0);
+    for (let run = 0; run < 1000; run++) {
+      const orders = Array.from({ length: 1 + rnd(5) }, (_, i) => (rnd(2) ? later : inThree)(addDays('2026-01-10', rnd(200)), 100 + rnd(20000), i + 1));
       // Half of them pay exactly an instalment, or a cent more or less.
       const parts = orders.flatMap((o) => o.table!.map((x) => x.amountCents));
-      const payments = Array.from({ length: rnd(8) }, () => ({ day: `2026-0${7 + rnd(3)}-${10 + rnd(18)}`, amountCents: rnd(2) ? Math.max(1, parts[rnd(parts.length)] + rnd(3) - 1) : 1 + rnd(15000) }));
+      const payments = Array.from({ length: rnd(8) }, () => ({ day: addDays('2026-01-10', rnd(240)), amountCents: rnd(2) ? Math.max(1, parts[rnd(parts.length)] + rnd(3) - 1) : 1 + rnd(15000) })).sort((a, b) => a.day.localeCompare(b.day));
+      // A payment is for orders placed up to three days after it. So up to some payment the orders placed by then are the limit, and every
+      // payment after that one is used in full: the smallest such sum is the most that can be paid.
+      const placedBy = (day: string) => sum(orders.filter((o) => addDays(o.day!, -3) <= day).map((o) => o.amountCents));
+      const most = Math.min(...[-1, ...payments.keys()].map((k) => (k < 0 ? 0 : placedBy(payments[k].day)) + sum(payments.slice(k + 1).map((p) => p.amountCents))));
       const { remaining, balanceCents } = deriveRemaining(orders, payments);
-      const owed = orders.reduce((a, o) => a + o.amountCents, 0), paidCents = payments.reduce((a, p) => a + p.amountCents, 0);
-      expect({ run, balanceCents }).toEqual({ run, balanceCents: Math.max(0, owed - paidCents) });
+      expect({ run, balanceCents }).toEqual({ run, balanceCents: sum(orders.map((o) => o.amountCents)) - most });
       expect(orders.every((o) => remaining.get(o.id)! >= 0 && remaining.get(o.id)! <= o.amountCents)).toBe(true);
     }
   });
@@ -87,6 +92,14 @@ describe('dividing payments over orders', () => {
     expect(left(open, paid(3000, '2026-11-13'), [refunded()])).toEqual({ 1: 5000 });
     expect(left(open, paid(3000, '2026-11-14'), [refunded()])).toEqual({ 1: 2000 });
     expect(left(open, [...paid(3000, '2026-10-01'), ...paid(3000, '2026-10-31'), ...paid(3000, '2026-11-02'), ...paid(3000, '2026-11-03')], [refunded()])).toEqual({ 1: 2000 });
+  });
+
+  test('beside a refunded order of the same amount: after its refund, and on the same due day, the order that is still owed goes first', () => {
+    const gone = refunded({ totalCents: 4000, table: [{ due: '2026-10-31', amountCents: 4000 }] });
+    expect(left([later('2026-11-05', 4000, 1)], paid(4000, '2026-11-11'), [gone])).toEqual({ 1: 0 });
+    expect(left([{ ...later('2026-10-05', 4000, 1), table: gone.table }], paid(4000, '2026-10-31'), [gone])).toEqual({ 1: 0 });
+    // Up to its refund the nearest due day decides, as before.
+    expect(left([later('2026-11-05', 4000, 1)], paid(4000, '2026-11-09'), [gone])).toEqual({ 1: 4000 });
   });
 
   test('an order lowered by a part refund: what was paid above its price now pays no other', () => {

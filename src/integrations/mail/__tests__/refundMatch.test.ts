@@ -5,7 +5,7 @@ import { insertMailReceipt, linkReceipt } from '@/data/repos/receipts';
 import { applyMailPurchase } from '@/integrations/liabilities/bnplCommon';
 import { getSetting, setSetting } from '@/data/repos/settings';
 import { eq } from 'drizzle-orm';
-import { alerts, liabilityPurchases, llmCalls, receipts } from '@/data/schema';
+import { alerts, liabilities, liabilityPurchases, llmCalls, receipts } from '@/data/schema';
 import { CLASSIFIER_TASKS } from '@/integrations/ai/route';
 import { classifierFetch, type Pick } from '@/test-utils/classifierFetch';
 import { failingClassifierFetch } from '@/integrations/classifier/testing';
@@ -110,6 +110,25 @@ describe('M4: the Inbox question', () => {
     await answerQuestion(db, q.id, true, NOW);
     expect(await get(zalando)).toMatchObject({ refundedAt: null, totalCents: 5995 });
     expect((await db.select().from(alerts)).map((a) => [a.kind, a.acknowledgedAt != null])).toEqual([['refund_match_question', true], ['refund_received', false]]);
+  });
+
+  // Typed at 9:00, the refund mail came at 12:00: the balance the owner read did not have it yet.
+  test('Yes to a refund that came later on the day a balance was typed: the balance falls, once', async () => {
+    const { db, zalando } = await setup();
+    await applyMailPurchase(db, { id: 'klarna', displayName: 'Klarna' }, zalando, { ...refund(), kind: 'purchase', payment_method: 'klarna', purchased_at: '2026-09-03', total_cents: 8995 }, NOW);
+    const [{ id }] = await db.select().from(liabilities);
+    await db.update(liabilities).set({ currentBalanceCents: 20000, balanceSource: 'owner' });
+    await setSetting(db, `liability.${id}.typed`, { at: '2026-09-18T09:00:00.000Z', refunds: [] });
+    const balance = async () => (await db.select().from(liabilities))[0].currentBalanceCents;
+    const mail = { ref: 'gmail:m9', receivedAt: '2026-09-18T12:00:00.000Z' };
+    await applyRefund(db, refund(), NOW, { classifierFetch: classifierFetch(pickPurchase(zalando, 0.6), []), mail });
+    const [q] = await questionsOf(db);
+    await answerQuestion(db, q.id, true, NOW);
+    expect(await balance()).toBe(17000);
+    // After "Reset mail" the same mail finds its order at once.
+    await db.delete(alerts);
+    await applyRefund(db, refund(), NOW, { classifierFetch: classifierFetch(pickPurchase(zalando, 0.9), []), mail });
+    expect(await balance()).toBe(17000);
   });
 
   test('No changes nothing, and the same refund never asks about that purchase again', async () => {

@@ -81,6 +81,14 @@ describe('the usual day around the end of a month', () => {
   test('a salary paid on the 1st or on the working day before: the payday is the 1st', () => {
     expect(booked(['2026-10-01', '2026-10-30', '2026-12-01', '2026-12-31'], 300000)).toMatchObject({ role: 'primary-income', typicalDay: 1 });
   });
+  // A salary due on the 30th: 30 May was a Saturday and 30 August a Sunday. With the payday on the 1st, 28 Aug would be the second salary of one period.
+  test('one salary a little late does not move the payday past the early ones', () => {
+    expect(booked(['2026-01-30', '2026-02-27', '2026-03-30', '2026-04-30', '2026-06-01', '2026-06-30', '2026-07-30', '2026-08-28'], 300000)).toMatchObject({ role: 'primary-income', typicalDay: 30 });
+  });
+  // Due on the 1st: Monday 4 Jan 2027 after the holiday. With the payday on the 4th, 30 April would be four days early.
+  test('nor one after a holiday', () => {
+    expect(booked(['2026-10-01', '2026-10-30', '2026-12-01', '2027-01-04', '2027-02-01', '2027-03-01', '2027-04-01', '2027-04-30'], 300000)).toMatchObject({ role: 'primary-income', typicalDay: 1 });
+  });
   test('one salary paid far too late does not move the payday', () => {
     expect(booked(['2026-08-25', '2026-09-25', '2026-10-25', '2026-12-01'], 300000).typicalDay).toBe(25);
   });
