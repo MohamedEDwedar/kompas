@@ -181,3 +181,14 @@ describe('S-12: any sign of a person or a place keeps a line here', () => {
     for (const raw of ['Dr. Oetker Pizza', 'KIND TRUI BLAUW', 'Sesamstraat knuffel', 'Geschikt voor: tablet', 'Levering aan huis']) gives('order_line', raw, null);
   });
 });
+
+describe('a second look at the lines, after the first green run', () => {
+  line([
+    // a line in small letters shows no capital, so any word behind a title or initials counts
+    'mok juf marieke', 'cadeau oma truus', 'consult dr. jansen', 'ketting dochter sophie', 'kussen j. jansen', 'Kussen j. jansen', 'Mok de heer jansen',
+    // more labels of people and places
+    'Bezoeker: Fatma', 'Spelers: noah en emre', 'Gebruiker 2: lisa', 'School: De Regenboog', 'Filiaal Veghel', 'Afhaalpunt Boxtel', 'Vestiging Den Haag', 'Locatie: Veghel',
+    'Pasfoto Jansen, L.',
+  ]);
+  test.each(['Halfv. melk z. suiker', 'kipfilet m. kruiden 500 g', '1 l. halfvolle melk', 'Oma’s appeltaart', 'Kaart voor opa', 'telefoonhouder auto', 'Shirt met naam'])('a product goes: %s', (raw) => gives('receipt_line', raw, raw));
+});

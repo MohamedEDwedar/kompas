@@ -100,7 +100,8 @@ describe('known misses', () => {
     ['order_line', 'Mok Lisa', 'Mok Lisa'], // a name on a product, without a word that says so
     ['order_line', 'Cadeau voor Lisa', 'Cadeau voor Lisa'],
     ['order_line', 'Kussen "Lisa & Tom"', 'Kussen "Lisa & Tom"'],
-    ['order_line', 'kussen j. jansen', 'kussen j. jansen'], // initials in small letters read like "h. melk"
+    ['order_line', 'Kussen m. jansen', 'Kussen m. jansen'], // an initial that reads like "z. suiker"
+    ['order_line', 'كيك أحمد', 'كيك أحمد'], // a name in Arabic script without a title
     ['order_line', 'Koffer JANSEN/LISA', 'Koffer JANSEN/LISA'], // reads like "ZWART/WIT"
     ['order_line', 'Kaas 4 voor 5', 'Kaas 4 voor 5'], // a small number nothing labels
     ['order_line', 'Folie AB 12 CD', 'Folie AB 12 CD'], // a plate with spaces nothing labels

@@ -15,7 +15,7 @@ const LABEL = new RegExp(`${START}(?:${words(
   'naam[a-z]*', '[a-z]*(?:naam|namen|name|names)', 'initia(?:al|len|l|ls)', 'voorletters?',
   'adres[a-z]*', '[a-z]*(?:adres|adressen|address|addresses)', 'postcode', 'woonplaats',
   'reizigers?', 'passagiers?', 'passengers?', 'travell?ers?', 'deelnemers?', 'deelneemsters?', 'participants?', 'inzittenden?', 'gasten', 'guests',
-  'fam', 'familie', 'family', 'erven', 'attn', 't\\.?n\\.?v', 't\\.?a\\.?v', 't\\.?b\\.?v', 'c\\/o', 'p\\/a', 'namens', 'on behalf of', 'in opdracht van', 'ter attentie van', 'voor rekening van', 'ten behoeve van',
+  'fam(?:ilie)?', 'family', 'erven', 'attn', 't\\.?n\\.?v', 't\\.?a\\.?v', 't\\.?b\\.?v', 'c\\/o', 'p\\/a', 'namens', 'on behalf of', 'in opdracht van', 'ter attentie van', 'voor rekening van', 'ten behoeve van',
   'bezorging(?:en)?', 'bezorgd', 'bezorgen', 'levering(?:en)?', 'geleverd', 'leveren', 'aflevering', 'afgeleverd', 'verzonden', 'verzenden', 'verstuurd', 'opgestuurd', 'afhalen', 'afgehaald', 'ophalen', 'opgehaald', 'shipped', 'delivered', 'deliver',
   '(?:verzending(?:en)?|shipping|delivery)(?! (?:kosten|costs?|fees?|charges?)(?![A-Za-z]))',
   '(?:geholpen|bediend|besteld|verkocht|betaald|gekocht|served|helped|ordered|sold|paid|billed|bought) (?:door|bij|voor|aan|by|to|for)',
