@@ -1,6 +1,6 @@
 import { addDays, daysBetween, monthlyOn } from '@/lib/dateMath';
-import { commitmentPayments, liabilityPayments, unbookedBills, unseenBills, type LooseDebit } from './agendaPayments';
-import { cycleQuantities, dueDate, inContract, incomeBetween, monthlyFixedCents, type CommitmentRow, type CycleInputs, type CycleQuantities } from './budget';
+import { commitmentPayments, liabilityPayments, paidBy, unbookedBills, unseenBills, type LooseDebit } from './agendaPayments';
+import { cycleQuantities, inContract, incomeBetween, monthlyFixedCents, type CommitmentRow, type CycleInputs, type CycleQuantities } from './budget';
 import { cycleContaining, type Cycle } from './cycle';
 import type { AgendaPayment } from './agenda';
 import { DUE_DAYS, laterPerDayCents, leftAfterOn, moneyAhead, ordinaryPerDayCents, perDayOn, type MoneyAhead } from './due';
@@ -119,7 +119,8 @@ export interface AffordFacts {
   today: string; payday: number | null; cycle: Cycle; salaryDates: string[]; inputs: CycleInputs; liabilities: LiabilityFacts[]; debitDays: ReadonlyMap<number, readonly string[]>;
   openCents: number; received?: { incomeId: number; until: string }; buffer: { balanceCents: number } | null; split: AffordSplit | null;
   accounts: readonly AffordAccount[]; // those that count
-  looseDebits: readonly LooseDebit[]; // of the last weeks, those of about the amount of a fixed cost
+  looseDebits: readonly LooseDebit[]; // of the last weeks, those that nothing explains
+  owed: readonly { name: string; cents: number; since: string }[]; // to the members of the household, by its own balance; a debit from `since` on can have paid it
   sharedIn: ((cycle: Cycle) => SharedCosts) | null; // null: no fixed cost is shared
   credits: readonly { incomeId: number; day: string }[]; // the incomes that came, from EARLY_DAYS before this period on: a credit of at least half its amount. The employer can pay other things too (C-22)
 }
@@ -252,11 +253,13 @@ export function affordView(f: AffordFacts, on: string | null): AffordView {
     return [...bills.values()].flatMap((b) => [...(b.cents ? [{ day: b.day, cents: b.cents, returns: false }] : []), ...partnersPart(b.id, b.day, i)]);
   });
 
-  // Your part of a bill that your partner has paid: no bank shows it, and until you settle it is not yours (C-35).
-  const unsettled = inputs.commitments.filter((c) => c.id < 0 && c.amountCents > 0 && !inputs.paidCommitmentIds.includes(c.id) && (dueDate(c, cycle) ?? today) < today);
-
   // Counted from the last day that is known: what was booked after it nobody sees.
   const yesterday = addDays(today, -1), unseenSince = addDays(seen && seen.day < yesterday ? seen.day : yesterday, 1 - UNSEEN_DAYS);
+
+  const paid = paidBy(f.looseDebits);
+  const unseen = unseenBills(inputs.commitments, f.debitDays, paid, unseenSince, today, (id) => shares[0]?.others.get(id) ?? 0);
+  // What you owe your partner is still on your account and not yours, whatever Due says (C-35, C-45). Only they can record that you paid it; until then the bank shows it.
+  const owed = f.owed.filter((o) => !paid(o.cents, (day) => day >= o.since));
 
   return {
     ready: true, today, day, target, later: periods.slice(at + 1, at + 1 + LATER_PERIODS), ahead: periods.slice(1, 1 + PLAN_MAX_PERIODS), periods, payday: f.payday,
@@ -266,8 +269,8 @@ export function affordView(f: AffordFacts, on: string | null): AffordView {
     }),
     beyondDue: [
       ...unbookedBills(inputs.commitments, f.debitDays, today).flatMap((b) => partnersPart(b.id, today)),
-      ...unseenBills(inputs.commitments, f.debitDays, f.looseDebits, unseenSince, today, (id) => shares[0]?.others.get(id) ?? 0).flatMap((b) => [{ day: today, cents: b.amountCents, returns: false }, ...partnersPart(b.id, today)]),
-      ...unsettled.map((c) => ({ day: today, cents: c.amountCents, returns: false })),
+      ...unseen.flatMap((b) => [{ day: today, cents: b.amountCents, returns: false }, ...partnersPart(b.id, today)]),
+      ...owed.map((o) => ({ day: today, cents: o.cents, returns: false })),
       ...(newerCents ? [{ day: today, cents: -newerCents, returns: false }] : []),
       ...(since ? [{ day: today, cents: since.cents, returns: false }] : []),
       ...sharedBills,

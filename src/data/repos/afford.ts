@@ -3,8 +3,10 @@ import { BALANCE_MAX_DAYS, EARLY_DAYS, UNSEEN_DAYS, type AffordAccount, type Aff
 import type { CommitmentRow } from '@/engine/budget';
 import { incomeMonthlyCents } from '@/engine/income';
 import { paidWindowDays } from '@/engine/paidWindow';
-import { addDays, amsterdamDay } from '@/lib/dateMath';
+import type { LooseDebit } from '@/engine/agendaPayments';
+import { addDays, amsterdamDay, daysBetween } from '@/lib/dateMath';
 import type { Db } from '../db';
+import { balanceEntries, buildBalance, type BalanceInput, type BalanceMember, type BalanceSettle } from '@/sharing/settle';
 import { applyShares, parseSplitData, SPLIT_JSON, type SplitData } from '@/sharing/yourShare';
 import { deriveStatus } from './bankConnections';
 import { savedCentsOf } from './goals';
@@ -31,6 +33,14 @@ function sharedCosts(rows: readonly CommitmentRow[], whole: readonly WholeCost[]
   };
 }
 
+/** What the household's own balance says that `me` owes, as the Shared page has it: net, and less what was paid of it. A debit from the last thing they paid on can have paid all of it. */
+function owedBy(household: Omit<BalanceInput, 'cycle'>): AffordFacts['owed'] {
+  const rows = buildBalance(household).rows.filter((r) => r.cents < 0);
+  if (!rows.length) return [];
+  const entries = balanceEntries(household);
+  return rows.map((r) => ({ name: r.name, cents: -r.cents, since: entries.filter((e) => e.payerId === r.memberId && (e.shares[household.me] ?? 0) > 0).at(-1)?.day ?? household.today }));
+}
+
 /**
  * What "Can I afford it?" is worked out from: Due's own read and one statement more. Of the household's bank only what an account is called is in it, for the sheet.
  * One read serves every day and every amount (affordView, affordAnswer).
@@ -48,23 +58,33 @@ export async function loadAffordFacts(db: Db, now: Date): Promise<AffordFacts> {
             where t.account_id = a.id and t.booking_date > substr(a.balance_as_of, 1, 10) and t.booking_date <= ${today} and t.source <> 'manual' group by t.booking_date)))))
         from accounts a left join bank_connections b on b.id = a.connection_id where a.in_budget = 1),
       ${me},
-      (select json_group_array(json_object('id', id, 'splitIncomeCents', split_income_cents)) from (select id, split_income_cents from share_members where removed_at is null order by joined_at, id)),
+      (select json_group_array(json_object('id', id, 'name', name, 'splitIncomeCents', split_income_cents, 'removedAt', removed_at, 'joinedAt', joined_at)) from (select * from share_members order by joined_at, id)),
       ${SPLIT_JSON},
-      (select json_group_array(json_object('day', t.booking_date, 'cents', -t.amount_cents)) from transactions t where t.booking_date >= ${addDays(today, -LOOSE_DAYS)} and t.booking_date <= ${today} and t.commitment_id is null and t.amount_cents < 0
-        and exists (select 1 from commitments c where c.active = 1 and abs(-t.amount_cents - c.amount_cents) * 50 <= c.amount_cents)),
+      (select json_group_array(json_object('kind', kind, 'shareId', share_id, 'attachedId', attached_id, 'label', label, 'amountCents', amount_cents, 'payerId', payer_id, 'mode', mode, 'percentsJson', percents_json, 'sharesJson', shares_json,
+          'since', since, 'until', until, 'cadence', cadence, 'dueDay', due_day, 'dueMonth', due_month, 'categoryKey', category_key, 'updatedAt', updated_at)) from (select * from share_splits order by id)),
+      (select json_group_array(json_object('fromId', from_id, 'toId', to_id, 'amountCents', amount_cents, 'day', day)) from share_settlements),
+      (select json_group_array(json_object('day', t.booking_date, 'cents', -t.amount_cents)) from transactions t where t.booking_date >= ${addDays(today, -LOOSE_DAYS)} and t.booking_date <= ${today} and t.commitment_id is null and t.amount_cents < 0),
       (select json_group_array(json_object('id', id, 'amountCents', amount_cents, 'cadence', cadence, 'dueDay', due_day, 'dueMonth', due_month, 'reserveCents', reserve_cents)) from commitments
         where active = 1 and id in (select attached_id from share_splits where kind = 'commitment')),
       (select json_group_array(json_object('incomeId', t.income_source_id, 'day', t.booking_date)) from income_sources s join transactions t on t.income_source_id = s.id
         where s.active = 1 and t.booking_date >= ${addDays(today, -LONGEST_PERIOD - EARLY_DAYS)} and t.booking_date <= ${today} and t.amount_cents > 0 and t.amount_cents * 2 >= s.amount_cents)`),
   ]);
-  const [buffer, accounts, myId, members, splits, loose, whole, credits] = row as unknown as (string | null)[];
+  const [buffer, accounts, myId, members, splits, allSplits, settles, loose, whole, credits] = row as unknown as (string | null)[];
   const list = <T,>(json: string | null): T[] => (json ? (JSON.parse(json) as T[]) : []);
   const { cycle, payday, salaryDates, inputs, debitDays, facts } = loaded;
 
   // Splitting by income starts from the owner's own figure, else from the main income, as the split sheet does.
   const main = inputs.incomes.find((i) => i.isPrimary);
   const mine = main ? incomeMonthlyCents(main.cadence, main.amountCents) || null : null;
-  const here = list<AffordSplit['members'][number]>(members).map((m) => (m.id === myId ? { ...m, splitIncomeCents: m.splitIncomeCents ?? mine } : m));
+  const everyone = list<BalanceMember>(members);
+  const here = everyone.filter((m) => !m.removedAt).map(({ id, splitIncomeCents }) => ({ id, splitIncomeCents: splitIncomeCents ?? (id === myId ? mine : null) }));
+
+  // A debit that is recorded as a settle-up pays nothing else.
+  const settlements = list<BalanceSettle>(settles), looseDebits = list<LooseDebit>(loose);
+  for (const s of settlements.filter((x) => x.fromId === myId)) {
+    const i = looseDebits.findIndex((d) => d.cents === s.amountCents && Math.abs(daysBetween(d.day, s.day)) <= BALANCE_MAX_DAYS);
+    if (i >= 0) looseDebits.splice(i, 1);
+  }
 
   return {
     today, payday, cycle, salaryDates, inputs, liabilities: facts, debitDays, ...moneyNow(loaded),
@@ -72,6 +92,6 @@ export async function loadAffordFacts(db: Db, now: Date): Promise<AffordFacts> {
     accounts: list<Omit<AffordAccount, 'bank' | 'hasBalance'> & { status: string | null; validUntil: string; hasBalance: number }>(accounts)
       .map(({ status, validUntil, ...a }) => ({ ...a, bank: status == null ? 'none' : ['expired', 'revoked'].includes(deriveStatus({ status, validUntil }, now)) ? 'ended' : 'live', hasBalance: !!a.hasBalance, balanceDay: a.balanceDay == null || a.balanceDay.length === 10 ? a.balanceDay : amsterdamDay(new Date(a.balanceDay)) })), // a statement has a day, a bank an instant
     split: myId && here.length > 1 ? { me: myId, members: here } : null,
-    looseDebits: list(loose), sharedIn: sharedCosts(inputs.commitments, list(whole), parseSplitData(splits)), credits: list(credits),
+    looseDebits, owed: myId ? owedBy({ me: myId, members: everyone, splits: list(allSplits), settlements, today }) : [], sharedIn: sharedCosts(inputs.commitments, list(whole), parseSplitData(splits)), credits: list(credits),
   };
 }

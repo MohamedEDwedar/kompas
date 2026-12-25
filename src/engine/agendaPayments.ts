@@ -50,18 +50,22 @@ export const unbookedBills = (commitments: readonly CommitmentRow[], debitDays: 
 
 /**
  * The same of the costs that the bank cannot match, typed by hand: nobody can say that they are paid. Due leaves them out, "Can I afford it?" is stricter
- * and takes them off from `since` on (C-12). An estimate is no bill, and a partner's line is paid by a settle-up. Nothing ties a debit to such a cost, so one
- * of `loose`, the debits that belong to no cost, pays it when it is about the amount (2 %, as the detector) and near the day; each pays one (C-34). `othersOf`:
- * what of a shared cost is not in its row, for the bank took it whole.
+ * and takes them off from `since` on (C-12). An estimate is no bill, and a partner's line is paid by a settle-up. Nothing ties a debit to such a cost, so `paid`
+ * says whether there is one near its day (C-34). `othersOf`: what of a shared cost is not in its row, for the bank took it whole.
  */
-export function unseenBills(commitments: readonly CommitmentRow[], debitDays: ReadonlyMap<number, readonly string[]>, loose: readonly LooseDebit[], since: string, today: string, othersOf: (id: number) => number): OpenBill[] {
+export const unseenBills = (commitments: readonly CommitmentRow[], debitDays: ReadonlyMap<number, readonly string[]>, paid: Paid, since: string, today: string, othersOf: (id: number) => number): OpenBill[] =>
+  commitments.flatMap((c) => (c.id > 0 && !c.matchable && !c.estimate && c.amountCents > 0 ? openSince(c, debitDays, since, today) : [])
+    .filter((b) => !paid(c.amountCents + othersOf(c.id), (day) => debitPays(day, b.due, c.cadence))));
+
+/** Whether a debit that belongs to nothing has paid this: one of about the amount (2 %, as the detector) on a day that fits. Each pays one thing. */
+export type Paid = (cents: number, fits: (day: string) => boolean) => boolean;
+export function paidBy(loose: readonly LooseDebit[]): Paid {
   const free = [...loose];
-  return commitments.flatMap((c) => (c.id > 0 && !c.matchable && !c.estimate && c.amountCents > 0 ? openSince(c, debitDays, since, today) : []).filter((b) => {
-    const whole = c.amountCents + othersOf(c.id);
-    const i = free.findIndex((d) => debitPays(d.day, b.due, c.cadence) && Math.abs(d.cents - whole) * 50 <= whole);
+  return (cents, fits) => {
+    const i = free.findIndex((d) => fits(d.day) && Math.abs(d.cents - cents) * 50 <= cents);
     if (i >= 0) free.splice(i, 1);
-    return i < 0;
-  }));
+    return i >= 0;
+  };
 }
 /** A debit that is tied to no fixed cost. */
 export interface LooseDebit { day: string; cents: number }
