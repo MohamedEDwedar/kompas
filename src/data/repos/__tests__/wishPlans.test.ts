@@ -12,8 +12,7 @@ import { listGoals } from '../goals';
 import { loadDue } from '../payments';
 import { todayCounts } from '../today';
 import { buildGoals } from '@/hooks/useGoals';
-import { decideWish, linkWishTransaction } from '../wishlist';
-import { savePlannedWish } from '../wishPlans';
+import { decideWish, linkWishTransaction, savePlannedWish } from '../wishlist';
 
 // The saving plan that works (Clarity C7, P-5). Payday 24, salary 3.000, rent 2.300 on the 1st: 700 for every period. A weekend in Rome of 2.000 takes at most
 // half of that: five times 334 and once 330, from 24 October to 24 March.

@@ -1,12 +1,13 @@
 import { and, asc, eq, gte, lte } from 'drizzle-orm';
 import { COOLOFF_DAYS, decideAfter, extendDecide, type WishRow } from '@/engine/wishlist';
+import type { SavingPlan } from '@/engine/afford';
 import { amsterdamDay } from '@/lib/dates';
 import { atomic } from '../atomic';
 import { getSetting } from './settings';
 import { dropPendingAlerts } from './alerts';
 import { recordLocalChange } from '@/sharing/record';
 import type { Db } from '../db';
-import { categories, transactions, wishlist } from '../schema';
+import { categories, goals, transactions, wishlist } from '../schema';
 import { closePlan } from './wishPlans';
 
 export interface WishlistRow {
@@ -49,6 +50,17 @@ export async function addWish(db: Db, w: { label: string; amountCents: number; c
   await recordLocalChange(db, 'wish', row.id, 'created', now);
   return row.id;
 }
+
+/**
+ * "Save as a savings goal" (Clarity C7, P-5): a goal that counts in the periods of the plan only, and the wish it is for. The goal saves your part and stays on
+ * this phone: a shared one would come off your partner's Left to spend too. The wish has the whole price and comes up on the day the plan is ready.
+ */
+export const savePlannedWish = (db: Db, w: { label: string; fullCents: number; yourCents: number; plan: SavingPlan }, now: Date): Promise<number> => atomic(db, async () => {
+  const [{ id: goalId }] = await db.insert(goals).values({
+    label: w.label, targetCents: w.yourCents, monthlyContributionCents: w.plan.perPeriodCents, startsOn: w.plan.startsOn, deadline: w.plan.readyOn, isBuffer: 0, active: 1, private: 1, updatedAt: now.toISOString(),
+  }).returning({ id: goals.id });
+  return addWish(db, { label: w.label, amountCents: w.fullCents, yourCents: w.yourCents < w.fullCents ? w.yourCents : null, fitsOn: w.plan.readyOn, goalId }, now);
+});
 
 /** A wish is bought on `day` or let go, and its saving plan ends with it: both or neither, or the money would be taken off twice, or never. */
 const closeWish = (db: Db, id: number, set: { status: 'bought' | 'dropped'; transactionId?: number }, day: string, now: Date): Promise<void> => atomic(db, async () => {
