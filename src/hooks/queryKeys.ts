@@ -170,10 +170,10 @@ export const WRITE_AREAS = {
   // narrows the store screens to the one store.
   storeEdit: ['stores'],
   storeCategory: ['stores', 'transactions', 'reviewFlags'],
-  // Shopping lists: create, tick, add, remove, choose a plan, finish, reuse, settings; a price check wrote quotes and prices.
+  // Shopping lists: create, tick, add, remove, choose a plan, finish, reuse, settings; a price check wrote quotes and prices, and at its end the list's best shop.
   listEdit: ['lists', 'outbox'],
   listPrices: ['prices'],
-  priceCheck: ['prices'],
+  priceCheck: ['prices', 'lists'],
   // Sharing: join, leave, remove, rename, switches, carrier choice.
   sharingEdit: ['sharing', 'settings'],
   // Mark a cost shared, edit its split, own income for splitting.

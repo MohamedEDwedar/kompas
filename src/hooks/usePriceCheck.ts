@@ -14,6 +14,7 @@ import type { PriceKind } from '@/engine/priceTypes';
 import { priceSources } from '@/integrations/prices';
 import type { PriceSource } from '@/integrations/prices/types';
 import { judgeEquivalence } from '@/services/shopping/equivalence';
+import { refreshListBest } from '@/services/shopping/listBest';
 import { noConnection, runPriceCheck, type CheckProgress } from '@/services/shopping/priceCheck';
 import { cachedListQuotes, choosePlan, clearPlan, listPriceModel, type PriceModel } from '@/services/shopping/prices';
 import { getClock } from '@/lib/clock';
@@ -119,9 +120,10 @@ export function usePriceCheck(idParam: string, o: { sources?: PriceSource[] } = 
       const offline = apps.length > 0 && apps.every((p) => failed.some((f) => f.store === p.store && f.sourceId !== '' && f.kind !== 'file'))
         && failed.some((f) => f.kind !== 'file' && noConnection(f.reason));
       last.set(id, { failed, skipped: r.skipped, at: now.toISOString(), offline, asked });
+      await refreshListBest(db, id, now, r.skipped).catch((e) => log.warn('priceCheck: best shop not kept', safeErr(e))); // the check itself is done
       return { ...r, failed };
     },
-    onSettled: () => { if (refresh.current) { clearTimeout(refresh.current); refresh.current = null; } return invalidate(client, 'listPrices'); },
+    onSettled: () => { if (refresh.current) { clearTimeout(refresh.current); refresh.current = null; } return invalidate(client, 'priceCheck'); },
     onError: (e) => log.error('priceCheck failed', safeErr(e)),
   });
   const start = useCallback(() => {

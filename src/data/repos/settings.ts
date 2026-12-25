@@ -1,22 +1,39 @@
-import { eq } from 'drizzle-orm';
+import { eq, inArray, like } from 'drizzle-orm';
 import type { Db } from '../db';
 import { settings } from '../schema';
 import { log } from '@/lib/log';
 
 export async function getSetting<T>(db: Db, key: string): Promise<T | null> {
   const rows = await db.select({ value: settings.value }).from(settings).where(eq(settings.key, key)).limit(1);
-  const row = rows[0];
-  if (!row) return null;
+  return rows[0] ? parsed<T>(key, rows[0].value) : null;
+}
+
+/** Several settings in one statement; a key that is not set, or malformed, is not in the map. */
+export async function getSettings<T>(db: Db, keys: string[]): Promise<Map<string, T>> {
+  const out = new Map<string, T>();
+  if (!keys.length) return out;
+  for (const r of await db.select({ key: settings.key, value: settings.value }).from(settings).where(inArray(settings.key, keys))) {
+    const v = parsed<T>(r.key, r.value);
+    if (v !== null) out.set(r.key, v);
+  }
+  return out;
+}
+
+function parsed<T>(key: string, value: string): T | null {
   // A malformed row (hand-edited db, a failed partial write) reads as "not set" and is logged, rather
   // than throwing out of every query that reads settings (Today, Language & theme, Notifications).
   try {
-    return JSON.parse(row.value) as T;
+    return JSON.parse(value) as T;
   } catch (e) {
     // An invoice key and its value carry the invoice number, and a parse error can quote the value: neither is logged.
     log.error('getSetting: malformed JSON, treating as unset', key.startsWith('invoice.') ? { key: 'invoice.…' } : { key, error: String(e) });
     return null;
   }
 }
+
+/** The best shop a price check found for a list (services/shopping/listBest.ts). It can rest on receipts, so it goes with them. */
+export const listBestKey = (listId: number): string => `list.best.${listId}`;
+export const forgetListBests = async (db: Db): Promise<void> => { await db.delete(settings).where(like(settings.key, 'list.best.%')); };
 
 /** When the newest mail invoice used for a fixed cost was received (integrations/mail/match.ts). */
 export const invoiceNewestKey = (commitmentId: number): string => `invoice.newest:${commitmentId}`;

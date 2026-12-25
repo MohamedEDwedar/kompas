@@ -1,7 +1,7 @@
 import { and, asc, desc, eq, gte, inArray, isNull, lt, or, sql } from 'drizzle-orm';
 import type { Db } from '../db';
 import type { RhythmInput } from '@/engine/shopping';
-import { deleteSetting, getSetting, setSetting } from './settings';
+import { deleteSetting, getSetting, getSettings, listBestKey, setSetting } from './settings';
 import { chainOf } from './products';
 import { recordLocalChange } from '@/sharing/record';
 import { onlyShareable } from '@/sharing/shareable';
@@ -68,7 +68,7 @@ export async function listItems(db: Db, listId: number): Promise<ItemRow[]> {
   return db.select().from(shoppingItems).where(eq(shoppingItems.listId, listId)).orderBy(asc(shoppingItems.sort), asc(shoppingItems.id));
 }
 
-interface ListProgress { listId: number; total: number; done: number; plannedCents: number | null; paidCents: number | null; items?: string }
+interface ListProgress { listId: number; total: number; done: number; plannedCents: number | null; paidCents: number | null; /** What each item asks for, a line per item (listSig). */ items: string }
 /** The items of several lists in one grouped statement: how many, how many ticked, the planned and the paid sums (null when no item has one). */
 export async function listProgress(db: Db, ids: number[]): Promise<ListProgress[]> {
   if (!ids.length) return [];
@@ -78,6 +78,7 @@ export async function listProgress(db: Db, ids: number[]): Promise<ListProgress[
     done: sql<number>`coalesce(sum(${shoppingItems.checked}), 0)`,
     plannedCents: sql<number | null>`sum(${shoppingItems.plannedCents})`,
     paidCents: sql<number | null>`sum(${shoppingItems.paidCents})`,
+    items: sql<string>`group_concat(${shoppingItems.id} || ':' || coalesce('p' || ${shoppingItems.productId}, 't' || ${shoppingItems.text}) || ':' || ${shoppingItems.qty} || ':' || coalesce(${shoppingItems.unit}, ''), char(10))`,
   }).from(shoppingItems).where(inArray(shoppingItems.listId, ids)).groupBy(shoppingItems.listId);
 }
 
@@ -101,6 +102,7 @@ export async function deleteList(db: Db, id: number, now: Date = new Date()): Pr
   await db.delete(shoppingItems).where(eq(shoppingItems.listId, id));
   await db.delete(shoppingLists).where(eq(shoppingLists.id, id));
   await setPlannedDays(db, id, null);
+  await setListBest(db, id, null);
 }
 
 export async function removeItem(db: Db, id: number, now: Date = new Date()): Promise<void> {
@@ -228,10 +230,19 @@ export async function setPlanned(db: Db, listId: number, itemIds: number[], plan
       where list_id = ${listId} and id in (${sql.join(ids.map((id) => sql`${id}`), sql`, `)})`);
   }
 }
+/** The best shop for a whole list as the last price check found it. `estimated`: a guess is in the amount. `sig`: the list it was worked out for (listSig). `until`: from then on the list itself no longer has these prices. A setting: small, and it stays on this phone. */
 export interface ListBest { store: string; cents: number; estimated: boolean; sig: string; until: string }
-export const listSig = (_l: Pick<List, 'storeKeys' | 'shoppingDay'>, _p: ListProgress | undefined): string => '';
-export async function readListBests(_db: Db, _ids: number[]): Promise<Map<number, ListBest>> { return new Map(); }
-export async function setListBest(_db: Db, _id: number, _best: ListBest | null): Promise<void> {}
+/** What a list's prices depend on: its shops, its shopping day and what each item asks for. A tick or a new name is not in it. */
+export const listSig = (l: Pick<List, 'storeKeys' | 'shoppingDay'>, p: ListProgress | undefined): string =>
+  JSON.stringify([[...l.storeKeys].sort(), l.shoppingDay, (p?.items ?? '').split('\n').sort()]);
+/** The kept best shops of these lists: one statement. */
+export async function readListBests(db: Db, ids: number[]): Promise<Map<number, ListBest>> {
+  const kept = await getSettings<ListBest>(db, ids.map(listBestKey));
+  return new Map(ids.flatMap((id): [number, ListBest][] => { const b = kept.get(listBestKey(id)); return b ? [[id, b]] : []; }));
+}
+export async function setListBest(db: Db, id: number, best: ListBest | null): Promise<void> {
+  if (best) await setSetting(db, listBestKey(id), best); else await deleteSetting(db, listBestKey(id));
+}
 
 const plannedDaysKey = (listId: number) => `list.planned.${listId}`;
 /** item -> the day its planned price is from ('YYYY-MM-DD'): a chosen plan keeps its amounts for days. A setting, so it stays on this phone. Empty for a plan chosen before Kompas kept it. */

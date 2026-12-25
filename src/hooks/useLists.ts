@@ -5,7 +5,7 @@ import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tansta
 import { invalidate, qk } from './queryKeys';
 import { getDb, type Db } from '@/data/db';
 import { DEMO_LISTS } from '@/data/demo/lists';
-import { closedLists, createList, listProgress, openLists, type List, type Rhythm } from '@/data/repos/shopping';
+import { closedLists, createList, listProgress, listSig, openLists, readListBests, type List, type ListBest, type Rhythm } from '@/data/repos/shopping';
 import { periodFor } from '@/engine/shopping';
 import { listStoreIds } from '@/integrations/prices';
 import { usualStores } from '@/services/shopping/usualStore';
@@ -15,7 +15,7 @@ import { getClock, useClock } from '@/lib/clock';
 import { amsterdamDay } from '@/lib/dates';
 import { useSession, type Lang } from '@/state/session';
 
-export interface ListCard { id: number; name: string; rhythm: Rhythm; startsOn: string; endsOn: string; done: number; total: number; plannedCents: number | null; paidCents: number | null; best: { store: string; cents: number; estimated: boolean; until: string } | null }
+export interface ListCard { id: number; name: string; rhythm: Rhythm; startsOn: string; endsOn: string; done: number; total: number; plannedCents: number | null; paidCents: number | null; /** The best shop for the whole list, as long as the list itself says the same (until `until`). */ best: Omit<ListBest, 'sig'> | null }
 type Cursor = { closedAt: string; id: number };
 
 export const HISTORY_PAGE = 20;
@@ -23,17 +23,24 @@ export const HISTORY_PAGE = 20;
 export const USUAL_STORES = 3;
 const RANK: Record<Rhythm, number> = { day: 0, week: 1, month: 2, once: 3 };
 
-async function cards(db: Db, lists: List[]): Promise<ListCard[]> {
+/** `bests`: the best shops kept for these lists; one that was worked out for another version of its list is left out. */
+async function cards(db: Db, lists: List[], bests?: Map<number, ListBest>): Promise<ListCard[]> {
   const progress = new Map((await listProgress(db, lists.map((l) => l.id))).map((p) => [p.listId, p]));
   return lists.map((l) => {
     const p = progress.get(l.id);
-    return { id: l.id, name: l.name, rhythm: l.rhythm, startsOn: l.startsOn, endsOn: l.endsOn, done: p?.done ?? 0, total: p?.total ?? 0, plannedCents: p?.plannedCents ?? null, paidCents: p?.paidCents ?? null, best: null };
+    const b = bests?.get(l.id);
+    return { id: l.id, name: l.name, rhythm: l.rhythm, startsOn: l.startsOn, endsOn: l.endsOn, done: p?.done ?? 0, total: p?.total ?? 0, plannedCents: p?.plannedCents ?? null, paidCents: p?.paidCents ?? null,
+      best: b && b.sig === listSig(l, p) ? { store: b.store, cents: b.cents, estimated: b.estimated, until: b.until } : null };
   });
 }
 
+const isPast = (l: ListCard, now: Date): boolean => l.best != null && l.best.until <= now.toISOString();
+const withoutPast = (l: ListCard, now: Date): ListCard => (isPast(l, now) ? { ...l, best: null } : l);
+
 /** The open lists, in rhythm order (day, week, month, once), then by the day they end (the hook's queryFn; the perf test times it). */
-export async function loadOpenLists(db: Db, _now: Date): Promise<ListCard[]> {
-  return (await cards(db, await openLists(db))).sort((a, b) => RANK[a.rhythm] - RANK[b.rhythm] || a.endsOn.localeCompare(b.endsOn) || a.id - b.id);
+export async function loadOpenLists(db: Db, now: Date): Promise<ListCard[]> {
+  const lists = await openLists(db);
+  return (await cards(db, lists, await readListBests(db, lists.map((l) => l.id)))).map((l) => withoutPast(l, now)).sort((a, b) => RANK[a.rhythm] - RANK[b.rhythm] || a.endsOn.localeCompare(b.endsOn) || a.id - b.id);
 }
 
 export async function loadHistoryPage(db: Db, before: Cursor | null): Promise<{ rows: ListCard[]; next: Cursor | null }> {
@@ -73,7 +80,10 @@ export function useLists() {
     queryFn: ({ pageParam }) => loadHistoryPage(getDb(), pageParam),
     getNextPageParam: (last: { next: Cursor | null }) => last.next ?? undefined,
   });
-  const current = useMemo<ListCard[] | undefined>(() => (demo ? (state === 'empty' ? [] : DEMO_LISTS.current) : open.data), [demo, state, open.data]);
+  const over = open.data?.filter((l) => isPast(l, now)).length ?? 0; // the page stays open longer than a best shop holds
+  const current = useMemo<ListCard[] | undefined>(() => (demo ? (state === 'empty' ? [] : DEMO_LISTS.current) : over ? open.data?.map((l) => withoutPast(l, now)) : open.data),
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  [demo, state, open.data, over]);
   const history = useMemo<ListCard[] | undefined>(() => (demo ? (state === 'empty' ? [] : DEMO_LISTS.history) : past.data?.pages.flatMap((p) => p.rows)), [demo, state, past.data]);
   const { hasNextPage, isFetchingNextPage, fetchNextPage } = past;
   const loadMore = useCallback(() => { if (hasNextPage && !isFetchingNextPage) void fetchNextPage(); }, [hasNextPage, isFetchingNextPage, fetchNextPage]);
