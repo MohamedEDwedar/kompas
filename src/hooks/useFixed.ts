@@ -3,12 +3,14 @@ import { useQuery } from '@tanstack/react-query';
 import { getDb } from '@/data/db';
 import { fixedViewOf, listCommitmentDetails, listEndingCommitments, paidDatesInCycle, type CommitmentDetailRow, type FixedDueAndPaid } from '@/data/repos/commitments';
 import { t, tr, trStored } from '@/i18n';
-import { contractEnded, contractSwitch, endsOn, expectedOn, fixedSummary, notSeenPeriods, paidOn, perMonthNoticeBy } from '@/i18n/compose';
+import { contractEnded, contractSwitch, endsOn, expectedOn, fixedSummary, notSeenPeriods, paidOn, perMonthNoticeBy, setAsideMonthly, yearlyInMonth } from '@/i18n/compose';
 import { contractStatus, DEFAULT_NOTICE_DAYS, noticeDeadline, switchWindow, type FixedType } from '@/engine/fixedContract';
 import { formatCents } from '@/lib/money';
-import { formatDay } from '@/lib/dates';
-import { cycleFor } from '@/engine/cycle';
-import { cycleQuantities, dueDate } from '@/engine/budget';
+import { addDays, amsterdamDay, formatDay, MONTH_NAMES } from '@/lib/dates';
+import { daysBetween } from '@/lib/dateMath';
+import { cycleFor, type Cycle } from '@/engine/cycle';
+import { cycleQuantities, dueDate, reserveOf, type CommitmentRow } from '@/engine/budget';
+import { occurrenceFrom } from '@/engine/occurrence';
 import { loadCycleInputs, currentCycle } from '@/data/repos/engineInputs';
 import { useClock } from '@/lib/clock';
 import { useSession, type Lang } from '@/state/session';
@@ -42,6 +44,9 @@ export interface FixedModel {
   groups: FixedGroup[];
   /** The "With an end date" list: nearest notice deadline first. */
   ending: FixedRow[];
+  /** The "Yearly and quarterly" list: every cost that is not monthly, the next due month first, with what is set aside for it. */
+  yearly: FixedRow[];
+  yearlySummary: string;
 }
 
 // The repo's own row shape (task-5-fix1.md ruling R1) — reused as-is by both the hook and the test
@@ -58,9 +63,25 @@ export interface FixedInput {
   /** The end-date list as the repo orders it (listEndingCommitments). */
   ending?: CommitmentDetail[];
   due: FixedDueAndPaid;
-  // Real data: the debit day of each paid cost and the engine's due day of each cost in this cycle (the demo reads neither).
+  // Real data: the debit day of each paid cost, and the day each cost is due (a monthly one in this cycle, another one next: nextDueOf). The demo's status reads neither.
   paidDays?: Record<number, string>;
   dueDays?: Record<number, string | null>;
+  /** What each quarterly or yearly cost sets aside in this cycle: your part of a shared one, 0 for one whose contract is over. Not given: from the cost itself. */
+  reserves?: Record<number, number>;
+  /** What the engine sets aside in this cycle in all, Today's own term: the heading of the yearly list. Not given: the sum of the rows. */
+  setAsideCents?: number;
+}
+
+/** The engine's row of a fixed cost as the Fixed pages read it (the whole cost, also of a shared one). */
+export const costOf = (c: CommitmentDetail): CommitmentRow => ({
+  id: c.id, label: c.label, amountCents: c.amountCents, cadence: c.cadence, dueDay: c.dueDay, dueMonth: c.dueMonth ?? null, categoryKey: c.categoryKey,
+  startDate: c.startDate, endDate: c.endDate, noticeDays: c.noticeDays, reserveCents: c.reserveCents ?? null,
+});
+
+/** When a quarterly or yearly cost is due next: the day in this period while it is not paid, else the first one after it or from today on. Null without a month, or after its end. */
+export function nextDueOf(c: CommitmentRow, cycle: Cycle, today: string, paid: boolean): string | null {
+  const now = dueDate(c, cycle);
+  return now && !paid ? now : occurrenceFrom(c, now ? addDays(now, 1) : today, 1);
 }
 
 // PlanFixed's sections, in the prototype's own order (prototype/parts/3-scan-plan.html:113-131) — not
@@ -74,6 +95,24 @@ function cycleMonthsBetween(startA: string, startB: string): number {
   return (by - ay) * 12 + (bm - am);
 }
 
+function missedPeriods(lastSeen: string, now: Date, payday: number, salaryDates?: string[]): number {
+  return Math.max(0, cycleMonthsBetween(cycleFor(payday, isoToLocalDate(lastSeen), salaryDates).start, cycleFor(payday, now, salaryDates).start));
+}
+
+// An interval at its longest and the 14 days such a bill may be late (engine/paidWindow.ts).
+const STOPPED_AFTER_DAYS = { quarterly: 106, yearly: 380 } as const;
+/**
+ * For how many periods a quarterly or yearly bill that has stopped was not seen. Null while it may still come, for a contract that is over, and for a cost the
+ * bank has never shown. It is still set aside for, so the owner must see it: only they know whether it is over. A linked debit counts as seen: the detector notes a
+ * day only for a series it recognises, and a bill marked by hand or billed by use may be none.
+ */
+export function periodsNotSeen(c: CommitmentDetail, now: Date, payday: number, salaryDates?: string[]): number | null {
+  const today = amsterdamDay(now);
+  const seen = [c.lastSeenIso ?? '', c.lastDebitIso ?? ''].sort()[1];
+  if (c.cadence === 'monthly' || !seen || (c.endDate && c.endDate < today) || daysBetween(seen, today) <= STOPPED_AFTER_DAYS[c.cadence]) return null;
+  return missedPeriods(seen, now, payday, salaryDates);
+}
+
 /**
  * PlanFixed is entirely static markup in the prototype (no renderFixed() JS function) — its per-row
  * status label is reverse engineered:
@@ -85,21 +124,19 @@ function cycleMonthsBetween(startA: string, startB: string): number {
  *   payday cycles between the cycle containing `lastSeenIso` and the current cycle. For Gemeente
  *   (lastSeen 1 Jul, cycle "24 Jun-23 Jul") against "now" (13 Sep, cycle "24 Aug-23 Sep") that is 2 —
  *   the "24 Jul-23 Aug" and "24 Aug-23 Sep" cycles, neither of which has seen it again.
+ * Real data says so only of a quarterly or yearly cost that stopped (periodsNotSeen): of the others it would all year. They say when the next one is due, or when it was paid.
  * Composer arguments are Dutch-source (formatDay(iso, 'en')) per the composer contract (task-5-fix1.md
  * ruling R3) — passing an already-localised label double-translates for en/ar.
  */
 function commitmentStatus(c: CommitmentDetail, i: FixedInput): FixedRow['status'] {
   const { now, payday, lang, salaryDates } = i;
-  if (c.cadence !== 'monthly' && c.lastSeenIso) {
-    const lastCycle = cycleFor(payday, isoToLocalDate(c.lastSeenIso), salaryDates);
-    const nowCycle = cycleFor(payday, now, salaryDates);
-    const missed = Math.max(0, cycleMonthsBetween(lastCycle.start, nowCycle.start));
-    return { text: notSeenPeriods(missed, lang), tone: 'tight' };
-  }
+  if (i.demo && c.cadence !== 'monthly' && c.lastSeenIso) return { text: notSeenPeriods(missedPeriods(c.lastSeenIso, now, payday, salaryDates), lang), tone: 'tight' };
   if (!i.demo) {
     // Real data: paid only when a debit is linked to it in this cycle; otherwise expected on the engine's due day.
     const paid = i.paidDays?.[c.id];
     if (paid) return { text: paidOn(formatDay(paid, 'en'), lang), tone: 'ink-2' };
+    const notSeen = periodsNotSeen(c, now, payday, salaryDates);
+    if (notSeen != null) return { text: notSeenPeriods(notSeen, lang), tone: 'tight' };
     const due = i.dueDays?.[c.id];
     return { text: due ? expectedOn(formatDay(due, 'en'), lang) : '', tone: 'ink-2' };
   }
@@ -136,6 +173,10 @@ function cadenceLabel(c: CommitmentDetail, lang: Lang): string {
   // ponytail: a monthly day outside the demo's own set has no dictionary literal — bare cadence word only.
   return t(CADENCE_ID[c.cadence], lang);
 }
+
+/** "yearly, July"; a quarterly cost, and a yearly one without a known month, only its cadence. */
+export const cadenceInMonth = (c: CommitmentDetail, lang: Lang): string =>
+  c.cadence === 'yearly' && c.dueMonth != null ? yearlyInMonth(MONTH_NAMES[c.dueMonth - 1], lang) : t(CADENCE_ID[c.cadence], lang);
 
 // One row of the end-date list: what it costs and when notice is due, the switch window of a health insurance, or "amount unknown".
 function endingRow(c: CommitmentDetail, i: FixedInput): FixedRow {
@@ -186,7 +227,27 @@ export function buildFixed(i: FixedInput): FixedModel {
   const other = visible.filter((c) => !GROUP_ORDER.includes(c.categoryKey));
   if (other.length) groups.push({ categoryKey: OTHER_GROUP, title: t('other-fixed-costs', i.lang), rows: other.map(rowOf) });
 
-  return { summary, groups, ending: (i.ending ?? []).map((c) => endingRow(c, i)) };
+  return { summary, groups, ending: (i.ending ?? []).map((c) => endingRow(c, i)), ...yearlyList(i, rowOf) };
+}
+
+// The "Yearly and quarterly" list (Screen/PlanFixed-Yearly): every cost that is not monthly, the hidden ones too, the next due day first, one that is over
+// and one without a known month last. Under the amount what is set aside for it; one that sets nothing aside counts in full when it is due, so it keeps its status, and so
+// does a bill that stopped.
+function yearlyList(i: FixedInput, rowOf: (c: CommitmentDetail) => FixedRow): Pick<FixedModel, 'yearly' | 'yearlySummary'> {
+  const today = amsterdamDay(i.now);
+  const setAside = (cents: number) => setAsideMonthly(formatCents(cents, { lang: i.lang, whole: true }), i.lang);
+  const costs = i.commitments.filter((c) => c.cadence !== 'monthly').map((c) => {
+    const next = i.dueDays ? i.dueDays[c.id] ?? null : occurrenceFrom(costOf(c), today, 1);
+    return { c, reserve: i.reserves?.[c.id] ?? reserveOf(costOf(c)), at: next ?? (c.dueMonth != null ? '9998' : '9999') };
+  }).sort((a, b) => (a.at < b.at ? -1 : a.at > b.at ? 1 : 0));
+  return {
+    yearly: costs.map(({ c, reserve }): FixedRow => {
+      const row = rowOf(c);
+      const stopped = !i.demo && !i.paidDays?.[c.id] && periodsNotSeen(c, i.now, i.payday, i.salaryDates) != null;
+      return { ...row, cadenceLabel: cadenceInMonth(c, i.lang), status: reserve > 0 && !c.amountUnknown && !stopped ? { text: setAside(reserve), tone: 'ink-2' } : row.status };
+    }),
+    yearlySummary: setAside(i.setAsideCents ?? costs.reduce((a, x) => a + x.reserve, 0)),
+  };
 }
 
 export function useFixed() {
@@ -203,12 +264,12 @@ export function useFixed() {
       const inputs = await loadCycleInputs(db, cycle);
       const q = cycleQuantities(inputs);
       const [commitments, paidDays, ending] = await Promise.all([listCommitmentDetails(db), paidDatesInCycle(db, cycle), listEndingCommitments(db, now)]);
-      // An unconfirmed cost is not in the engine's inputs: place it by the same rule with its stored day.
-      const dueDays = Object.fromEntries(commitments.map((c) => {
-        const row = inputs.commitments.find((x) => x.id === c.id) ?? { id: c.id, label: c.label, amountCents: c.amountCents, cadence: c.cadence, dueDay: c.dueDay, dueMonth: null, categoryKey: c.categoryKey };
-        return [c.id, dueDate(row, cycle)];
-      }));
-      return buildFixed({ now, lang, demo, payday, salaryDates, commitments, due: fixedViewOf(q), paidDays, dueDays, ending });
+      // An unconfirmed cost is not in the engine's inputs, nor is a shared one whose split changed in this period: placed by the same rule, with your share.
+      const rows = commitments.map((c) => inputs.commitments.find((x) => x.id === c.id) ?? { ...costOf(c), ...(c.share && { amountCents: c.share.yourShareCents }) });
+      const today = amsterdamDay(now);
+      const dueDays = Object.fromEntries(rows.map((r) => [r.id, r.cadence === 'monthly' ? dueDate(r, cycle) : nextDueOf(r, cycle, today, !!paidDays[r.id])]));
+      const reserves = Object.fromEntries(rows.map((r) => [r.id, reserveOf(r, cycle)]));
+      return buildFixed({ now, lang, demo, payday, salaryDates, commitments, due: fixedViewOf(q), paidDays, dueDays, reserves, setAsideCents: q.setAsideCents, ending });
     },
   });
 }

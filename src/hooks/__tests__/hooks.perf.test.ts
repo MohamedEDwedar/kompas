@@ -56,6 +56,7 @@ import { classifyPending } from '@/integrations/receipts/classify';
 import { itemNorm, nameNorm } from '@/normalise/item';
 import { slugify } from '@/lib/slug';
 import { loadAnalyticsInput } from '@/data/repos/analytics';
+import { loadCycleInputs } from '@/data/repos/engineInputs';
 import { cycleFor } from '@/engine/cycle';
 import { useSession, type Lang } from '@/state/session';
 import type { Db } from '@/data/db';
@@ -73,14 +74,16 @@ import { useBudgets } from '@/hooks/useBudgets';
 import { useFixed } from '@/hooks/useFixed';
 import { useFixedDetail } from '@/hooks/useFixedDetail';
 import { useIncome } from '@/hooks/useIncome';
-import { useProvisions } from '@/hooks/useProvisions';
 import { useGoals } from '@/hooks/useGoals';
 import { useLiabilities } from '@/hooks/useLiabilities';
 import { useProposedSenders } from '@/hooks/useProposedSenders';
 import { useWishlist } from '@/hooks/useWishlist';
 import { useProposal } from '@/hooks/useProposal';
 import { useUnreadAlertCount } from '@/hooks/useUnreadAlertCount';
-import { useAgenda } from '@/hooks/useAgenda';
+import { useAgenda, useComingUp } from '@/hooks/useAgenda';
+import { useDue } from '@/hooks/useDue';
+import { useExplain } from '@/hooks/useExplain';
+import { loadAgenda } from '@/services/agenda/load';
 import { useReceipt } from '@/hooks/useReceipt';
 import { useUnlinkedReceipts } from '@/hooks/useUnlinkedReceipts';
 import { useCategories } from '@/hooks/useCategories';
@@ -113,7 +116,7 @@ import { useReceiptsList } from '@/hooks/useReceiptsList';
 import { useProductPrices } from '@/hooks/useProductPrices';
 import { shareSplits } from '@/data/schema';
 
-const H = { useToday, useTransaction, useTransactions, useMerchantCount, useGroceries, useHealth, useCategory, useSubcategory, useProduct, usePlan, useBudgets, useFixed, useFixedDetail, useIncome, useProvisions, useGoals, useLiabilities, useProposedSenders, useWishlist, useProposal, useUnreadAlertCount, useAgenda, useReceipt, useUnlinkedReceipts, useCategories, useAccountsSheet, useDiagnostics, useSettingsSnapshot, useNeedsReviewCount, useInbox, useStores, useStoreDetail, useLists, useListDetail, useListSuggestions, useListPrices, useSharing, useSharingSplit, useMoney, useChanged, useReceiptsList, useProductPrices };
+const H = { useExplain, useDue, useToday, useTransaction, useTransactions, useMerchantCount, useGroceries, useHealth, useCategory, useSubcategory, useProduct, usePlan, useBudgets, useFixed, useFixedDetail, useIncome, useGoals, useLiabilities, useProposedSenders, useWishlist, useProposal, useUnreadAlertCount, useAgenda, useComingUp, useReceipt, useUnlinkedReceipts, useCategories, useAccountsSheet, useDiagnostics, useSettingsSnapshot, useNeedsReviewCount, useInbox, useStores, useStoreDetail, useLists, useListDetail, useListSuggestions, useListPrices, useSharing, useSharingSplit, useMoney, useChanged, useReceiptsList, useProductPrices };
 
 jest.setTimeout(300_000);
 
@@ -283,7 +286,6 @@ function cases(): Case[] {
     { name: 'useFixed', hook: () => H.useFixed() },
     { name: 'useFixedDetail', hook: () => H.useFixedDetail(cm1) },
     { name: 'useIncome', hook: () => H.useIncome() },
-    { name: 'useProvisions', hook: () => H.useProvisions() },
     { name: 'useGoals', hook: () => H.useGoals() },
     { name: 'useLiabilities', hook: () => H.useLiabilities() },
     { name: 'useProposedSenders', hook: () => H.useProposedSenders() },
@@ -291,6 +293,11 @@ function cases(): Case[] {
     { name: 'useProposal', hook: () => H.useProposal() },
     { name: 'useUnreadAlertCount', hook: () => H.useUnreadAlertCount() },
     { name: 'useAgenda', hook: () => H.useAgenda('all'), langs: ALL },
+    { name: 'useComingUp', hook: () => H.useComingUp() }, // Today's: the Agenda's own read
+    { name: 'useDue', hook: () => H.useDue(), langs: ALL },
+    { name: 'useExplain(due)', hook: () => H.useExplain('due') },
+    { name: 'useExplain(outstanding)', hook: () => H.useExplain('outstanding') },
+    { name: 'useExplain(health)', hook: () => H.useExplain('health'), insights: true },
     { name: 'useReceipt', hook: () => H.useReceipt(rc1) },
     { name: 'useUnlinkedReceipts', hook: () => H.useUnlinkedReceipts('2026-09-20') },
     { name: 'useCategories', hook: () => H.useCategories() },
@@ -311,8 +318,8 @@ function cases(): Case[] {
 describe('screen queries', () => {
   // test.each needs the cases before the seed exists: resolve them lazily, one test per case and language.
   const NAMES: [string, Lang][] = [];
-  const langsOf: Record<string, Lang[] | undefined> = { useToday: ALL, useGroceries: ALL, useSubcategory: ALL, usePlan: ALL, useAgenda: ALL, useStores: ALL, useMoney: ALL, 'useMoney(last period)': ALL, useChanged: ALL, 'useChanged(last period)': ALL };
-  for (const n of ['useToday', 'useTransaction', 'useMerchantCount', 'useGroceries', 'useHealth', 'useCategory(boodschappen)', 'useCategory(wonen)', 'useSubcategory', 'useProduct', 'useMoney', 'useMoney(last period)', 'useChanged', 'useChanged(last period)', 'useProductPrices(last period)', 'usePlan', 'useBudgets', 'useFixed', 'useFixedDetail', 'useIncome', 'useProvisions', 'useGoals', 'useLiabilities', 'useProposedSenders', 'useWishlist', 'useProposal', 'useUnreadAlertCount', 'useAgenda', 'useReceipt', 'useUnlinkedReceipts', 'useCategories', 'useAccountsSheet', 'useDiagnostics', 'useSettingsSnapshot', 'useNeedsReviewCount', 'useStores', 'useStoreDetail', 'useLists', 'useListDetail', 'useListSuggestions', 'useListPrices']) {
+  const langsOf: Record<string, Lang[] | undefined> = { useToday: ALL, useGroceries: ALL, useSubcategory: ALL, usePlan: ALL, useAgenda: ALL, useDue: ALL, useStores: ALL, useMoney: ALL, 'useMoney(last period)': ALL, useChanged: ALL, 'useChanged(last period)': ALL };
+  for (const n of ['useToday', 'useTransaction', 'useMerchantCount', 'useGroceries', 'useHealth', 'useCategory(boodschappen)', 'useCategory(wonen)', 'useSubcategory', 'useProduct', 'useMoney', 'useMoney(last period)', 'useChanged', 'useChanged(last period)', 'useProductPrices(last period)', 'usePlan', 'useBudgets', 'useFixed', 'useFixedDetail', 'useIncome', 'useGoals', 'useLiabilities', 'useProposedSenders', 'useWishlist', 'useProposal', 'useUnreadAlertCount', 'useAgenda', 'useComingUp', 'useDue', 'useExplain(due)', 'useExplain(outstanding)', 'useExplain(health)', 'useReceipt', 'useUnlinkedReceipts', 'useCategories', 'useAccountsSheet', 'useDiagnostics', 'useSettingsSnapshot', 'useNeedsReviewCount', 'useStores', 'useStoreDetail', 'useLists', 'useListDetail', 'useListSuggestions', 'useListPrices']) {
     for (const lang of langsOf[n] ?? ['en']) NAMES.push([n, lang as Lang]);
   }
   test.each(NAMES)('%s (%s)', async (name, lang) => {
@@ -336,6 +343,38 @@ describe('screen queries', () => {
     expect(total.stmts).toBeLessThanOrEqual(budgetStmts);
     expect(total.cost).toBeLessThanOrEqual(budgetMs * SCALE * total.load);
   });
+});
+
+// Clarity C6: contracts, reserves and a shared yearly cost ride on the statements loadCycleInputs already runs.
+test('loadCycleInputs (a shared yearly cost with a reserve): four statements', async () => {
+  await clearHousehold(seed.db); // the seed's demo data has a household of its own
+  await createHouseholdRow(seed.db, { name: 'Thuis', myMemberId: 'me', now: NOW });
+  await addMember(seed.db, { id: 'me', name: 'Mo', color: 'brand', publicKey: 'AAAA', joinedAt: '2021-01-01T00:00:00.000Z' });
+  await addMember(seed.db, { id: 'sa', name: 'Sara', color: 'vers', publicKey: 'AAAA', joinedAt: '2021-01-01T00:00:00.000Z' });
+  const id = Number(raw.prepare("insert into commitments (label, amount_cents, cadence, due_day, due_month, category_id, confirmed, active, reserve_cents) select 'Opstal', 36000, 'yearly', 1, 3, id, 1, 1, 2000 from categories where key = 'wonen'").run().lastInsertRowid);
+  try {
+    await setSplit(seed.db, { kind: 'commitment', attachedId: id, label: 'Opstal', amountCents: 36000, payerId: 'me', mode: 'equal', since: '2021-10-01', cadence: 'yearly', dueDay: 1, dueMonth: 3, categoryKey: 'wonen' }, NOW);
+    const t = await within(BUDGET.screenMs, () => timeFn('loadCycleInputs', () => loadCycleInputs(seed.db, cycleFor(24, NOW))));
+    record('loadCycleInputs', '-', t, BUDGET.screenMs, { budgetStmts: 4 });
+    expect((t.result as Awaited<ReturnType<typeof loadCycleInputs>>).commitments.find((c) => c.id === id)).toMatchObject({ amountCents: 18000, reserveCents: 1000 });
+    expect(t.stmts).toBeLessThanOrEqual(4);
+    expect(t.cost).toBeLessThanOrEqual(BUDGET.screenMs * SCALE * t.load);
+  } finally {
+    await clearHousehold(seed.db);
+    raw.prepare('delete from share_splits').run();
+    raw.prepare('delete from commitments where id = ?').run(id);
+  }
+});
+
+// Clarity C6: Plan, Due on the Agenda's own reads (2 cycle + 4 inputs + 1 instalment facts + 1 reminders + 1 debit days); the Agenda one more than before C6.
+test('useDue: nine statements; loadAgenda: eleven', async () => {
+  useSession.setState({ lang: 'en', demo: false, state: null, demoKnown: true });
+  const [q] = await queriesOf(() => H.useDue());
+  const due = await within(BUDGET.screenMs, () => timeFn('useDue', () => q.queryFn!(ctx(q, undefined))));
+  expect(due.stmts).toBeLessThanOrEqual(9);
+  expect(due.cost).toBeLessThanOrEqual(BUDGET.screenMs * SCALE * due.load);
+  const agenda = await timeFn('loadAgenda', () => loadAgenda(seed.db, NOW), 1);
+  expect(agenda.stmts).toBeLessThanOrEqual(11);
 });
 
 // Settings → Sharing reads a household, its members, the switches, the outbox, two counts and the problems: eight statements however large the data.

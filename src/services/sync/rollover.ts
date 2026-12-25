@@ -38,8 +38,12 @@ export async function rolloverCyclesIfNeeded(db: Db, now: Date): Promise<{ close
   const open = await db.select({ id: cycles.id, start: cycles.startDate, end: cycles.endDate }).from(cycles).where(eq(cycles.closed, 0));
   const kept = [];
   for (const row of open) {
-    if (payday != null && cycleContaining(payday, row.start, salaryDates).start !== row.start) await db.delete(cycles).where(eq(cycles.id, row.id));
-    else kept.push(row);
+    const cycle = payday != null ? cycleContaining(payday, row.start, salaryDates) : null;
+    if (cycle && cycle.start !== row.start) { await db.delete(cycles).where(eq(cycles.id, row.id)); continue; }
+    // It ends when the period does as the salary dates say now: the next salary may have come early since the row was made.
+    const end = cycle?.end ?? row.end;
+    if (end !== row.end) await db.update(cycles).set({ endDate: end }).where(eq(cycles.id, row.id));
+    kept.push({ ...row, end });
   }
   const ids = planRollover(kept, today);
   if (ids.length) {

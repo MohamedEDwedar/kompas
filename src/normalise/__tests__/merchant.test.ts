@@ -38,7 +38,7 @@ test('cardLine: method, place and the moment of the payment', () => {
 });
 // A payment service's account collects for many payees: Tikkie, Adyen, MultiSafepay… The payee names the store.
 test('a collecting payment service: the payee before "via", or the name on an Adyen account, keys the row', () => {
-  expect(mk('', { counterpartyIban: 'NL13ABNA0506417344', counterpartyName: 'Safa Mosa via Tikkie' })).toBe('name:SAFA MOSA');
+  expect(mk('', { counterpartyIban: 'NL13ABNA0506417344', counterpartyName: 'Kees Voorbeeld via Tikkie' })).toBe('name:KEES VOORBEELD');
   expect(mk('', { counterpartyIban: 'NL17DEUT0265262879', counterpartyName: 'Zwembadstore.com via MultiSafepay' })).toBe('name:ZWEMBADSTORE.COM');
   expect(mk('', { counterpartyIban: 'NL04ADYB2017400157', counterpartyName: 'Taptap Send EU' })).toBe('name:TAPTAP SEND EU');
   expect(mk('', { counterpartyIban: 'NL04ADYB2017400157', counterpartyName: 'Wise' })).toBe('name:WISE');
@@ -63,7 +63,7 @@ test('isTransferNamed: a SEPA "Naam:" line is a transfer name; a card payment or
   expect(isTransferNamed('SEPA Incasso algemeen doorlopend   Incassant: NL12ZZZ1   Naam: Ziggo Services BV   Machtiging: 1')).toBe(true);
   expect(isTransferNamed('BEA, Betaalpas   AH TO GO 4412,PAS1   NR:X, 1.1.26/1:00')).toBe(false);
   expect(isTransferNamed('GEA, Betaalpas   GELDMAAT VEGHEL,PAS123   NR:X, 12.09.26/09:12')).toBe(false);
-  expect(isTransferNamed('/TRTP/iDEAL/WERO/IBAN/NL13ABNA0506417344/BIC/ABNANL2A/NAME/Safa Mosa via Tikkie/REMI/x')).toBe(true);
+  expect(isTransferNamed('/TRTP/iDEAL/WERO/IBAN/NL13ABNA0506417344/BIC/ABNANL2A/NAME/Kees Voorbeeld via Tikkie/REMI/x')).toBe(true);
   expect(isTransferNamed('ECOM, BETAALPAS GIVLI, LLC NR:INUJPHLM, 21.05.26/13:00 NEWARK')).toBe(false);
 });
 test('storeKeyForName keys a receipt or purchase name like a bank row', () => {
@@ -97,7 +97,7 @@ test('paymentMethod: card method, the collecting service, iDEAL, direct debit or
   expect(paymentMethod('BEA, Betaalpas   ALBERT HEIJN 1633 VEGHEL,PAS123   NR:8H2K3L, 12.09.26/14:31', null)).toBe('Debit card');
   expect(paymentMethod('ECOM, Creditcard   SHOP NR:1, 01.01.26/10:00 X', null)).toBe('Credit card');
   expect(paymentMethod('GEA, Betaalpas   GELDMAAT NR:1, 01.01.26/10:00 VEGHEL', null)).toBeNull();
-  expect(paymentMethod('/TRTP/iDEAL/Wero/IBAN/NL13ABNA0506417344/NAME/Safa Mosa via Tikkie/REMI/x', 'Safa Mosa via Tikkie')).toBe('Tikkie');
+  expect(paymentMethod('/TRTP/iDEAL/Wero/IBAN/NL13ABNA0506417344/NAME/Kees Voorbeeld via Tikkie/REMI/x', 'Kees Voorbeeld via Tikkie')).toBe('Tikkie');
   expect(paymentMethod('/TRTP/iDEAL/Wero/IBAN/NL04ADYB2017400157/NAME/Wise/REMI/x', 'Wise')).toBe('iDEAL');
   expect(paymentMethod('/TRTP/SEPA Incasso algemeen doorlopend/CSID/NL1/NAME/Vattenfall/REMI/x', 'Vattenfall')).toBe('Direct debit');
   expect(paymentMethod('SEPA Overboeking   IBAN: NL99BANK0000009876   Naam: Woningstichting', null)).toBe('Transfer');

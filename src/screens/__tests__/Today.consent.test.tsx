@@ -8,6 +8,7 @@ import { useOverlay } from '@/state/overlay';
 jest.mock('expo-router', () => ({ usePathname: () => '/', useRouter: () => ({ push: jest.fn() }) }));
 jest.mock('@/hooks/useToday', () => ({ useToday: jest.fn() }));
 jest.mock('@/hooks/useUnreadAlertCount', () => ({ useUnreadAlertCount: () => 0 }));
+jest.mock('@/hooks/useAgenda', () => ({ useComingUp: () => [] }));
 jest.mock('@/data/db', () => ({ getDb: () => ({}) }));
 jest.mock('@/services/sync/appSync', () => {
   const { create } = require('zustand');

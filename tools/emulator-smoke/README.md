@@ -11,13 +11,21 @@ step what was on the screen (`<step>.xml`). A failure does not stop the run; ste
 a skipped step also makes the run red.
 
 ## What it proves
-1. **Update.** The older version (`46eaa9f0`, before Clarity C5 and C10) is installed and started. A reminder with a date, a
-   fixed cost and a cash payment are typed in through its screens. The new version is installed over it (`adb install -r`),
-   starts, and shows the reminder and the fixed cost; the database has the columns of migrations 0043 and 0044, passes
-   SQLite's integrity check and holds the same rows (the cash payment is checked there only: no page lists one).
+1. **Update.** The older version (`46ed009a`, before Clarity C6) is installed and started. A reminder with a date, a
+   fixed cost and a cash payment are typed in through its screens. Then `put_data()` writes a bank account into its database
+   (eight months of payments, a salary with its payday, a rent, a quarterly bill, a yearly bill still due in this period, two
+   yearly costs with what is set aside for them, an order paid later), because nothing on an emulator can bring one in. Left to spend and the lines of its
+   explanation are read from the screen. The new version is installed over it (`adb install -r`), starts, and shows the
+   reminder and the fixed costs; the database has the columns of migrations 0043 to 0045, passes SQLite's integrity check
+   and holds the same rows (the cash payment is checked there only: no page lists one). Left to spend is read again, and the
+   summary has both readings side by side: what was set aside for the yearly costs must still be, the total on the screen
+   must be the database's, and Left to spend falls by the quarterly bill only (it had no month, so it counted nowhere): the
+   yearly bill takes off as much as before, though most of it now stands under Fixed costs and a twelfth is set aside.
 2. **Demo.** Demo mode is switched on in Settings → Diagnostics. The main pages open and show texts and amounts of the
-   demo data, and Android's back key returns from a pushed page to where it came from. Then the language is switched to
-   Arabic on the real data, and the main pages open in Arabic, mirrored.
+   demo data, and Android's back key returns from a pushed page to where it came from. Due and the yearly fixed costs open
+   once more at the largest text of Android's settings (200 %). A shopping list shows where its shops' prices come from and its prices
+   after a check, in English and in Arabic (the demo asks no shop). Then the language is switched to Arabic on the real data,
+   those two pages open at 200 % there too, and the main pages open in Arabic, mirrored.
 3. **No crash.** No fatal exception, native crash, ANR or unhandled JavaScript error of the app in the log, in either
    version. An error the app caught and logged itself is listed in the summary and does not fail the run. As a control,
    the app is crashed on purpose at the very end (`logcat-control.txt`), to show that the check sees a crash.
@@ -25,7 +33,7 @@ a skipped step also makes the run red.
 ## What it does not prove
 - Anything that needs an account or a device: bank, mail and shop logins, the camera, sharing between phones, a backup to a
   file, notifications that arrive (the permission is granted beforehand, so Android's question is not seen either).
-- An update of a real database: the one here holds three records. Nor the owner's signing key or the arm64 APK: both APKs
+- An update of a real database: the one here is small and made up. Nor the owner's signing key or the arm64 APK: both APKs
   here are x86_64 and signed again with a key made in the run.
 - How it looks. It reads texts, so cut-off text or a wrong colour is only seen by looking at the screenshots.
 - The on-screen keyboard: it is switched off, so what it covers is not tested.

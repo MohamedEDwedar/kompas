@@ -133,7 +133,7 @@ async function resetReceipts(db: Db) {
     FORGET_PAID_PRICES,
     FORGET_REFUNDS,
   ]);
-  await dropSettings(db, 'receipt.dismissed.%');
+  await dropSettings(db, 'receipt.dismissed.%', 'receipt.cancelled.%');
   await forgetListChecks(db);
   await deleteReceiptPhotos(...photos); // failures (already gone, or web) are logged there
   clearLogFiles();
@@ -159,7 +159,7 @@ async function resetMail(db: Db) {
     FORGET_PAID_PRICES,
     FORGET_REFUNDS,
   ]);
-  await dropSettings(db, 'mailTriage%');
+  await dropSettings(db, 'mailTriage%', 'receipt.cancelled.%');
   await forgetListChecks(db);
 }
 

@@ -50,6 +50,14 @@ test('§10 designs in Dutch and English', () => {
   expect(alertCopy('stale_data', { days: 3 }, 'nl').title).toBe('Kompas is 3 dagen niet bijgewerkt');
 });
 
+// Clarity C6 (P-12): a yearly cost has money set aside, so its notice says what is due and when, in the words of a due fixed cost, and no longer "not covered".
+test('calendar_upcoming: the amount and the day, in nl, en and ar', () => {
+  const p = { label: 'Fietsfonds', amountCents: 40000, date: '2026-10-05', days: 24 };
+  expect(alertCopy('calendar_upcoming', p, 'en')).toEqual({ title: 'Fietsfonds €400 on 5 Oct', body: '€400 expected.', action: null });
+  expect(alertCopy('calendar_upcoming', p, 'nl')).toEqual({ title: 'Fietsfonds € 400 op 5 okt', body: '€ 400 verwacht.', action: null });
+  expect(alertCopy('calendar_upcoming', p, 'ar').title).toMatch(/Fietsfonds.*٤٠٠.*في ٥ أكتوبر/);
+});
+
 // Phase 6c: the mail alerts in the prototype's own inbox copy (4-insights-settings.html), for any amount.
 test('mail alerts read like the prototype inbox in all three languages', () => {
   expect(alertCopy('purchase_pending_stale', P.purchase_pending_stale, 'nl')).toEqual({ title: 'bol.com € 103 niet gezien op je bankrekening', body: 'Betaald met cadeaukaart of contant? Anders vervalt de bon.', action: null });

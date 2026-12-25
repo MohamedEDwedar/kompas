@@ -66,3 +66,12 @@ test('SectionHeader shows a plain meta string on the right when there is no link
   expect(getByText('Afzenders')).toBeTruthy();
   expect(getByText('12 actief')).toBeTruthy();
 });
+
+// Review of Task 12, M-8: the row is drawn 32 px high and reaches the 48 px target through hitSlop, like the chips.
+test('a KvRow that opens something has a touch area of 48 px', async () => {
+  const onPress = jest.fn();
+  const { getByRole } = await render(<KvRow k="Set aside per month" v={null} onPress={onPress} />);
+  expect(getByRole('button').props.hitSlop).toEqual({ top: 8, bottom: 8 });
+  await fireEvent.press(getByRole('button'));
+  expect(onPress).toHaveBeenCalledTimes(1);
+});

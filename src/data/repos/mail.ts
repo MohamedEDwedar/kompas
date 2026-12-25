@@ -1,6 +1,7 @@
-import { and, asc, count, eq, inArray, isNotNull } from 'drizzle-orm';
+import { and, asc, count, eq, inArray, isNotNull, min, sql } from 'drizzle-orm';
 import type { Db } from '../db';
 import { mailAccounts, mailMessages, mailSenders, tasks } from '../schema';
+import { amsterdamDay } from '@/lib/dateMath';
 
 // Phase 6c Task 3 (phone spec §25.5): mailboxes, the senders Kompas reads, and the messages it has seen.
 export type MailAccountRow = typeof mailAccounts.$inferSelect;
@@ -65,6 +66,22 @@ export async function insertMessage(db: Db, m: { mailAccountId: number; messageI
 }
 export async function markProcessed(db: Db, id: number, classification: string, purchaseId: number | null, now: string): Promise<void> {
   await db.update(mailMessages).set({ classification, purchaseId, processedAt: now }).where(eq(mailMessages.id, id));
+}
+/** Which order a mail is about, before the mail counts as read: what is owed is worked out while it is being read. */
+export async function pointAtReceipt(db: Db, id: number, receiptId: number): Promise<void> {
+  await db.update(mailMessages).set({ purchaseId: receiptId }).where(eq(mailMessages.id, id));
+}
+/** The day (Amsterdam) the first mail about each of these receipts came in. One pass over the mail, whatever their number. */
+export async function firstMailDays(db: Db, receiptIds: number[]): Promise<Map<number, string>> {
+  if (!receiptIds.length) return new Map();
+  const rows = await db.select({ id: mailMessages.purchaseId, at: min(mailMessages.receivedAt) }).from(mailMessages)
+    .where(sql`${mailMessages.purchaseId} in (select value from json_each(${JSON.stringify(receiptIds)}))`).groupBy(mailMessages.purchaseId);
+  return new Map(rows.flatMap(({ id, at }) => (id != null && !Number.isNaN(Date.parse(at ?? '')) ? [[id, amsterdamDay(new Date(at!))] as const] : [])));
+}
+/** When the newest mail about a receipt came in (ms); 0 when none is on the phone. */
+export async function newestMailAt(db: Db, receiptId: number): Promise<number> {
+  const rows = await db.select({ at: mailMessages.receivedAt }).from(mailMessages).where(eq(mailMessages.purchaseId, receiptId));
+  return Math.max(0, ...rows.map((r) => Date.parse(r.at)).filter((t) => !Number.isNaN(t)));
 }
 
 /** Senders the owner has switched on. */

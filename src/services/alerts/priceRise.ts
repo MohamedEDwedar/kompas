@@ -1,12 +1,12 @@
 // C10: a price rise on a fixed cost. Pure: what counts as a rise, and whether a debit can be the cost's own payment.
 import { occurrencesBetween } from '@/engine/occurrence';
+import { paidWindowDays } from '@/engine/paidWindow';
 import { addDays } from '@/lib/dateMath';
 
 const MIN_RISE_CENTS = 100; // at least one euro
 const MIN_RISE_PERCENT = 3; // and more than 3 percent
 export const MAX_TIMES = 3; // the linker attaches every debit of the merchant: above this it is another purchase
-export const DUE_WINDOW_DAYS = 7; // a cost's payment lies this close to its due day
-export const NO_DUE_DAY_LOOKBACK = 14; // without a due day: a normal payment this recent means the larger one is extra
+const NO_DUE_DAY_LOOKBACK = 14; // without a due day: a normal payment this recent means the larger one is extra
 
 /** The new debit is more than 3 % and at least one euro above the recorded amount. Integer cents only. */
 export function isPriceRise(recordedCents: number, paidCents: number): boolean {
@@ -30,17 +30,18 @@ export interface RecordedCost { id: number; label: string; amountCents: number; 
 
 /**
  * Whether `debit` shows the cost's new price, and then the days in which a normal payment would show it was an extra
- * purchase after all. `others` are all the cost's linked debits. With a due day the debit lies within a week of an
- * occurrence with no normal payment in that week either side; without one, none in the 14 days before it.
+ * purchase after all. `others` are all the cost's linked debits. With a due day the debit lies near an occurrence
+ * (paidWindow.ts) with no normal payment in those days either side; without one, none in the 14 days before it.
  */
 export function riseWindow(c: RecordedCost, debit: LinkedDebit, others: LinkedDebit[]): { windowFrom: string; windowTo: string } | null {
   if (!isPriceRise(c.amountCents, debit.cents) || debit.cents > c.amountCents * MAX_TIMES) return null;
   let windowFrom: string, windowTo: string, lookTo: string;
+  const near = paidWindowDays(c.cadence);
   if (c.dueDay != null) {
-    const [due] = occurrencesBetween({ ...c, categoryKey: '' }, addDays(debit.d, -DUE_WINDOW_DAYS), addDays(debit.d, DUE_WINDOW_DAYS));
+    const [due] = occurrencesBetween({ ...c, categoryKey: '' }, addDays(debit.d, -near), addDays(debit.d, near));
     if (!due) return null;
-    windowFrom = addDays(due, -DUE_WINDOW_DAYS);
-    windowTo = lookTo = addDays(due, DUE_WINDOW_DAYS);
+    windowFrom = addDays(due, -near);
+    windowTo = lookTo = addDays(due, near);
   } else {
     windowFrom = addDays(debit.d, -NO_DUE_DAY_LOOKBACK);
     windowTo = addDays(debit.d, NO_DUE_DAY_LOOKBACK);

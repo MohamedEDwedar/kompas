@@ -18,6 +18,7 @@ import { SyncStatus } from '@/components/SyncStatus';
 import { FigureTile, FigureMeta, FigureMetaText, FigureLink, MiniTrack } from '@/components/FigureTile';
 import { Sparkline } from '@/components/charts/Sparkline';
 import { DayBars } from '@/components/DayBars';
+import { ComingUp } from '@/components/ComingUp';
 import { CategoryTile } from '@/components/CategoryTile';
 import { Chip } from '@/components/Chip';
 import { SectionHeader } from '@/components/SectionHeader';
@@ -30,7 +31,10 @@ import { useSession, type Lang } from '@/state/session';
 import { useClock } from '@/lib/clock';
 import { useOverlay } from '@/state/overlay';
 import { useToday, type BannerModel, type TodayModel } from '@/hooks/useToday';
+import { useComingUp } from '@/hooks/useAgenda';
+import type { ComingUpRow } from '@/hooks/agendaRows';
 import { useReconnect } from '@/hooks/useReconnect';
+import { paymentRoute } from '@/navigation/paymentRoute';
 import { t } from '@/i18n';
 import { relativeDay, formatDay, amsterdamDay } from '@/lib/dates';
 import { daysBetween } from '@/lib/dateMath';
@@ -41,6 +45,7 @@ import {
   commitmentDue,
   daysAgo,
   daysLeftLower,
+  dotLine,
   dayOfCycle,
   paidOf,
   perDayAverage,
@@ -79,6 +84,7 @@ export function Today() {
   }
   const writeSetting = useSettingWrite();
   const reconnect = useReconnect();
+  const comingUp = useComingUp();
   const [heroBottom, setHeroBottom] = useState<number | null>(null);
 
   if (!model) return null;
@@ -89,6 +95,13 @@ export function Today() {
   const isNegative = model.hero?.negative ?? false;
   const isData = !isSetup && !isNoPayday && !isPayday && !isNegative;
   const cycle = isSetup || isNoPayday ? null : model.cycle;
+
+  // Coming up: a payment opens its own page, an appointment or a to-do its sheet.
+  function openNext(r: ComingUpRow) {
+    const to = r.target && paymentRoute(r.target);
+    if (to) router.push(to);
+    else if (r.taskId != null) openSheet('agenda-detail', { id: r.taskId });
+  }
 
   function bannerActions(b: BannerModel) {
     const actions: { label: string; onPress: () => void; muted?: boolean }[] = [];
@@ -219,6 +232,8 @@ export function Today() {
         />
       )}
 
+      {!isSetup && !isNoPayday && <ComingUp rows={comingUp} onOpen={openNext} onAll={() => router.navigate('/agenda')} />}
+
       {!isNoPayday && !checklist && (
         <>
           <SectionHeader
@@ -289,7 +304,7 @@ function DataFigures({ model, nextLine, now }: { model: TodayModel; nextLine: Re
   const balance = model.balance!;
   const paidCents = model.fixed.foundCents - model.fixed.remainingCents;
   const partsTotal = model.liabilityParts.reduce((a, p) => a + p.cents, 0);
-  const klarna = [t('klarna', lang), ...model.liabilityParts.map((p) => `${p.name} ${whole(p.cents, lang)}`)].join(' · ');
+  const klarna = dotLine([t('klarna', lang), ...model.liabilityParts.map((p) => `${p.name}\u00a0${whole(p.cents, lang).replace(/ /g, '\u00a0')}`)], lang); // a line breaks between two shops, never before an amount
   return (
     <>
       <View style={{ marginTop: 14 }}>

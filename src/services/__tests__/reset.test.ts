@@ -3,6 +3,7 @@ import { __setImageStoreForTests } from '@/integrations/images/registry';
 import { makeTestDb } from '@/data/__tests__/testDb';
 import { seedDemo } from '@/data/demo/seed';
 import { raiseAlert } from '@/data/repos/alerts';
+import { deleteCommitment, saveCommitment, saveIncome } from '@/data/repos/planWrite';
 import { setSetting } from '@/data/repos/settings';
 import { insertTask } from '@/data/repos/tasks';
 import { alerts } from '@/data/schema';
@@ -70,6 +71,24 @@ test('resetting shops opens every row the owner did not file for the classifier,
   await resetArea(db, 'shops');
   expect(count(raw, 'transactions', `where merchant_key <> '' and (category_source is null or category_source <> 'manual')`)).toBe(0);
   expect(count(raw, 'transactions', `where category_source = 'manual' and category_id is not null`)).toBe(manual);
+});
+
+// Clarity C6: the seeding of the six yearly costs remembers the ones deleted, and the ones the owner had under that name; "Reset plan" forgets that with the plan.
+test('after the plan was reset, a main income brings all six yearly costs back', async () => {
+  const { db, raw } = makeTestDb();
+  await seedTaxonomy(db);
+  const idOf = (sql: string) => (raw.prepare(sql).get() as { id: number }).id;
+  const income = () => saveIncome(db, { label: 'Salaris', amountCents: 330000, cadence: 'monthly', dayOfMonth: 25, month: null, makePrimary: true });
+  await saveCommitment(db, { label: 'Vakantie', amountCents: 100000, cadence: 'yearly', dueDay: 1, dueMonth: 7, categoryId: idOf(`select id from categories where key = 'vakantie'`) });
+  await income();
+  await deleteCommitment(db, idOf(`select id from commitments where merchant_key = 'calendar:apk-onderhoud'`));
+  await income();
+  const seeds = () => count(raw, 'commitments', `where merchant_key like 'calendar:%'`);
+  expect(seeds()).toBe(4);
+  await resetArea(db, 'plan');
+  expect(count(raw, 'commitments')).toBe(0);
+  await income();
+  expect([seeds(), count(raw, 'commitments')]).toEqual([6, 6]);
 });
 
 test('reset everything: a first run, with the taxonomy, AI settings, language and theme kept', async () => {

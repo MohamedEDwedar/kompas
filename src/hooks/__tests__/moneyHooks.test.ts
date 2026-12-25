@@ -4,7 +4,8 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { seedMoney } from '@/data/__tests__/moneyFixture';
 import { makeTestDb } from '@/data/__tests__/testDb';
 import { setSetting } from '@/data/repos/settings';
-import { accounts, commitments } from '@/data/schema';
+import { seedDemo } from '@/data/demo/seed';
+import { accounts, budgets, commitments } from '@/data/schema';
 import { seedTaxonomy } from '@/data/seed';
 import { cashLog, merchantAliases, receiptItems, receipts, shareSplits, transactions } from '@/data/schema';
 import { usePeriod } from '@/state/period';
@@ -15,6 +16,7 @@ import { invalidate, qk, rootsReading, WRITE_AREAS, type WriteKind } from '../qu
 import { useCategory } from '../useCategory';
 import { categoryTotals } from '@/data/repos/money';
 import { paidLines } from '@/data/repos/products';
+import { cancelWaitingOrder, uncancelOrder } from '@/data/repos/receipts';
 import { resolvePeriod, THIS_PERIOD } from '@/engine/period';
 import { useChanged } from '../useChanged';
 import { useExplain } from '../useExplain';
@@ -241,6 +243,24 @@ describe('a product', () => {
     expect((await paidLines(db, { product: 'koffie' }, { from: '2026-06-15', to: '2026-09-13' })).map((l) => l.chain)).toEqual(['ah']);
     await receipt('Jumbo', '2026-09-08', [['koffie', 450]]);
     expect(await shops()).toEqual([['Albert Heijn', 399, true, [399]], ['Jumbo', 450, false, [450]], ['Lidl', 99, false, [99]]]);
+  });
+
+  // Main strikes such an order since C6, so its lines were never paid. It stays in the history, as every struck order does.
+  test('an order that was cancelled before it was paid is no price; when it goes on after all, it is one again', async () => {
+    const { db, receipt } = await ledger();
+    await receipt('Albert Heijn', '2026-09-09', [['koffie', 399]]);
+    await receipt('Jumbo', '2026-09-08', [['koffie', 450]]);
+    const order = await receipt('Lidl', '2026-09-10', [['koffie', 99]], { source: 'mail' });
+    const read = async () => [
+      (await loaded(() => useProductPrices('koffie'))).result.current.data!.shops.filter((s) => s.cheapest).map((s) => s.name),
+      (await paidLines(db, { product: 'koffie' }, { from: '2026-06-15', to: '2026-09-13' })).map((l) => l.chain),
+    ];
+    const paid = [['Lidl'], ['lidl', 'ah', 'jumbo']];
+    expect(await read()).toEqual(paid);
+    expect(await cancelWaitingOrder(db, order, '2026-09-11', '2026-09-11T08:00:00.000Z')).toBe(true);
+    expect(await read()).toEqual([['Albert Heijn'], ['ah', 'jumbo']]);
+    await uncancelOrder(db, order);
+    expect(await read()).toEqual(paid);
   });
 
   test('"Cheapest now" is among the prices of the last 90 days: on the 90th day a price counts, the day after it does not', async () => {
@@ -659,6 +679,42 @@ describe('a category page', () => {
     await tx('2026-09-09', 8000, 'name:zalando', { category: 'terugbetaling' });
     const r = await loaded(() => useCategory('terugbetaling'));
     expect(r.result.current.data).toMatchObject({ label: 'Refund', spentCents: -8000, limitCents: null, series: [] });
+  });
+
+  // Clarity C6, Task 12b point 1 and T12-j: with a budget the page shows the budget's own spend. Its sentence is about cash and orders paid later, so it
+  // stands there only when one of them is in the budget and not in the Money row; another reason for a difference has no sentence.
+  test('a budget that is not its Money row says why when it is cash or an order paid later, and only then', async () => {
+    const { db, cat, acc, tx } = await mixed();
+    for (const key of ['uiteten', 'boodschappen', 'kleding']) await db.insert(budgets).values({ categoryId: cat[key], limitCents: 20000, createdAt: 't' });
+    const page = async (key: string) => { const d = (await loaded(() => useCategory(key))).result.current.data!; return [d.spentCents - ((await rows(db)).find((c) => c.key === key)?.cents ?? 0), !!d.differs]; };
+    expect(await page('uiteten')).toEqual([800, true]); // cash
+    expect(await page('boodschappen')).toEqual([-2500, false]); // a fixed cost paid in this category
+    expect(await page('kleding')).toEqual([0, false]);
+    await tx('2026-09-08', 5000, 'name:shop', { category: 'kleding' }); // more came back than went out: a budget stops at nothing spent
+    expect(await page('kleding')).toEqual([5000, false]);
+    await db.insert(transactions).values({ accountId: acc, bookingDate: '2026-09-09', amountCents: -6000, descriptionRaw: 'Klarna · Shop', merchantKey: 'name:shop', categoryId: cat.kleding, source: 'manual', dedupeHash: 'receipt:1', createdAt: 't' }); // an order paid later
+    expect(await page('kleding')).toEqual([6000, true]);
+    expect((await loaded(() => useCategory('wonen'))).result.current.data!.differs).toBeFalsy();
+  });
+
+  // Point 6: a page left open over midnight counts the new day.
+  test('the next day the page is read again', async () => {
+    const { db, cat } = await ledger();
+    await db.insert(budgets).values({ categoryId: cat.boodschappen, limitCents: 20000, createdAt: 't' });
+    const r = await loaded(() => useCategory('boodschappen'));
+    expect(r.result.current.data!.cycle.elapsed).toBe(21);
+    mockNow = new Date('2026-09-14T12:00:00+02:00');
+    await act(async () => { r.rerender({}); });
+    await waitFor(() => expect(r.result.current.data?.cycle.elapsed).toBe(22));
+  });
+
+  test('in demo only the frame of it says so', async () => {
+    mockDb = makeTestDb().db;
+    await seedDemo(mockDb as Parameters<typeof seedDemo>[0], null);
+    useSession.setState({ demo: true });
+    expect((await loaded(() => useCategory('boodschappen'))).result.current.data!.differs).toBeFalsy();
+    useSession.setState({ demo: true, state: 'differs' });
+    expect((await loaded(() => useCategory('boodschappen'))).result.current.data).toMatchObject({ spentCents: 31200, differs: true });
   });
 
   test('in demo it shows the figure of the Money frame', async () => {

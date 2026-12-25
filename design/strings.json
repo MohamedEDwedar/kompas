@@ -1,8 +1,8 @@
 {
-  "generated": "2026-12-24T14:38:50.022Z",
+  "generated": "2026-12-25T17:11:17.907Z",
   "source": "prototype/parts/8-ar.html, 9-i18n.html, 10-extra-i18n.html",
   "note": "English is the source: each record is { en, nl, ar } and its key is a stable slug of the English (a second translation of the same English gets \"-2\"). Patterns match English composed sentences and give Dutch (nl) and Arabic (ar). Numbers and amounts are written in the source notation (Dutch's own, € 1.234,56); `numbers` holds each language's own notation (decimal and group marks, the currency label and its place, sign spacing, default digits), which the prototype's t() and the app's formatter show them in; Arabic wraps each amount in an LRI/PDI isolate at render time.",
-  "count": 1819,
+  "count": 1828,
   "missingNl": 0,
   "missingAr": 1,
   "strings": {
@@ -145,11 +145,6 @@
       "en": "MOT & maintenance",
       "nl": "APK & onderhoud",
       "ar": "الفحص الفني والصيانة"
-    },
-    "april-eur-400-per-year": {
-      "en": "April · € 400 per year",
-      "nl": "april · € 400 per jaar",
-      "ar": "أبريل · € 400 في السنة"
     },
     "items": {
       "en": "Items",
@@ -451,16 +446,6 @@
       "nl": "Galerij",
       "ar": "المعرض"
     },
-    "events": {
-      "en": "Events",
-      "nl": "Gebeurtenissen",
-      "ar": "الأحداث"
-    },
-    "covered": {
-      "en": "covered",
-      "nl": "gedekt",
-      "ar": "مغطّى"
-    },
     "bought": {
       "en": "Bought",
       "nl": "Gekocht",
@@ -686,11 +671,6 @@
       "nl": "8× · mediaan € 4,50",
       "ar": "8× · الوسيط € 4,50"
     },
-    "january-eur-385-per-year": {
-      "en": "January · € 385 per year",
-      "nl": "januari · € 385 per jaar",
-      "ar": "يناير · € 385 في السنة"
-    },
     "you-sign-in-at-abn-amro-kompas-only-sees-your-cu": {
       "en": "You sign in at ABN AMRO. Kompas only sees your current account, 180 days.",
       "nl": "Je logt in bij ABN AMRO. Kompas ziet alleen je betaalrekening, 180 dagen.",
@@ -710,11 +690,6 @@
       "en": "Your median",
       "nl": "Jouw mediaan",
       "ar": "وسيطك"
-    },
-    "july-eur-1-200-per-year": {
-      "en": "July · € 1.200 per year",
-      "nl": "juli · € 1.200 per jaar",
-      "ar": "يوليو · € 1.200 في السنة"
     },
     "chicken-fillet-500g": {
       "en": "Chicken fillet 500g",
@@ -881,11 +856,6 @@
       "nl": "Markeer als vaste last",
       "ar": "وسم كتكلفة ثابتة"
     },
-    "may-income": {
-      "en": "May · income",
-      "nl": "mei · inkomen",
-      "ar": "مايو · دخل"
-    },
     "notifications": {
       "en": "Notifications",
       "nl": "Meldingen",
@@ -915,11 +885,6 @@
       "en": "Dismiss",
       "nl": "Negeren",
       "ar": "تجاهل"
-    },
-    "not-covered": {
-      "en": "not covered",
-      "nl": "niet gedekt",
-      "ar": "غير مغطّى"
     },
     "not-now": {
       "en": "Not now",
@@ -1511,21 +1476,6 @@
       "nl": "€ 1.830 per maand, 14 posten",
       "ar": "€ 1.830 شهريًا، 14 بندًا"
     },
-    "eur-100-mo": {
-      "en": "€ 100 /mo",
-      "nl": "€ 100 /mnd",
-      "ar": "€ 100 /شهر"
-    },
-    "eur-32-mo": {
-      "en": "€ 32 /mo",
-      "nl": "€ 32 /mnd",
-      "ar": "€ 32 /شهر"
-    },
-    "eur-33-mo": {
-      "en": "€ 33 /mo",
-      "nl": "€ 33 /mnd",
-      "ar": "€ 33 /شهر"
-    },
     "eur-12-per-month": {
       "en": "€ 12 per month",
       "nl": "€ 12 per maand",
@@ -1731,10 +1681,10 @@
       "nl": "deel van je inkomen dat naar sparen ging",
       "ar": "حصة دخلك التي ذهبت إلى الادخار"
     },
-    "months-of-fixed-costs-your-buffer-covers": {
-      "en": "months of fixed costs your buffer covers",
-      "nl": "maanden vaste lasten die je buffer dekt",
-      "ar": "أشهر التكاليف الثابتة التي يغطيها احتياطيك"
+    "months-of-usual-costs-your-buffer-covers": {
+      "en": "months of usual costs your buffer covers",
+      "nl": "maanden gewone kosten die je buffer dekt",
+      "ar": "أشهر التكاليف المعتادة التي يغطيها احتياطيك"
     },
     "share-of-your-income-that-is-fixed": {
       "en": "share of your income that is fixed",
@@ -2626,11 +2576,6 @@
       "nl": "Actief · 12",
       "ar": "نشط · 12"
     },
-    "admin": {
-      "en": "admin",
-      "nl": "admin",
-      "ar": "إداري"
-    },
     "add-sender-bol-com": {
       "en": "Add sender? bol.com",
       "nl": "Afzender toevoegen? bol.com",
@@ -2710,11 +2655,6 @@
       "en": "API key (DeepSeek)",
       "nl": "API-sleutel (DeepSeek)",
       "ar": "مفتاح API (DeepSeek)"
-    },
-    "mot-maintenance-in-24-days-not-covered": {
-      "en": "MOT & maintenance in 24 days, not covered",
-      "nl": "APK & onderhoud over 24 dagen, niet gedekt",
-      "ar": "الفحص الفني والصيانة بعد 24 يومًا، غير مغطّى"
     },
     "april": {
       "en": "April",
@@ -3256,11 +3196,6 @@
       "nl": "Koppel e-mail",
       "ar": "ربط البريد"
     },
-    "cost": {
-      "en": "cost",
-      "nl": "kosten",
-      "ar": "تكلفة"
-    },
     "last-payment": {
       "en": "Last payment",
       "nl": "Laatste betaling",
@@ -3516,11 +3451,6 @@
       "nl": "Patroon",
       "ar": "النمط"
     },
-    "per-year": {
-      "en": "Per year",
-      "nl": "Per jaar",
-      "ar": "سنويًا"
-    },
     "per-buy": {
       "en": "Per buy",
       "nl": "Per keer",
@@ -3650,11 +3580,6 @@
       "en": "Socks 3-pack",
       "nl": "Sokken 3-pack",
       "ar": "جوارب 3 أزواج"
-    },
-    "kind": {
-      "en": "Kind",
-      "nl": "Soort",
-      "ar": "النوع"
     },
     "savings-2": {
       "en": "savings",
@@ -3975,11 +3900,6 @@
       "en": "€ 32 per day, 31 days to payday",
       "nl": "€ 32 per dag, nog 31 dagen tot salaris",
       "ar": "€ 32 في اليوم، 31 يومًا حتى الراتب"
-    },
-    "eur-400-expected-eur-264-set-aside": {
-      "en": "€ 400 expected, € 264 set aside.",
-      "nl": "€ 400 verwacht, € 264 opzij.",
-      "ar": "€ 400 متوقعة، € 264 مخصصة."
     },
     "eur-412-at-1-provider-next-instalment-5-oct": {
       "en": "€ 412 at 1 provider · next instalment 5 Oct",
@@ -6851,11 +6771,6 @@
       "nl": "prijzenbestand",
       "ar": "ملف الأسعار"
     },
-    "price-file-only": {
-      "en": "price file only",
-      "nl": "alleen prijzenbestand",
-      "ar": "ملف الأسعار فقط"
-    },
     "prices-differ": {
       "en": "prices differ",
       "nl": "prijzen verschillen",
@@ -7890,11 +7805,6 @@
       "en": "Yearly fixed costs",
       "nl": "Jaarlijkse vaste lasten",
       "ar": "تكاليف ثابتة سنوية"
-    },
-    "yearly-fixed-cost": {
-      "en": "Yearly fixed cost",
-      "nl": "Jaarlijkse vaste last",
-      "ar": "تكلفة ثابتة سنوية"
     },
     "typical": {
       "en": "Typical",
@@ -9031,6 +8941,141 @@
       "nl": "Bankkoppeling verloopt over 1 dag",
       "ar": "ربط البنك ينتهي بعد يوم واحد"
     },
+    "due-this-period": {
+      "en": "Due this period",
+      "nl": "Te betalen deze periode",
+      "ar": "مستحق الدفع هذه الفترة"
+    },
+    "certain": {
+      "en": "Certain",
+      "nl": "Zeker",
+      "ar": "مؤكد"
+    },
+    "likely": {
+      "en": "Likely",
+      "nl": "Waarschijnlijk",
+      "ar": "محتمل"
+    },
+    "left-after": {
+      "en": "Left after",
+      "nl": "Daarna over",
+      "ar": "يتبقى بعده"
+    },
+    "not-enough": {
+      "en": "Not enough",
+      "nl": "Te weinig",
+      "ar": "غير كافٍ"
+    },
+    "coming-up": {
+      "en": "Coming up",
+      "nl": "Binnenkort",
+      "ar": "القادم"
+    },
+    "nothing-due-soon": {
+      "en": "Nothing due soon",
+      "nl": "Binnenkort niets te betalen",
+      "ar": "لا شيء مستحق قريبًا"
+    },
+    "yearly-and-quarterly": {
+      "en": "Yearly and quarterly",
+      "nl": "Per jaar en kwartaal",
+      "ar": "سنوية وربع سنوية"
+    },
+    "due-month": {
+      "en": "Due month",
+      "nl": "Vervalmaand",
+      "ar": "شهر الاستحقاق"
+    },
+    "moved-to-savings": {
+      "en": "Moved to savings",
+      "nl": "Naar sparen overgemaakt",
+      "ar": "المحوّل إلى الادخار"
+    },
+    "income-received": {
+      "en": "Income received",
+      "nl": "Ontvangen inkomen",
+      "ar": "الدخل المستلم"
+    },
+    "of-income-received": {
+      "en": "of income received",
+      "nl": "van het ontvangen inkomen",
+      "ar": "من الدخل المستلم"
+    },
+    "months-of-usual-costs": {
+      "en": "months of usual costs",
+      "nl": "maanden gewone kosten",
+      "ar": "شهر من التكاليف المعتادة"
+    },
+    "usual-variable-spending": {
+      "en": "Usual variable spending",
+      "nl": "Gewone variabele uitgaven",
+      "ar": "الإنفاق المتغير المعتاد"
+    },
+    "yearly-january": {
+      "en": "yearly, January",
+      "nl": "jaarlijks, januari",
+      "ar": "سنويًا، يناير"
+    },
+    "yearly-april": {
+      "en": "yearly, April",
+      "nl": "jaarlijks, april",
+      "ar": "سنويًا، أبريل"
+    },
+    "yearly-july": {
+      "en": "yearly, July",
+      "nl": "jaarlijks, juli",
+      "ar": "سنويًا، يوليو"
+    },
+    "yearly-december": {
+      "en": "yearly, December",
+      "nl": "jaarlijks, december",
+      "ar": "سنويًا، ديسمبر"
+    },
+    "month-unknown-edit": {
+      "en": "month unknown · Edit",
+      "nl": "maand onbekend · Wijzig",
+      "ar": "الشهر غير معروف · تعديل"
+    },
+    "this-budget-counts-cash-and-what-you-still-owe-i": {
+      "en": "This budget counts cash, and what you still owe in full on the day you bought it. Money shows what left your account.",
+      "nl": "Dit budget telt ook contant geld mee, en wat je nog moet betalen volledig op de dag dat je het kocht. Geld laat zien wat er van je rekening ging.",
+      "ar": "تشمل هذه الميزانية المدفوعات النقدية، وكل ما لم تسدده بعد بكامل مبلغه في يوم شرائه. أما صفحة المال فتعرض ما خرج من حسابك."
+    },
+    "price-file-and-your-receipts": {
+      "en": "price file and your receipts",
+      "nl": "prijzenbestand en je bonnen",
+      "ar": "ملف الأسعار وإيصالاتك"
+    },
+    "prices-checked-no-current-price-was-found-for-th": {
+      "en": "Prices checked. No current price was found for this list.",
+      "nl": "Prijzen gecontroleerd. Er is geen actuele prijs gevonden voor deze lijst.",
+      "ar": "تم التحقق من الأسعار. لم يُعثر على سعر حالي لهذه القائمة."
+    },
+    "lidl-plus-offers-prices-from-your-own-receipts": {
+      "en": "Lidl Plus offers · prices from your own receipts",
+      "nl": "Lidl Plus-aanbiedingen · prijzen van je eigen bonnen",
+      "ar": "عروض Lidl Plus · الأسعار من إيصالاتك"
+    },
+    "from-your-receipts-only": {
+      "en": "from your receipts only",
+      "nl": "alleen van je bonnen",
+      "ar": "من إيصالاتك فقط"
+    },
+    "your-receipts": {
+      "en": "Your receipts",
+      "nl": "Je bonnen",
+      "ar": "إيصالاتك"
+    },
+    "from-your-receipts": {
+      "en": "from your receipts",
+      "nl": "van je bonnen",
+      "ar": "من إيصالاتك"
+    },
+    "not-counted-size-unknown": {
+      "en": "not counted: size unknown",
+      "nl": "telt niet mee: formaat onbekend",
+      "ar": "غير محتسب: الحجم غير معروف"
+    },
     "paid-1-sep": {
       "en": "paid 1 Sep",
       "nl": "betaald 1 sep",
@@ -9407,11 +9452,6 @@
       "source": "/^(.+) in ([3-9]|10) days, not covered$/",
       "nl": "$1 over $2 dagen, niet gedekt",
       "ar": "$1 بعد $2 أيام، غير مغطّى"
-    },
-    {
-      "source": "/^(.+) in (\\d+) days, not covered$/",
-      "nl": "$1 over $2 dagen, niet gedekt",
-      "ar": "$1 بعد $2 يومًا، غير مغطّى"
     },
     {
       "source": "/^(.+) is not fetching receipts$/",

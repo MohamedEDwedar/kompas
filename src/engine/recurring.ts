@@ -18,7 +18,7 @@ export interface Candidate {
   cadence: Cadence;
   medianAmountCents: number; // positive; for step changes the median of the last 3
   typicalDay: number; // 1–31
-  typicalMonth: number | null; // yearly only, 1–12
+  typicalMonth: number | null; // 1–12, quarterly (any month of the series) and yearly only; null also when a cost's last payment is off its usual day (dueMonthOf)
   occurrences: number;
   firstSeen: string;
   lastSeen: string;
@@ -35,6 +35,56 @@ export type KnownIncome = 'salary' | 'vakantiegeld' | '13e-maand' | 'other'; // 
 
 const dayOf = (iso: string) => Number(iso.slice(8, 10));
 const monthOf = (iso: string) => Number(iso.slice(5, 7));
+/**
+ * The month a quarterly or yearly cost falls due: that of its last payment, or the one next to it when that payment slipped over the month's end
+ * (23 days or more from the due day). With 8 to 22 days between them the two are not of one bill: no month, until the owner picks one, rather than a
+ * wrong one the app asks about ("did not come through. Cancelled?"). Migration 0045 has the same rule in SQL (dueMonthRule.test.ts compares them).
+ */
+export function dueMonthOf(dueDay: number | null, lastPaid: string): number | null {
+  const month = monthOf(lastPaid);
+  const apart = dayOf(lastPaid) - (dueDay ?? dayOf(lastPaid));
+  if (Math.abs(apart) <= 7) return month;
+  if (Math.abs(apart) <= 22) return null;
+  return apart > 0 ? (month % 12) + 1 : ((month + 10) % 12) + 1;
+}
+
+/** Every date is near a month's end (from the 24th, or up to the 7th of the next month), with some on both sides of it. */
+export function aroundMonthEnd(dates: string[]): boolean {
+  const days = dates.map(dayOf);
+  return days.some((d) => d >= 24) && days.some((d) => d <= 7) && days.every((d) => d >= 24 || d <= 7);
+}
+
+/**
+ * The usual day of the month of a series: the median, but around a month's end that would be a day in the middle of the month on which
+ * nothing was ever booked (2, 2, 30, 31: the 16th). There 30, 31, 1 and 2 are neighbours, counted on from 31. A fixed cost has the middle
+ * one. For an income it is the day that leaves the fewest salaries out: a period follows a salary up to three days early, never late
+ * (cycle.ts), so of the days from the middle up to three later it is the one with the most salaries on it or up to three days before it,
+ * and the earliest of equals. One salary that comes late does not move it. A yearly series has a month: its day is one booked in that month.
+ */
+export function typicalDay(dates: string[], kind: Candidate['kind'], month: number | null = null): number {
+  if (!aroundMonthEnd(dates)) return median(dates.map(dayOf));
+  const inMonth = dates.filter((d) => monthOf(d) === month).map(dayOf);
+  if (inMonth.length) return median(inMonth);
+  const days = dates.map(dayOf).map((d) => (d <= 7 ? d + 31 : d));
+  let day = median(days);
+  if (kind === 'income') {
+    const followed = (x: number) => days.filter((d) => d <= x && d >= x - 3).length;
+    for (const x of [day + 1, day + 2, day + 3]) if (followed(x) > followed(day)) day = x;
+  }
+  return day > 31 ? day - 31 : day;
+}
+
+/**
+ * The usual day of a series (its dates in any order) and, for a quarterly or yearly one, the month it falls due. The day comes first, because the
+ * month depends on it: a bill of the 1st booked on 31 October is November's. An income is never asked about and would count in no period without a
+ * month, so it keeps that of its last payment.
+ */
+export function usualDue(dates: string[], kind: Candidate['kind'], cadence: Cadence): { day: number; month: number | null } {
+  const last = dates.reduce((a, b) => (b > a ? b : a));
+  const day = typicalDay(dates, kind, cadence === 'yearly' ? monthOf(last) : null);
+  return { day, month: cadence === 'monthly' ? null : kind === 'income' ? monthOf(last) : dueMonthOf(day, last) };
+}
+
 const isMonthlyGap = (g: number) => g >= 24 && g <= 36;
 const isSkippedGap = (g: number) => g >= 55 && g <= 65;
 
@@ -106,19 +156,21 @@ export function detectRecurring(txs: TxLite[], _now: Date): Candidate[] {
     if (!found) continue;
     const { sorted, cadence, amt, loose } = found;
     const dates = sorted.map((t) => t.bookingDate);
+    const kind = k[0] === 'd' ? 'commitment' : 'income';
+    const { day, month } = usualDue(dates, kind, cadence);
     const confidence = loose ? 0.5 : Math.min(1, 0.5 + 0.1 * Math.min(sorted.length - 3, 3) + (amt.stableShare >= 0.8 ? 0.2 : 0));
     // The category most of its rows carry (ties: the newest row's).
     const counts = new Map<number, number>();
     for (const t of sorted) if (t.categoryId != null) counts.set(t.categoryId, (counts.get(t.categoryId) ?? 0) + 1);
     const suggestedCategoryId = [...counts].sort((a, b) => b[1] - a[1])[0]?.[0] ?? null;
     out.push({
-      kind: k[0] === 'd' ? 'commitment' : 'income',
+      kind,
       merchantKey: sorted[0].merchantKey,
       displayName: sorted[sorted.length - 1].displayName,
       cadence,
       medianAmountCents: amt.cents,
-      typicalDay: median(dates.map(dayOf)),
-      typicalMonth: cadence === 'yearly' ? monthOf(dates[dates.length - 1]) : null,
+      typicalDay: day,
+      typicalMonth: month,
       occurrences: sorted.length,
       firstSeen: dates[0],
       lastSeen: dates[dates.length - 1],

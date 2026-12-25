@@ -30,7 +30,7 @@ const mockCopy = jest.fn(async (_t: string) => true);
 jest.mock('expo-clipboard', () => ({ setStringAsync: (t: string) => mockCopy(t) }));
 
 // Phase 6a Task 11: the OS side of local notifications (platform registry).
-const mockList = jest.fn(async (): Promise<{ id: string; fireAt: Date | null; kind: string }[]> => []);
+const mockList = jest.fn(async (): Promise<{ id: string; fireAt: Date | null; kind: string; title?: string }[]> => []);
 const mockPermission = jest.fn(async () => 'granted' as const);
 jest.mock('@/platform/registry', () => ({ ...jest.requireActual('@/platform/registry'), batteryShortcut: () => ({ available: () => mockBatteryAvailable, open: () => mockOpenBattery() }), notifications: () => ({ list: () => mockList(), permissionState: () => mockPermission() }) }));
 
@@ -218,6 +218,16 @@ test('outside demo: permission, how many are scheduled and the next five by kind
   expect(getByText('28 Sep 07:30')).toBeTruthy(); // soonest first, Amsterdam time
   expect(getAllByText('daily_allowance')).toHaveLength(5);
   expect(queryByText('contract_expiring')).toBeNull(); // the sixth
+});
+
+test('Arabic: the count in its own digits, and a reminder by its own title', async () => {
+  useSession.setState({ demo: false, lang: 'ar' });
+  mockList.mockResolvedValueOnce([{ id: 'a', fireAt: new Date('2026-12-27T08:30:00Z'), kind: 'agenda_alert', title: 'Tandarts' }]);
+  const { findByText, getAllByText, queryByText } = await renderDiagnostics();
+  expect(await findByText('Tandarts')).toBeTruthy();
+  expect(queryByText('agenda_alert')).toBeNull();
+  expect(queryByText('1')).toBeNull();
+  expect(getAllByText('١').length).toBeGreaterThan(0);
 });
 
 test('the demo shows no notification section (not on the prototype reference)', async () => {

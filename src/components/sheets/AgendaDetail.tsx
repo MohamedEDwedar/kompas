@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Linking, View } from 'react-native';
 import { Txt } from '../primitives/Txt';
 import { Button } from '../Button';
@@ -51,6 +51,14 @@ export function AgendaDetail({ id: given }: { id?: number }) {
   const [answered, setAnswered] = useState(false);
   const asking = !!task?.needsCheck && !answered;
   const real = !demo && id != null;
+
+  // An old notification can open an item that was deleted since.
+  const gone = task === null;
+  useEffect(() => {
+    if (!gone) return;
+    closeSheet();
+    showToast(t('item-deleted', lang));
+  }, [gone]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const fail = (e: unknown, what: string) => {
     log.error(`agenda ${what} failed`, safeErr(e));

@@ -15,7 +15,7 @@ export type DataArea =
   | 'receipts' // receipts, receipt items, products, purchases
   | 'alerts' // the inbox rows and their notifications
   | 'tasks' // mail triage's "To do"
-  | 'plan' // commitments, income, budgets, provisions, goals, liabilities, contracts, wishlist, cash, candidates
+  | 'plan' // commitments, income, budgets, goals, liabilities, contracts, wishlist, cash, candidates
   | 'cycles' // closed periods, health scores, medians
   | 'accounts' // accounts, balances, bank connections
   | 'settings' // the settings table
@@ -45,14 +45,14 @@ export const QUERY_READS = {
   inboxUnread: ['alerts'],
   agenda: ['tasks', 'mail', 'sharing', 'plan', 'transactions', 'settings'],
   agendaPast: ['tasks', 'mail'],
+  due: ['plan', 'transactions', 'accounts', 'settings', 'sharing', 'mail'], // 'mail': an order mail alone brings a pay-later part
   plan: ['plan', 'alerts', 'settings', 'transactions', 'mail'],
   budgets: ['plan', 'transactions', 'settings'],
   fixed: ['plan', 'transactions', 'settings'],
   fixedDetail: ['plan', 'transactions', 'settings'],
   income: ['plan', 'transactions', 'settings'],
-  provisions: ['plan'],
   goals: ['plan', 'accounts', 'sharing'],
-  liabilities: ['plan', 'transactions', 'sharing', 'settings'],
+  liabilities: ['plan', 'transactions', 'sharing', 'settings', 'mail'], // 'mail': an order mail alone brings a pay-later debt
   contracts: ['plan', 'alerts'],
   proposedSenders: ['mail'],
   wishlist: ['plan', 'sharing'],
@@ -60,7 +60,7 @@ export const QUERY_READS = {
   proposalProse: [],
   analytics: ['transactions', 'receipts', 'settings', 'plan', 'mail'], // 'mail': a sync that only brought an order mail
   groceries: ['transactions', 'receipts', 'settings', 'mail'],
-  health: ['cycles', 'transactions', 'settings'], // the empty states follow the payday and the first booking
+  health: ['cycles', 'transactions', 'settings', 'plan', 'accounts', 'sharing'], // what currentHealth reads; the empty states follow the payday and the first booking
   category: ['transactions', 'receipts', 'settings', 'plan', 'accounts', 'categories'],
   subcategory: ['transactions', 'receipts', 'settings', 'mail'],
   product: ['receipts', 'mail'],
@@ -69,7 +69,7 @@ export const QUERY_READS = {
   money: MONEY,
   moneyShops: MONEY,
   moneyProducts: MONEY,
-  explain: ['transactions', 'settings', 'plan', 'sharing', 'accounts', 'categories'],
+  explain: ['transactions', 'settings', 'plan', 'sharing', 'accounts', 'categories', 'cycles', 'mail'], // cycles: Health's closed periods; mail: the orders behind Outstanding
   // What changed, the list and a product's prices read every row (never Money's Mine / Shared choice): no 'sharing'.
   changed: ['transactions', 'receipts', 'settings', 'stores', 'categories', 'mail'],
   receiptsList: ['receipts', 'transactions', 'settings', 'mail'],

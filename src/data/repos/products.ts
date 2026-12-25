@@ -104,7 +104,7 @@ export async function listStapleLines(db: Db, since: string, limit = 30): Promis
 
 export interface PaidLine { chain: string; name: string; qty: number; lineTotalCents: number; quantityNorm: number | null; unitNorm: Unit | null; at: string }
 /** What was paid for a product, by its canonical name or by a printed name, from one day to another (yyyy-MM-dd, both included): the
- * newest line first. A refund, a free line and a line without a quantity are no price, nor is a line Kompas doubts (`sureLine`).
+ * newest line first. A refund, a free line and a line without a quantity are no price, nor is a line Kompas doubts or one of a cancelled order (`sureLine`).
  * `lineTotalCents` is before the discount. */
 export async function paidLines(db: Db, by: { product: string } | { nameNorm: string }, days: { from: string; to: string }): Promise<PaidLine[]> {
   // name_norm has a partial index (name_norm <> ''), which SQLite uses only when the statement says the same.
