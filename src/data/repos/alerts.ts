@@ -142,12 +142,12 @@ export async function endCommitmentAlerts(db: Db, commitmentId: number, now: Dat
   await closeOpenOfCost(db, ['commitment_missing:', 'commitment_price_rise:', 'invoice_match_question:', 'calendar_upcoming:c'], commitmentId, now);
 }
 /**
- * A fixed cost's day moved, or it ends on `after`: its 30-day notices about a later day are settled, and its reminders of such a day that were not
+ * A fixed cost's day moved, or it ends on `after`: its 30-day notices and "did not come through" about a later day are settled, and its reminders of such a day that were not
  * shown yet go. The next evaluation writes what holds for the new day.
  */
 export async function closeOldNotices(db: Db, commitmentId: number, now: Date, after = ''): Promise<void> {
   const later = (start: string) => and(gt(alerts.dedupeKey, `${start}${commitmentId}:${after}`), lt(alerts.dedupeKey, `${start}${commitmentId};`), isNull(alerts.acknowledgedAt));
-  await db.update(alerts).set({ acknowledgedAt: now.toISOString() }).where(later('calendar_upcoming:c'));
+  await db.update(alerts).set({ acknowledgedAt: now.toISOString() }).where(or(later('calendar_upcoming:c'), later('commitment_missing:')));
   await db.delete(alerts).where(and(later('commitment_due:'), gte(alerts.scheduledFor, localStamp(now))));
 }
 /** A fixed cost's open price rises are out of date (a newer one, or its amount changed): all read, but `keep`; how many. */

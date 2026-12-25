@@ -53,41 +53,55 @@ const sameName = (a: string, b: string) => {
   const [x, y] = [plainName(a), plainName(b)];
   return x.length > 0 && (x === y || (Math.min(x.length, y.length) >= 4 && (x.startsWith(y) || y.startsWith(x))));
 };
+const PER_MONTH = { monthly: 1, quarterly: 3, yearly: 12 } as const;
+const within2 = (cents: number, of: number) => Math.abs(cents - of) * 50 <= of; // at most 2 percent apart
 /**
- * The fixed cost already in the plan that a detected one of the same frequency is: one of exactly that name (case, accents and punctuation aside), typed by
- * hand or an estimate (a converted provision, a seeded yearly cost), of several the nearest in amount; else one typed by hand whose name begins the same.
- * Never one with a bank's key: that one has been paid already, so a second debit of its name is another cost.
- * It takes the merchant's key, so its debits are linked to it and it can be asked about. Therefore it also takes the bank's day and month: the first of a
- * month, or a month left as the sheet opened, would ask about a bill that is on time. Only a monthly cost typed by hand keeps its day. What the owner
- * typed stays; an amount that is still the calendar's was a guess, so the bank's replaces it.
+ * The same bill, counted in the plan in another frequency than at the bank (ruling T5-h), of `named` (exactly the detected cost's name): the same amount
+ * a time, so only the frequency was wrong; else the same amount a year; else an amount that is still the calendar's. Any other is another cost.
+ */
+function recounted<T extends { merchantKey: string | null; amountCents: number; cadence: Candidate['cadence'] }>(named: T[], c: Candidate): T | undefined {
+  const others = named.filter((m) => m.cadence !== c.cadence);
+  return others.find((m) => within2(m.amountCents, c.medianAmountCents))
+    ?? others.find((m) => within2(m.amountCents * PER_MONTH[c.cadence], c.medianAmountCents * PER_MONTH[m.cadence]))
+    ?? others.find((m) => isSeedAmount(m.merchantKey, m.amountCents));
+}
+/**
+ * The fixed cost already in the plan that a detected one is. Of the same frequency: one of exactly that name (case, accents and punctuation aside), typed
+ * by hand or an estimate (a converted provision, a seeded yearly cost), of several the nearest in amount; else one typed by hand whose name begins the
+ * same. Else the same bill in another frequency (`recounted`). Never one with a bank's key: that one has been paid already, so a second debit of its
+ * name is another cost.
+ * It takes the merchant's key, so its debits are linked to it and it can be asked about. Therefore it also takes the bank's frequency, day and month: the
+ * first of a month, or a month left as the sheet opened, would ask about a bill that is on time. Only a monthly cost typed by hand and debited monthly
+ * keeps its day. What the owner typed stays, but for an amount that is still the calendar's (a guess) or that agreed a year and not a time: the bank's
+ * amount a time replaces it.
  */
 async function adoptPlanned(db: Db, c: Candidate) {
-  const rows = (await db.select().from(commitments).where(and(eq(commitments.confirmed, 1), eq(commitments.active, 1), eq(commitments.cadence, c.cadence))))
-    .filter((m) => m.merchantKey == null || ESTIMATE_KEY.test(m.merchantKey));
+  const rows = (await db.select().from(commitments).where(and(eq(commitments.confirmed, 1), eq(commitments.active, 1)))).filter((m) => m.merchantKey == null || ESTIMATE_KEY.test(m.merchantKey));
   const name = plainName(c.displayName);
+  const named = rows.filter((m) => name !== '' && plainName(m.label) === name);
   const off = (m: { amountCents: number }) => Math.abs(m.amountCents - c.medianAmountCents);
-  const [exact] = rows.filter((m) => name !== '' && plainName(m.label) === name).sort((a, b) => off(a) - off(b) || a.id - b.id);
-  const hit = exact ?? rows.find((m) => m.merchantKey == null && sameName(m.label, c.displayName));
+  const [exact] = named.filter((m) => m.cadence === c.cadence).sort((a, b) => off(a) - off(b) || a.id - b.id);
+  const hit = exact ?? rows.find((m) => m.cadence === c.cadence && m.merchantKey == null && sameName(m.label, c.displayName)) ?? recounted(named, c);
   if (!hit) return undefined;
   const now = getClock()();
   const guessed = isSeedAmount(hit.merchantKey, hit.amountCents);
-  const dated = hit.merchantKey != null || c.cadence !== 'monthly';
+  const other = hit.cadence !== c.cadence;
+  const dated = other || hit.merchantKey != null || c.cadence !== 'monthly';
   const bank = {
     merchantKey: c.merchantKey,
+    cadence: c.cadence,
     detectedJson: JSON.stringify({ ...notesOf(hit.detectedJson), joined: amsterdamDay(now), ...(guessed && { guessed }) }),
     ...(dated && { dueDay: c.typicalDay, dueMonth: c.typicalMonth }),
-    ...(guessed && { amountCents: c.medianAmountCents }),
+    ...((guessed || (other && !within2(hit.amountCents, c.medianAmountCents))) && { amountCents: c.medianAmountCents }),
   };
   await atomic(db, async () => {
     await tombstone(db, 'commitment', hit.merchantKey); // a seeded cost lives on under the bank's key: seeding does not make it again
     await db.update(commitments).set(bank).where(eq(commitments.id, hit.id));
-    if (dated && (hit.dueDay !== c.typicalDay || hit.dueMonth !== c.typicalMonth)) await closeOldNotices(db, hit.id, now);
+    if (dated && (other || hit.dueDay !== c.typicalDay || hit.dueMonth !== c.typicalMonth)) await closeOldNotices(db, hit.id, now);
   });
-  if (dated) await syncCommitmentSplit(db, hit.id, now); // a shared one: the others get the new day and amount
+  if (dated) await syncCommitmentSplit(db, hit.id, now); // a shared one: the others get the new frequency, day and amount, as after a save
   return { ...hit, ...bank };
 }
-
-const PER_MONTH = { monthly: 1, quarterly: 3, yearly: 12 } as const;
 
 const keepNotes = (fresh: string, old: string | null): string => {
   const notes = notesOf(old);

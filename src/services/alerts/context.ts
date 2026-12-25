@@ -22,7 +22,7 @@ import { splitEnd } from '@/sharing/yourShare';
 import { chunks } from '@/lib/chunk';
 import type { AlertContext } from './types';
 import { median } from '@/lib/stats';
-import { MAX_TIMES, NO_DUE_DAY_LOOKBACK, riseWindow, type LinkedDebit, type RecordedCost } from './priceRise';
+import { MAX_TIMES, riseWindow, type LinkedDebit, type RecordedCost } from './priceRise';
 
 export const MISSING_AFTER_DAYS = 5; // a fixed cost not seen five days after its due day is "missing" (C10 spec §9)
 const medianOrNull = (xs: number[]) => (xs.length ? median(xs) : null);
@@ -111,11 +111,11 @@ export async function buildAlertContext(db: Db, now: Date, extras: { newTransact
   // For alerts a fixed cost's date is its next occurrence on or after today, and it counts as paid when a linked
   // debit lies within the cost's window (paidWindow.ts) of an occurrence — not the cycle's own boundaries: the rent due on payday is often
   // debited the day before, in the previous cycle (DECISIONS ruling C).
-  // Performance A: only the debits a rule can look at — within a week of an occurrence from 31 days back on (the
+  // Performance A: only the debits a rule can look at — near an occurrence from 31 days back on (the
   // missing check) — not every fixed-cost debit ever (a full scan of the table on every sync).
-  // The price-rise check reads the same rows, back to 14 days before the oldest debit it judges.
+  // The price-rise check reads the same rows: of the oldest debit it judges, both ends of the longest window (60 days back).
   const debits = (await db.select({ id: transactions.id, commitmentId: transactions.commitmentId, d: transactions.bookingDate, amount: transactions.amountCents }).from(transactions)
-    .where(and(gte(transactions.bookingDate, addDays(today, -(RISE_MAX_AGE_DAYS + NO_DUE_DAY_LOOKBACK + 1))), isNotNull(transactions.commitmentId), lt(transactions.amountCents, 0))))
+    .where(and(gte(transactions.bookingDate, addDays(today, -(RISE_MAX_AGE_DAYS + 2 * paidWindowDays('yearly') + 1))), isNotNull(transactions.commitmentId), lt(transactions.amountCents, 0))))
     .map((x) => ({ id: x.id, commitmentId: x.commitmentId!, d: x.d, cents: -x.amount }));
   const paidNear = (c: CommitmentRow, d: string) => debits.some((x) => x.commitmentId === c.id && debitPays(x.d, d, c.cadence));
   // An estimate (a converted provision or a seeded yearly cost, until the owner edits it) is set aside for, never a bill to pay (Clarity C6, P-1).
