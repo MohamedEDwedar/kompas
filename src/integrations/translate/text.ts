@@ -63,3 +63,35 @@ export function union(spans: readonly Span[]): Span[] {
   }
   return out;
 }
+
+export interface Word { s: string; low: string; from: number; to: number }
+export const wordsOf = (t: string): Word[] => Array.from(t.matchAll(WORD), (m) => ({ s: m[0], low: m[0].toLowerCase(), from: m.index, to: m.index + m[0].length }));
+
+export interface Run {
+  /** Whether word i is held back. */
+  held: (i: number) => boolean;
+  /** Whether word i belongs to a name when it stands in front of a held word or between two: "van", "de". */
+  part: (i: number) => boolean;
+  /** Whether nothing but a space stands between word i and the next, or what else keeps a name together. */
+  joined: (i: number) => boolean;
+  /** Whether word i, behind a held word, belongs to it: the "Le" of "Nguyen Le", the "E." of "Yildiz E.". */
+  tail?: (i: number) => boolean;
+}
+/** Held words next to each other as one stretch, with the parts in front of them and between them. */
+export function runs(words: readonly Word[], o: Run): Span[] {
+  const spans: Span[] = [];
+  for (let i = 0; i < words.length; i++) {
+    if (!o.held(i)) continue;
+    let a = i;
+    while (a > 0 && !o.held(a - 1) && o.joined(a - 1) && o.part(a - 1)) a--;
+    if (i - a === 1 && words[a].s === 'van') a = i; // "verjaardag van Lisa": "of", no part of the name
+    let b = i;
+    for (let k = i + 1; k < words.length && (o.joined(k - 1) || (b === k - 1 && o.tail?.(k))); k++) {
+      if (o.held(k) || (b === k - 1 && o.tail?.(k))) b = k;
+      else if (!o.part(k)) break;
+    }
+    spans.push([words[a].from, words[b].to]);
+    i = b;
+  }
+  return union(spans);
+}

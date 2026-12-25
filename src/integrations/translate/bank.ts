@@ -1,24 +1,25 @@
-import { END, START, union, WORD, type Span } from './text';
-import { ABBREVIATIONS, ALSO_SURNAMES, inBankLists, JOINERS, PARTICLES, TITLES } from './words';
+import { END, runs, START, wordsOf, type Span } from './text';
+import { ABBREVIATIONS, ALSO_SURNAMES, HONORIFICS, inBankLists, JOINERS, NAMES_TOO, PARTICLES, TITLES } from './words';
 
-// The words of a bank text (rulings S-10, S-11 and S-13): only words of the lists are sent, in every case, and every other
-// word is held back. Nobody has to know what a name looks like. A listed word that is a name as well ("Bank", "Zondag") is
-// held when something says that it is one here: a title or a single letter in front of it, or, for the titles that are
-// surnames too, a word next to it that is held.
+// The words of a bank text (rulings S-10, S-11, S-17 and S-23): only words of the lists are sent, in every case, and every
+// other word is held back. Nobody has to know what a name looks like. A listed word that is a name as well ("Bank",
+// "Zondag") is held when something says that it is one here: a title, a role or a single letter in front of it, or, for the
+// titles that are surnames too, a word next to it that is held.
 
 /** "i.v.m.", "a.u.b.", "t/m": letters that are words. In capitals they may be initials, but for "T.N.V." and "T.A.V.". */
 const SHORT = new RegExp(`${START}((?:[A-Za-z]\\.){1,5}[A-Za-z]?|[tp]\\/m)${END}`, 'gi');
 const AS_TITLE = new Set(['tnv', 'tav']);
+/** Vietnamese, Chinese and Indian surnames that are a particle elsewhere: "Nguyen Le". In Dutch none of them is a word. */
+const FOREIGN = new Set(['le', 'la', 'du', 'di', 'da', 'do']);
 
 type Why = 'said' | 'touches' | 'unknown' | null;
-interface Word { low: string; from: number; to: number; letter: boolean }
 
 /**
  * What of a folded bank text is held back, word by word. `taken`: what other rules hold already (in order), names among it.
  * `unknown`: some word is held for no other reason than that no list has it.
  */
 export function bankSpans(t: string, taken: readonly Span[]): { spans: Span[]; unknown: boolean } {
-  const words: Word[] = Array.from(t.matchAll(WORD), (m) => { const low = m[0].toLowerCase(); return { low, from: m.index, to: m.index + m[0].length, letter: /^[a-z]$/.test(low) }; });
+  const words = wordsOf(t);
   const last = words.length - 1;
   const gap = (i: number) => t.slice(words[i].to, words[i + 1].from); // between word i and the next
 
@@ -32,6 +33,7 @@ export function bankSpans(t: string, taken: readonly Span[]): { spans: Span[]; u
     for (let i = 0; i < m[2].length; i++) if (/[A-Za-z]/.test(m[2][i])) short.add(from + i);
     if (title) titles.add(from + m[2].replace(/\.$/, '').length - 1);
   }
+  const letter = (i: number) => /^[a-z]$/.test(words[i].low) && !short.has(words[i].from);
 
   let n = 0;
   const why: Why[] = words.map((w) => {
@@ -40,17 +42,27 @@ export function bankSpans(t: string, taken: readonly Span[]): { spans: Span[]; u
     return short.has(w.from) || inBankLists(w.low) ? null : 'unknown';
   });
 
-  // Behind a title or a single letter the next word is a name, over "van" and "de", whatever list it is in.
   words.forEach((w, i) => {
-    const letter = w.letter && !short.has(w.from);
-    if (i === last || !(letter || titles.has(w.from) || TITLES.has(w.low)) || !(letter ? /^(?:[./] ?| )$/ : /^(?:[.:/] ?| )$/).test(gap(i))) return;
+    const one = letter(i);
+    if (i === last || !(one || titles.has(w.from) || TITLES.has(w.low)) || !(one ? /^(?:[./] ?| )$/ : /^(?:[.:/] ?| )$/).test(gap(i))) return;
+    // The next word, over "van" and "de"
     let j = i + 1;
     while (j < last && PARTICLES.has(words[j].low) && gap(j) === ' ') j++;
     const { low, to } = words[j];
-    if (PARTICLES.has(low)) { if (!/^ ?\|/.test(t.slice(to, to + 2))) why[j] = 'said'; return; } // "mevr. Le"; in "mevr. van |" the name is out already
-    if (JOINERS.has(low) || (!letter && TITLES.has(low) && !ALSO_SURNAMES.has(low))) return; // "dhr en mevr", "t.n.v. mevr."
-    if (letter) why[i] = 'said'; // an initial
-    why[j] = 'said';
+    if (one || titles.has(w.from) || HONORIFICS.has(w.low)) {
+      // Behind a real title or a letter it is a name, whatever list it is in.
+      if (PARTICLES.has(low)) { if (!/^ ?\|/.test(t.slice(to, to + 2))) why[j] = 'said'; return; } // "mevr. Le"; in "mevr. van |" the name is out already
+      if (JOINERS.has(low) || (!one && TITLES.has(low) && !ALSO_SURNAMES.has(low))) return; // "dhr en mevr", "t.n.v. mevr."
+      if (one) why[i] = 'said'; // an initial
+      why[j] = 'said';
+      return;
+    }
+    // Behind a relation, a profession or a role ordinary words go ("tandarts controle"), up to one that is a name too.
+    for (const first = j; j <= last; j++) {
+      if (why[j] !== null) { if (j === first) why[j] = 'said'; return; }
+      if (NAMES_TOO.has(words[j].low)) { why[j] = 'said'; return; }
+      if (j === last || gap(j) !== ' ' || TITLES.has(words[j].low) || JOINERS.has(words[j].low)) return;
+    }
   });
 
   // "Huur Lisa Arts", "Huur dokter |": a title that is a surname too, next to a held word or a value.
@@ -61,21 +73,11 @@ export function bankSpans(t: string, taken: readonly Span[]): { spans: Span[]; u
   for (let i = 0; i <= last; i++) touch(i);
   for (let i = last; i >= 0; i--) touch(i);
 
-  // Held words next to each other are one name, with the "van" and "de" in front and between.
-  const spans: Span[] = [];
-  const joined = (i: number) => gap(i) === ' ' || (words[i].letter && /^[./] ?$/.test(gap(i)));
-  for (let i = 0; i <= last; i++) {
-    if (why[i] === null) continue;
-    let a = i;
-    while (a > 0 && why[a - 1] === null && gap(a - 1) === ' ' && PARTICLES.has(words[a - 1].low)) a--;
-    if (i - a === 1 && t.slice(words[a].from, words[a].to) === 'van') a = i; // "verjaardag van |": "of", no part of the name
-    let b = i;
-    for (let k = i; k <= last && (k === i || joined(k - 1)); k++) {
-      if (why[k] !== null) b = k;
-      else if (!PARTICLES.has(words[k].low)) break;
-    }
-    spans.push([words[a].from, words[b].to]);
-    i = b;
-  }
-  return { spans: union(spans), unknown: why.includes('unknown') };
+  const spans = runs(words, {
+    held: (i) => why[i] !== null,
+    part: (i) => PARTICLES.has(words[i].low),
+    joined: (i) => gap(i) === ' ' || (letter(i) && /^[./] ?$/.test(gap(i))),
+    tail: (i) => FOREIGN.has(words[i].low) && gap(i - 1) === ' ',
+  });
+  return { spans, unknown: why.includes('unknown') };
 }

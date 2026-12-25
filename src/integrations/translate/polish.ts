@@ -7,8 +7,15 @@ import type { Target, TextKind } from './types';
 
 /** `source` and `machine` are masked texts. */
 export interface PolishInput { id: number; source: string; machine: string | null; kind: TextKind }
+export interface Polished {
+  /** Accepted texts by input id. An input that is in neither list had an answer nobody can use. */
+  texts: Map<number, string>;
+  /** Inputs the answer does not mention: nothing was said about them. */
+  missing: number[];
+  /** Why there is no answer at all: `unreadable`, the model wrote something that is no JSON; `no-answer`, it could not be asked. */
+  failed: 'unreadable' | 'no-answer' | null;
+}
 
-const BATCH = 50;
 const MAX_CHARS = 600;
 
 /** The model's answer, or null when it is empty, too long, or a placeholder is missing, repeated, changed or made up. */
@@ -17,28 +24,30 @@ export function acceptPolished(input: PolishInput, text: string): string | null 
   return t && t.length <= MAX_CHARS ? t : null;
 }
 
-/** Accepted texts by input id. Nothing without a model; a request that fails leaves its texts out and names them to `onFailed`. */
-export async function polish(db: Db, target: Target, inputs: PolishInput[], opts: { fetchImpl?: typeof fetch; onFailed?: (ids: number[]) => void } = {}): Promise<Map<number, string>> {
-  const out = new Map<number, string>();
+/** One request to the owner's model; gate.ts keeps it small and limits its time. Nothing without a model. */
+export async function polish(db: Db, target: Target, inputs: PolishInput[], opts: { fetchImpl?: typeof fetch } = {}): Promise<Polished> {
+  const out: Polished = { texts: new Map(), missing: [], failed: null };
   if (!inputs.length || !(await modelReady(db, 'translate'))) return out;
-  for (let i = 0; i < inputs.length; i += BATCH) {
-    const part = inputs.slice(i, i + BATCH);
-    let rows: unknown[];
-    try {
-      const messages = buildTranslateMessages(target, part.map((p) => ({ id: p.id, original: p.source, machine: p.machine, kind: p.kind })));
-      rows = (await generate(db, { task: 'translate', promptVersion: TRANSLATE_PROMPT.version, messages, output: { json: TranslateSchema }, maxTokens: 80 * part.length + 200 }, { fetchImpl: opts.fetchImpl })).data;
-    } catch (e) {
-      log.warn('translate.polish failed', e instanceof ModelError ? e.code : 'error'); // the code only
-      opts.onFailed?.(part.map((p) => p.id));
-      continue;
-    }
-    const byId = new Map(part.map((p) => [p.id, p]));
-    for (const raw of rows) {
-      const row = TranslateRow.safeParse(raw);
-      const input = row.success ? byId.get(row.data.id) : undefined;
-      const text = row.success && input ? acceptPolished(input, row.data.text) : null;
-      if (input && text && !out.has(input.id)) out.set(input.id, text);
-    }
+  let rows: unknown[];
+  try {
+    const messages = buildTranslateMessages(target, inputs.map((p) => ({ id: p.id, original: p.source, machine: p.machine, kind: p.kind })));
+    const maxTokens = 200 + inputs.reduce((n, p) => n + Math.max(80, p.source.length), 0); // Arabic can take a token per letter or two
+    rows = (await generate(db, { task: 'translate', promptVersion: TRANSLATE_PROMPT.version, messages, output: { json: TranslateSchema }, maxTokens }, { fetchImpl: opts.fetchImpl })).data;
+  } catch (e) {
+    const code = e instanceof ModelError ? e.code : 'error';
+    log.warn('translate.polish failed', code); // the code only
+    return { ...out, failed: code === 'invalid-output' || code === 'schema' ? 'unreadable' : 'no-answer' };
   }
-  return out;
+  const byId = new Map(inputs.map((p) => [p.id, p]));
+  const said = new Set<number>();
+  for (const raw of rows) {
+    const id = (raw as { id?: unknown } | null)?.id;
+    const input = typeof id === 'number' ? byId.get(id) : undefined;
+    if (!input) continue;
+    said.add(input.id);
+    const row = TranslateRow.safeParse(raw);
+    const text = row.success ? acceptPolished(input, row.data.text) : null;
+    if (text && !out.texts.has(input.id)) out.texts.set(input.id, text);
+  }
+  return { ...out, missing: inputs.map((p) => p.id).filter((id) => !said.has(id)) };
 }

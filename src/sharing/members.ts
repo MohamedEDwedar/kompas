@@ -5,7 +5,7 @@ import { shareMembers } from '@/data/schema';
 import config from '../../config/sharing.json';
 import { emitRecords } from './record';
 import type { ChangeRecord } from './records';
-import { addMember, getHousehold, removeMemberRow } from './repo';
+import { addMember, getHousehold, keepName, removeMemberRow } from './repo';
 
 type Member = typeof shareMembers.$inferSelect;
 /** Design tokens (brand, category hues) in slot order, one per member (maxMembers 6). A received colour must be one of these. */
@@ -52,6 +52,7 @@ export async function renameMe(db: Db, name: string, now: Date): Promise<void> {
   const h = await getHousehold(db);
   if (!h) return;
   const clean = cleanName(name);
+  await keepName(db, h.myMemberId);
   await db.update(shareMembers).set({ name: clean }).where(eq(shareMembers.id, h.myMemberId));
   await emit(db, h.myMemberId, [['name', clean]], now);
 }
@@ -82,7 +83,7 @@ export async function applyMemberFields(db: Db, id: string, f: Record<string, un
   const have = (await db.select().from(shareMembers).where(eq(shareMembers.id, id)).limit(1))[0];
   if (have) {
     const set: Partial<Member> = {};
-    if (typeof f.name === 'string') set.name = cleanName(f.name);
+    if (typeof f.name === 'string') { await keepName(db, id); set.name = cleanName(f.name); }
     if (validColor(f.color)) set.color = f.color;
     if ('splitIncomeCents' in f && validIncome(f.splitIncomeCents)) set.splitIncomeCents = f.splitIncomeCents;
     if (Object.keys(set).length) await db.update(shareMembers).set(set).where(eq(shareMembers.id, id));

@@ -3,7 +3,7 @@ import type { Db } from '@/data/db';
 import { shareHousehold, shareMembers, shoppingLists, wishlist } from '@/data/schema';
 import { cleanName, recolorMe, renameMe } from './members';
 import { registry } from './carriers/registry';
-import { getHousehold } from './repo';
+import { getHousehold, keepName } from './repo';
 
 /** The household's carrier choice. Only an enabled carrier the app implements can be stored. */
 export async function setCarrier(db: Db, id: string): Promise<void> {
@@ -22,6 +22,7 @@ export async function editMember(db: Db, v: { id: string; name: string; color: s
     await renameMe(db, v.name, now);
     await recolorMe(db, v.color, now);
   } else {
+    await keepName(db, v.id);
     await db.update(shareMembers).set({ name: cleanName(v.name), color: v.color }).where(eq(shareMembers.id, v.id));
   }
 }

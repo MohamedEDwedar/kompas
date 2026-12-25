@@ -36,7 +36,7 @@ test('one request for the batch: the masked text, the machine result and the kin
   const calls = newCalls();
   const f = translateFetch({ model: (items) => items.map((i) => ({ id: i.id, text: i.ORIGINAL.replace('Huur van september', 'Rent for September').replace('Melk', 'Milk') })) }, calls);
   const out = await polish(db, 'en', [input(), input({ id: 2, source: 'Melk 2L', machine: 'Milk 2L', kind: 'receipt_line' }), input({ id: 3, source: 'Melk ⟦1⟧', machine: null })], { fetchImpl: f });
-  expect([...out]).toEqual([[1, 'Rent for September ⟦1⟧'], [2, 'Milk 2L'], [3, 'Milk ⟦1⟧']]);
+  expect([...out.texts]).toEqual([[1, 'Rent for September ⟦1⟧'], [2, 'Milk 2L'], [3, 'Milk ⟦1⟧']]);
   expect(calls.model).toHaveLength(1);
   expect(calls.model[0].TARGET).toBe('English');
   expect(calls.model[0].ITEMS).toEqual([
@@ -69,33 +69,32 @@ test('no name, number or list of names is in the request', async () => {
   expect(sent).not.toMatch(/sara|noah|lisa/i);
 });
 
-test('a row that breaks the rules is dropped and never costs the batch; of two answers for one text the first counts', async () => {
+test('a row that breaks the rules is dropped and never costs the batch; of two answers for one text the first counts; who is not mentioned is missing', async () => {
   const db = await withModel();
-  const rows = [{ id: 1, text: 'Rent' }, { id: 2, text: 'Milk ⟦1⟧' }, { id: 2, text: 'Milky ⟦1⟧' }, { id: 3 }, 'junk', { id: 9, text: 'x' }];
+  const rows = [{ id: 1, text: 'Rent' }, { id: 2, text: 'Milk ⟦1⟧' }, { id: 2, text: 'Milky ⟦1⟧' }, 'junk', null, { id: 9, text: 'x' }];
   const out = await polish(db, 'en', [input(), input({ id: 2, source: 'Melk ⟦1⟧', machine: null }), input({ id: 3, source: 'Kaas', machine: null })], { fetchImpl: translateFetch({ model: () => rows as never }) });
-  expect([...out]).toEqual([[2, 'Milk ⟦1⟧']]);
+  expect([[...out.texts], out.missing, out.failed]).toEqual([[[2, 'Milk ⟦1⟧']], [3], null]);
 });
 
-test('fifty texts per request; one request that fails leaves the others', async () => {
-  const db = await withModel();
-  const sizes: number[] = [];
-  const f = translateFetch({ model: (items) => { sizes.push(items.length); return items[0].id === 0 ? 'garbage' : items.map((i) => ({ id: i.id, text: 'Rent' })); } });
-  const out = await polish(db, 'en', Array.from({ length: 60 }, (_, id) => input({ id, source: 'Huur', machine: null })), { fetchImpl: f });
-  expect(sizes).toEqual([50, 50, 10]); // the first batch is asked once more by the model layer
-  expect(out.size).toBe(10);
-});
-
-test('no model: no request. A model that fails: an empty map, and the log holds a code only', async () => {
+test('an answer that is no JSON is told from no answer, and the log holds a code only', async () => {
   const { db } = makeTestDb();
   const none = jest.fn() as unknown as typeof fetch;
-  expect((await polish(db, 'en', [input()], { fetchImpl: none })).size).toBe(0);
-  expect(none).not.toHaveBeenCalled();
+  expect((await polish(db, 'en', [input()], { fetchImpl: none })).texts.size).toBe(0); // no model: no request
   await setTaskConfig(db, 'default', MODEL);
-  expect((await polish(db, 'en', [], { fetchImpl: none })).size).toBe(0);
+  expect((await polish(db, 'en', [], { fetchImpl: none })).texts.size).toBe(0);
   expect(none).not.toHaveBeenCalled();
   log.clear();
   const boom = (async () => { throw new TypeError('offline while sending Huur van september'); }) as unknown as typeof fetch;
-  expect((await polish(db, 'en', [input()], { fetchImpl: boom })).size).toBe(0);
+  expect(await polish(db, 'en', [input()], { fetchImpl: boom })).toEqual({ texts: new Map(), missing: [], failed: 'no-answer' });
+  expect((await polish(db, 'en', [input()], { fetchImpl: translateFetch({ model: () => 'garbage' }) })).failed).toBe('unreadable');
   const lines = log.entries().filter((e) => e.msg.startsWith('translate.'));
-  expect(lines.map((e) => [e.msg, e.data])).toEqual([['translate.polish failed', 'network']]);
+  expect(lines.map((e) => [e.msg, e.data])).toEqual([['translate.polish failed', 'network'], ['translate.polish failed', 'invalid-output']]);
+});
+
+test('the answer may be as long as the texts need', async () => {
+  const db = await withModel();
+  const asked: number[] = [];
+  const f = (async (_u: string, init: { body: string }) => { asked.push(JSON.parse(init.body).max_tokens); return { ok: true, status: 200, json: async () => ({ choices: [{ message: { content: '[]' } }] }) }; }) as unknown as typeof fetch;
+  await polish(db, 'ar', [input({ source: 'Huur', machine: null }), input({ id: 2, source: 'neem een pasje mee '.repeat(25).trim(), machine: null })], { fetchImpl: f });
+  expect(asked).toEqual([200 + 80 + 474]);
 });

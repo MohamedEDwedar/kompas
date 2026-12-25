@@ -52,9 +52,9 @@ export const google: Engine = {
     }
     if (!res.ok) throw new TranslateError(meaning(res.status, body as Refusal));
     const list = (body as Reply)?.data?.translations;
-    if (!Array.isArray(list) || list.length !== texts.length) throw new TranslateError(ctl.signal.aborted ? 'network' : 'bad-reply', true);
+    if (!Array.isArray(list) || list.length !== texts.length) throw new TranslateError('network', true); // it answered, but not to this question: the texts are not to blame
     return list.map((x) => {
-      if (typeof x?.translatedText !== 'string') throw new TranslateError('bad-reply', true);
+      if (typeof x?.translatedText !== 'string') throw new TranslateError('network', true);
       return { text: x.translatedText, detected: x.detectedSourceLanguage ?? null };
     });
   },

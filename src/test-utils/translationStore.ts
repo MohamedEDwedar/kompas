@@ -6,7 +6,6 @@ export interface MemoryStore extends Store {
   rows: (StoredRow & Omit<NewRow, 'origin'>)[];
   /** An edit of the owner. */
   edit: (kind: StoredRow['kind'], source: string, lang: NewRow['lang'], text: string) => void;
-  leave: (ids: number[], now: Date) => Promise<void>;
 }
 export function memoryStore(): MemoryStore {
   const rows: MemoryStore['rows'] = [];

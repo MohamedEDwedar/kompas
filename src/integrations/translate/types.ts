@@ -12,6 +12,7 @@ export type Origin = 'machine' | 'ai' | 'user' | 'same' | 'none';
  */
 export type Checked = 'ok' | 'polished' | 'flagged' | 'left';
 
+/** `bad-reply`: the vendor refused this request, so one of its texts may be the reason. An answer that cannot be read is `network`. */
 export type TranslateErrorCode = 'auth' | 'rate-limit' | 'network' | 'bad-reply';
 /**
  * Every failure of a translation request. The message is the code only: never the key, the address, the vendor's words or a

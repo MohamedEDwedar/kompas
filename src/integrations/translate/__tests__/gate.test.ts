@@ -234,17 +234,43 @@ test('M10: when the counter cannot be written, the answer that was paid for is k
   expect(log.entries().some((e) => e.msg === 'translate.count failed')).toBe(true);
 });
 
-test('a request to the model that fails is told from an answer nobody can use', async () => {
+test('what the model did not say is told from what nobody can use', async () => {
   const db = await ready();
   const items = [text('Huur september S. de Boer'), text('Huur september'), text('huur oktober')];
   const o = (f: typeof fetch) => ({ target: 'en' as const, now: NOW, fetchImpl: f });
-  expect(await send(db, 'model', items, o(peers({ model: () => 'garbage' }).f))).toEqual({ stop: null, withheld: [0], answers: [null, null, null], failed: [1, 2] });
-  expect((await send(db, 'model', items, o(peers({ model: () => [{ id: 1, text: 'Rent 950' }] }).f))).failed).toBeUndefined();
+  const nothing = { stop: null, withheld: [0], answers: [null, null, null] };
+  expect(await send(db, 'model', items, o(peers({ model: () => 'garbage' }).f))).toEqual({ ...nothing, failed: 'unreadable' });
+  expect(await send(db, 'model', items, o((async () => { throw new TypeError('offline'); }) as unknown as typeof fetch))).toEqual({ ...nothing, failed: 'no-answer' });
+  expect(await send(db, 'model', items, o(peers({ model: () => [{ id: 1, text: 'Rent 950' }] }).f))).toEqual({ ...nothing, missing: [2] });
 });
-test('packed: the texts as the requests Google accepts', () => {
+test('a model that does not answer in time is left alone for the rest of the day; an ordinary failure is not remembered', async () => {
+  const db = await ready();
+  const signals: AbortSignal[] = [];
+  const hang = ((_u: string, init: RequestInit) => new Promise(() => { signals.push(init.signal as AbortSignal); })) as unknown as typeof fetch;
+  jest.useFakeTimers();
+  try {
+    const p = send(db, 'model', [text('Huur september')], { target: 'en', now: NOW, fetchImpl: hang });
+    await jest.advanceTimersByTimeAsync(29_000);
+    expect(signals.map((s) => s.aborted)).toEqual([false]);
+    await jest.advanceTimersByTimeAsync(1_000);
+    expect([(await p).stop, signals[0].aborted]).toEqual(['silent', true]);
+  } finally {
+    jest.useRealTimers();
+  }
+  const p = peers();
+  expect((await send(db, 'model', [text('Huur september')], { target: 'en', now: NOW, fetchImpl: p.f })).stop).toBe('silent');
+  expect((await send(db, 'classifier', [text('Huur september')], { target: 'en', now: NOW, fetchImpl: p.f })).stop).toBeNull();
+  expect(p.calls.model).toEqual([]);
+  expect((await send(db, 'model', [text('Huur september')], { target: 'en', now: new Date('2026-10-11T09:00:00Z'), fetchImpl: p.f })).stop).toBeNull();
+});
+test('packed: the texts as the requests Google and the model accept', () => {
   const texts = Array.from({ length: 130 }, (_v, i) => text(`Huur ${'september '.repeat(i < 100 ? 1 : 20).trim()}`));
-  const parts = packed(texts);
+  const parts = packed(texts, 'google');
   expect(parts.flat()).toEqual(texts);
   expect(parts[0]).toHaveLength(100);
   for (const part of parts) expect(part.reduce((n, t) => n + toWire(t.source).length, 0)).toBeLessThanOrEqual(5000);
+  const small = packed(texts, 'model');
+  expect(small.flat()).toEqual(texts);
+  expect(small[0]).toHaveLength(25);
+  for (const part of small) expect(part.reduce((n, t) => n + t.source.length + t.machine.length, 0)).toBeLessThanOrEqual(1500);
 });

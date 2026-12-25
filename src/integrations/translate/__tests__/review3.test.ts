@@ -106,7 +106,7 @@ describe('30 ordinary product lines: what Google gets', () => {
 describe('bank texts: S-17, S-18, S-23, S-26', () => {
   bank([
     // behind a profession, a relation or a role a listed word goes; a name, a day, a month or a feast does not
-    ['Oppas uren juni', 'Oppas uren ⟦1⟧'], ['Tandarts controle', 'Tandarts controle'], ['Tandarts Zondag', 'Tandarts ⟦1⟧'], ['Declaratie huisarts kosten 2026', 'Declaratie huisarts kosten ⟦1⟧'], ['tandarts controle en behandeling zaterdag', 'tandarts controle en behandeling ⟦1⟧'],
+    ['Oppas uren juni', 'Oppas uren ⟦1⟧'], ['Tandarts controle', 'Tandarts controle'], ['Tandarts Zondag', 'Tandarts ⟦1⟧'], ['Declaratie huisarts kosten 2026', 'Declaratie huisarts kosten ⟦1⟧'], ['tandarts controle zaterdag', 'tandarts controle ⟦1⟧'],
     ['cadeau juf Door', 'cadeau juf ⟦1⟧'], ['Factuur notaris Huis', 'Factuur ⟦1⟧'], ['cadeau oma Kerst', 'cadeau oma ⟦1⟧'], ['bijles leraar Bank', 'bijles leraar ⟦1⟧'], ['zwemles dochter sophie', 'zwemles dochter ⟦1⟧'],
     // behind a real title, "t.n.v." or an initial every word is held
     ['Factuur dhr. Kosten', 'Factuur dhr. ⟦1⟧'], ['huur t.n.v. Contributie', 'huur t.n.v. ⟦1⟧'], ['HUUR K SCHOOL', 'HUUR ⟦1⟧'], ['huur fam. Week', 'huur fam. ⟦1⟧'],

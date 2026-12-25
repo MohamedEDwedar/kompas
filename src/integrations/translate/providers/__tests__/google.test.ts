@@ -65,7 +65,7 @@ describe('what a refusal means', () => {
   });
 });
 
-test('an answer of the wrong shape is a bad reply', async () => {
+test('an answer of the wrong shape counts as no answer: the texts are not to blame', async () => {
   const bodies = [{}, null, { data: {} }, { data: { translations: [{ translatedText: 'one' }] } }, { data: { translations: [{ translatedText: 'one' }, {}] } }, { data: { translations: [{ translatedText: 'one' }, { translatedText: 2 }] } }];
   for (const body of bodies) expect([body, (await caught(reply(200, body), ['a', 'b']))?.code]).toEqual([body, 'network']);
 });

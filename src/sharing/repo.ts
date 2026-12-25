@@ -2,6 +2,7 @@ import { eq, and, isNull, sql } from 'drizzle-orm';
 import { randomBytes } from '@noble/hashes/utils.js';
 import type { Db } from '@/data/db';
 import { goals, purchases, receipts, shareHousehold, shareSettlements, shareSplits, shareMembers, shareLinks, shoppingItems, shoppingLists, tasks, wishlist } from '@/data/schema';
+import { keepNames, privateNames } from '@/data/repos/privateNames';
 import { deleteSetting, getSetting, setSetting } from '@/data/repos/settings';
 import { secretStore } from '@/integrations/secrets/registry';
 import { secretKey } from '@/integrations/secrets/keys';
@@ -25,8 +26,13 @@ export async function createHouseholdRow(db: Db, h: { name: string; myMemberId: 
   return (await getHousehold(db))!;
 }
 
-export const addMember = (db: Db, m: Omit<MemberRow, 'lastSeenAt' | 'removedAt' | 'splitIncomeCents'> & { splitIncomeCents?: number | null }): Promise<unknown> =>
-  db.insert(shareMembers).values(m).onConflictDoUpdate({ target: shareMembers.id, set: { name: m.name, color: m.color, publicKey: m.publicKey, removedAt: null } });
+export async function addMember(db: Db, m: Omit<MemberRow, 'lastSeenAt' | 'removedAt' | 'splitIncomeCents'> & { splitIncomeCents?: number | null }): Promise<void> {
+  await keepName(db, m.id);
+  await db.insert(shareMembers).values(m).onConflictDoUpdate({ target: shareMembers.id, set: { name: m.name, color: m.color, publicKey: m.publicKey, removedAt: null } });
+}
+
+/** The name a member has now goes to the names that never leave the phone (privateNames.ts), before it is replaced. */
+export const keepName = async (db: Db, id: string): Promise<void> => keepNames(db, (await db.select({ name: shareMembers.name }).from(shareMembers).where(eq(shareMembers.id, id))).map((m) => m.name));
 
 /** Removal is a mark, not a delete: the member's old records still name an author. */
 export const removeMemberRow = (db: Db, id: string, now: Date): Promise<unknown> =>
@@ -73,11 +79,13 @@ const tokenKeys = config.carriers.filter((c) => c.id !== 'file' && c.id !== 'wif
 
 /**
  * Forgets the household: every share table, the `share.*` settings, the `share_id` of every shared row (a restored or reset phone
- * must not carry links to a household it left), and the keys and carrier tokens in the keystore. Called by Leave, reset and restore
+ * must not carry links to a household it left), and the keys and carrier tokens in the keystore. The members' names stay on the
+ * list of names that never leave the phone. Called by Leave, reset and restore
  * (a backup never holds keys, so a restored phone re-joins by QR). `knownKeyGens` covers keys that belong to a household row other than the current one.
  */
 export async function clearHousehold(db: Db, knownKeyGens = 0): Promise<void> {
   const gens = Math.min(Math.max((await getHousehold(db))?.keyGen ?? 1, knownKeyGens, 1), MAX_KEY_GENS);
+  await keepNames(db, await privateNames(db));
   for (const t of TABLES) await db.run(sql.raw(`delete from ${t}`));
   await db.run(sql`delete from settings where key like 'share.%'`);
   for (const t of SHARED_TABLES) await db.update(t).set({ shareId: null });

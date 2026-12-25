@@ -1,25 +1,26 @@
 import { ibanRegex } from '@/lib/iban';
 import { PHONE_INTL, PHONE_NL } from '@/lib/pii';
 import { bankSpans } from './bank';
-import { ARABIC_TITLE, namesSomebody } from './line';
+import { ARABIC_TITLE, namesSomebody, strangeWords } from './line';
 import { ARABIC_STREET, ENGLISH_STREET, LANE_OF, postcodes, STREET, STREET_ALONE, STREET_APART } from './places';
-import { AR, END, fold, here, INVISIBLE, MARKS, MONTH, START, START_WORD, tidy, union, WORD, type Span } from './text';
+import { AR, END, fold, here, INVISIBLE, MARKS, MONTH, runs, START, START_WORD, tidy, union, WORD, wordsOf, type Span } from './text';
 import type { Target, TextKind } from './types';
-import { ABBREVIATIONS, BETWEEN, CALENDAR, inBankLists, JOINERS, listed, MIDDLE, MONTH_NAMES_TOO, PARTICLES, STREET_WORDS, TITLES } from './words';
+import { ABBREVIATIONS, BETWEEN, CALENDAR, HONORIFICS, inBankLists, JOINERS, listed, MIDDLE, MONTH_NAMES_TOO, PARTICLES, STREET_WORDS, TITLES } from './words';
 
 // What of a received text may leave the phone (clarity spec section 8, "Privacy"; the contract is the table in
 // __tests__/mask.test.ts). Every rule marks a stretch of the text as private; what no rule marked is sent, a marked stretch
 // becomes a placeholder ⟦n⟧ and its value stays here. Each kind of text has its own rule for people and places:
 //   - a bank text sends the words of the lists in words.ts and no other (bank.ts);
-//   - an order or receipt line with any sign of a person or a place is private from end to end (line.ts);
+//   - an order or receipt line with any sign of a person or a place is private from end to end, any other goes without the
+//     words with a capital that no list has (line.ts, products.ts);
 //   - an agenda text, which only the owner's own model gets, holds back what looks like a name or an address (below).
 // Numbers, codes, links, mail addresses and the names Kompas knows are held back in all of them.
 //
 // The rules only add up: none can undo or cut into another's work, so their order does not matter. They run again on what
 // is left until they find nothing more; `leaks` is one more such run, on what is about to be sent.
 //
-// It does not know every name: a name that is an everyday word, a name on a product, a name in small letters in an agenda
-// text. So never write "names are removed" anywhere: "names we recognise are".
+// It does not know every name: a name that is an everyday word, a name in small letters on a product or in an agenda
+// text, a name on a receipt in capitals. So never write "names are removed" anywhere: "names we recognise are".
 
 export const PLACEHOLDER = /⟦(\d+)⟧/g;
 const FSI = '\u2068';
@@ -94,8 +95,8 @@ const isArabic = (s: string) => /[\u0621-\u06D3]/.test(s);
 let compiled: { key: string; patterns: RegExp[] } = { key: '', patterns: [] };
 /**
  * Names as patterns: each name whole, written as one word, the payee before "via", and each of its words of two letters or
- * more, an everyday word too ("Karin Bloemen"). Any case and accents, with an "s" behind it, in a compound of money
- * ("lisageld"), spelled with dots or spaces. Not "van", "de", "en" and the like: they would go from every text there is.
+ * more, an everyday word too ("Karin Bloemen"). Any case and accents, with an "s" behind it, spelled with dots or spaces.
+ * Not "van", "de", "en" and the like: they would go from every text there is.
  */
 function knownPatterns(known: readonly string[]): RegExp[] {
   const key = known.join('\n');
@@ -116,7 +117,7 @@ function knownPatterns(known: readonly string[]): RegExp[] {
   const latin = longest.filter((n) => !isArabic(n));
   const spelled = latin.filter((n) => /^[a-z]{3,}$/.test(n)).map((n) => Array.from(n).join('(?:\\. ?|[ -])'));
   const patterns = [
-    ...(latin.length ? [new RegExp(`${START}((?:${latin.map(escapeRe).join('|')})(?:'?s)?(?:premie|kosten|bedrag|termijn|geld|nota|verzekering|belasting|vergunning|rekening)?)${END}`, 'gi')] : []),
+    ...(latin.length ? [new RegExp(`${START}((?:${latin.map(escapeRe).join('|')})(?:'?s)?)${END}`, 'gi')] : []),
     ...(spelled.length ? [new RegExp(`${START}((?:${spelled.join('|')}))${END}`, 'gi')] : []),
     // Arabic glues "to" and "and" to a name, so the whole word is held.
     ...longest.filter(isArabic).map((n) => new RegExp(`[^ |]*(?:${Array.from(n, (c) => escapeRe(c) + MARKS).join('')})[^ |]*`, 'g')),
@@ -130,9 +131,10 @@ function knownPatterns(known: readonly string[]): RegExp[] {
 const NAME_WORD = /'t(?= )|[A-Za-z]+(?:['&-][A-Za-z]+)*/y;
 /**
  * Where the name that starts at `from` ends; `from` when none starts there. Every word up to a sign, a number or a listed
- * word belongs to it, in any case; "van", "en" and "&" only when another word of the name follows.
+ * word belongs to it, in any case; "van", "en", "&" and " - " only when another word of the name follows. Behind a real title
+ * (`sure`) the first word is a name whatever list it is in.
  */
-function nameEnd(t: string, from: number): number {
+function nameEnd(t: string, from: number, sure = false): number {
   let end = from;
   let at = from;
   for (let n = 0; n < 12; n++) {
@@ -141,10 +143,10 @@ function nameEnd(t: string, from: number): number {
     const low = w.toLowerCase();
     at += w.length;
     if (!(PARTICLES.has(low) || (end > from && JOINERS.has(low)))) {
-      if (w.length > 1 && (listed(low) || titleAt(t, at, low))) break;
+      if (w.length > 1 && (listed(low) || titleAt(t, at, low)) && !(sure && end === from && !TITLES.has(low) && !JOINERS.has(low))) break;
       end = at;
     }
-    const gap = here(w.length === 1 ? /\. ?| /y : / ?[&+/] ?| /y, t, at)?.[0];
+    const gap = here(w.length === 1 ? /\. ?| /y : / ?[&+/] ?| - | /y, t, at)?.[0];
     if (!gap) break;
     at += gap.length;
   }
@@ -160,7 +162,6 @@ function titleAt(t: string, to: number, low: string): boolean {
   return next !== undefined && (!listed(next) || PARTICLES.has(next));
 }
 
-interface Word { s: string; low: string; from: number; to: number }
 interface Setting {
   /** Where the first word of the text may stand, -1 for nowhere; behind `pattern`, a private value, it is no first word. */
   opens: number;
@@ -177,7 +178,7 @@ interface Setting {
  * that is in no list. `t` is the folded text with the chunks that are private already blanked out.
  */
 function nameSpans(t: string, o: Setting): Span[] {
-  const words: Word[] = Array.from(t.matchAll(WORD), (m) => ({ s: m[0], low: m[0].toLowerCase(), from: m.index, to: m.index + m[0].length }));
+  const words = wordsOf(t);
   const opening = o.opens < 0 ? -1 : words.findIndex((w) => w.from >= o.opens);
   const first = opening >= 0 && words[opening].from <= o.pattern ? opening : -1; // "0612345678 Lisa": not the first word
   const gap = (i: number) => t.slice(words[i].to, words[i + 1].from); // between word i and the next
@@ -216,35 +217,23 @@ function nameSpans(t: string, o: Setting): Span[] {
   const names = new Set(words.flatMap((w, i) => (w.s.length >= 3 && !listed(w.low) && isName(i) ? [bare(i)] : [])));
   const held = (i: number) => isName(i) || names.has(bare(i));
 
-  const spans: Span[] = [];
-  for (let i = 0; i < words.length; i++) {
-    if (!held(i)) continue;
-    let a = i;
-    while (a > 0 && gap(a - 1) === ' ' && part(a - 1)) a--;
-    if (i - a === 1 && words[a].s === 'van') a = i; // "verjaardag van Lisa": "of", no part of the name
-    let b = i;
-    for (let k = i + 1; k < words.length && gap(k - 1) === ' '; k++) {
-      if (held(k)) b = k;
-      else if (!part(k)) break;
-    }
-    spans.push([words[a].from, words[b].to]);
-    i = b;
-  }
-  return spans;
+  return runs(words, { held, part, joined: (i) => gap(i) === ' ' });
 }
 
 /** What an agenda text says about people and places by the words around them, whatever its case. */
 function agendaSpans(t: string, hold: (from: number, to: number) => void): void {
   // Names behind a word that says so
-  const nameFrom = (from: number, start = from) => {
-    const end = nameEnd(t, from);
+  const nameFrom = (from: number, start = from, sure = false) => {
+    const end = nameEnd(t, from, sure);
     const arabicName = end > from ? null : here(ARABIC_NAME, t, from);
     if (end > from) hold(start, end);
     else if (arabicName && isArabic(arabicName[0][0])) hold(from, from + arabicName[0].length);
   };
   for (const m of t.matchAll(WORD)) {
     const to = m.index + m[0].length;
-    if (TITLES.has(m[0].toLowerCase())) nameFrom(to + here(/[.:/]? ?/y, t, to)![0].length);
+    const low = m[0].toLowerCase();
+    const from = to + here(/[.:/]? ?/y, t, to)![0].length;
+    if (TITLES.has(low)) nameFrom(from, from, HONORIFICS.has(low));
   }
   for (const re of [ON_BEHALF, DELIVERED]) for (const m of t.matchAll(re)) nameFrom(m.index + m[0].length);
   for (const m of t.matchAll(ARABIC_TITLE)) {
@@ -396,11 +385,10 @@ function privateSpans(kind: TextKind, t: string, known: readonly string[], answe
       else { leading = false; if (kept) opens = -1; }
     }
   }
-  if (line) return { spans: union(spans), unknown: false };
-
   let rest = '';
   for (const [from, to] of union(blank)) rest += t.slice(rest.length, from) + '|'.repeat(to - from);
   rest += t.slice(rest.length);
+  if (line) return { spans: union([...spans, ...(answer ? [] : strangeWords(rest))]), unknown: false };
   if (kind === 'tx_text' && !answer) {
     const { spans: words, unknown } = bankSpans(rest, union(spans));
     return { spans: union([...spans, ...words]), unknown };

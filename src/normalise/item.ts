@@ -12,7 +12,7 @@ export function levenshtein(a: string, b: string): number {
 }
 
 // Receipt abbreviations (build spec §27.4) expanded as whole words.
-const ABBREVIATIONS: Record<string, string> = { hv: 'halfvolle', vv: 'volle', mv: 'magere', bio: 'biologisch', vrs: 'vers' };
+export const ABBREVIATIONS: Record<string, string> = { hv: 'halfvolle', vv: 'volle', mv: 'magere', bio: 'biologisch', vrs: 'vers' };
 // A size or count: "600g", "1,5l", "6st", "125 ml", "1 kg".
 const SIZE = /(\d+(?:[.,]\d+)?)\s*(kg|kilo|gr|g|ml|cl|l|ltr|stuks|st)\b/i;
 const SIZE_ALL = new RegExp(SIZE.source, 'gi');

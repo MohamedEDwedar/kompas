@@ -161,7 +161,11 @@ export async function resetArea(db: Db, area: ResetArea): Promise<void> {
   await STEPS[area](db);
 }
 
-/** Everything back to a first run: every area, the chat and the AI log, the bank application and the backup passphrase; the AI keys and settings, language and theme stay. */
+/**
+ * Everything back to a first run: every area, the chat and the AI log, the bank application and the backup passphrase. The AI keys
+ * and settings, language and theme stay; so do the settings of the translation, because its key stays: the names that never leave
+ * the phone, "As received" and the count of the month (privateNames.ts).
+ */
 export async function resetEverything(db: Db): Promise<void> {
   for (const area of ['mail', 'receipts', 'plan', 'shops', 'banks'] as const) await resetArea(db, area);
   await clearCredentials(defaultAggregator({}));
@@ -173,6 +177,6 @@ export async function resetEverything(db: Db): Promise<void> {
     sql`delete from chat_messages`,
     sql`delete from llm_calls`,
     sql`delete from item_kind_cache`,
-    sql`delete from settings where key not like 'ai.%' and key not in ('lang', 'themeMode', 'digits')`,
+    sql`delete from settings where key not like 'ai.%' and key not like 'translate.%' and key not in ('lang', 'themeMode', 'digits')`,
   ]);
 }

@@ -1,13 +1,15 @@
 import type { Db } from '@/data/db';
-import { log } from '@/lib/log';
+import { privateNames } from '@/data/repos/privateNames';
+import { getSetting, setSetting } from '@/data/repos/settings';
+import { amsterdamDay } from '@/lib/dates';
+import { log, safeErr } from '@/lib/log';
 import { packTexts } from './batch';
 import { translateConfig } from './config';
 import { setKeyRefused, storedKey, usableKey } from './keys';
 import { answerLeaks, fromWire, leaks, toWire, worthSending } from './mask';
 import { checkMeaning } from './meaning';
 import { incomingMode } from './mode';
-import { privateNames } from './names';
-import { polish } from './polish';
+import { polish, type Polished, type PolishInput } from './polish';
 import { engine } from './registry';
 import { TranslateError, type MachineResult, type Target, type TextKind, type TranslateErrorCode } from './types';
 import { addChars, canSpend } from './usage';
@@ -19,10 +21,11 @@ import { addChars, canSpend } from './usage';
 //     while the owner wants the texts as received;
 //   - an agenda text goes to the owner's own model only (config `modelOnlyKinds`);
 //   - a text with something private left in it is withheld, whatever masked it, and so is one whose translation shows a
-//     name. The names that never leave are read here (names.ts), so no caller can forget them. Only the number of the
+//     name. The names that never leave are read here (privateNames), so no caller can forget them. Only the number of the
 //     texts is logged;
 //   - a bank text of a payment to a person goes only when no word was held back for being in no list;
-//   - Google stops at the monthly limit, and every request it may have billed is counted.
+//   - Google stops at the monthly limit, and every request it may have billed is counted;
+//   - the owner's model gets half a minute per request, and none for the rest of the day when it let one pass.
 
 export type Receiver = 'google' | 'classifier' | 'model';
 /** `known`: the names it was masked with, as far as only the caller knows them (who was paid). */
@@ -31,16 +34,21 @@ interface Masked { source: string; known: readonly string[] }
 export type Outgoing =
   | (Masked & { kind: 'tx_text'; person: boolean; listed: boolean })
   | (Masked & { kind: Exclude<TextKind, 'tx_text'> });
-/** Why nothing went, or why the request failed. `bad-reply`: Google could not read the request, or its answer was no answer. */
-export type Stop = 'as-received' | 'no-key' | 'quota' | TranslateErrorCode;
+/**
+ * Why nothing went, or why the request failed. `bad-reply`: Google refused the request. `silent`: the owner's model did not
+ * answer in time, and is left alone for the rest of the day.
+ */
+export type Stop = 'as-received' | 'no-key' | 'quota' | 'silent' | TranslateErrorCode;
 export interface Sent<T> {
   stop: Stop | null;
   /** One per text, in order; null when it was withheld or has no answer. */
   answers: (T | null)[];
   /** The places of the texts that were not sent, because of what is in them. */
   withheld: number[];
-  /** The places of the texts whose request to the model failed: nobody knows what it would have said. */
-  failed?: number[];
+  /** The model only: the places of the texts it did not mention in its answer. */
+  missing?: number[];
+  /** The model only: there is no answer. `unreadable`: it wrote something that is no JSON; `no-answer`: it could not be asked. */
+  failed?: 'unreadable' | 'no-answer';
 }
 export interface SendOpts { target: Target; now: Date; fetchImpl?: typeof fetch }
 /** Google's translation as a masked text; `text` is null when a placeholder was lost or a number was made up. */
@@ -75,10 +83,11 @@ export async function send(db: Db, to: Receiver, texts: readonly (Outgoing & { m
     const kept = await checkMeaning(db, go.map((t) => ({ original: t.source, translated: t.machine ?? '' })), { fetch: o.fetchImpl });
     go.forEach((t, n) => { answers[t.i] = kept?.[n] ?? null; });
   } else {
-    const failed: number[] = [];
-    const better = await polish(db, o.target, go.map((t) => ({ id: t.i, source: t.source, machine: t.machine ?? null, kind: t.kind })), { fetchImpl: o.fetchImpl, onFailed: (ids) => failed.push(...ids) });
-    go.forEach((t) => { answers[t.i] = better.get(t.i) ?? null; });
-    if (failed.length) return { stop: null, answers, withheld, failed };
+    if ((await getSetting<string>(db, SILENT_KEY)) === amsterdamDay(o.now)) return stopped('silent', withheld);
+    const said = await askModel(db, go.map((t) => ({ id: t.i, source: t.source, machine: t.machine ?? null, kind: t.kind })), o);
+    if (!said) return stopped('silent', withheld);
+    go.forEach((t) => { answers[t.i] = said.texts.get(t.i) ?? null; });
+    return { stop: null, answers, withheld, ...(said.failed ? { failed: said.failed } : said.missing.length ? { missing: said.missing } : {}) };
   }
   return { stop: null, answers, withheld };
 }
@@ -95,7 +104,7 @@ const size = (wire: string[]) => wire.reduce((n, w) => n + w.length, 0);
 /** One request to Google with wire texts: its results, or why there are none. Counts what it may have billed. */
 async function askGoogle(db: Db, key: string, wire: string[], o: SendOpts): Promise<MachineResult[] | TranslateErrorCode> {
   // An answer that was paid for is not lost because the counter could not be written.
-  const count = () => addChars(db, o.now, size(wire)).catch(() => log.warn('translate.count failed'));
+  const count = () => addChars(db, o.now, size(wire)).catch((e: unknown) => log.warn('translate.count failed', safeErr(e)));
   let results: MachineResult[];
   try {
     results = await engine().translate(wire, o.target, key, o.fetchImpl);
@@ -109,8 +118,9 @@ async function askGoogle(db: Db, key: string, wire: string[], o: SendOpts): Prom
   return results;
 }
 
-/** What "Test translation" sends: always this, never a text of the owner. */
+/** What "Test translation" sends, and the flow when Google refuses everything: always this, never a text of the owner. */
 const SAMPLE = 'Huur september';
+export const CONSTANT: Outgoing = { kind: 'tx_text', source: SAMPLE, known: [], person: false, listed: true };
 
 /** Translates the sample with the stored key, refused or not. Remembers a refusal, lifts it when it works, counts the characters. */
 export async function testKey(db: Db, opts: { fetchImpl?: typeof fetch; now?: Date } = {}): Promise<'ok' | 'auth' | 'rate-limit' | 'network'> {
@@ -124,8 +134,33 @@ export async function testKey(db: Db, opts: { fetchImpl?: typeof fetch; now?: Da
   return results === 'bad-reply' ? 'network' : results;
 }
 
-/** Texts in order, as many per request as Google takes. */
-export function packed<T extends Outgoing>(texts: readonly T[]): T[][] {
+/** Texts in order, as many per request as the receiver takes. */
+export function packed<T extends Outgoing & { machine?: string | null }>(texts: readonly T[], to: 'google' | 'model'): T[][] {
   let at = 0;
-  return packTexts(texts.map((t) => toWire(t.source)), engine()).map((part) => texts.slice(at, (at += part.length)));
+  const parts = to === 'google' ? packTexts(texts.map((t) => toWire(t.source)), engine()) : packTexts(texts.map((t) => t.source + (t.machine ?? '')), translateConfig().model);
+  return parts.map((part) => texts.slice(at, (at += part.length)));
+}
+
+/** The day on which the owner's model did not answer in time. */
+const SILENT_KEY = 'translate.modelSilent';
+/**
+ * One request to the owner's model; null when it did not answer in time. The model layer sets no limit, and a request that
+ * never ends would hold up every run behind it.
+ */
+async function askModel(db: Db, inputs: PolishInput[], o: SendOpts): Promise<Polished | null> {
+  const ctl = new AbortController();
+  const f = o.fetchImpl ?? fetch;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const late = new Promise<null>((done) => { timer = setTimeout(() => { ctl.abort(); done(null); }, translateConfig().model.timeoutMs); });
+  const asked = polish(db, o.target, inputs, { fetchImpl: ((url: string, init?: RequestInit) => f(url, { ...init, signal: ctl.signal })) as unknown as typeof fetch });
+  asked.catch(() => undefined); // nobody waits for it any more when the time is up
+  try {
+    const said = await Promise.race([asked, late]);
+    if (said) return said;
+  } finally {
+    clearTimeout(timer);
+  }
+  log.warn('translate.model silent');
+  await setSetting(db, SILENT_KEY, amsterdamDay(o.now));
+  return null;
 }
