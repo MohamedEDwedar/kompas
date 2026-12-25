@@ -132,6 +132,7 @@ describe('more on the same weak spots', () => {
     ['huur voor rekening van jansen', 'huur voor rekening van ⟦1⟧'],
     ['HUUR J.P.', 'HUUR ⟦1⟧.'],
     ['controle a.s. zaterdag', 'controle a.s. zaterdag'],
+    ['mail jan (at) example', 'mail ⟦1⟧'],
     // Arabic: vowel signs, titles without the article
     ['هدية للسيّد أحمد', 'هدية للسيّد ⟦1⟧'],
     ['موعد دكتور أحمد علي', 'موعد دكتور ⟦1⟧'],
@@ -161,8 +162,14 @@ describe('more on the same weak spots', () => {
     ['Levering Kerkstraat 12 in Veghel', 'Levering ⟦1⟧'],
     ['Levering Amsterdam 1012 AB', 'Levering ⟦1⟧'],
     ['Leeftijd 8', 'Leeftijd ⟦1⟧'],
+    ['Levering Baker Street 221', 'Levering ⟦1⟧'],
   ];
   test.each(LINES)('line: %s', (raw, source) => expect(sound('order_line', raw).source).toBe(source));
+
+  test('a link with an ending nobody knows, on a receipt line', () => {
+    expect(sound('receipt_line', 'Fotoalbum lisa-en-tom.family/x').source).toBe('Fotoalbum ⟦1⟧');
+    expect(sound('receipt_line', 'Kipfil.geh. 500g').source).toBe('Kipfil.geh. 500g'); // the till shortens words with a dot
+  });
 
   // Every pair of capitals behind four digits is a postcode, whatever word it is, with the town behind it.
   test('postcodes with common letter pairs, in every kind', () => {

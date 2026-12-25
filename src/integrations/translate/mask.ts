@@ -149,13 +149,12 @@ const STREET_KIND = 'straat|str|laan|gracht|steeg|dreef|singel|plantsoen|weg|ple
 /** A house number; a year or a day is none: "kerstmarkt 2026", "supermarkt 12-09-2026". */
 const HOUSE = `\\.?,? (?:(?:nr|no|nummer|huisnummer)\\.? ?)?(?!(?:19|20)\\d\\d(?!\\d)|\\d{1,2}[-/.]\\d{1,2}[-/.]\\d|\\d{1,2} (?:${MONTH})${END})\\d{1,5}(?: ?[A-Za-z]${END})?(?: ?[-/] ?\\d{1,4}[A-Za-z]?${END})?(?: (?:bis|hs|boven|beneden)${END})?`;
 const STREET = new RegExp(`${START_WORD}(['-]*[A-Za-z][A-Za-z'-]+(?:${STREET_KIND})${HOUSE})`, 'gi');
-/** "Oude Gracht 12": the kind of street is a word of its own. */
-const STREET_APART = new RegExp(`${START_WORD}((?:straat|gracht|laan|weg|plein|markt|kade|dijk|singel|steeg|hof|park|pad|dreef|wal|haven|allee|steenweg)${HOUSE})`, 'gi');
+/** "Oude Gracht 12", "Baker Street 221": the kind of street is a word of its own. */
+const STREET_APART = new RegExp(`${START_WORD}((?:straat|gracht|laan|weg|plein|markt|kade|dijk|singel|steeg|hof|park|pad|dreef|wal|haven|allee|steenweg|street|road|avenue|lane|boulevard|square)${HOUSE})`, 'gi');
 /** Without a number only the endings that are nothing but a street. */
 const STREET_ALONE = new RegExp(`${START_WORD}(['-]*[A-Za-z][A-Za-z'-]+(?:straat|laan|gracht|steeg|dreef|plantsoen|strasse|strase))${END}`, 'gi');
 const LANE_OF = new RegExp(`${START}((?:laan|weg|plein|straat|kade|rue|avenue|boulevard|calle) (?:(?:van|der|de|den|het|du|la|des|op|aan) )*(?:[A-Za-z'-]+ ){1,2}\\d{1,5}[A-Za-z]?)${END}`, 'gi');
 const ENGLISH_STREET = new RegExp(`(^|[^A-Za-z\\d])(\\d{1,5}[A-Za-z]? (?:[A-Za-z.'-]+ ){1,3}(?:street|road|avenue|lane|boulevard|drive|square))${END}`, 'gi');
-const ENGLISH_STREET_NO = new RegExp(`${START}((?:[A-Za-z.'-]+ ){1,2}(?:street|road|avenue|lane|boulevard|drive|square),? \\d{1,5}[A-Za-z]?)${END}`, 'gi');
 const ARABIC_STREET = new RegExp(`(^|[^${AR}])((?:${arabic('شارع حي طريق ميدان')})(?: [^ ,;|]+){1,3})`, 'g');
 /** Four digits and two letters. lib/pii's pattern leaves out TE, BE, AN and others, for the order numbers in a mail. */
 const POST = /(^|[^A-Za-z\d])([1-9]\d{3})[ -]?([A-Za-z]{2})(?![A-Za-z\d])/g;
@@ -179,7 +178,7 @@ const DAY_AFTER = new RegExp(`${START}((?:${MONTH}) )(\\d{1,2})(?!\\d)`, 'gi');
 
 const VALUES = [SPACED_IBAN, SPACED_MAIL, SPELLED_MAIL, PHONE_INTL, PHONE_NL];
 const VALUES_ON_A_LINE = [PRICE, PRICE_AFTER, DIGIT_RUN];
-const GIVEN_AWAY = [PLATE, SECRET, VAN_DER, STREET_ALONE, LANE_OF, ENGLISH_STREET, ENGLISH_STREET_NO, ARABIC_STREET];
+const GIVEN_AWAY = [PLATE, SECRET, VAN_DER, STREET_ALONE, LANE_OF, ENGLISH_STREET, ARABIC_STREET];
 const GIVEN_AWAY_ON_A_LINE = [NUMBER_OF, CARD_CODE, REF_CODE, DAY, DAY_AFTER];
 
 /** Signs and numbers in front of the first word: "12-09-2026 Huur", "1e termijn". */
