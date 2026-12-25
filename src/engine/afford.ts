@@ -183,7 +183,14 @@ export function affordView(f: AffordFacts, on: string | null): AffordView {
   // Up to which day the bank is known, the oldest account first. `day`: of its balance; without that the day of the newest row stands in for it (C-31).
   const accounts = f.accounts.map((a) => ({ ...a, upTo: later(a.balanceDay, a.lastRow) }));
   const known = byDay(accounts.flatMap((a) => { const day = a.hasBalance && a.balanceDay != null ? a.balanceDay : a.upTo; return day == null ? [] : [{ ...a, day }]; }));
-  const tooOld = known.filter((a) => a.day < addDays(today, -BALANCE_MAX_DAYS));
+  const main = inputs.incomes.find((i) => i.isPrimary && i.cadence === 'monthly');
+  // Due counts on a payday that is still to come; one that `received` covers brings nothing, and the credit that started the period can be a small one.
+  const due = main && f.received?.incomeId === main.id && f.received.until > today ? f.received.until : today;
+  const missing = main && f.salaryDates.length > 0 && !f.credits.some((c) => c.incomeId === main.id && c.day >= addDays(cycle.start, -EARLY_DAYS)) && incomeBetween([main], addDays(due, 1), cycle.end) === 0;
+  // An income that does not show on a bank that is known up to before its day may well be in.
+  let payday = missing ? today : null;
+  while (payday != null && payday > cycle.start && incomeBetween([main!], payday, payday) === 0) payday = addDays(payday, -1);
+  const tooOld = known.filter((a) => a.day < (later(payday, addDays(today, -BALANCE_MAX_DAYS)) ?? today));
   if (tooOld.length) return { ready: false, missing: 'balance', balanceAsOf: tooOld[0].day, account: tooOld[0].name, connected: tooOld[0].connected, old: tooOld.length, total: f.accounts.length };
   const oldest = known.find((a) => a.hasBalance)?.day ?? null; // of the balances
 
@@ -244,11 +251,6 @@ export function affordView(f: AffordFacts, on: string | null): AffordView {
 
   // On a balance from before its day such a cost is in the balance for certain.
   const lately = addDays(today, -UNSEEN_DAYS), unseenSince = oldest != null && oldest < addDays(lately, -1) ? addDays(oldest, 1) : lately;
-
-  const main = inputs.incomes.find((i) => i.isPrimary && i.cadence === 'monthly');
-  // Due counts on a payday that is still to come; one that `received` covers brings nothing, and the credit that started the period can be a small one.
-  const due = main && f.received?.incomeId === main.id && f.received.until > today ? f.received.until : today;
-  const missing = main && f.salaryDates.length > 0 && !f.credits.some((c) => c.incomeId === main.id && c.day >= addDays(cycle.start, -EARLY_DAYS)) && incomeBetween([main], addDays(due, 1), cycle.end) === 0;
 
   return {
     ready: true, today, day, target, later: periods.slice(at + 1, at + 1 + LATER_PERIODS), ahead: periods.slice(1, 1 + PLAN_MAX_PERIODS), periods, payday: f.payday,
