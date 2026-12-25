@@ -52,7 +52,11 @@ export async function loadAffordFacts(db: Db, now: Date): Promise<AffordFacts> {
     loadPayments(db, now, 0),
     db.values<(string | null)[]>(sql`select
       (select json_object('manualBalanceCents', g.manual_balance_cents, 'accountConnectionId', a.connection_id, 'accountBalanceCents', a.balance_cents) from goals g left join accounts a on a.id = g.savings_account_id where g.is_buffer = 1 and g.active = 1 limit 1),
-      (select json_group_array(json_object('startsOn', starts_on, 'deadline', deadline, 'monthlyContributionCents', monthly_contribution_cents, 'targetCents', target_cents)) from goals where starts_on is not null),
+      (select json_group_array(json_object('startsOn', starts_on, 'deadline', deadline, 'monthlyContributionCents', monthly_contribution_cents, 'targetCents', target_cents, 'running', active)) from goals where starts_on is not null),
+      (select coalesce(-sum(t.amount_cents), 0) from transactions t join accounts a on a.id = t.account_id where a.in_budget = 1 and t.booking_date <= ${today}
+        and t.booking_date >= (select date(min(starts_on), '-3 day') from goals where starts_on is not null and active = 1)
+        and (t.counterparty_iban in (select iban from accounts where in_budget = 0 and iban is not null)
+          or (t.category_id in (select id from categories where kind = 'savings') and coalesce(t.counterparty_iban, '') not in (select iban from accounts where iban is not null)))),
       (select json_group_array(json_object('name', coalesce(b.aspsp_name, a.name), 'status', b.status, 'validUntil', b.valid_until, 'hasBalance', a.balance_cents is not null, 'balanceDay', a.balance_as_of,
           'lastRow', (select t.booking_date from transactions t where t.account_id = a.id and t.booking_date <= ${today} and t.source <> 'manual' order by t.booking_date desc limit 1),
           'rows', json((select json_group_array(json_object('day', day, 'cents', cents)) from (select t.booking_date as day, sum(t.amount_cents) as cents from transactions t
@@ -71,7 +75,7 @@ export async function loadAffordFacts(db: Db, now: Date): Promise<AffordFacts> {
       (select json_group_array(json_object('incomeId', t.income_source_id, 'day', t.booking_date)) from income_sources s join transactions t on t.income_source_id = s.id
         where s.active = 1 and t.booking_date >= ${addDays(today, -LONGEST_PERIOD - EARLY_DAYS)} and t.booking_date <= ${today} and t.amount_cents > 0 and t.amount_cents * 2 >= s.amount_cents)`),
   ]);
-  const [buffer, plans, accounts, myId, members, splits, allSplits, settles, loose, whole, credits] = row as unknown as (string | null)[];
+  const [buffer, plans, moved, accounts, myId, members, splits, allSplits, settles, loose, whole, credits] = row as unknown as (string | null)[];
   const list = <T,>(json: string | null): T[] => (json ? (JSON.parse(json) as T[]) : []);
   const { cycle, payday, salaryDates, inputs, debitDays, facts } = loaded;
 
@@ -93,7 +97,7 @@ export async function loadAffordFacts(db: Db, now: Date): Promise<AffordFacts> {
     buffer: buffer ? { balanceCents: savedCentsOf({ isBuffer: 1, ...(JSON.parse(buffer) as { manualBalanceCents: number | null; accountConnectionId: number | null; accountBalanceCents: number | null }) }) } : null,
     accounts: list<Omit<AffordAccount, 'bank' | 'hasBalance'> & { status: string | null; validUntil: string; hasBalance: number }>(accounts)
       .map(({ status, validUntil, ...a }) => ({ ...a, bank: status == null ? 'none' : ['expired', 'revoked'].includes(deriveStatus({ status, validUntil }, now)) ? 'ended' : 'live', hasBalance: !!a.hasBalance, balanceDay: a.balanceDay == null || a.balanceDay.length === 10 ? a.balanceDay : amsterdamDay(new Date(a.balanceDay)) })), // a statement has a day, a bank an instant
-    plans: list<Parameters<typeof planOf>[0]>(plans).flatMap((g) => planOf(g) ?? []),
+    plans: list<Parameters<typeof planOf>[0] & { running: number }>(plans).flatMap((g) => { const p = planOf(g); return p ? [{ ...p, running: !!g.running }] : []; }), movedCents: Number(moved ?? 0),
     split: myId && here.length > 1 ? { me: myId, members: here } : null,
     looseDebits, owed: myId ? owedBy({ me: myId, members: everyone, splits: list(allSplits), settlements, today }) : [], sharedIn: sharedCosts(inputs.commitments, list(whole), parseSplitData(splits)), credits: list(credits),
   };

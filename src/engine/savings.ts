@@ -18,7 +18,15 @@ export const plannedSavedCents = (g: PlannedSaving, periodEnd: string): number =
 /** What the periods before this one put aside. */
 export const savedBeforeCents = (g: PlannedSaving, period: Period): number => within((parts(g, period.end) - 1) * g.monthlyCents, g.targetCents);
 
-export const stillHereCents = (_plans: readonly PlannedSaving[], _monthlyCents: number, _movedCents: number, _periodEnd: string): number => 0;
+/** Of what the owner moved to savings since the first running plan began (`movedCents`), what is beyond the other goals, which take `monthlyCents` a period: the plans' own. */
+export const movedForPlansCents = (plans: readonly PlannedSaving[], monthlyCents: number, movedCents: number, periodEnd: string): number =>
+  Math.max(0, movedCents - monthlyCents * Math.max(0, ...plans.map((p) => parts(p, periodEnd))));
+
+/** What the running plans have put aside by `periodEnd` and is still on the accounts, so not there for another thing: all of it, but for what was moved to savings. */
+export function stillHereCents(plans: readonly PlannedSaving[], monthlyCents: number, movedCents: number, periodEnd: string): number {
+  const saved = plans.reduce((sum, p) => sum + plannedSavedCents(p, periodEnd), 0);
+  return within(saved - movedForPlansCents(plans, monthlyCents, movedCents, periodEnd), saved);
+}
 
 /** What the plan takes off this period. The four readers of Left to spend have the same in SQL (data/repos/goals.ts, savingsIn). */
 export const plannedInCents = (g: PlannedSaving, period: Period): number =>
