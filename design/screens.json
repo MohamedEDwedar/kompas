@@ -1,5 +1,5 @@
 {
-  "generated": "2026-12-25T17:11:17.907Z",
+  "generated": "2026-12-25T19:27:03.893Z",
   "size": {
     "width": 412,
     "height": 915
@@ -803,6 +803,50 @@
       }
     },
     {
+      "id": "list-detail-prices-unsure",
+      "label": "List — no cheapest shop",
+      "group": "Shopping",
+      "component": "Screen/ListDetail-PricesUnsure",
+      "files": {
+        "en": "reference/en/list-detail-prices-unsure.png",
+        "nl": "reference/nl/list-detail-prices-unsure.png",
+        "ar": "reference/ar/list-detail-prices-unsure.png"
+      }
+    },
+    {
+      "id": "list-detail-prices-noanswer",
+      "label": "List — a shop did not answer",
+      "group": "Shopping",
+      "component": "Screen/ListDetail-PricesNoAnswer",
+      "files": {
+        "en": "reference/en/list-detail-prices-noanswer.png",
+        "nl": "reference/nl/list-detail-prices-noanswer.png",
+        "ar": "reference/ar/list-detail-prices-noanswer.png"
+      }
+    },
+    {
+      "id": "list-detail-prices-changed",
+      "label": "List — changed after the check",
+      "group": "Shopping",
+      "component": "Screen/ListDetail-PricesChanged",
+      "files": {
+        "en": "reference/en/list-detail-prices-changed.png",
+        "nl": "reference/nl/list-detail-prices-changed.png",
+        "ar": "reference/ar/list-detail-prices-changed.png"
+      }
+    },
+    {
+      "id": "list-detail-prices-nokey",
+      "label": "List — no AI key",
+      "group": "Shopping",
+      "component": "Screen/ListDetail-PricesNoKey",
+      "files": {
+        "en": "reference/en/list-detail-prices-nokey.png",
+        "nl": "reference/nl/list-detail-prices-nokey.png",
+        "ar": "reference/ar/list-detail-prices-nokey.png"
+      }
+    },
+    {
       "id": "list-detail-offline",
       "label": "List — offline",
       "group": "Shopping",
@@ -822,6 +866,17 @@
         "en": "reference/en/list-detail-plan.png",
         "nl": "reference/nl/list-detail-plan.png",
         "ar": "reference/ar/list-detail-plan.png"
+      }
+    },
+    {
+      "id": "list-detail-plan-old",
+      "label": "List — plan with old prices",
+      "group": "Shopping",
+      "component": "Screen/ListDetail-PlanOld",
+      "files": {
+        "en": "reference/en/list-detail-plan-old.png",
+        "nl": "reference/nl/list-detail-plan-old.png",
+        "ar": "reference/ar/list-detail-plan-old.png"
       }
     },
     {
@@ -1666,6 +1721,16 @@
       "id": "sh-item-prices-differ",
       "component": "Sheet/ItemPrices-Differ",
       "file": "reference/en/sh-item-prices-differ.png"
+    },
+    {
+      "id": "sh-item-prices-estimated",
+      "component": "Sheet/ItemPrices-Estimated",
+      "file": "reference/en/sh-item-prices-estimated.png"
+    },
+    {
+      "id": "sh-item-prices-alternative",
+      "component": "Sheet/ItemPrices-Alternative",
+      "file": "reference/en/sh-item-prices-alternative.png"
     },
     {
       "id": "sh-plan",

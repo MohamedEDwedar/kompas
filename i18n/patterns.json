@@ -2253,5 +2253,20 @@
     "source": "/^Consent until (\\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec))$/",
     "nl": "Toestemming tot $1",
     "ar": "الإذن حتى $1"
+  },
+  {
+    "source": "/^(\\d+) estimated$/",
+    "nl": "$1 geschat",
+    "ar": "$1 تقديري"
+  },
+  {
+    "source": "/^([3-9]|10) items missing$/",
+    "nl": "$1 producten ontbreken",
+    "ar": "$1 أصناف ناقصة"
+  },
+  {
+    "source": "/^(\\d+) items missing$/",
+    "nl": "$1 producten ontbreken",
+    "ar": "$1 صنفًا ناقصًا"
   }
 ]

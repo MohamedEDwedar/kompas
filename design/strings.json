@@ -1,8 +1,8 @@
 {
-  "generated": "2026-12-25T17:11:17.907Z",
+  "generated": "2026-12-25T19:27:03.893Z",
   "source": "prototype/parts/8-ar.html, 9-i18n.html, 10-extra-i18n.html",
   "note": "English is the source: each record is { en, nl, ar } and its key is a stable slug of the English (a second translation of the same English gets \"-2\"). Patterns match English composed sentences and give Dutch (nl) and Arabic (ar). Numbers and amounts are written in the source notation (Dutch's own, € 1.234,56); `numbers` holds each language's own notation (decimal and group marks, the currency label and its place, sign spacing, default digits), which the prototype's t() and the app's formatter show them in; Arabic wraps each amount in an LRI/PDI isolate at render time.",
-  "count": 1828,
+  "count": 1868,
   "missingNl": 0,
   "missingAr": 1,
   "strings": {
@@ -9076,6 +9076,206 @@
       "nl": "telt niet mee: formaat onbekend",
       "ar": "غير محتسب: الحجم غير معروف"
     },
+    "suggested-plan": {
+      "en": "Suggested plan",
+      "nl": "Voorgesteld plan",
+      "ar": "خطة مقترحة"
+    },
+    "the-whole-list-per-shop": {
+      "en": "The whole list per shop",
+      "nl": "De hele lijst per winkel",
+      "ar": "القائمة كاملة لكل متجر"
+    },
+    "cheapest-found": {
+      "en": "Cheapest found",
+      "nl": "Goedkoopst gevonden",
+      "ar": "الأرخص مما وُجد"
+    },
+    "cheapest-found-2": {
+      "en": "cheapest found",
+      "nl": "goedkoopst gevonden",
+      "ar": "الأرخص مما وُجد"
+    },
+    "cheapest-found-estimated": {
+      "en": "cheapest found, estimated",
+      "nl": "goedkoopst gevonden, geschat",
+      "ar": "الأرخص مما وُجد، تقديري"
+    },
+    "estimated": {
+      "en": "Estimated",
+      "nl": "Geschat",
+      "ar": "تقديري"
+    },
+    "1-estimated": {
+      "en": "1 estimated",
+      "nl": "1 geschat",
+      "ar": "1 تقديري"
+    },
+    "1-item-missing": {
+      "en": "1 item missing",
+      "nl": "1 product ontbreekt",
+      "ar": "صنف واحد ناقص"
+    },
+    "2-items-missing": {
+      "en": "2 items missing",
+      "nl": "2 producten ontbreken",
+      "ar": "صنفان ناقصان"
+    },
+    "cheaper-at-two-shops": {
+      "en": "Cheaper at two shops:",
+      "nl": "Goedkoper bij twee winkels:",
+      "ar": "أرخص في متجرين:"
+    },
+    "from-the-prices-kompas-found": {
+      "en": "From the prices Kompas found.",
+      "nl": "Op basis van de prijzen die Kompas vond.",
+      "ar": "بناءً على الأسعار التي وجدها Kompas."
+    },
+    "the-difference-is-too-small-or-too-uncertain-to-": {
+      "en": "The difference is too small or too uncertain to name the cheapest shop.",
+      "nl": "Het verschil is te klein of te onzeker om de goedkoopste winkel te noemen.",
+      "ar": "الفارق صغير جدًا أو غير مؤكد بحيث لا يمكن تسمية المتجر الأرخص."
+    },
+    "products-marked-alternative-can-change-that-open": {
+      "en": "Products marked \"alternative?\" can change that: open one and say whether it is right.",
+      "nl": "Producten met \"alternatief?\" kunnen dat veranderen: open er een en zeg of het klopt.",
+      "ar": "قد تغيّر ذلك المنتجات المعلَّمة بـ«بديل؟»: افتح أحدها وحدّد إن كان هو الصحيح."
+    },
+    "no-cheapest-shop-is-named-because-jumbo-did-not-": {
+      "en": "No cheapest shop is named, because Jumbo did not answer.",
+      "nl": "Er wordt geen goedkoopste winkel genoemd, omdat Jumbo niet antwoordde.",
+      "ar": "لم يُسمَّ المتجر الأرخص لأن Jumbo لم يستجب."
+    },
+    "no-cheapest-shop-is-named-because-value-did-not-": {
+      "en": "No cheapest shop is named, because VALUE did not answer.",
+      "nl": "Er wordt geen goedkoopste winkel genoemd, omdat VALUE niet antwoordde.",
+      "ar": "لم يُسمَّ المتجر الأرخص لأن VALUE لم يستجب."
+    },
+    "the-list-or-the-day-changed-after-this-check-che": {
+      "en": "The list or the day changed after this check. Check again to compare the shops.",
+      "nl": "De lijst of de dag is veranderd na deze controle. Controleer opnieuw om de winkels te vergelijken.",
+      "ar": "تغيّرت القائمة أو اليوم بعد هذا الفحص. تحقق مجددًا لمقارنة المتاجر."
+    },
+    "without-an-ai-key-kompas-counts-few-prices": {
+      "en": "Without an AI key, Kompas counts few prices.",
+      "nl": "Zonder AI-sleutel telt Kompas weinig prijzen mee.",
+      "ar": "بدون مفتاح ذكاء اصطناعي، يحتسب Kompas أسعارًا قليلة."
+    },
+    "only-products-with-exactly-the-same-name-count-n": {
+      "en": "Only products with exactly the same name count now, and what is on your receipts.",
+      "nl": "Nu tellen alleen producten met precies dezelfde naam mee, en wat op je bonnen staat.",
+      "ar": "تُحتسب الآن فقط المنتجات التي تحمل الاسم نفسه تمامًا، وما ورد في إيصالاتك."
+    },
+    "add-a-key": {
+      "en": "Add a key",
+      "nl": "Sleutel toevoegen",
+      "ar": "أضف مفتاحًا"
+    },
+    "two-shops": {
+      "en": "Two shops",
+      "nl": "Twee winkels",
+      "ar": "متجران"
+    },
+    "one-shop": {
+      "en": "One shop",
+      "nl": "Eén winkel",
+      "ar": "متجر واحد"
+    },
+    "cheaper-than-your-usual-shop": {
+      "en": "cheaper than your usual shop",
+      "nl": "goedkoper dan je vaste winkel",
+      "ar": "أرخص من متجرك المعتاد"
+    },
+    "three-stops": {
+      "en": "Three stops.",
+      "nl": "Drie winkels.",
+      "ar": "ثلاث محطات."
+    },
+    "three-stops-cheaper-than-two-shops": {
+      "en": "Three stops. Cheaper than two shops.",
+      "nl": "Drie winkels. Goedkoper dan twee winkels.",
+      "ar": "ثلاث محطات. أرخص من متجرين."
+    },
+    "these-prices-are-from-6-sep": {
+      "en": "These prices are from 6 Sep.",
+      "nl": "Deze prijzen zijn van 6 sep.",
+      "ar": "هذه الأسعار من 6 سبتمبر."
+    },
+    "these-prices-are-from-value": {
+      "en": "These prices are from VALUE.",
+      "nl": "Deze prijzen zijn van VALUE.",
+      "ar": "هذه الأسعار من VALUE."
+    },
+    "check-again-before-you-go-to-the-shop": {
+      "en": "Check again before you go to the shop.",
+      "nl": "Controleer opnieuw voordat je naar de winkel gaat.",
+      "ar": "تحقق مجددًا قبل أن تذهب إلى المتجر."
+    },
+    "cheapest-found-3": {
+      "en": "Cheapest found:",
+      "nl": "Goedkoopst gevonden:",
+      "ar": "الأرخص مما وُجد:"
+    },
+    "cheapest-found-value": {
+      "en": "Cheapest found: VALUE",
+      "nl": "Goedkoopst gevonden: VALUE",
+      "ar": "الأرخص مما وُجد: VALUE"
+    },
+    "cheapest-found-albert-heijn-with-the-offer": {
+      "en": "Cheapest found: Albert Heijn with the offer",
+      "nl": "Goedkoopst gevonden: Albert Heijn met de aanbieding",
+      "ar": "الأرخص مما وُجد: Albert Heijn مع العرض"
+    },
+    "cheapest-found-value-with-the-offer": {
+      "en": "Cheapest found: VALUE with the offer",
+      "nl": "Goedkoopst gevonden: VALUE met de aanbieding",
+      "ar": "الأرخص مما وُجد: VALUE مع العرض"
+    },
+    "based-on-the-other-shops": {
+      "en": "based on the other shops",
+      "nl": "op basis van de andere winkels",
+      "ar": "بناءً على المتاجر الأخرى"
+    },
+    "an-estimate-is-never-the-cheapest-price": {
+      "en": "An estimate is never the cheapest price.",
+      "nl": "Een schatting is nooit de goedkoopste prijs.",
+      "ar": "التقدير لا يُعد أبدًا أرخص سعر."
+    },
+    "is-this-it": {
+      "en": "Is this it?",
+      "nl": "Is dit het?",
+      "ar": "هل هذا هو؟"
+    },
+    "this-is-it": {
+      "en": "This is it",
+      "nl": "Dit is het",
+      "ar": "هذا هو"
+    },
+    "not-this": {
+      "en": "Not this",
+      "nl": "Dit niet",
+      "ar": "ليس هذا"
+    },
+    "it-does-not-count-until-you-say-so-kompas-rememb": {
+      "en": "It does not count until you say so. Kompas remembers your answer for this product.",
+      "nl": "Het telt pas mee als jij het zegt. Kompas onthoudt je antwoord voor dit product.",
+      "ar": "لا يُحتسب حتى تؤكد ذلك. ويتذكر Kompas إجابتك لهذا المنتج."
+    },
+    "counted-from-now-on": {
+      "en": "Counted from now on",
+      "nl": "Telt vanaf nu mee",
+      "ar": "يُحتسب من الآن فصاعدًا"
+    },
+    "left-out-from-now-on": {
+      "en": "Left out from now on",
+      "nl": "Telt vanaf nu niet mee",
+      "ar": "لن يُحتسب من الآن فصاعدًا"
+    },
+    "the-usual-shop-is-where-you-spent-the-most-in-th-2": {
+      "en": "The usual shop is where you spent the most in the last 3 months. The plans are compared with it.",
+      "nl": "De vaste winkel is waar je de laatste 3 maanden het meest uitgaf. De plannen worden daarmee vergeleken.",
+      "ar": "المتجر المعتاد هو الذي أنفقت فيه أكثر خلال الأشهر الثلاثة الماضية. وتُقارن الخطط به."
+    },
     "paid-1-sep": {
       "en": "paid 1 Sep",
       "nl": "betaald 1 sep",
@@ -11402,6 +11602,21 @@
       "source": "/^Consent until (\\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec))$/",
       "nl": "Toestemming tot $1",
       "ar": "الإذن حتى $1"
+    },
+    {
+      "source": "/^(\\d+) estimated$/",
+      "nl": "$1 geschat",
+      "ar": "$1 تقديري"
+    },
+    {
+      "source": "/^([3-9]|10) items missing$/",
+      "nl": "$1 producten ontbreken",
+      "ar": "$1 أصناف ناقصة"
+    },
+    {
+      "source": "/^(\\d+) items missing$/",
+      "nl": "$1 producten ontbreken",
+      "ar": "$1 صنفًا ناقصًا"
     }
   ],
   "brands": [

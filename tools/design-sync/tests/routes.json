@@ -509,7 +509,31 @@
       "route": "/shopping/lists/weekboodschappen?state=prices",
       "status": "done",
       "group": "Boodschappenlijst",
-      "label": "List — prices (one source down)"
+      "label": "List — prices, the cheapest shop found"
+    },
+    "list-detail-prices-unsure": {
+      "route": "/shopping/lists/weekboodschappen?state=prices-unsure",
+      "status": "done",
+      "group": "Boodschappenlijst",
+      "label": "List — prices, no cheapest shop named"
+    },
+    "list-detail-prices-noanswer": {
+      "route": "/shopping/lists/weekboodschappen?state=prices-noanswer",
+      "status": "done",
+      "group": "Boodschappenlijst",
+      "label": "List — prices, one shop did not answer"
+    },
+    "list-detail-prices-changed": {
+      "route": "/shopping/lists/weekboodschappen?state=prices-changed",
+      "status": "done",
+      "group": "Boodschappenlijst",
+      "label": "List — changed after the check"
+    },
+    "list-detail-prices-nokey": {
+      "route": "/shopping/lists/weekboodschappen?state=prices-nokey",
+      "status": "done",
+      "group": "Boodschappenlijst",
+      "label": "List — prices without an AI key"
     },
     "list-detail-offline": {
       "route": "/shopping/lists/weekboodschappen?state=offline",
@@ -522,6 +546,12 @@
       "status": "done",
       "group": "Boodschappenlijst",
       "label": "List — plan chosen, by store"
+    },
+    "list-detail-plan-old": {
+      "route": "/shopping/lists/weekboodschappen?state=plan-old",
+      "status": "done",
+      "group": "Boodschappenlijst",
+      "label": "List — plan with prices of an earlier day"
     },
     "list-detail-shopped": {
       "route": "/shopping/lists/weekboodschappen?state=shopped",
@@ -957,6 +987,16 @@
       "route": "/?sheet=sh-item-prices-differ",
       "status": "done",
       "label": "ItemPrices-Differ"
+    },
+    "sh-item-prices-estimated": {
+      "route": "/?sheet=sh-item-prices-estimated",
+      "status": "done",
+      "label": "ItemPrices-Estimated"
+    },
+    "sh-item-prices-alternative": {
+      "route": "/?sheet=sh-item-prices-alternative",
+      "status": "done",
+      "label": "ItemPrices-Alternative"
     },
     "sh-plan": {
       "route": "/?sheet=sh-plan",

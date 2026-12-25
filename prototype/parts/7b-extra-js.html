@@ -220,6 +220,20 @@ function storeSplitTick(b){ b.setAttribute('aria-checked', b.getAttribute('aria-
 { const dst = $('#s-store-detail-shared .scroll'); dst.innerHTML = $('#s-store-detail .scroll').innerHTML;
   dst.querySelector('#store-purchases').nextElementSibling.insertAdjacentHTML('beforebegin', $('#tpl-store-household').innerHTML);
   dst.querySelectorAll('[id]').forEach(e => e.removeAttribute('id')); }
+/* Screen/ListDetail-PricesUnsure, -NoAnswer, -Changed, -NoKey and -PlanOld: the Prices (or Plan) page again with what that state says instead (Clarity C11). */
+{ const page = (id, from) => { const dst = $('#s-list-detail-' + id + ' .scroll'); dst.innerHTML = $('#s-list-detail-' + from + ' .scroll').innerHTML; return { dst, own: $('#tpl-list-' + id).content.cloneNode(true), row: n => [...dst.querySelectorAll('[data-component="ListItemRow"]')].find(r => r.querySelector('.name').textContent === n) }; };
+  const totals = p => { const card = p.dst.querySelector('[data-component="ShopTotals"]'), ban = p.own.querySelector('.banner'), mine = p.own.querySelector('[data-component="ShopTotals"]'); if (ban) p.dst.querySelector('.plan-teaser').before(ban); if (mine) card.replaceWith(mine); else card.remove(); };
+  const maybe = '<span class="chip review">alternative?</span>';
+  const unsure = page('prices-unsure', 'prices'); totals(unsure); { const r = unsure.row('Appelsap 1 L'); r.querySelector('.l2').insertAdjacentHTML('beforeend', maybe); r.querySelector('.main').setAttribute('onclick', "openSheet('sh-item-prices-alternative')"); }
+  totals(page('prices-noanswer', 'prices'));
+  const changed = page('prices-changed', 'prices'); totals(changed);
+  { const last = changed.row('Tahin 250 g'), add = last.cloneNode(true); add.querySelector('.name').textContent = 'Roomboter 250 g'; last.after(add); }
+  const nokey = page('prices-nokey', 'prices'); totals(nokey);
+  nokey.dst.querySelector('.plan-teaser .t-amount-l').textContent = '€ 14,98'; nokey.dst.querySelector('.plan-teaser [translate]').textContent = 'Lidl';
+  for (const n of ['Kipfilet 600 g', 'Tomaten 500 g', 'Koffiebonen 1 kg', 'Appelsap 1 L']) { const r = nokey.row(n), a = r.querySelector('.t-amount'); r.querySelector('.l2').innerHTML = '<span>no price</span>' + maybe; a.textContent = '–'; a.classList.add('ink-2'); }
+  const old = page('plan-old', 'plan'), sum = old.dst.querySelector('[data-component="PlanSummary"]'); sum.before(old.own.querySelector('.banner')); sum.querySelector('.chip').parentElement.remove(); }
+/* "This is it" and "Not this" on a product that is perhaps the one: the row goes, and the toast says what Kompas does with it. */
+function answerAlternative(b, yes){ const box = b.closest('[data-component="AlternativeList"]'); box.previousElementSibling.hidden = true; box.nextElementSibling.hidden = true; box.hidden = true; toast(yes ? 'Counted from now on' : 'Left out from now on', 'Undo'); }
 function toggleStoreNames(a){ const rows = $$('#store-names .row'); const open = rows[3].hidden; rows.slice(3).forEach(r => r.hidden = !open); a.textContent = open ? 'Hide' : 'All names (5)'; }
 /* Te doen: the Gedaan group opens and closes from its section header link. */
 /* Agenda filter chips: All, Appointments, To-dos, Payments hide the day groups that hold none of that kind. */
