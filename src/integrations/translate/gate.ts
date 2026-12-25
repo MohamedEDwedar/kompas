@@ -165,7 +165,6 @@ async function askModel(db: Db, model: string, inputs: PolishInput[], o: SendOpt
   const f = o.fetchImpl ?? fetch;
   let refused = false;
   const asking = async (url: string, init?: RequestInit) => {
-    refused = false;
     const res = await f(url, { ...init, signal: ctl.signal });
     refused = REFUSED.includes(res.status);
     return res;
@@ -176,7 +175,7 @@ async function askModel(db: Db, model: string, inputs: PolishInput[], o: SendOpt
   asked.catch(() => undefined); // nobody waits for it any more when the time is up
   try {
     const said = await Promise.race([asked, late]);
-    if (said) return refused && said.failed ? { ...said, failed: 'unreadable' } : said;
+    if (said) return refused ? { ...said, failed: 'unreadable' } : said;
   } finally {
     clearTimeout(timer);
   }

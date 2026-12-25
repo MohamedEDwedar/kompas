@@ -532,6 +532,11 @@ describe('F6: a habit of the model costs no text', () => {
     await translateTexts(db, visits(7), opts(store, p.f));
     expect([p.calls.model.length, marks(store)]).toEqual([9, { 'none left': 7 }]);
   });
+  test('a doubted text it leaves out right after Google stays doubted, for the next time', async () => {
+    const { db, store } = await setup({ jev: true, model: true });
+    await translateTexts(db, [bank('Huur september')], opts(store, peers({ model: () => [] }, 'food').f));
+    expect(marks(store)).toEqual({ 'machine flagged': 1 });
+  });
   test('a doubted text it leaves out is left, not settled', async () => {
     const { db, store } = await setup({ model: true });
     await doubt(store, 3);
@@ -567,9 +572,9 @@ describe('F7: what a model left is offered to another one', () => {
     await translateTexts(db, visits(2), opts(store, p.f));
     expect([await repolishFlagged(db, again(store, p.f)), p.sent()]).toEqual([0, [0, 0, 0]]); // the same model: not again
     await change(db);
-    const r = await translateTexts(db, visits(2), opts(store, p.f));
-    expect(r).toMatchObject({ handled: 2, stored: 1, stop: null });
-    expect([...r.results.values()]).toEqual([{ text: 'My checkup', origin: 'user' }, { text: 'Controle aab.', origin: 'ai' }]);
+    const r = await translateTexts(db, [line('Zwarte jas maat aaa'), ...visits(2)], opts(store, p.f)); // the line has Google's translation: not asked there again
+    expect(r).toMatchObject({ handled: 3, stored: 1, stop: null });
+    expect([...r.results.values()]).toEqual([{ text: 'Black coat size aaa', origin: 'machine' }, { text: 'My checkup', origin: 'user' }, { text: 'Controle aab.', origin: 'ai' }]);
     expect(await repolishFlagged(db, again(store, p.f))).toBe(2);
     expect([p.sent(), marks(store)]).toEqual([[0, 0, 2], { 'ai polished': 3, 'user ok': 1 }]);
     expect(store.rows.map((x) => [x.id, x.leftBy])).toEqual(ids.map((id) => [id, null]));

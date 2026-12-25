@@ -16,15 +16,16 @@ const bank = (rows: Row[]) => test.each(rows)('%s', (...[raw, source]) => gives(
 
 describe('a letter Dutch does not use: held on a line, in every case and every place', () => {
   lines([
-    ['Mok Emre Taş', 'Mok ⟦1⟧'], ['Mok Anna Żak', 'Mok ⟦1⟧'], ['Slabbetje Jaś lichtblauw', 'Slabbetje ⟦1⟧ lichtblauw'],
+    ['Mok Emre Taş', 'Mok ⟦1⟧'], ['Mok Anna Żak', 'Mok ⟦1⟧'], ['Shirt Jaś lichtblauw', 'Shirt ⟦1⟧ lichtblauw'],
     ['mok emre taş', 'mok emre ⟦1⟧'], ['MOK EMRE TAŞ', 'MOK EMRE ⟦1⟧'], ['Żak mok', '⟦1⟧ mok'], ['taş mok', '⟦1⟧ mok'], ['Mok Taş-Groen', 'Mok ⟦1⟧'], ['Mok Ş', 'Mok ⟦1⟧'],
+    ['Slabbetje Jaś lichtblauw', '⟦1⟧ lichtblauw'], // "slabbetje" is in no list, and goes with the held word behind it (S-21)
     ['Mok Pakkeń', 'Mok ⟦1⟧'], ['Mok Lång', 'Mok ⟦1⟧'], ['jalapeño chips', '⟦1⟧ chips'],
   ]);
 });
 describe('an accent Dutch does use: a word with a capital goes only when a list has it with the accent', () => {
   lines([
     ['Mok Vân', 'Mok ⟦1⟧'], ['Mok Bál rood', 'Mok ⟦1⟧ rood'], ['Mok Köp', 'Mok ⟦1⟧'],
-    ['Tube Dagcrème zacht', 'Tube Dagcrème zacht'], ['Tube Dagcreme zacht', 'Tube Dagcreme zacht'], ['Zwarte Föhn', 'Zwarte Föhn'], ['Cadeaubon Café', 'Cadeaubon Café'],
+    ['Tube Dagcrème zacht', 'Tube Dagcrème zacht'], ['Tube Dagcreme zacht', 'Tube Dagcreme zacht'], ['Potje Crème', 'Potje Crème'], ['Potje Nachtcrème en Handcrème', 'Potje Nachtcrème en Handcrème'], ['Zwarte Föhn', 'Zwarte Föhn'], ['Cadeaubon Café', 'Cadeaubon Café'],
     ['verse ragoût', 'verse ragoût'], ['één paar sokken', 'één paar sokken'], ["Foto's van 10 × 15 cm", "Foto's van 10 × 15 cm"],
   ]);
 });
@@ -40,7 +41,7 @@ describe('bank texts: every word as it is written', () => {
 
 describe('six words that are first names as well are out of the product list', () => {
   lines([
-    ['Beker Dik blauw', 'Beker ⟦1⟧ blauw'], ['Kussen Mais geel', 'Kussen ⟦1⟧ geel'], ['Mok Tea en Emma', 'Mok ⟦1⟧ en ⟦2⟧'], ['Mok Deo rood', 'Mok ⟦1⟧ rood'], ['Shirt Case maat 52', 'Shirt ⟦1⟧ maat 52'], ['Slabbetje Mini roze', 'Slabbetje ⟦1⟧ roze'],
+    ['Beker Dik blauw', 'Beker ⟦1⟧ blauw'], ['Kussen Mais geel', 'Kussen ⟦1⟧ geel'], ['Mok Tea en Emma', 'Mok ⟦1⟧ en ⟦2⟧'], ['Mok Deo rood', 'Mok ⟦1⟧ rood'], ['Shirt Case maat 52', 'Shirt ⟦1⟧ maat 52'], ['Handdoek Mini roze', 'Handdoek ⟦1⟧ roze'],
     // on a line with small letters they go as before
     ['Handdoek mini roze', 'Handdoek mini roze'], ['Blik mais 300 g', 'Blik mais 300 g'],
   ]);
