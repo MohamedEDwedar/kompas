@@ -163,7 +163,7 @@ defineTool({
     if (!when.understood || (when.on != null && when.on < today)) return envelope(ctx, 0, { ready: false, missing: 'date', today });
     const facts = await loadAffordFacts(ctx.db, ctx.now);
     const v = affordView(facts, when.on);
-    if (!v.ready) return envelope(ctx, 0, { ready: false, missing: v.missing });
+    if (!v.ready) return envelope(ctx, 0, { ready: false, missing: v.missing, ...(v.missing === 'balance' && { balance_as_of: v.balanceAsOf }) });
     const mine = yourShare(a.amount_cents, a.shared ? { mode: a.shared } : null, facts.split);
     const r = affordAnswer(v, { yourCents: mine.cents, fullCents: a.amount_cents });
     if (!r) return envelope(ctx, 0, { ready: false, missing: 'amount' }); // your part of a cent or two can be nothing

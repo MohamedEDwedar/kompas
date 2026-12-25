@@ -13,6 +13,8 @@ export const KEEP_FRACTION = 0.5;
 /** How many later periods "not yet" looks at. */
 export const LATER_PERIODS = 3;
 export const PLAN_MAX_PERIODS = 12;
+/** A balance older than this many days gives no answer: what was bought and paid since is not in it (C-19). */
+export const BALANCE_MAX_DAYS = 7;
 
 export type AffordAnswer = 'yes' | 'notYet' | 'no';
 export type AffordReason = 'fits' | 'tight' | 'below_zero' | 'short' | 'income_not_in' | 'buffer_low';
@@ -74,11 +76,11 @@ export interface AffordReady {
   beyondDue: readonly { day: string; cents: number; returns: boolean }[];
   incomePendingCents: number; // this period's main income while it is not in; else 0
   payday: number; buffer: { balanceCents: number; monthlyFixedCents: number } | null;
-  balanceAsOf: string | null; // the day of the oldest balance that counts; null: not known
+  balanceAsOf: string | null; // the day of the oldest balance that counts; null: of one of the accounts it is not known
   periods: AffordPeriod[]; // this one and every later one that is looked at, in order: each spends what it has itself, not what this one has (C-17)
   unknown: readonly { label: string; day: string | null }[]; // the bills the money check cannot see: on a day with an amount nobody knows, or on a day nobody knows
 }
-/** Without a payday or an income there is no answer (P-17), nor for a day further than a year (P-7). */
+/** Without a payday or an income there is no answer (P-17), nor for a day further than a year (P-7), nor on a balance of more than a week ago (C-19). */
 export type AffordView = AffordReady | { ready: false; missing: 'income' | 'date' } | { ready: false; missing: 'balance'; balanceAsOf: string };
 
 /** `savedCents`: put aside for this thing by its saving plan. It comes off the budget, never off the till. */
@@ -102,7 +104,8 @@ export interface AffordResult {
 /** Everything the answer needs, read once (data/repos/afford.ts). Any day and any amount is then worked out in memory. */
 export interface AffordFacts {
   today: string; payday: number | null; cycle: Cycle; salaryDates: string[]; inputs: CycleInputs; liabilities: LiabilityFacts[]; debitDays: ReadonlyMap<number, readonly string[]>;
-  openCents: number; received?: { incomeId: number; until: string }; buffer: { balanceCents: number } | null; balanceAsOf: string | null; split: AffordSplit | null;
+  openCents: number; received?: { incomeId: number; until: string }; buffer: { balanceCents: number } | null; split: AffordSplit | null;
+  balanceDays: readonly (string | null)[]; // of each account that counts, the day of its balance; null: no balance, or no day of it
   atBank: readonly { commitmentId: number; cents: number }[]; // the shared costs that this member pays: what the bank debits, where `inputs` has their share
   credits: readonly { incomeId: number; day: string }[]; // the incomes that came, from EARLY_DAYS before this period on: a credit of at least half its amount. The employer can pay other things too (C-22)
 }
@@ -144,6 +147,8 @@ export function affordView(f: AffordFacts, on: string | null): AffordView {
   const [y, m, d] = today.split('-').map(Number);
   if (on != null && on > monthlyOn(y, m + 12, d)) return { ready: false, missing: 'date' };
   const day = on != null && on > today ? on : today;
+  const oldest = f.balanceDays.reduce((a, b) => (a == null || (b != null && b < a) ? b : a), null);
+  if (inputs.balanceNowCents != null && oldest != null && oldest < addDays(today, -BALANCE_MAX_DAYS)) return { ready: false, missing: 'balance', balanceAsOf: oldest };
 
   // This period, those up to the one that holds the day, LATER_PERIODS more, and at least what a saving plan may run through (C-1).
   const cycles = [cycle];
@@ -188,7 +193,7 @@ export function affordView(f: AffordFacts, on: string | null): AffordView {
     ],
     incomePendingCents: missing ? main.amountCents : 0,
     buffer: f.buffer && { balanceCents: f.buffer.balanceCents, monthlyFixedCents: monthlyFixedCents(inputs.commitments.filter((c) => inContract(c, today))) },
-    balanceAsOf: f.balanceAsOf,
+    balanceAsOf: f.balanceDays.includes(null) ? null : oldest,
     unknown: [
       ...payments.filter((p) => p.source === 'fixed_cost' && p.amountCents == null).map((p) => ({ label: p.label, day: p.day })),
       ...inputs.commitments.filter((c) => c.cadence !== 'monthly' && c.dueMonth == null && !c.estimate).map((c) => ({ label: c.label, day: null })),

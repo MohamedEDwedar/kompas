@@ -20,7 +20,7 @@ export async function loadAffordFacts(db: Db, now: Date): Promise<AffordFacts> {
     loadPayments(db, now, 0),
     db.values<(string | null)[]>(sql`select
       (select json_object('manualBalanceCents', g.manual_balance_cents, 'accountConnectionId', a.connection_id, 'accountBalanceCents', a.balance_cents) from goals g left join accounts a on a.id = g.savings_account_id where g.is_buffer = 1 and g.active = 1 limit 1),
-      (select json_group_array(balance_as_of) from accounts where in_budget = 1 and balance_cents is not null and balance_as_of is not null),
+      (select json_group_array(case when balance_cents is not null then balance_as_of end) from accounts where in_budget = 1),
       ${me},
       (select json_group_array(json_object('id', id, 'splitIncomeCents', split_income_cents)) from (select id, split_income_cents from share_members where removed_at is null order by joined_at, id)),
       (select json_group_array(json_object('commitmentId', id, 'cents', amount_cents)) from commitments where active = 1
@@ -40,7 +40,7 @@ export async function loadAffordFacts(db: Db, now: Date): Promise<AffordFacts> {
   return {
     today, payday, cycle, salaryDates, inputs, liabilities: facts, debitDays, ...moneyNow(loaded),
     buffer: buffer ? { balanceCents: savedCentsOf({ isBuffer: 1, ...(JSON.parse(buffer) as { manualBalanceCents: number | null; accountConnectionId: number | null; accountBalanceCents: number | null }) }) } : null,
-    balanceAsOf: list<string>(asOf).map((d) => (d.length === 10 ? d : amsterdamDay(new Date(d)))).sort()[0] ?? null, // a statement has a day, a bank an instant
+    balanceDays: list<string | null>(asOf).map((d) => (d == null || d.length === 10 ? d : amsterdamDay(new Date(d)))), // a statement has a day, a bank an instant
     split: myId && here.length > 1 ? { me: myId, members: here } : null,
     atBank: list(atBank), credits: list(credits),
   };
