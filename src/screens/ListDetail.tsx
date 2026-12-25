@@ -298,7 +298,7 @@ export function ListDetail({ id, priceSources }: { id: string; priceSources?: Pr
   // What the last check came to: not without one, nor once its first prices drop out, nor when the shops cannot be compared.
   const whole = phase === 'prices' && model && pr.outcome && pr.outcome.status !== 'over' && comparable(model) ? { model, outcome: pr.outcome } : null;
   const cheaperPair = whole && pr.claims && model?.cheaper.split ? planStops(model.plans.two_stores, model).map((x) => storeLabel(x.store, m.storeNames)).join(' + ') : undefined;
-  const old = phase === 'plan' ? oldPlanDay(items, today) : null;
+  const old = phase === 'plan' ? oldPlanDay(items, today, pr.outcome?.askedOn) : null;
   // The plan that was chosen is called cheaper only while the shops still ask just what it cost.
   const plan = model && list.chosenPlan && list.chosenPlan in PLAN_TITLE ? (list.chosenPlan as keyof typeof PLAN_TITLE) : null;
   const planCheaper = !old && pr.claims && plan && model?.cheaper.plans[plan] && model.plans[plan].totalCents === plannedTotal;
@@ -381,7 +381,8 @@ export function ListDetail({ id, priceSources }: { id: string; priceSources?: Pr
           {best && best.priced > 0 && <PlanTeaser title={tr('Suggested plan', lang)} cents={best.totalCents} stores={stops.map((x) => storeLabel(x.store, m.storeNames)).join(' + ')} onPress={() => openSheet('plan', { listId: list.id })} />}
           {whole && (
             <ShopTotals split={cheaperPair} says={pr.claims || whole.outcome.status !== 'stands' ? noCheapest(whole.model, whole.outcome, (s) => storeLabel(s, m.storeNames), lang) : []}
-              rows={whole.model.totals.map((x) => ({ store: x.store, name: storeLabel(x.store, m.storeNames), cents: x.totalCents, best: pr.claims && x.best, estimated: x.estimated, missing: x.missing }))} />
+              rows={[...whole.model.totals.map((x) => ({ store: x.store, cents: x.totalCents, best: pr.claims && x.best, estimated: x.estimated, missing: x.missing })),
+                ...shops.filter((s) => !whole.model.totals.some((x) => x.store === s)).map((store) => ({ store, cents: null, best: false, estimated: 0, missing: 0 }))].map((x) => ({ ...x, name: storeLabel(x.store, m.storeNames) }))} />
           )}
           <View style={{ marginTop: 12 }}>
             <Button label={tr('Check again', lang)} variant="secondary" icon={phase === 'offline' ? 'wifi-off' : 'search'} disabled={phase === 'offline'} onPress={check.start} />

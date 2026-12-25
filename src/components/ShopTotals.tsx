@@ -6,10 +6,10 @@ import { Txt } from './primitives/Txt';
 import { useTheme } from '@/lib/theme';
 import { useSession } from '@/state/session';
 import { tr } from '@/i18n';
-import { estimatedCount, itemsMissing } from '@/i18n/compose';
+import { estimatedCount, itemsWithoutPrice } from '@/i18n/compose';
 
 // prototype `[data-component=ShopTotals]` (Screen/ListDetail-Prices and its states): the whole list at each shop. A guess and a gap are said beside
-// the total they are in; one shop at the most is called the cheapest found, never "the best": the search does not give everything a shop sells.
+// the total they are in, and every shop of the list has its row, also when Kompas has no price there at all (S-65); one shop at the most is called the cheapest found, never "the best": the search does not give everything a shop sells.
 /** `estimated`, `missing`: how many products of the list are a guess there, or have no price. */
 export interface ShopTotalView { store: string; name: string; /** Null: Kompas has no price there at all. */ cents: number | null; best: boolean; estimated: number; missing: number }
 
@@ -24,8 +24,8 @@ export function ShopTotals({ rows, says, split }: { rows: ShopTotalView[]; says:
         <List>
           {rows.map((r) => (
             <PriceLine key={r.store} v={{
-              key: `total-${r.store}`, store: r.store, name: r.name, cents: r.cents, chips: [
-                ...(r.best ? [{ chip: tr('Cheapest found', lang), tone: 'brand' as const }] : []), ...(r.estimated ? [{ chip: estimatedCount(r.estimated, lang) }] : []), ...(r.missing ? [{ chip: itemsMissing(r.missing, lang) }] : []),
+              key: `total-${r.store}`, store: r.store, name: r.name, cents: r.cents, ...(r.cents == null ? { note: tr('no price', lang) } : {}), chips: [
+                ...(r.best ? [{ chip: tr('Cheapest found', lang), tone: 'brand' as const }] : []), ...(r.estimated ? [{ chip: estimatedCount(r.estimated, lang) }] : []), ...(r.missing ? [{ chip: itemsWithoutPrice(r.missing, lang) }] : []),
               ],
             }} />
           ))}

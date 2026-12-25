@@ -58,7 +58,7 @@ export function demoListDetail(state: string | null): ListDetail {
   if (state === 'shared') return { list: WEEK, items: ROWS.map((r, i) => ({ ...item(r, i, 'open'), ...SHARED[i + 1] })), receipts: [], shared: { others: ['Sara'] } };
   if (state === 'empty') return { list: WEEK, items: [], receipts: [] };
   if (state === 'plan' || state === 'plan-old') return { list: { ...WEEK, chosenPlan: 'two_stores' }, items: ROWS.map((r, i) => item(r, i, 'plan', state === 'plan' ? undefined : '2026-09-06')), receipts: [] };
-  if (state === 'prices-changed') return { list: WEEK, items: [...ROWS, ['Roomboter 250 g', 'abonnementen', '2026-08-14', 'Jumbo'] as Row].map((r, i) => item(r, i, 'open')), receipts: [] };
+  if (state === 'prices-changed') return { list: { ...WEEK, stores: '["albert heijn","lidl","jumbo","aldi"]', storeKeys: [...WEEK.storeKeys, 'aldi'] }, items: [...ROWS, ['Roomboter 250 g', 'abonnementen', '2026-08-14', 'Jumbo'] as Row].map((r, i) => item(r, i, 'open')), receipts: [] };
   if (state === 'shopped') {
     return { list: { ...WEEK, chosenPlan: 'two_stores' }, items: ROWS.map((r, i) => item(r, i, 'shopped')), receipts: [{ store: 'Lidl', day: '2026-09-15' }, { store: 'Albert Heijn', day: '2026-09-15' }] };
   }

@@ -3,6 +3,7 @@ import { Txt } from './primitives/Txt';
 import { Press } from './primitives/Pressable';
 import { Icon, ICON_SM } from './Icon';
 import type { IconName } from './icons.gen';
+import { largeText } from '@/lib/largeText';
 import { useTheme, categoryColor, statusColor, tint, mix } from '@/lib/theme';
 
 // prototype/parts/1-head.html `.chip` (radius-chip, pill since 24 Sep 2026). icon: a leading icon (count
@@ -10,7 +11,7 @@ import { useTheme, categoryColor, statusColor, tint, mix } from '@/lib/theme';
 // `ci`: the prototype's `.ci` leading icon (14 px, 4 px before the label; the shopping list's chips).
 // Variants: category (label = category colour mixed 70 % with ink, on a 12 % tint) · status · count ·
 // `brand`: `.chip.cat` in the brand colour (an offer, "confirmed").
-// `sm` grows with the text: at 200 % a fixed 22 px cut the word in two (Plan → Due).
+// `sm` grows with the text: at 200 % a fixed 22 px cut the word in two (Plan → Due), and one line cut off "Cheapest found" (a list's prices).
 // filter (36 px, radius 18) · review (the "?" needs-review mark: 20 px, dashed ink-3 hairline, no fill).
 export function Chip({ label, variant = 'default', categoryKey, status, sm, icon, iconEnd, pressed, onPress, testID, ci, brand }: { label: string; variant?: 'default' | 'category' | 'status' | 'count' | 'filter' | 'review'; categoryKey?: string; status?: 'fine' | 'tight' | 'over'; sm?: boolean; icon?: IconName; iconEnd?: IconName; pressed?: boolean; onPress?: () => void; testID?: string; ci?: boolean; brand?: boolean }) {
   const { color, radius, size } = useTheme();
@@ -24,7 +25,7 @@ export function Chip({ label, variant = 'default', categoryKey, status, sm, icon
   const body = (
     <View testID={testID} style={{ ...(sm ? { minHeight: h } : { height: h }), paddingHorizontal: px, borderRadius: r, backgroundColor: bg, borderWidth: 1, borderColor: border, borderStyle: dashed ? 'dashed' : 'solid', flexDirection: 'row', alignItems: 'center', gap: ci ? 4 : 6, alignSelf: 'flex-start' }}>
       {icon && <Icon name={icon} size={ci ? 14 : ICON_SM} color={fg} />}
-      <Txt style="small" weight="500" color={fg} textStyle={{ fontSize: fs, lineHeight: lh }} numberOfLines={1}>{label}</Txt>
+      <Txt style="small" weight="500" color={fg} textStyle={{ fontSize: fs, lineHeight: lh }} numberOfLines={sm && largeText() ? undefined : 1}>{label}</Txt>
       {iconEnd && <Icon name={iconEnd} size={ICON_SM} color={fg} />}
     </View>
   );

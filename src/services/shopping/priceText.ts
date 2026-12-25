@@ -78,9 +78,10 @@ export function plannedParts(i: Pick<ItemView, 'plannedStore' | 'plannedCents' |
 }
 
 /** Under the shops' totals: why none of them is called the cheapest (UI spec 5.58), one reason, the first that holds. Nothing when one is. */
-export function noCheapest(model: PriceModel, outcome: { status: CheckStatus; failed: string[] }, nameOfShop: (store: string) => string, lang: Lang): string[] {
+export function noCheapest(model: PriceModel, outcome: { status: CheckStatus; complete: boolean; failed: string[] }, nameOfShop: (store: string) => string, lang: Lang): string[] {
   if (outcome.status !== 'stands') return [tr('The list or the day changed after this check. Check again to compare the shops.', lang)];
   if (outcome.failed.length) return [verbatim('No cheapest shop is named, because VALUE did not answer.', nameOfShop(outcome.failed[0]), lang)];
+  if (!outcome.complete) return [tr('No cheapest shop is named, because not all prices were checked.', lang)];
   if (model.totals.some((x) => x.best)) return [];
   const open = [...model.items.values()].some((x) => x.asks.length > 0);
   return [tr('The difference is too small or too uncertain to name the cheapest shop.', lang), ...(open ? [tr('Products marked "alternative?" can change that: open one and say whether it is right.', lang)] : [])];

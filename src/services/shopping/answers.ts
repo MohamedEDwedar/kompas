@@ -23,4 +23,7 @@ export async function answerProduct(db: Db, wanted: string, quote: Quote, yes: b
 }
 
 /** "Change" on an answered product (S-63): the answer goes, and the product is a question again, for the owner and for the next check. */
-export async function withdrawAnswer(_db: Db, _wanted: string, _quote: Quote, _now: Date): Promise<void> { /* not built yet */ }
+export async function withdrawAnswer(db: Db, wanted: string, quote: Quote, now: Date): Promise<void> {
+  await forgetVerdict(db, pairOf(wanted, quote));
+  await refreshStanding(db, now);
+}

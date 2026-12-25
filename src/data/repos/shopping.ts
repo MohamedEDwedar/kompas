@@ -273,7 +273,7 @@ export type CheckStatus = 'stands' | 'changed' | 'over';
 export async function standingCheck(db: Db, list: List, now: Date): Promise<{ check: ListCheck; status: CheckStatus } | null> {
   const check = (await readListChecks(db, [list.id])).get(list.id), at = now.toISOString();
   if (!check) return null;
-  return { check, status: check.fresh != null && check.fresh <= at ? 'over' : check.until > at && check.sig === await listSignature(db, list) ? 'stands' : 'changed' };
+  return { check, status: check.fresh != null && check.fresh <= at ? 'over' : !check.changed && check.until > at && check.sig === await listSignature(db, list) ? 'stands' : 'changed' };
 }
 export async function setListCheck(db: Db, id: number, check: ListCheck | null): Promise<void> {
   if (check) await setSetting(db, listCheckKey(id), check); else await deleteSetting(db, listCheckKey(id));

@@ -9,6 +9,20 @@ export const SPLIT_MIN_CENTS = 200;
 /** `priced`: items with a real price there. `missing`: items another shop has a price for and this one has not. Items no shop has a price for are in neither. */
 export interface ShopTotal { store: string; totalCents: number; priced: number; estimated: number; missing: number; best: boolean }
 
+/** The least a product can cost at a shop: its price or what that may turn out to be, or what is perhaps the product there. Infinity when it is known to have nothing for it. */
+const least = (i: PlanItem, s: string): number => (i.perStore.has(s) ? i.limits?.get(s)?.low ?? i.perStore.get(s)! : i.perhaps?.get(s) ?? Infinity);
+const most = (i: PlanItem, s: string): number => i.limits?.get(s)?.high ?? i.perStore.get(s)!;
+
+/**
+ * Whether a shop surely asks the least that was found for one product (S-61): another shop has a price for it too, and at its dearest it is not above the
+ * least any of them can ask, nor above what is perhaps the product at a shop without a price. A guess is not found, so it is no rival, as a shop that
+ * lacks a product is none for the whole list (P-7).
+ */
+export function surelyCheapest(i: PlanItem, store: string): boolean {
+  const found = [...i.perStore.keys()].filter((s) => s !== store && !i.estimated?.has(s));
+  return found.length > 0 && [...found, ...(i.perhaps?.keys() ?? [])].every((s) => most(i, store) <= least(i, s));
+}
+
 /**
  * The shops with the whole list first, the cheapest first, then those that lack something. The first one is the best (ruling P-7) when
  * another shop has the whole list too, and every shop that has it, or may have it, costs more: the first with its guesses at their dearest,
@@ -18,9 +32,8 @@ export function shopTotals(items: PlanItem[]): ShopTotal[] {
   const { priced: known, stores } = pricedIn(items);
   const shops = stores.map((s) => buyAt(known, items.length - known.length, [s], null)).sort(byCost); // the first is the "Best single shop" plan
   const [first, ...others] = shops.filter((s) => !s.plan.notHere.length);
-  const least = (s: string) => known.reduce((a, i) => a + (i.perStore.has(s) ? i.limits?.get(s)?.low ?? i.perStore.get(s)! : i.perhaps?.get(s) ?? Infinity), 0);
   const rivals = new Set([...stores, ...known.flatMap((i) => [...(i.perhaps?.keys() ?? [])])]);
-  const sure = known.length / items.length >= MIN_COVERAGE && others.length > 0 && [...rivals].every((s) => s === first.key || first.high < least(s));
+  const sure = known.length / items.length >= MIN_COVERAGE && others.length > 0 && [...rivals].every((s) => s === first.key || first.high < known.reduce((a, i) => a + least(i, s), 0));
   return shops.map((s) => {
     const { totalCents, estimatedItems, notHere, priced } = s.plan;
     return { store: s.key, totalCents, priced: priced - notHere.length - estimatedItems, estimated: estimatedItems, missing: notHere.length, best: sure && s === first };
@@ -30,26 +43,20 @@ export function shopTotals(items: PlanItem[]): ShopTotal[] {
 const shopOf = (p: Plan) => new Map(Object.entries(p.byStore).flatMap(([s, ids]) => ids.map((id): [number, string] => [id, s])));
 
 /**
- * What going to a plan's shops surely saves on going to `shops` instead, each product bought where it is cheapest of them. A product nobody judged
- * yet, or that is perhaps the one, counts there (S-49): then those shops may have everything after all. What a shop of the plan itself then has for
- * less, the plan has too. Infinity when they are known to lack something of it.
+ * What going to a plan's shops surely saves on going to one shop for all of it. A product nobody judged yet, or that is perhaps the one, counts there
+ * (S-49): then that shop may have everything after all. When it is a shop of the plan itself, the plan has for less what that shop then has for less.
+ * Infinity when it is known to lack something of it.
  */
-export function savingOnShops(items: PlanItem[], plan: Plan, shops: readonly string[]): number {
-  const at = shopOf(plan), own = new Set(at.values());
+export function savingOnShop(items: PlanItem[], plan: Plan, shop: string): number {
+  const at = shopOf(plan), own = plan.byStore[shop] !== undefined;
   let cents = 0;
   for (const it of items) {
     const mine = at.get(it.itemId);
-    if (mine === undefined) continue;
-    const price = it.limits?.get(mine)?.high ?? it.perStore.get(mine)!, guess = it.estimated?.has(mine);
-    const there = shops.flatMap((s) => {
-      if (s === mine) return [0]; // the same product at the same price
-      const low = it.perStore.has(s) ? it.limits?.get(s)?.low ?? it.perStore.get(s)! : it.perhaps?.get(s);
-      if (low === undefined) return [];
-      const saved = guess || it.estimated?.has(s) ? Math.min(0, low - price) : low - price;
-      return [own.has(s) ? Math.max(0, saved) : saved];
-    });
-    if (!there.length) return Infinity;
-    cents += Math.min(...there);
+    if (mine === undefined || mine === shop) continue;
+    const low = least(it, shop);
+    if (low === Infinity) return low;
+    const saved = it.estimated?.has(mine) || it.estimated?.has(shop) ? Math.min(0, low - most(it, mine)) : low - most(it, mine);
+    cents += own ? Math.max(0, saved) : saved;
   }
   return cents;
 }
@@ -65,7 +72,7 @@ export function sureSaving(items: PlanItem[], on: Plan, plan: Plan): number | nu
   for (const it of items) {
     const a = from.get(it.itemId), b = to.get(it.itemId);
     if (a === undefined || b === undefined || a === b) continue;
-    const sure = (it.limits?.get(a)?.low ?? it.perStore.get(a)!) - (it.limits?.get(b)?.high ?? it.perStore.get(b)!);
+    const sure = least(it, a) - most(it, b);
     cents += it.estimated?.has(a) || it.estimated?.has(b) ? Math.min(0, sure) : sure;
   }
   return cents;

@@ -8,7 +8,7 @@ import type { Judged } from '@/services/shopping/equivalence';
 import { buildPriceModel, type PriceModel } from '@/services/shopping/prices';
 
 type Store = 'ah' | 'lidl' | 'jumbo';
-type Q = [store: Store, kind: Quote['kind'], cents: number, o?: { offer?: Offer; title?: string; size?: number; /** The classifier's "perhaps", or a product nobody judged. */ open?: 'perhaps' | 'unjudged' }];
+type Q = [store: Store, kind: Quote['kind'], cents: number, o?: { offer?: Offer; title?: string; size?: number; /** The classifier's "perhaps", or a product nobody judged. */ open?: 'perhaps' | 'unjudged'; /** What the frame's owner said of it. */ said?: boolean }];
 const offer = (o: Partial<Offer> & Pick<Offer, 'kind' | 'text'>): Offer => ({ validFrom: null, validUntil: '2026-09-20', ...o });
 const PERCENT = offer({ kind: 'percent', percent: 25, text: '25% korting' });
 const TWO_FOR = offer({ kind: 'x_for_y', x: 2, yCents: 300, text: '2 voor € 3' });
@@ -33,6 +33,8 @@ const ITEMS: Record<number, { name: string; size: [number, Quote['unit']]; qty?:
 const INSTEAD: Record<string, Record<number, Q[]>> = {
   // Lidl perhaps has the apple juice, for less
   'prices-unsure': { 9: [['ah', 'app', 159], ['jumbo', 'file', 129], ['lidl', 'app', 99, { open: 'perhaps', title: 'Troebel appelsap 1 L' }]] },
+  // Sheet/ItemPrices-Answered: two answers about the apple juice
+  'prices-answered': { 9: [['ah', 'app', 159], ['jumbo', 'file', 129], ['lidl', 'app', 99, { open: 'perhaps', title: 'Troebel appelsap 1 L', said: true }], ['ah', 'app', 89, { open: 'perhaps', title: 'Appeldrank 1 L', said: false }]] },
   // without a key only the receipts count here: what Albert Heijn's app found goes under other names
   'prices-nokey': {
     ...Object.fromEntries([1, 2, 3, 5, 6, 10, 11].map((id) => [id, ITEMS[id].quotes.filter(([, kind]) => kind === 'receipt')])),
@@ -42,7 +44,7 @@ const INSTEAD: Record<string, Record<number, Q[]>> = {
 
 /** The page's phase in each of the demo's price states (`?state=`). */
 const PHASES = {
-  checking: 'checking', prices: 'prices', 'prices-unsure': 'prices', 'prices-noanswer': 'prices', 'prices-changed': 'prices', 'prices-nokey': 'prices', offline: 'offline', plan: 'plan', 'plan-old': 'plan',
+  checking: 'checking', prices: 'prices', 'prices-unsure': 'prices', 'prices-noanswer': 'prices', 'prices-changed': 'prices', 'prices-nokey': 'prices', 'prices-answered': 'prices', offline: 'offline', plan: 'plan', 'plan-old': 'plan',
 } as const;
 type Frame = keyof typeof PHASES;
 export const isPriceFrame = (state: string | null | undefined): state is Frame => !!state && Object.hasOwn(PHASES, state);
@@ -56,11 +58,13 @@ const PAID = '2026-09-03';
 
 const answerKey = (itemId: number, q: Pick<Quote, 'store' | 'title'>) => `${itemId}|${q.store}|${q.title}`;
 /** What was tapped in the demo ("This is it", "Not this"): as in the app it holds until it is taken back, but only until the app starts again. */
-const answers = new Map<string, boolean>();
+const answers = new Map<string, boolean | null>();
 export function demoAnswer(itemId: number, quote: Quote, yes: boolean): () => void {
   answers.set(answerKey(itemId, quote), yes);
   return () => { answers.delete(answerKey(itemId, quote)); };
 }
+/** "Change": it is a question again. */
+export function demoWithdraw(itemId: number, quote: Quote): void { answers.set(answerKey(itemId, quote), null); }
 
 function demoJudged(state: Frame, ids: number[]): Map<number, Judged[]> {
   return new Map(ids.map((id): [number, Judged[]] => [id, (INSTEAD[state]?.[id] ?? ITEMS[id].quotes).map(([store, kind, priceCents, o]): Judged => {
@@ -69,8 +73,8 @@ function demoJudged(state: Frame, ids: number[]): Map<number, Judged[]> {
       store, title: o?.title ?? ITEMS[id].name, sizeNorm: o?.size ?? size, unit, priceCents, unitPriceCents: null, kind, sourceId: kind === 'app' ? store : kind === 'file' ? 'checkjebon' : 'receipts',
       fetchedAt: kind === 'receipt' ? PAID : state === 'offline' ? YESTERDAY : kind === 'app' ? TODAY : FILE_DAY, ...(o?.offer ? { offer: o.offer } : {}),
     };
-    const said = o?.open ? answers.get(answerKey(id, quote)) : undefined;
-    if (said !== undefined) return { quote, verdict: said ? 'use' : 'drop', yes: null };
+    const key = answerKey(id, quote), said = !o?.open ? null : answers.has(key) ? answers.get(key) : o.said;
+    if (said != null) return { quote, verdict: said ? 'use' : 'drop', yes: null, owner: true };
     return { quote, verdict: o?.open ? 'alternative' : 'use', yes: null, ...(o?.open === 'unjudged' ? { unjudged: true as const } : {}) };
   })]));
 }
@@ -101,7 +105,7 @@ export function demoCheck(state: string | null) {
   return demoPhase(state) === 'prices' ? { failed: state === 'prices-noanswer' ? [app('jumbo')] : [], skipped: 0, at: TODAY, offline: false } : null;
 }
 
-/** The sheets of one item over Today: Kipfilet (the counted offer), Eieren (the sources disagree), Volkoren brood (a guess) and Appelsap (perhaps the one), each with the frame its prices come from. */
+/** The sheets of one item over Today: Kipfilet (the counted offer), Eieren (the sources disagree), Volkoren brood (a guess) and Appelsap (perhaps the one, and after two answers), each with the frame its prices come from. */
 export const DEMO_PRICE_ITEMS = {
-  prices: { itemId: 4, frame: 'prices' }, differ: { itemId: 5, frame: 'prices-noanswer' }, estimated: { itemId: 3, frame: 'prices' }, alternative: { itemId: 9, frame: 'prices-unsure' }, answered: { itemId: 9, frame: 'prices-unsure' },
+  prices: { itemId: 4, frame: 'prices' }, differ: { itemId: 5, frame: 'prices-noanswer' }, estimated: { itemId: 3, frame: 'prices' }, alternative: { itemId: 9, frame: 'prices-unsure' }, answered: { itemId: 9, frame: 'prices-answered' },
 } as const satisfies Record<string, { itemId: number; frame: Frame }>;

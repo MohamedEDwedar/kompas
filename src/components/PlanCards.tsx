@@ -16,11 +16,14 @@ import { boxShadow } from '@/lib/shadow';
 // The words come made by the screen.
 const Row = ({ children, gap = 8 }: { children: ReactNode; gap?: number }) => <View style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap }}>{children}</View>;
 
+/** A plan's name and its amount, which goes to the next line when both do not fit: at 200 % text it ran past the edge of the card. */
+const HEAD = { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'baseline', columnGap: 12, minHeight: 32 } as const;
+
 export function PlanTeaser({ title, cents, stores, onPress }: { title: string; cents: number; stores: string; onPress: () => void }) {
   const { color, radius, shadow } = useTheme();
   return (
     <Press onPress={onPress} accessibilityRole="button" testID="plan-teaser" style={[{ marginTop: 12, width: '100%', backgroundColor: color.sheet, borderRadius: radius.card, paddingVertical: 4, paddingHorizontal: 16 }, boxShadow(shadow.card)]}>
-      <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', gap: 12, minHeight: 32 }}>
+      <View testID="plan-head" style={HEAD}>
         <Txt style="section">{title}</Txt>
         <MoneyText cents={cents} size="l" />
       </View>
@@ -35,7 +38,7 @@ export function PlanSummary({ title, change, cents, cheaper, meta, onChange }: {
   const { color } = useTheme();
   return (
     <Card testID="plan-summary" padded={false} style={{ marginTop: 12, paddingVertical: 14, paddingHorizontal: 16 }}>
-      <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', gap: 12, minHeight: 32 }}>
+      <View testID="plan-head" style={HEAD}>
         <Txt style="section">{title}</Txt>
         {onChange ? <Press onPress={onChange} accessibilityRole="link"><Txt weight="500" color={color.brand} textStyle={{ fontSize: 14, lineHeight: 20 }}>{change}</Txt></Press> : null}
       </View>
@@ -51,7 +54,7 @@ export function PlanCard({ id, title, cents, stores, cheaper, priced, estimated,
   return (
     <Press onPress={onPress} accessibilityRole="radio" accessibilityState={{ checked: selected }} testID={`plan-${id}`}
       style={[{ width: '100%', backgroundColor: selected ? color['brand-soft'] : color.sheet, borderRadius: radius.card, borderWidth: 2, borderColor: selected ? color.brand : 'transparent', paddingVertical: 14, paddingHorizontal: 16 }, boxShadow(shadow.card)]}>
-      <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', gap: 12, minHeight: 32 }}>
+      <View testID="plan-head" style={HEAD}>
         <Txt style="section">{title}</Txt>
         <MoneyText cents={cents} size="l" />
       </View>

@@ -18,6 +18,7 @@ import { formatCents } from '@/lib/money';
 import { isolateAmounts, t, tr } from '@/i18n';
 import { dotLine, verbatim } from '@/i18n/compose';
 import { dayLabel, nameOf } from '@/lib/listText';
+import { largeText } from '@/lib/largeText';
 import { log, safeErr } from '@/lib/log';
 import { sameSize } from '@/services/shopping/packs';
 import { agreementChip, couponHint, estimatedChip, offerChip, priceSourceName, SOURCE, sourceIcons } from '@/services/shopping/priceText';
@@ -32,7 +33,7 @@ import type { Ask, StoreLine } from '@/services/shopping/prices';
 
 // prototype/parts/areas/shopping-sheets.html Sheet/ItemPrices, -Differ, -Estimated and -Alternative: every quote of one item, per store of the list
 // (its sources, offer and agreement, what each source said and when), a guess as such, the products that are perhaps the one with the owner's two
-// answers, those that are not counted, and which source counts. The price lines are what the engine (crossCheck, priceFor) made of the quotes.
+// answers, those that were answered with a way to change that (-Answered), those that are not counted, and which source counts. The price lines are what the engine (crossCheck, priceFor) made of the quotes.
 /** "today", else the date ("12 Sep"): the sheet dates each quote, it does not say "yesterday". */
 const dayOf = (q: Quote, now: Date, lang: Lang) => { const d = amsterdamDay(new Date(q.fetchedAt)); return d === amsterdamDay(now) ? relativeDay(d, now, lang) : dayLabel(d, lang); };
 /** The product a quote is, as the shop calls it; a title without a size gets the quote's own ("Melk" -> "Melk · 1 l"), but for a single piece. */
@@ -45,11 +46,11 @@ function productOf(q: Quote): string {
 }
 /** The words before the day of a line's price. */
 const FROM: Record<PriceKind, string> = { app: 'app', file: 'price file', receipt: 'from your receipts' };
-/** Why a product that was found has no part in the prices; null when it is perhaps the one and only costs more. A receipt line is the product itself: only its size can be wrong, or missing. */
-function notCounted(q: Quote, best: Quote | undefined, undecided: boolean): string | null {
+/** Why a product that was found has no part in the prices, beside one that has; null when it only costs more. A receipt line is the product itself: only its size can be wrong, or missing. */
+function notCounted(q: Quote, beside: Quote | undefined): string | null {
   if (q.kind === 'receipt') return q.sizeNorm == null ? 'not counted: size unknown' : 'not counted: other size';
-  if (best && sameSize(q, best) === false) return 'not counted: other size';
-  return undecided ? null : 'not counted: other product';
+  const same = beside?.sizeNorm != null ? sameSize(q, beside) : true;
+  return same ? null : same === false ? 'not counted: other size' : 'not counted: size unknown';
 }
 const NEWEST = (a: Quote, b: Quote) => (a.fetchedAt < b.fetchedAt ? 1 : a.fetchedAt > b.fetchedAt ? -1 : 0);
 
@@ -72,12 +73,13 @@ function SourceRow({ q, counted, lang, now }: { q: Quote; counted: boolean; lang
   );
 }
 
-/** "This is it" and "Not this" under a product that is perhaps the one: two equal buttons on one line, a line of the list of their own. */
-function AnswerRow({ busy, onAnswer, lang }: { busy: boolean; onAnswer: (yes: boolean) => void; lang: Lang }) {
+/** "This is it" and "Not this" under a product that is perhaps the one: two equal buttons on one line, a line of the list of their own; under each other at large text. `counts`: without it a yes would change nothing, and is not offered (S-62). */
+function AnswerRow({ busy, counts, onAnswer, lang }: { busy: boolean; counts: boolean; onAnswer: (yes: boolean) => void; lang: Lang }) {
+  const below = largeText();
   return (
-    <View style={{ flexDirection: 'row', gap: 8, paddingVertical: 12 }}>
-      {([['This is it', true], ['Not this', false]] as const).map(([words, yes]) => (
-        <View key={words} style={{ flex: 1 }}><Button label={tr(words, lang)} variant="secondary" disabled={busy} onPress={() => onAnswer(yes)} /></View>
+    <View testID="answer-row" style={{ flexDirection: below ? 'column' : 'row', gap: 8, paddingVertical: 12 }}>
+      {([['This is it', true], ['Not this', false]] as const).filter(([, yes]) => counts || !yes).map(([words, yes]) => (
+        <View key={words} style={below ? undefined : { flex: 1 }}><Button label={tr(words, lang)} variant="secondary" disabled={busy} onPress={() => onAnswer(yes)} /></View>
       ))}
     </View>
   );
@@ -125,18 +127,32 @@ function Body({ itemId, listId, frame }: { itemId: number; listId?: number; fram
     const view: PriceLineView = { key: store, store, name: label(store), sources: sourceIcons(line, lang).sources, chips, cents: line.cents, ...(differs ? { nameChip: agree!, note: tr(`counted: ${line.chosen.kind === 'app' ? 'app' : 'file'}`, lang) } : { l3: l3Of(line) }) };
     return { view, sub: differs ? [...line.quotes].sort((a, b) => (a.kind === b.kind ? NEWEST(a, b) : a.kind === 'app' ? -1 : 1)).map((q) => ({ q, counted: q === line.chosen })) : undefined };
   });
-  const other = (q: Quote): Pick<PriceLineView, 'store' | 'name' | 'sources' | 'chips' | 'dim'> => ({ store: q.store, name: label(q.store), sources: [{ kind: q.kind, label: priceSourceName(q.kind, lang) }], chips: [{ chip: tr('alternative?', lang), tone: 'review' }], dim: true });
+  const product = (q: Quote) => ({ store: q.store, name: label(q.store), sources: [{ kind: q.kind, label: priceSourceName(q.kind, lang) }], dim: true });
+  const other = (q: Quote) => ({ ...product(q), chips: [{ chip: tr('alternative?', lang), tone: 'review' as const }] });
+  /** What counts at a product's own shop, else the item's cheapest. */
+  const beside = (q: Quote) => (p?.lines.find((l) => l.store === q.store && !l.estimated) ?? p?.best)?.chosen;
+  /** Under a question whose yes would change nothing: why. */
+  const whyNot = (q: Quote) => tr(notCounted(q, beside(q)) ?? (beside(q)?.kind === 'app' ? 'counted: app' : 'counted: file'), lang);
   const asked = new Set(p?.asks.map((a) => a.quote));
   const others: PriceLineView[] = (p?.alternatives ?? []).filter((q) => !asked.has(q)).map((q, n) => {
-    const why = notCounted(q, p?.best?.chosen, !!p?.undecided.has(q));
+    const why = notCounted(q, beside(q));
     return { key: `alt-${n}`, ...other(q), l3: dotLine([q.title, ...(why ? [tr(why, lang)] : [])], lang), cents: q.priceCents, faded: true };
   });
+  const wanted = { id: item.id, wanted: item.canonicalName ?? item.text };
+  const failed = (e: unknown) => { log.error('itemPrices answer failed', safeErr(e)); showToast(t('couldn-t-save-try-again', lang)); };
+  const change = async (q: Quote) => {
+    if (busy) return;
+    setBusy(true);
+    try { await pr.withdraw(wanted, q); } catch (e) { failed(e); } finally { setBusy(false); }
+  };
+  const answered: PriceLineView[] = (p?.answered ?? []).map(({ quote: q, cents, yes }, n) => ({
+    key: `said-${n}`, ...product(q), l3: dotLine([q.title, tr(yes ? 'your answer: this is it' : 'your answer: not this', lang)], lang), cents, action: { label: t('change', lang), onPress: () => { void change(q); } },
+  }));
   const answer = async ({ quote }: Ask, yes: boolean) => {
     if (busy) return;
     setBusy(true);
-    const failed = (e: unknown) => { log.error('itemPrices answer failed', safeErr(e)); showToast(t('couldn-t-save-try-again', lang)); };
     try {
-      const undo = await pr.answer({ id: item.id, wanted: item.canonicalName ?? item.text }, quote, yes);
+      const undo = await pr.answer(wanted, quote, yes);
       showToast(tr(yes ? 'Counted from now on' : 'Left out from now on', lang), { label: t('undo', lang), onPress: () => { hideToast(); undo().catch(failed); } });
     } catch (e) { failed(e); } finally { setBusy(false); }
   };
@@ -161,17 +177,17 @@ function Body({ itemId, listId, frame }: { itemId: number; listId?: number; fram
           <SectionHeader title={tr('Is this it?', lang)} />
           <List autoHeight>
             {p.asks.flatMap((a, n) => [
-              <PriceLine key={`ask-${n}`} v={{ key: `ask-${n}`, ...other(a.quote), l3: productOf(a.quote), cents: a.cents }} />,
-              <AnswerRow key={`answer-${n}`} busy={busy} lang={lang} onAnswer={(yes) => { void answer(a, yes); }} />,
+              <PriceLine key={`ask-${n}`} v={{ key: `ask-${n}`, ...other(a.quote), l3: a.counts ? productOf(a.quote) : dotLine([a.quote.title, whyNot(a.quote)], lang), cents: a.cents }} />,
+              <AnswerRow key={`answer-${n}`} busy={busy} counts={a.counts} lang={lang} onAnswer={(yes) => { void answer(a, yes); }} />,
             ])}
           </List>
-          <Txt style="meta" color={color['ink-2']} textStyle={{ marginTop: 12, marginHorizontal: 4 }}>{tr('It does not count until you say so. Kompas remembers your answer for this product.', lang)}</Txt>
+          {p.asks.some((a) => a.counts) ? <Txt style="meta" color={color['ink-2']} textStyle={{ marginTop: 12, marginHorizontal: 4 }}>{tr('It does not count until you say so. Kompas remembers your answer for this product.', lang)}</Txt> : null}
         </>
       )}
-      {others.length > 0 && (
+      {others.length + answered.length > 0 && (
         <>
           <SectionHeader title={tr('Other products found', lang)} />
-          <List>{others.map((v) => <PriceLine key={v.key} v={v} />)}</List>
+          <List>{[...answered, ...others].map((v) => <PriceLine key={v.key} v={v} />)}</List>
         </>
       )}
       {note ? <Txt style="meta" color={color['ink-2']} textStyle={{ marginTop: 12, marginHorizontal: 4 }}>{tr(note, lang)}</Txt> : null}

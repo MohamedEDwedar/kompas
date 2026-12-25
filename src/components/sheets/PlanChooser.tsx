@@ -59,8 +59,6 @@ export function PlanChooser({ listId }: { listId?: number } = {}) {
   const missing = notOffered(model, nameById);
 
   const note = (kind: PlanKind): string | undefined => {
-    const stops = planStops(model.plans[kind], model).length;
-    if (kind === 'per_item' && stops === 3) return tr(pr.claims && model.cheaper.third ? 'Three stops. Cheaper than two shops.' : 'Three stops.', lang);
     if (kind === 'one_store' && missing && model.plans.one_store.notHere.length === 0) return tr('VALUE is not offered: it has no counted price for ITEM.', lang).replace('VALUE', () => label(missing.store)).replace('ITEM', () => missing.item);
     return undefined;
   };

@@ -14,14 +14,15 @@ const sameAs = (a: PlanKind, b: PlanKind, m: PriceModel): boolean =>
 /**
  * The day the prices of a chosen plan are from, when that is an earlier one: the owner should check again before going to the shop. It is the day the
  * shops' apps were asked; of a plan without any, the day of the price file, which is made once a day. A receipt is always of an earlier day, and says
- * so itself. Null once something was paid: the shopping has begun.
+ * so itself. Null once something was paid: the shopping has begun. `askedOn`: the day of the last check. On that day the price file has nothing newer than
+ * what the check found, however old that is, so asking for another one would not help.
  */
-export function oldPlanDay(items: Pick<ItemView, 'plannedStore' | 'plannedSource' | 'plannedDay' | 'paidCents'>[], today: string, _askedOn?: string | null): string | null {
+export function oldPlanDay(items: Pick<ItemView, 'plannedStore' | 'plannedSource' | 'plannedDay' | 'paidCents'>[], today: string, askedOn?: string | null): string | null {
   if (items.some((i) => i.paidCents != null)) return null;
   const first = (kind: PriceKind) => items.flatMap((i) => (i.plannedStore && i.plannedDay && priceKindOf(i.plannedSource) === kind ? [i.plannedDay] : [])).sort()[0];
   const asked = first('app'), file = first('file');
   if (asked) return asked < today ? asked : null;
-  return file && file < addDays(today, -1) ? file : null;
+  return file && file < addDays(today, -1) && askedOn !== today ? file : null;
 }
 
 /** Whether the shops can be held against each other at all: more than one, and a price for most of the list, as for naming the cheapest. */

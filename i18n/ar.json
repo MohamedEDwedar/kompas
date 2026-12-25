@@ -1366,7 +1366,6 @@
   "delete-this-list": "حذف هذه القائمة؟",
   "the-list-and-its-items-are-removed-from-this-pho": "تُحذف القائمة وأصنافها من هذا الهاتف. لا يمكن التراجع عن ذلك.",
   "counted-file": "المحتسب: الملف",
-  "not-counted-other-product": "غير محتسب: منتج آخر",
   "value-is-not-offered-it-has-no-counted-price-for": "لا يُعرض VALUE: ليس له سعر محتسب لـ ITEM.",
   "value-prices-are-not-available-right-now": "أسعار VALUE غير متاحة الآن.",
   "its-prices-come-from-the-price-file-of-value-the": "تأتي أسعارها من ملف الأسعار بتاريخ VALUE. وتبقى المصادر الأخرى محتسبة.",

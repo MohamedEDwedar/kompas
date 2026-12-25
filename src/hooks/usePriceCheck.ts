@@ -8,13 +8,13 @@ import { invalidate, qk } from './queryKeys';
 import { usualStoreCached } from './useUsualStore';
 import { getDb } from '@/data/db';
 import { getList, listItems, listSignature, setListCheck, type CheckStatus, type ItemRow, type List } from '@/data/repos/shopping';
-import { demoAnswer, demoCheck, demoOutcome, demoPriceModel, isPriceFrame } from '@/data/demo/listPrices';
+import { demoAnswer, demoCheck, demoWithdraw, demoOutcome, demoPriceModel, isPriceFrame } from '@/data/demo/listPrices';
 import type { PlanKind } from '@/engine/plans';
 import type { PriceKind, Quote } from '@/engine/priceTypes';
 import { engineFor } from '@/integrations/ai/route';
 import { priceSources } from '@/integrations/prices';
 import type { PriceSource } from '@/integrations/prices/types';
-import { answerProduct } from '@/services/shopping/answers';
+import { answerProduct, withdrawAnswer } from '@/services/shopping/answers';
 import { judgeEquivalence } from '@/services/shopping/equivalence';
 import { refreshListBest } from '@/services/shopping/listBest';
 import { noConnection, runPriceCheck, type CheckProgress } from '@/services/shopping/priceCheck';
@@ -74,7 +74,7 @@ export function useListPrices(idParam: string, enabled = true, frame: string = '
       const check = last.get(id) ?? null;
       const { items, model, last: kept, unjudged } = await listPriceModel(db, list, now, () => usualStoreCached(client, db, amsterdamDay(now)));
       const asked = check != null && !check.offline && asksOf(list, items).every((k) => check.asked?.includes(k)) && now.getTime() - Date.parse(check.at) <= config.limits.quoteTtlHours * 3_600_000;
-      const outcome = kept && { status: kept.status, complete: true, askedOn: null, failed: Object.keys(kept.check.failed), next: kept.status === 'stands' ? kept.check.until : kept.status === 'changed' ? kept.check.fresh ?? null : null };
+      const outcome = kept && { status: kept.status, complete: kept.check.complete, askedOn: kept.check.fresh ? amsterdamDay(new Date(Date.parse(kept.check.fresh) - config.limits.quoteTtlHours * 3_600_000)) : null, failed: Object.keys(kept.check.failed), next: kept.status === 'stands' ? kept.check.until : kept.status === 'changed' ? kept.check.fresh ?? null : null };
       return {
         model, check, outcome, nothing: asked && !(model && [...model.items.values()].some((x) => x.best || x.asks.length)),
         noKey: unjudged && (await engineFor(db, PRODUCT_EQUIVALENCE_TASK)) !== 'classifier',
@@ -109,7 +109,10 @@ export function useListPrices(idParam: string, enabled = true, frame: string = '
     return async () => { try { await undo(); } finally { await read(); } };
   }, [demo, client]);
   /** "Change" on an answered product: what the owner said of it is forgotten. */
-  const withdraw = useCallback(async (_item: { id: number; wanted: string }, _quote: Quote): Promise<void> => undefined, []);
+  const withdraw = useCallback(async (item: { id: number; wanted: string }, quote: Quote): Promise<void> => {
+    if (demo) demoWithdraw(item.id, quote); else await withdrawAnswer(getDb(), item.wanted, quote, getClock()());
+    await (demo ? client.invalidateQueries({ queryKey: [qk.listPrices] }) : invalidate(client, 'priceCheck'));
+  }, [demo, client]);
   return { ...(q.data ?? NONE), claims, choose, unchoose, answer, withdraw };
 }
 
@@ -164,7 +167,8 @@ export function usePriceCheck(idParam: string, o: { sources?: PriceSource[] } = 
       await refreshListBest(db, id, now, { complete: r.skipped === 0 && !Object.keys(r.unanswered).length, failed: r.unanswered }, sig)
         .catch(async (e) => { log.warn('priceCheck: outcome not kept', safeErr(e)); await setListCheck(db, id, null).catch(() => undefined); });
       // The plan that was chosen is made of older prices ("Check again" under an old plan): the owner sees the new ones and chooses again.
-      if (list?.chosenPlan && !offline && r.quotes.size) await clearPlan(db, id, now);
+      // A plan chosen on another phone of the household has its shops there (they are not shared), and stays.
+      if (list?.chosenPlan && !offline && r.quotes.size && (await listItems(db, id)).some((i) => i.plannedStore != null)) await clearPlan(db, id, now);
       return { ...r, failed };
     },
     onSettled: () => { if (refresh.current) { clearTimeout(refresh.current); refresh.current = null; } return invalidate(client, 'priceCheck'); },

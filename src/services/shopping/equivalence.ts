@@ -24,7 +24,6 @@ function paid(w: Wanted, q: Quote): Judged['verdict'] {
 }
 /** What needs no question, or null. A receipt line never gets one: its text does not leave the phone, and no verdict is kept for it. */
 const settled = (w: Wanted, q: Quote): Judged['verdict'] | null => (q.kind === 'receipt' ? paid(w, q) : exact(w, q) ? 'use' : null);
-const ruled = (quote: Quote, w: Wanted): Judged => ({ quote, verdict: settled(w, quote) ?? 'drop', yes: null });
 
 /** The one shape of a verdict's key (the table's primary key): '' and -1 stand for a missing unit and size. */
 const verdictKey = (v: { wantedNorm: string; store: string; titleNorm: string; unit: string | null; sizeNorm: number | null }) => `${v.wantedNorm}|${v.store}|${v.titleNorm}|${v.unit ?? ''}|${v.sizeNorm ?? -1}`;
@@ -32,11 +31,17 @@ const keyOf = (w: Wanted, q: Quote) => verdictKey(pairOf(w.name, q));
 /** A wanted product and one that was found for it, as their verdict is kept. */
 export const pairOf = (wanted: string, q: Quote): Pick<VerdictRow, 'wantedNorm' | 'store' | 'titleNorm' | 'unit' | 'sizeNorm'> => ({ wantedNorm: itemNorm(wanted), store: q.store, titleNorm: itemNorm(q.title), unit: q.unit ?? '', sizeNorm: q.sizeNorm ?? -1 });
 
-/** The verdicts already kept for these pairs (a pair judged once is never asked again, whatever the app did since). What the owner said holds whatever is asked today. */
-async function known(db: Db, wanted: Map<number, Wanted>, found: Map<number, Quote[]>): Promise<Map<string, Judged['verdict']>> {
+/** What is known of a pair without a question: what the owner said of it, before anything else; the rules; the classifier's verdict (a pair judged once is never asked again, whatever the app did since). */
+async function known(db: Db, wanted: Map<number, Wanted>, found: Map<number, Quote[]>): Promise<(w: Wanted, q: Quote) => Pick<Judged, 'verdict' | 'owner'> | null> {
   const norms = [...new Set([...found.keys()].flatMap((id) => (wanted.has(id) ? [itemNorm(wanted.get(id)!.name)] : [])))];
   const rows = await verdictsFor(db, norms);
-  return new Map(rows.filter((r) => r.promptVersion === EQUIVALENCE_VERSION || r.promptVersion === OWNER_VERDICT).map((r) => [verdictKey(r), r.verdict]));
+  const kept = new Map(rows.filter((r) => r.promptVersion === EQUIVALENCE_VERSION || r.promptVersion === OWNER_VERDICT).map((r) => [verdictKey(r), r]));
+  return (w, q) => {
+    const row = q.kind === 'receipt' ? undefined : kept.get(keyOf(w, q)); // a receipt line was never asked about, whatever a shop sells under its name
+    if (row?.promptVersion === OWNER_VERDICT) return { verdict: row.verdict, owner: true };
+    const verdict = settled(w, q) ?? row?.verdict;
+    return verdict ? { verdict } : null;
+  };
 }
 
 /** What a list's cached quotes count as, with no question asked: an exact product and a receipt line of the right size count, a pair judged before keeps its verdict, the rest is an alternative. */
@@ -46,8 +51,8 @@ export async function readVerdicts(db: Db, wanted: Map<number, Wanted>, found: M
   for (const [id, quotes] of found) {
     const w = wanted.get(id);
     if (w) out.set(id, quotes.map((quote): Judged => {
-      const verdict = settled(w, quote) ?? kept.get(keyOf(w, quote));
-      return verdict ? { quote, verdict, yes: null } : { quote, verdict: 'alternative', yes: null, unjudged: true };
+      const k = kept(w, quote);
+      return k ? { quote, yes: null, ...k } : { quote, verdict: 'alternative', yes: null, unjudged: true };
     }));
   }
   return out;
@@ -75,12 +80,12 @@ export async function judgeEquivalence(db: Db, wanted: Map<number, Wanted>, foun
   for (const [id, quotes] of found) {
     const w = wanted.get(id);
     if (!w) continue;
-    const list: Judged[] = quotes.map((q) => { const v = kept.get(keyOf(w, q)); return v && settled(w, q) == null ? { quote: q, verdict: v, yes: null } : ruled(q, w); });
+    const list: Judged[] = quotes.map((quote) => ({ quote, verdict: 'drop', yes: null, ...kept(w, quote) }));
     out.set(id, list);
     const right = list.filter((j) => j.verdict === 'use').map((j) => j.quote);
     const basis = basisOf(w, right, (q) => q.priceCents, w.byQuantity), own = ownPack(w, !!w.byQuantity);
     quotes.forEach((q, at) => {
-      if (settled(w, q) != null || kept.has(keyOf(w, q))) return;
+      if (kept(w, q)) return;
       const matters = canMatter(q, right, basis, own);
       asked.push({ w, quote: q, slot: list, at, matters, nth: nth(id, q, matters) });
     });
