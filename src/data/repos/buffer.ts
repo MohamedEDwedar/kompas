@@ -1,4 +1,5 @@
 import { and, eq } from 'drizzle-orm';
+import { monthlyFixedCents } from '@/engine/budget';
 import { ESTIMATE_KEY } from '@/engine/fixedContract';
 import { incomeMonthlyCents } from '@/engine/income';
 import type { Db } from '../db';
@@ -17,11 +18,10 @@ export async function ensureBufferGoal(db: Db): Promise<number | null> {
   if (existing && existing.targetCents > 0) return existing.id;
   const [primary] = await db.select({ amountCents: incomeSources.amountCents, cadence: incomeSources.cadence }).from(incomeSources).where(and(eq(incomeSources.isPrimary, 1), eq(incomeSources.active, 1)));
   if (!primary && !existing) return null;
-  const fixed = (await db.select({ amountCents: commitments.amountCents, cadence: commitments.cadence, key: commitments.merchantKey }).from(commitments).where(and(eq(commitments.confirmed, 1), eq(commitments.active, 1))))
-    .filter((c) => !ESTIMATE_KEY.test(c.key ?? ''));
-  const perMonth = fixed.reduce((a, c) => a + (c.cadence === 'monthly' ? c.amountCents : c.cadence === 'quarterly' ? c.amountCents / 3 : c.amountCents / 12), 0);
-  const multiple = ((await getSetting<number>(db, 'closedCycles')) ?? 0) >= 6 ? 3 : 1;
-  const targetCents = Math.round(perMonth * multiple);
+  const fixed = await db.select({ amountCents: commitments.amountCents, cadence: commitments.cadence, key: commitments.merchantKey }).from(commitments).where(and(eq(commitments.confirmed, 1), eq(commitments.active, 1)));
+  const months = ((await getSetting<number>(db, 'closedCycles')) ?? 0) >= 6 ? 3 : 1;
+  // The months go in before the sum, so that it is rounded once.
+  const targetCents = monthlyFixedCents(fixed.map((c) => ({ amountCents: c.amountCents * months, cadence: c.cadence, estimate: ESTIMATE_KEY.test(c.key ?? '') })));
   if (existing) {
     if (targetCents > 0) await db.update(goals).set({ targetCents }).where(eq(goals.id, existing.id));
     return existing.id;

@@ -108,7 +108,10 @@ export function reserveOf(c: CommitmentRow, cycle?: Pick<Cycle, 'start' | 'end'>
   return c.reserveCents ?? Math.round(c.amountCents / MONTHS[c.cadence]);
 }
 
-export const monthlyFixedCents = (_commitments: readonly Pick<CommitmentRow, 'amountCents' | 'cadence' | 'estimate'>[]): number => { throw new Error('not built yet'); };
+/** The fixed costs of one month, a quarterly or yearly one spread over its months: what the Buffer is measured by. An estimate is no bill known from the bank and is left out (C6, P-14). */
+export function monthlyFixedCents(commitments: readonly Pick<CommitmentRow, 'amountCents' | 'cadence' | 'estimate'>[]): number {
+  return Math.round(commitments.reduce((a, c) => a + (c.estimate ? 0 : c.amountCents / MONTHS[c.cadence]), 0));
+}
 
 /** Whether a fixed cost has a due day in month `m`. A quarterly `dueMonth` is any month of its series. */
 export function fallsIn(c: Pick<CommitmentRow, 'cadence' | 'dueMonth'>, m: number): boolean {
