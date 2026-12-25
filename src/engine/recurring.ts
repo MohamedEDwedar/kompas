@@ -44,17 +44,20 @@ export function aroundMonthEnd(dates: string[]): boolean {
 /**
  * The usual day of the month of a series: the median, but around a month's end that would be a day in the middle of the month on which
  * nothing was ever booked (2, 2, 30, 31: the 16th). There 30, 31, 1 and 2 are neighbours, counted on from 31. A fixed cost has the middle
- * one. An income has the latest one within three days of it: a salary comes on its day or earlier, and a period follows it up to three days
- * early, never late (cycle.ts). One salary far off (25, 25, 25, 1) does not move it. A yearly series has a month: its day is one booked in
- * that month.
+ * one. For an income it is the day that leaves the fewest salaries out: a period follows a salary up to three days early, never late
+ * (cycle.ts), so of the days from the middle up to three later it is the one with the most salaries on it or up to three days before it,
+ * and the earliest of equals. One salary that comes late does not move it. A yearly series has a month: its day is one booked in that month.
  */
 export function typicalDay(dates: string[], kind: Candidate['kind'], month: number | null = null): number {
   if (!aroundMonthEnd(dates)) return median(dates.map(dayOf));
   const inMonth = dates.filter((d) => monthOf(d) === month).map(dayOf);
   if (inMonth.length) return median(inMonth);
   const days = dates.map(dayOf).map((d) => (d <= 7 ? d + 31 : d));
-  const middle = median(days);
-  const day = kind === 'income' ? Math.max(...days.filter((d) => d <= middle + 3)) : middle;
+  let day = median(days);
+  if (kind === 'income') {
+    const followed = (x: number) => days.filter((d) => d <= x && d >= x - 3).length;
+    for (const x of [day + 1, day + 2, day + 3]) if (followed(x) > followed(day)) day = x;
+  }
   return day > 31 ? day - 31 : day;
 }
 
