@@ -291,7 +291,7 @@ describe('what a write refreshes', () => {
     ['setCategory', ['period', 'money', 'moneyShops', 'moneyProducts', 'explain', 'changed', 'receiptsList', 'productPrices']],
     ['scan', ['period', 'money', 'moneyShops', 'moneyProducts', 'explain', 'changed', 'receiptsList', 'productPrices']], // linking a receipt
     ['receiptEdit', ['period', 'money', 'moneyShops', 'moneyProducts', 'explain', 'changed', 'receiptsList', 'productPrices']],
-    ['splitEdit', ['period', 'money', 'moneyShops', 'moneyProducts', 'explain']], // a split: the figures and the scope, never What changed or the receipts
+    ['splitEdit', ['period', 'money', 'moneyShops', 'moneyProducts', 'explain', 'changed']], // a split: the figures and the scope, and the categories of What changed (C8: at your share), never the receipts
     ['storeEdit', ['money', 'moneyShops', 'moneyProducts', 'changed', 'productPrices']],
     ['chatMessage', []],
     ['muteNotifications', ['period', 'money', 'moneyShops', 'moneyProducts', 'explain', 'changed', 'receiptsList', 'productPrices']], // a setting (the payday is one)
