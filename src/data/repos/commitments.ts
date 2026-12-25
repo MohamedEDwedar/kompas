@@ -45,6 +45,8 @@ export interface CommitmentDetailRow {
   confirmed: boolean;
   detectedSeen: number | null;
   lastSeenIso: string | null;
+  /** The newest debit linked to it, whether or not the detector recognises the series. */
+  lastDebitIso?: string;
   showInFixed: boolean;
   provider: string | null;
   type: FixedType | null;
@@ -100,6 +102,7 @@ export async function listCommitmentDetails(db: Db): Promise<CommitmentDetailRow
       dueMonth: commitments.dueMonth,
       reserveCents: commitments.reserveCents,
       merchantKey: commitments.merchantKey,
+      lastDebit: sql<string | null>`(select max(t.booking_date) from transactions t where t.commitment_id = ${commitments.id} and t.amount_cents < 0)`,
       others: sql<number>`(select count(*) from share_members where removed_at is null) > 1`,
       splits: SPLITS,
     })
@@ -122,6 +125,7 @@ export async function listCommitmentDetails(db: Db): Promise<CommitmentDetailRow
       confirmed: !!r.confirmed,
       detectedSeen: seen,
       lastSeenIso,
+      ...(r.lastDebit && { lastDebitIso: r.lastDebit }),
       showInFixed: !!r.showInFixed,
       provider: r.provider,
       type: isFixedType(r.type) ? r.type : null,

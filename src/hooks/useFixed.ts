@@ -103,12 +103,14 @@ function missedPeriods(lastSeen: string, now: Date, payday: number, salaryDates?
 const STOPPED_AFTER_DAYS = { quarterly: 106, yearly: 380 } as const;
 /**
  * For how many periods a quarterly or yearly bill that has stopped was not seen. Null while it may still come, for a contract that is over, and for a cost the
- * bank has never shown. It is still set aside for, so the owner must see it: only they know whether it is over.
+ * bank has never shown. It is still set aside for, so the owner must see it: only they know whether it is over. A linked debit counts as seen: the detector notes a
+ * day only for a series it recognises, and a bill marked by hand or billed by use may be none.
  */
 export function periodsNotSeen(c: CommitmentDetail, now: Date, payday: number, salaryDates?: string[]): number | null {
   const today = amsterdamDay(now);
-  if (c.cadence === 'monthly' || !c.lastSeenIso || (c.endDate && c.endDate < today) || daysBetween(c.lastSeenIso, today) <= STOPPED_AFTER_DAYS[c.cadence]) return null;
-  return missedPeriods(c.lastSeenIso, now, payday, salaryDates);
+  const seen = [c.lastSeenIso ?? '', c.lastDebitIso ?? ''].sort()[1];
+  if (c.cadence === 'monthly' || !seen || (c.endDate && c.endDate < today) || daysBetween(seen, today) <= STOPPED_AFTER_DAYS[c.cadence]) return null;
+  return missedPeriods(seen, now, payday, salaryDates);
 }
 
 /**
