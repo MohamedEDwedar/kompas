@@ -6,6 +6,7 @@ import { plannedInCents, type PlannedSaving } from '@/engine/savings';
 import { addDays } from '@/lib/dateMath';
 import { goalAdapter } from '@/sharing/adapters/goal';
 import { wishAdapter } from '@/sharing/adapters/wish';
+import { compareHlc } from '@/sharing/hlc';
 import type { ChangeRecord } from '@/sharing/records';
 import { setSharedType } from '@/sharing/repo';
 import { anyView, affordHome, ask, at, viewOf, type AffordHome } from '@/test-utils/affordHome';
@@ -246,7 +247,8 @@ describe('Undo of bought (C-59)', () => {
     expect(bought).toEqual({ id, wasWish: true, plan: null });
     await undoBought(h.db, bought, at(TODAY));
     expect(await wish(h)).toMatchObject({ status: 'parked', decidedAt: null, savedCents: null });
-    expect((await h.db.select().from(shareOutbox)).map((o) => (JSON.parse(o.recordJson) as ChangeRecord).fields.status)).toEqual(['parked', 'bought', 'parked']);
+    const sent = (await h.db.select().from(shareOutbox)).map((o) => JSON.parse(o.record) as ChangeRecord).sort((x, y) => compareHlc(x.hlc, y.hlc));
+    expect(['status', 'decidedAt'].map((field) => sent.filter((x) => x.field === field).at(-1)?.value)).toEqual(['parked', null]);
   });
   test('once its debit came in, there is nothing to undo', async () => {
     const h = await home();
