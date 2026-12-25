@@ -224,3 +224,9 @@ test('refunded shows a "refunded" chip and strikes through the name and the amou
   expect(plain.queryByText('refunded')).toBeNull();
   expect(strike(plain.getByText('Albert Heijn'))).toBeUndefined();
 });
+
+// `.row .val{text-align:end}`, seen on Plan in Dutch: "€ 1.830 per maand, 14 posten" takes two lines.
+test('the value of a ListRow that wraps stands at the end edge', async () => {
+  const { getByText } = await render(<ListRow title="Vaste lasten" wrap value="€ 1.830 per maand, 14 posten" />);
+  expect(StyleSheet.flatten(getByText(/1\.830/).props.style)).toMatchObject({ textAlign: 'right', maxWidth: '48%' });
+});

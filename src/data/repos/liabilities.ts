@@ -15,7 +15,7 @@ import { stampOwnerEdit } from './receipts';
 import { deleteSetting, getSetting, setSetting } from './settings';
 import { atomic } from '../atomic';
 import { afterLiabilityChange } from './liabilityLedger';
-import { scheduleOf as scheduleFromPlan, type LiabilityFacts } from '@/engine/outstanding';
+import { scheduleOf as scheduleFromPlan, spreadOver, type LiabilityFacts } from '@/engine/outstanding';
 
 export interface LiabilityRow {
   id: number;
@@ -86,36 +86,47 @@ async function recordBnplVariant(db: Db, merchant: string, day: string): Promise
 export const madeOnOrAfter = (createdAt: string, day: string): boolean => !Number.isNaN(Date.parse(createdAt)) && amsterdamDay(new Date(createdAt)) >= day.slice(0, 10);
 
 interface NewLiabilityPurchase { liabilityId: number; merchant: string; amountCents: number; plan: 'pay_later_30' | 'in_3' | 'financing'; schedule: Instalment[]; source: 'manual' | 'mail'; categoryId: number | null; transactionId: number | null; purchasedAt?: string; receiptId?: number | null }
-type OrderDebt = NewLiabilityPurchase & { receiptId: number; purchasedAt: string };
+/** `dayStated`: the mail named the order's day; else `purchasedAt` is the day it arrived, which can be long after the order. */
+type OrderDebt = NewLiabilityPurchase & { receiptId: number; purchasedAt: string; dayStated?: boolean };
 
 /**
  * "Reset mail" and "Reset receipts" keep what is owed, without its order: the debt of an order read again, else null. The same shop and
  * first due day (without one, the same amount), and made on or after the order's day, because orders of other days can share a due day: a
- * debt is made when its mail is read, never before the order. The same amount first, else a lower one: a refund may have lowered it.
+ * debt is made when its mail is read, never before the order. The same amount first, else the highest lower one: a refund may have lowered it.
+ * A mail that names no day says less: only a debt of the same due day and amount is its own.
  */
 async function debtWithoutOrder(db: Db, i: OrderDebt): Promise<typeof liabilityPurchases.$inferSelect | null> {
   const due = i.schedule[0]?.due ?? null;
+  const stated = i.dayStated !== false;
   const shop = storeKeyForName(i.merchant);
   const same = (await db.select().from(liabilityPurchases).where(and(eq(liabilityPurchases.liabilityId, i.liabilityId), eq(liabilityPurchases.source, 'mail'), isNull(liabilityPurchases.receiptId))).orderBy(asc(liabilityPurchases.id)))
-    .filter((p) => storeKeyForName(p.merchant) === shop && p.firstDue === due && madeOnOrAfter(p.createdAt, i.purchasedAt));
-  return same.find((p) => p.amountCents === i.amountCents) ?? (due == null ? undefined : same.find((p) => p.amountCents < i.amountCents)) ?? null;
+    .filter((p) => storeKeyForName(p.merchant) === shop && p.firstDue === due && (stated ? madeOnOrAfter(p.createdAt, i.purchasedAt) : due != null));
+  const lower = due == null || !stated ? [] : same.filter((p) => p.amountCents < i.amountCents).sort((a, b) => b.amountCents - a.amountCents || a.id - b.id);
+  return same.find((p) => p.amountCents === i.amountCents) ?? lower[0] ?? null;
 }
 
 /**
  * The debt of a mail order: a new one, or its own from before a reset, as the order says it now. It takes the full amount again, because
- * its refunds are read again too. Not an amount the owner typed: a refund lowers the table with the amount, only the owner's edit leaves
- * the order's own table beside another amount. Such an order stays the owner's (stampOwnerEdit).
+ * its refunds are read again too. Not an amount or a plan the owner typed (typedDebtKey), nor its instalments. Such an order stays the
+ * owner's (stampOwnerEdit).
  */
 export async function recordOrderDebt(db: Db, i: OrderDebt, now: Date): Promise<void> {
   const old = await debtWithoutOrder(db, i);
   if (!old) { await addLiabilityPurchase(db, i, now); return; }
   const scheduleJson = i.schedule.length ? JSON.stringify(i.schedule) : null;
-  const byHand = old.amountCents !== i.amountCents && old.scheduleJson === scheduleJson;
+  const typed = (await debtTypedAt(db, old.id)) != null;
+  // Before 25 Dec 2026 an edit changed the amount and left the order's table; a refund lowered both. Not a financing debt: a refund before
+  // 24 Dec lowered its amount only, and the edit sheet never left one with that plan.
+  const typedBefore = !typed && old.plan !== 'financing' && old.amountCents !== i.amountCents && old.scheduleJson === scheduleJson;
   await db.update(liabilityPurchases).set({
-    merchant: i.merchant, amountCents: byHand ? old.amountCents : i.amountCents, plan: i.plan, firstDue: i.schedule[0]?.due ?? null, instalments: Math.max(1, i.schedule.length), scheduleJson,
-    categoryId: i.categoryId, transactionId: i.transactionId, receiptId: i.receiptId,
+    merchant: i.merchant, categoryId: i.categoryId, transactionId: i.transactionId, receiptId: i.receiptId,
+    ...(!typed && {
+      amountCents: typedBefore ? old.amountCents : i.amountCents, plan: i.plan, firstDue: i.schedule[0]?.due ?? null, instalments: Math.max(1, i.schedule.length),
+      scheduleJson: typedBefore && i.schedule.length ? JSON.stringify(spreadOver(i.schedule, old.amountCents)) : scheduleJson,
+    }),
   }).where(eq(liabilityPurchases.id, old.id));
-  if (byHand) await stampOwnerEdit(db, i.receiptId);
+  if (typedBefore) await setSetting(db, typedDebtKey(old.id), old.createdAt); // when is not known, but not before the debt was made
+  if (typed || typedBefore) await stampOwnerEdit(db, i.receiptId);
   await afterLiabilityChange(db, i.liabilityId, now);
 }
 
@@ -145,6 +156,7 @@ export async function updateLiabilitiesFromInstalments(db: Db, newTransactionIds
     .leftJoin(merchantRules, eq(merchantRules.merchantKey, transactions.merchantKey))
     .where(and(inArray(transactions.id, part), eq(categories.key, CATEGORY_KEY.outstanding)));
   const rows = (await Promise.all(chunks(newTransactionIds).map(select))).flat();
+  const paidOn = new Set<number>();
   for (const t of rows.filter((r) => r.amountCents < 0).sort((a, b) => a.date.localeCompare(b.date) || a.id - b.id)) {
     // Named after the provider on every path (Task 8b review): Jev's provider answer, else the name normalised.
     const label = payLaterLabel(t.ruleName ?? t.displayName ?? t.merchantKey, await payLaterProvider(db, t.merchantKey));
@@ -163,8 +175,9 @@ export async function updateLiabilitiesFromInstalments(db: Db, newTransactionIds
       instalmentCents: paid, dueDay: shared ?? cur.dueDay, updatedAt: now.toISOString(),
       ...(cur.balanceSource === 'owner' && { currentBalanceCents: Math.max(0, cur.currentBalanceCents - paid) }), // a typed balance still falls with each payment
     }).where(eq(liabilities.id, l.id));
-    await afterLiabilityChange(db, l.id, now);
+    paidOn.add(l.id);
   }
+  for (const id of paidOn) await afterLiabilityChange(db, id, now); // once per provider, whatever the number of payments
   return out;
 }
 
@@ -192,8 +205,30 @@ export async function setBalance(db: Db, liabilityId: number, cents: number | nu
     ...(cents != null && { currentBalanceCents: cents, openingBalanceCents: l.openingBalanceCents || cents, balanceSource: 'owner' as const }),
     instalmentCents: instalmentCents ?? l.instalmentCents, dueDay: dueDay ?? l.dueDay, updatedAt: getClock()().toISOString(),
   }).where(eq(liabilities.id, liabilityId));
+  if (cents != null) await setSetting(db, typedBalanceKey(liabilityId), { at: getClock()().toISOString(), refunds: [] } satisfies TypedBalance);
+}
+
+/** When the owner typed the balance, and which refunds were taken off it since. Goes with "Reset plan" (`liability.%`), not with "Reset mail". */
+interface TypedBalance { at: string; refunds: string[] }
+const typedBalanceKey = (liabilityId: number) => `liability.${liabilityId}.typed`;
+
+/**
+ * A typed balance falls with a refund as it does with a payment, by what was still open of the order (`openCents`). Only when the order was
+ * in it and the refund was not: placed up to the day it was typed, refunded after that. An order placed later never raised it. A refund is
+ * taken off once, also when "Reset mail" has it read again.
+ */
+export async function lowerTypedBalance(db: Db, liabilityId: number, r: { orderedOn: string; cents: number; openCents: number; refundedAt: string }): Promise<void> {
+  const [l] = await db.select().from(liabilities).where(eq(liabilities.id, liabilityId));
+  if (!l || l.balanceSource !== 'owner' || r.openCents <= 0) return;
+  // A version before 25 Dec 2026 did not keep the moment: the row was last changed then or later.
+  const typed = (await getSetting<TypedBalance>(db, typedBalanceKey(liabilityId))) ?? { at: l.updatedAt, refunds: [] };
+  const refund = `${r.refundedAt}|${r.cents}`;
+  if (r.orderedOn.slice(0, 10) > amsterdamDay(new Date(typed.at)) || !(Date.parse(r.refundedAt) > Date.parse(typed.at)) || typed.refunds.includes(refund)) return;
+  await db.update(liabilities).set({ currentBalanceCents: Math.max(0, l.currentBalanceCents - r.openCents) }).where(eq(liabilities.id, liabilityId));
+  await setSetting(db, typedBalanceKey(liabilityId), { at: typed.at, refunds: [...typed.refunds, refund] } satisfies TypedBalance);
 }
 export async function clearBalance(db: Db, liabilityId: number): Promise<void> {
+  await deleteSetting(db, typedBalanceKey(liabilityId));
   await db.update(liabilities).set({ balanceSource: 'derived' }).where(eq(liabilities.id, liabilityId));
   await afterLiabilityChange(db, liabilityId, getClock()());
 }
@@ -220,14 +255,30 @@ export async function deleteLiability(db: Db, liabilityId: number): Promise<void
     for (const p of await db.select({ receiptId: liabilityPurchases.receiptId }).from(liabilityPurchases).where(eq(liabilityPurchases.liabilityId, liabilityId))) if (p.receiptId != null) await stampOwnerEdit(db, p.receiptId);
     await db.delete(liabilityPurchases).where(eq(liabilityPurchases.liabilityId, liabilityId));
     await db.delete(liabilities).where(eq(liabilities.id, liabilityId));
+    await deleteSetting(db, typedBalanceKey(liabilityId));
   });
 }
-/** Edit a hand-added purchase: shop, amount, and (given) its plan and category; its spend row follows. */
+/** When the owner typed this debt's amount or plan: an order read again after "Reset mail" leaves them as they are, and so does a refund from before. */
+const typedDebtKey = (id: number) => `liability.purchase.${id}.typed`;
+export const debtTypedAt = (db: Db, id: number): Promise<string | null> => getSetting<string>(db, typedDebtKey(id));
+
+/**
+ * Edit a purchase: shop, amount, and (given) its plan and category; its spend row and its instalments follow. A hand-added one has no table
+ * of its own (the plan's is used); a mail order's is shared anew over its days, or made by the new plan from the first due day.
+ */
 export async function updatePurchase(db: Db, id: number, v: { merchant: string; amountCents: number; plan?: 'pay_later_30' | 'in_3'; categoryKey?: string | null }): Promise<void> {
   const categoryId = v.categoryKey ? await categoryIdByKey(db, v.categoryKey) : null;
+  const [old] = await db.select().from(liabilityPurchases).where(eq(liabilityPurchases.id, id));
+  if (!old) return;
+  // The sheet knows two plans and shows a financing order as one of them: sent back as it was shown, that is no change.
+  const shown = old.plan !== 'financing' ? old.plan : old.instalments > 1 && old.firstDue ? 'in_3' : 'pay_later_30';
+  const plan = v.plan !== shown ? v.plan : undefined;
+  const changed = plan != null || v.amountCents !== old.amountCents;
+  const table = old.scheduleJson && changed ? (plan ? scheduleFromPlan({ amountCents: v.amountCents, plan, firstDue: old.firstDue, scheduleJson: null }) : spreadOver(scheduleOf(old.scheduleJson), v.amountCents)) : [];
+  if (changed && old.source === 'mail') await setSetting(db, typedDebtKey(id), getClock()().toISOString()); // first: a crash after it only keeps more
   const [p] = await db.update(liabilityPurchases).set({
     merchant: v.merchant.trim(), amountCents: v.amountCents,
-    ...(v.plan && { plan: v.plan, instalments: PARTS[v.plan] }), ...(categoryId != null && { categoryId }),
+    ...(plan && { plan, instalments: PARTS[plan] }), ...(table.length > 0 && { scheduleJson: JSON.stringify(table) }), ...(categoryId != null && { categoryId }),
   }).where(eq(liabilityPurchases.id, id)).returning({ liabilityId: liabilityPurchases.liabilityId, transactionId: liabilityPurchases.transactionId, source: liabilityPurchases.source, receiptId: liabilityPurchases.receiptId });
   if (!p) return;
   if (p.receiptId != null) await stampOwnerEdit(db, p.receiptId);
@@ -333,7 +384,7 @@ export async function listOpenPurchaseParts(db: Db): Promise<{ name: string; cen
       select 1, l.label || ' (purchase unknown)',
           (select p.amount_cents from liability_payments p where p.liability_id = l.id order by p.date asc, p.id asc limit 1), '', l.id
         from liabilities l
-        where l.active = 1 and exists (select 1 from liability_payments p where p.liability_id = l.id)
+        where l.active = 1 and l.balance_source <> 'derived' and exists (select 1 from liability_payments p where p.liability_id = l.id)
           and not exists (select 1 from liability_purchases lp where lp.liability_id = l.id))
     order by grp, at desc, case when grp = 0 then -id else id end`);
   return (rows as unknown as [string, number][]).map(([name, cents]) => ({ name, cents: Math.abs(Number(cents)) }));
@@ -359,7 +410,8 @@ export async function listLiabilityPurchases(db: Db, demo: boolean, now: Date = 
     };
   });
   for (const l of await listLiabilities(db, now)) {
-    if (!l.lastPayment || purchases.some(({ p }) => p.liabilityId === l.id)) continue;
+    // Derived without a purchase: every payment was for an order that was refunded (liabilityLedger.ts), so none is unknown.
+    if (!l.lastPayment || l.balanceSource === 'derived' || purchases.some(({ p }) => p.liabilityId === l.id)) continue;
     // The first payment the bank showed: what Sheet/PurchaseAssign starts from.
     const [first] = await db.select().from(liabilityPayments).where(eq(liabilityPayments.liabilityId, l.id)).orderBy(asc(liabilityPayments.date), asc(liabilityPayments.id)).limit(1);
     rows.push({

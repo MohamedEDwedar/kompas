@@ -626,19 +626,31 @@ describe('a category page', () => {
     expect(r.result.current.data).toMatchObject({ label: 'Refund', spentCents: -8000, limitCents: null, series: [] });
   });
 
-  // Clarity C6, Task 12b point 1: with a budget the page shows the budget's own spend, which counts cash and orders in full; Money shows what left the account.
-  test('a budget that is not its Money row says so, an equal one does not, nor does a category without a budget', async () => {
-    const { db, cat } = await mixed();
+  // Clarity C6, Task 12b point 1 and T12-j: with a budget the page shows the budget's own spend. Its sentence is about cash and orders paid later, so it
+  // stands there only when one of them is in the budget and not in the Money row; another reason for a difference has no sentence.
+  test('a budget that is not its Money row says why when it is cash or an order paid later, and only then', async () => {
+    const { db, cat, acc, tx } = await mixed();
     for (const key of ['uiteten', 'boodschappen', 'kleding']) await db.insert(budgets).values({ categoryId: cat[key], limitCents: 20000, createdAt: 't' });
-    const money = Object.fromEntries((await rows(db)).map((c) => [c.key, c.cents]));
-    const seen = new Set<boolean>();
-    for (const key of ['uiteten', 'boodschappen', 'kleding']) {
-      const data = (await loaded(() => useCategory(key))).result.current.data!;
-      expect([key, !!data.differs]).toEqual([key, data.spentCents !== (money[key] ?? 0)]);
-      seen.add(!!data.differs);
-    }
-    expect([...seen].sort()).toEqual([false, true]); // both cases are in this ledger: cash for eating out, nothing special about clothing
+    const page = async (key: string) => { const d = (await loaded(() => useCategory(key))).result.current.data!; return [d.spentCents - ((await rows(db)).find((c) => c.key === key)?.cents ?? 0), !!d.differs]; };
+    expect(await page('uiteten')).toEqual([800, true]); // cash
+    expect(await page('boodschappen')).toEqual([-2500, false]); // a fixed cost paid in this category
+    expect(await page('kleding')).toEqual([0, false]);
+    await tx('2026-09-08', 5000, 'name:shop', { category: 'kleding' }); // more came back than went out: a budget stops at nothing spent
+    expect(await page('kleding')).toEqual([5000, false]);
+    await db.insert(transactions).values({ accountId: acc, bookingDate: '2026-09-09', amountCents: -6000, descriptionRaw: 'Klarna · Shop', merchantKey: 'name:shop', categoryId: cat.kleding, source: 'manual', dedupeHash: 'receipt:1', createdAt: 't' }); // an order paid later
+    expect(await page('kleding')).toEqual([6000, true]);
     expect((await loaded(() => useCategory('wonen'))).result.current.data!.differs).toBeFalsy();
+  });
+
+  // Point 6: a page left open over midnight counts the new day.
+  test('the next day the page is read again', async () => {
+    const { db, cat } = await ledger();
+    await db.insert(budgets).values({ categoryId: cat.boodschappen, limitCents: 20000, createdAt: 't' });
+    const r = await loaded(() => useCategory('boodschappen'));
+    expect(r.result.current.data!.cycle.elapsed).toBe(21);
+    mockNow = new Date('2026-09-14T12:00:00+02:00');
+    await act(async () => { r.rerender({}); });
+    await waitFor(() => expect(r.result.current.data?.cycle.elapsed).toBe(22));
   });
 
   test('in demo only the frame of it says so', async () => {

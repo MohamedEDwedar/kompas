@@ -30,7 +30,7 @@ export function cardLine(descriptionRaw: string): CardLine | null {
   return { kind: h[1].toUpperCase() as CardLine['kind'], method, merchant, city, country: t?.[8] ?? null, at: t ? `20${t[4]}-${pad2(t[3])}-${pad2(t[2])}T${pad2(t[5])}:${t[6]}` : null, ref: t?.[1] || null };
 }
 
-// The payee behind a collecting payment service: "Safa Mosa via Tikkie" → "Safa Mosa". Null when there is none.
+// The payee behind a collecting payment service: "Kees Voorbeeld via Tikkie" → "Kees Voorbeeld". Null when there is none.
 const viaPayee = (name: string | null) => (name ? /^(.+?)\s+via\s+\S/i.exec(name.trim())?.[1] ?? null : null);
 // An account that collects for many payees: its IBAN names no shop (Adyen's ADYB accounts, or a name "… via …" or of a
 // known payment service). Such a row is keyed by the payee's name.

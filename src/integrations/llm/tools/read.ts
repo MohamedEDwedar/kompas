@@ -24,6 +24,7 @@ import { maySendName, transferNamedKeys } from '@/services/stores/identity';
 import { NAME_WITHHELD } from '@/services/stores/storeQuestions';
 import { storePurchases } from '@/services/stores/purchases';
 import { payLaterProviders } from '@/lib/paylater';
+import { pathParam } from '@/navigation/pathParam';
 import { cycleAt, defineTool, envelope, type ToolCtx } from '../tools';
 
 // Phase 8 Task 2 (phone spec §13.3, build spec §21/§26.5/§27.7): the read-only tools. Each one maps
@@ -356,7 +357,7 @@ defineTool({
     const name = maySendName(found.store.key, found.store.name, transferNamed) ? found.store.name : NAME_WITHHELD;
     return envelope(ctx, 0, {
       store: { key, name }, from: range.from, to: range.to,
-      total_cents: ps.reduce((s, p) => s + p.cents, 0), count: ps.filter((p) => p.status !== 'refunded').length, link: key ? `/shopping/shops/${encodeURIComponent(key)}` : null,
+      total_cents: ps.reduce((s, p) => s + p.cents, 0), count: ps.filter((p) => p.status !== 'refunded').length, link: key ? `/shopping/shops/${pathParam(key)}` : null,
     });
   },
 });

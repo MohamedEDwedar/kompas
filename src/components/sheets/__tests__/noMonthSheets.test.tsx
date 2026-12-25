@@ -7,6 +7,7 @@ import { CandidateEdit } from '../CandidateEdit';
 import { IncomeEdit } from '../IncomeEdit';
 import { sheetIdFromPrototype, sheetPropsFromPrototype, useOverlay } from '@/state/overlay';
 import { useSession } from '@/state/session';
+import { t, trStored } from '@/i18n';
 
 // Clarity C6: the month and the amount set aside in the sheets of a fixed cost and an income. What the owner did not fill in is stored as not known.
 const mockSave = jest.fn(async (_v: unknown) => 7);
@@ -140,5 +141,59 @@ describe('a month nobody knows', () => {
     expect(r.getByRole('switch').props.accessibilityState).toMatchObject({ checked: false });
     expect(r.queryByText(/^Found/)).toBeNull();
     expect(r.getByText('Delete')).toBeTruthy();
+  });
+});
+
+// Review of Task 12, I-1: the field shows a stored name in the language of the screen. Saved as it stands there, a correction of the amount renamed the
+// cost for good, for a partner it is shared with too, and a debit under the stored name no longer found it.
+describe('the stored name stays unless the owner changes it', () => {
+  type R = Awaited<ReturnType<typeof renderSheet>>;
+  const saveIn = (r: R, lang: 'en' | 'ar') => act(async () => { fireEvent.press(r.getByText(t('save', lang))); });
+  const reopened = () => renderSheet(<CandidateEdit {...(useOverlay.getState().sheet!.props as object)} />);
+  const picker = () => useOverlay.getState().sheet!.props as { onDismiss: () => void; onSelect: (key: string, id: number, label: string) => void };
+
+  test.each(['ar', 'en'] as const)('in %s only the amount is corrected', async (lang) => {
+    useSession.setState({ lang });
+    const r = await renderSheet(<CandidateEdit {...holiday} />);
+    expect(r.getByLabelText(t('name', lang)).props.value).toBe(trStored('Vakantie', lang));
+    expect(trStored('Vakantie', lang)).not.toBe('Vakantie');
+    await fireEvent.changeText(r.getByLabelText(t('amount', lang)), '1300');
+    await saveIn(r, lang);
+    expect(mockSave).toHaveBeenCalledWith(expect.objectContaining({ id: 15, label: 'Vakantie', amountCents: 130000 }));
+  });
+
+  test('in Arabic, by way of the category picker, dismissed and picked', async () => {
+    useSession.setState({ lang: 'ar' });
+    const first = await renderSheet(<CandidateEdit {...holiday} />);
+    await fireEvent.press(first.getByText(t('change', 'ar')));
+    picker().onDismiss();
+    const second = await reopened();
+    expect(second.getByLabelText(t('name', 'ar')).props.value).toBe(trStored('Vakantie', 'ar'));
+    await saveIn(second, 'ar');
+    expect(mockSave).toHaveBeenLastCalledWith(expect.objectContaining({ id: 15, label: 'Vakantie' }));
+    await fireEvent.press(second.getByText(t('change', 'ar')));
+    picker().onSelect('wonen', 11, 'Wonen');
+    await saveIn(await reopened(), 'ar');
+    expect(mockSave).toHaveBeenLastCalledWith(expect.objectContaining({ id: 15, label: 'Vakantie', categoryId: 11 }));
+  });
+
+  test('a name the owner types is stored as typed, also by way of the category picker', async () => {
+    useSession.setState({ lang: 'ar' });
+    const r = await renderSheet(<CandidateEdit {...holiday} />);
+    await fireEvent.changeText(r.getByLabelText(t('name', 'ar')), 'Texel');
+    await saveIn(r, 'ar');
+    expect(mockSave).toHaveBeenLastCalledWith(expect.objectContaining({ id: 15, label: 'Texel' }));
+    await fireEvent.press(r.getByText(t('change', 'ar')));
+    picker().onDismiss();
+    await saveIn(await reopened(), 'ar');
+    expect(mockSave).toHaveBeenLastCalledWith(expect.objectContaining({ id: 15, label: 'Texel' }));
+  });
+
+  test('an income: its sheet shows the stored name and saves it', async () => {
+    useSession.setState({ lang: 'ar' });
+    const r = await renderSheet(<IncomeEdit edit={{ id: 4, label: 'Vakantiegeld', amountCents: 196000, cadence: 'yearly', dayOfMonth: null, month: 5, isPrimary: false }} />);
+    await fireEvent.changeText(r.getByLabelText(t('amount', 'ar')), '2000');
+    await saveIn(r, 'ar');
+    expect(mockSaveIncome).toHaveBeenLastCalledWith(expect.objectContaining({ id: 4, label: 'Vakantiegeld', amountCents: 200000 }));
   });
 });

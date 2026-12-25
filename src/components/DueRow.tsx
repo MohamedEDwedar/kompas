@@ -5,6 +5,7 @@ import { LtrText } from './primitives/LtrText';
 import { DataText } from './primitives/DataText';
 import { Press } from './primitives/Pressable';
 import { Chip } from './Chip';
+import { textEnd } from './Table';
 import { ListSeparatorContext } from './List';
 import { useTheme } from '@/lib/theme';
 import { useSession } from '@/state/session';
@@ -46,7 +47,7 @@ function DueRowImpl({ title, when, certainty, amount, leftAfter, short, onPress 
             // A row of its own: a chip sits at the start of a column, this one ends with the amount.
             <View style={{ flexDirection: 'row' }}><Chip sm variant="status" status="over" label={t('not-enough', lang)} /></View>
           ) : leftAfter != null ? (
-            <Txt style="meta" color={color['ink-2']} textStyle={{ textAlign: lang === 'ar' ? 'left' : 'right' }}>{t('left-after', lang)} <Txt style="meta" numeric color={color['ink-2']}>{leftAfter}</Txt></Txt>
+            <Txt style="meta" color={color['ink-2']} textStyle={{ textAlign: textEnd(lang) }}>{t('left-after', lang)} <Txt style="meta" numeric color={color['ink-2']}>{leftAfter}</Txt></Txt>
           ) : null}
         </View>
       )}

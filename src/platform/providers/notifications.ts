@@ -51,7 +51,7 @@ export const notifications: NotificationsAdapter = {
       .map((n) => {
         const trigger = n.trigger as { value?: number; date?: number | string } | null;
         const at = trigger?.value ?? trigger?.date;
-        return { id: n.identifier, fireAt: at != null ? new Date(at) : null, kind: String((n.content.data as { kind?: string }).kind ?? '') };
+        return { id: n.identifier, fireAt: at != null ? new Date(at) : null, kind: String((n.content.data as { kind?: string }).kind ?? ''), title: n.content.title ?? undefined };
       });
   },
   onTap(handler) {

@@ -67,6 +67,8 @@ export interface FixedInput {
   dueDays?: Record<number, string | null>;
   /** What each quarterly or yearly cost sets aside in this cycle: your part of a shared one, 0 for one whose contract is over. Not given: from the cost itself. */
   reserves?: Record<number, number>;
+  /** What the engine sets aside in this cycle in all, Today's own term: the heading of the yearly list. Not given: the sum of the rows. */
+  setAsideCents?: number;
 }
 
 /** The engine's row of a fixed cost as the Fixed pages read it (the whole cost, also of a shared one). */
@@ -226,7 +228,7 @@ function yearlyList(i: FixedInput, rowOf: (c: CommitmentDetail) => FixedRow): Pi
       const row = rowOf(c);
       return { ...row, cadenceLabel: cadenceInMonth(c, i.lang), status: reserve > 0 && !c.amountUnknown ? { text: setAside(reserve), tone: 'ink-2' } : row.status };
     }),
-    yearlySummary: setAside(costs.reduce((a, x) => a + x.reserve, 0)),
+    yearlySummary: setAside(i.setAsideCents ?? costs.reduce((a, x) => a + x.reserve, 0)),
   };
 }
 
@@ -244,12 +246,12 @@ export function useFixed() {
       const inputs = await loadCycleInputs(db, cycle);
       const q = cycleQuantities(inputs);
       const [commitments, paidDays, ending] = await Promise.all([listCommitmentDetails(db), paidDatesInCycle(db, cycle), listEndingCommitments(db, now)]);
-      // An unconfirmed cost is not in the engine's inputs: place it by the same rule with its stored day.
-      const rows = commitments.map((c) => inputs.commitments.find((x) => x.id === c.id) ?? costOf(c));
+      // An unconfirmed cost is not in the engine's inputs, nor is a shared one whose split changed in this period: placed by the same rule, with your share.
+      const rows = commitments.map((c) => inputs.commitments.find((x) => x.id === c.id) ?? { ...costOf(c), ...(c.share && { amountCents: c.share.yourShareCents }) });
       const today = amsterdamDay(now);
       const dueDays = Object.fromEntries(rows.map((r) => [r.id, r.cadence === 'monthly' ? dueDate(r, cycle) : nextDueOf(r, cycle, today, !!paidDays[r.id])]));
       const reserves = Object.fromEntries(rows.map((r) => [r.id, reserveOf(r, cycle)]));
-      return buildFixed({ now, lang, demo, payday, salaryDates, commitments, due: fixedViewOf(q), paidDays, dueDays, reserves, ending });
+      return buildFixed({ now, lang, demo, payday, salaryDates, commitments, due: fixedViewOf(q), paidDays, dueDays, reserves, setAsideCents: q.setAsideCents, ending });
     },
   });
 }

@@ -57,3 +57,18 @@ test('an order\'s own debt is taken back, also when it was made just after midni
   expect(await debts(t)).toEqual([[10000, '2026-12-01']]);
   expect((await t.db.select().from(liabilityPurchases).where(eq(liabilityPurchases.createdAt, '2026-10-31T23:30:00.000Z')))).toHaveLength(1);
 });
+
+describe('a mail that names no order day', () => {
+  // A reminder of 10 Nov, read first after the reset: dated by its arrival, the order would be later than its own debt of 1 Nov.
+  const reminder = (o: Record<string, unknown> = {}) => orderMail({ ...printed('2026-12-01', 10000), id: 'reminder', day: '2026-11-10', purchased_at: null, ...o });
+  test('takes the debt with the same printed due day and amount', async () => {
+    const t = await left(printed('2026-12-01', 10000), '2026-11-01T10:00:00.000Z');
+    await reads(t, reminder());
+    expect([await debts(t), await t.owed()]).toEqual([[[10000, '2026-12-01']], 10000]);
+  });
+  test('not one of another amount', async () => {
+    const t = await left(printed('2026-12-01', 8000), '2026-11-01T10:00:00.000Z');
+    await reads(t, reminder());
+    expect(await t.owed()).toBe(18000);
+  });
+});

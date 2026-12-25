@@ -47,6 +47,44 @@ export function dueMonthOf(dueDay: number | null, lastPaid: string): number | nu
   if (Math.abs(apart) <= 22) return null;
   return apart > 0 ? (month % 12) + 1 : ((month + 10) % 12) + 1;
 }
+
+/** Every date is near a month's end (from the 24th, or up to the 7th of the next month), with some on both sides of it. */
+export function aroundMonthEnd(dates: string[]): boolean {
+  const days = dates.map(dayOf);
+  return days.some((d) => d >= 24) && days.some((d) => d <= 7) && days.every((d) => d >= 24 || d <= 7);
+}
+
+/**
+ * The usual day of the month of a series: the median, but around a month's end that would be a day in the middle of the month on which
+ * nothing was ever booked (2, 2, 30, 31: the 16th). There 30, 31, 1 and 2 are neighbours, counted on from 31. A fixed cost has the middle
+ * one. For an income it is the day that leaves the fewest salaries out: a period follows a salary up to three days early, never late
+ * (cycle.ts), so of the days from the middle up to three later it is the one with the most salaries on it or up to three days before it,
+ * and the earliest of equals. One salary that comes late does not move it. A yearly series has a month: its day is one booked in that month.
+ */
+export function typicalDay(dates: string[], kind: Candidate['kind'], month: number | null = null): number {
+  if (!aroundMonthEnd(dates)) return median(dates.map(dayOf));
+  const inMonth = dates.filter((d) => monthOf(d) === month).map(dayOf);
+  if (inMonth.length) return median(inMonth);
+  const days = dates.map(dayOf).map((d) => (d <= 7 ? d + 31 : d));
+  let day = median(days);
+  if (kind === 'income') {
+    const followed = (x: number) => days.filter((d) => d <= x && d >= x - 3).length;
+    for (const x of [day + 1, day + 2, day + 3]) if (followed(x) > followed(day)) day = x;
+  }
+  return day > 31 ? day - 31 : day;
+}
+
+/**
+ * The usual day of a series (its dates in any order) and, for a quarterly or yearly one, the month it falls due. The day comes first, because the
+ * month depends on it: a bill of the 1st booked on 31 October is November's. An income is never asked about and would count in no period without a
+ * month, so it keeps that of its last payment.
+ */
+export function usualDue(dates: string[], kind: Candidate['kind'], cadence: Cadence): { day: number; month: number | null } {
+  const last = dates.reduce((a, b) => (b > a ? b : a));
+  const day = typicalDay(dates, kind, cadence === 'yearly' ? monthOf(last) : null);
+  return { day, month: cadence === 'monthly' ? null : kind === 'income' ? monthOf(last) : dueMonthOf(day, last) };
+}
+
 const isMonthlyGap = (g: number) => g >= 24 && g <= 36;
 const isSkippedGap = (g: number) => g >= 55 && g <= 65;
 
@@ -119,10 +157,7 @@ export function detectRecurring(txs: TxLite[], _now: Date): Candidate[] {
     const { sorted, cadence, amt, loose } = found;
     const dates = sorted.map((t) => t.bookingDate);
     const kind = k[0] === 'd' ? 'commitment' : 'income';
-    const typicalDay = median(dates.map(dayOf));
-    const lastSeen = dates[dates.length - 1];
-    // An income is never asked about and would count in no period without a month, so it keeps that of its last payment.
-    const typicalMonth = cadence === 'monthly' ? null : kind === 'commitment' ? dueMonthOf(typicalDay, lastSeen) : monthOf(lastSeen);
+    const { day, month } = usualDue(dates, kind, cadence);
     const confidence = loose ? 0.5 : Math.min(1, 0.5 + 0.1 * Math.min(sorted.length - 3, 3) + (amt.stableShare >= 0.8 ? 0.2 : 0));
     // The category most of its rows carry (ties: the newest row's).
     const counts = new Map<number, number>();
@@ -134,11 +169,11 @@ export function detectRecurring(txs: TxLite[], _now: Date): Candidate[] {
       displayName: sorted[sorted.length - 1].displayName,
       cadence,
       medianAmountCents: amt.cents,
-      typicalDay,
-      typicalMonth,
+      typicalDay: day,
+      typicalMonth: month,
       occurrences: sorted.length,
       firstSeen: dates[0],
-      lastSeen,
+      lastSeen: dates[dates.length - 1],
       seen: [...dates].reverse(),
       confidence: Math.round(confidence * 100) / 100,
       suggestedCategoryId,

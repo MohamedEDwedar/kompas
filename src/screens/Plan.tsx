@@ -67,7 +67,7 @@ export function Plan() {
           icon="upload"
           text={t('after-importing-i-will-find-your-fixed-costs-her', lang)}
           action={{ label: t('add-a-source', lang), onPress: () => router.push('/settings/sources') }}
-          paddingTop={24}
+          paddingTop={32} // the frame's margin of 8 and padding of 24
           paddingBottom={24}
         />
       )}

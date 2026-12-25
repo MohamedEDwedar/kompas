@@ -38,7 +38,7 @@ test('the amounts take at most a part of the row, so a long name stays readable 
   expect(StyleSheet.flatten(r.getByText(/^Left after/).props.style)).toMatchObject({ textAlign: 'right' });
   useSession.setState({ lang: 'ar' });
   const ar = await render(<DueRow title="إيجار" when="24" amount="1" leftAfter="2" />);
-  expect(StyleSheet.flatten(ar.getByText(new RegExp(`^${t('left-after', 'ar')}`)).props.style)).toMatchObject({ textAlign: 'left' });
+  expect(StyleSheet.flatten(ar.getByText(new RegExp(`^${t('left-after', 'ar')}`)).props.style)).toMatchObject({ textAlign: 'right' }); // native reads it flow-relative (textEnd)
 });
 
 test('nothing ahead: no block', async () => {

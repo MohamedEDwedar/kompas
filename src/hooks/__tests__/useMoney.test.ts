@@ -267,6 +267,27 @@ describe('the lists load with their tab', () => {
     expect(m.data().shops).toBeUndefined();
   });
 
+  // Clarity C6, Task 12b point 8.
+  test('while a list that could not be read is read again, the new period stays, not the last one that was whole', async () => {
+    await ledger();
+    const m = await page();
+    await m.choose('shop');
+    await waitFor(() => expect(m.data().shops).toBeDefined());
+    mockShopFails = true;
+    await act(async () => usePeriod.getState().set({ kind: 'cycle', offset: -1 }));
+    await waitFor(() => expect(m.failed()).toBe(true));
+    await waitFor(() => expect(m.data().period.label).toBe('24 Jul – 23 Aug'));
+    mockShopFails = false;
+    const shops = gate();
+    mockShopGate = shops.held;
+    await act(async () => { void m.client.refetchQueries({ queryKey: [qk.moneyShops] }); });
+    await waitFor(() => expect(m.failed()).toBe(false)); // it is being read
+    expect([m.data().period.label, m.data().shops]).toEqual(['24 Jul – 23 Aug', undefined]);
+    await shops.open();
+    await waitFor(() => expect(m.data().shops?.map((s) => s.name)).toContain('Cafe Zon'));
+    expect(m.data().period.label).toBe('24 Jul – 23 Aug');
+  });
+
   test('a payday changed while the list is not shown: its old rows never stand beside the new label', async () => {
     const { db } = await ledger();
     const m = await page();

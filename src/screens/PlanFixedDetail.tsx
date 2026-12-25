@@ -4,6 +4,7 @@ import { goBack } from '@/navigation/goBack';
 import { View, ScrollView } from 'react-native';
 import { ScreenHeader } from '@/components/ScreenHeader';
 import { Txt } from '@/components/primitives/Txt';
+import { Press } from '@/components/primitives/Pressable';
 import { Avatar } from '@/components/Avatar';
 import { MoneyText } from '@/components/MoneyText';
 import { SectionHeader } from '@/components/SectionHeader';
@@ -138,7 +139,7 @@ export function PlanFixedDetail({ id }: { id: number }) {
           <KvRow k={t('amount', lang)} v={<MoneyText cents={model.amountCents} size="m" />} />
           {yearly && (
             <KvRow k={t('due-month', lang)} v={yearly.dueMonth != null ? <Txt style="meta">{yearly.dueMonth}</Txt>
-              : edit ? <Button label={t('month-unknown-edit', lang)} variant="text" padding={0} height={24} onPress={edit} /> : <Txt style="meta">—</Txt>} />
+              : edit ? <Press onPress={edit} hitSlop={12}><Txt style="section" weight="500" color={color.brand} textStyle={{ lineHeight: 24 }}>{t('month-unknown-edit', lang)}</Txt></Press> : <Txt style="meta">—</Txt>} />
           )}
           {yearly && <KvRow k={t('set-aside-per-month', lang)} v={<MoneyText cents={yearly.reserveCents} size="m" />} onPress={edit} />}
           {yearly?.calculated && <Txt style="meta" color={color['ink-2']} textStyle={{ marginBottom: 8 }}>{t('calculated-automatically-adjust-if-you-like', lang)}</Txt>}

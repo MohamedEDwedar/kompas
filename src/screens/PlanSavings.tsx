@@ -71,7 +71,7 @@ export function PlanSavings() {
         <SectionHeader title={t('after-buffer', lang)} />
         <List card>
           {model.afterBuffer.map((g) => (
-            <ListRow key={g.id} two={!!g.marker} title={g.label} sub={g.sub} value={formatCents(g.valueCents, { lang, whole: true })} chevron
+            <ListRow key={g.id} two title={g.label} sub={g.sub} value={formatCents(g.valueCents, { lang, whole: true })} chevron
               chips={g.priv ? [{ label: t('private', lang), icon: 'lock' }] : undefined} after={g.marker ? <SharedMarker m={g.marker} /> : undefined}
               onPress={g.marker || g.priv ? () => openSheet('share-item', { type: 'goal', localId: g.id, edit: g.edit ? { sheet: 'goal', props: { edit: g.edit } } : undefined }) : undefined} />
           ))}
@@ -81,8 +81,8 @@ export function PlanSavings() {
           <>
             {/* The explanation is of the figures, so only with them. */}
             <SectionHeader title={t('health', lang)} link={health.cards.length > 0 ? { label: t('how-is-this-calculated', lang), onPress: () => openSheet('explain', { kind: 'health' }) } : undefined} />
-            {health.empty ? <HealthEmpty reason={health.empty} /> : health.cards.map((c) => (
-              <HealthBlock key={c.label} value={c.value} glyph={c.glyph} tone={c.tone} title={c.label} meaning={c.meaning} points={c.series} color={categoryColor(c.colorKey)} />
+            {health.empty ? <HealthEmpty reason={health.empty} /> : health.cards.map((c, n) => (
+              <HealthBlock key={c.label} first={n === 0} value={c.value} glyph={c.glyph} tone={c.tone} title={c.label} meaning={c.meaning} points={c.series} color={categoryColor(c.colorKey)} />
             ))}
           </>
         )}

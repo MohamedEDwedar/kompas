@@ -76,7 +76,7 @@ test('Plan > Fixed costs > a fixed cost: back, back', async ({ page }) => {
   await at(page, '/plan');
   await page.getByText('Fixed costs', { exact: true }).first().click();
   await at(page, '/plan/fixed');
-  await page.getByText('Rent', { exact: true }).first().click();
+  await page.getByTestId('screen-plan-fixed').getByText('Rent', { exact: true }).click(); // Today, still mounted under it, has a Rent of its own in Coming up
   await expect.poll(() => path(page)).toMatch(/^\/plan\/fixed\/.+/);
   await back(page); await at(page, '/plan/fixed');
   await back(page); await at(page, '/plan');

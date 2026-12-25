@@ -77,7 +77,7 @@ export function PlanDue() {
               <Press onPress={() => openSheet('explain', { kind: 'due' })} style={{ width: '100%', marginTop: 12 }}>
                 <Card padded={false} style={{ paddingTop: 12, paddingHorizontal: 16, paddingBottom: 6 }}>
                   <KvRow bold={t('due-this-period', lang)} k={null} v={<MoneyText cents={data.periodDueCents} size="m" />} />
-                  {left != null && <KvRow k={t('left-to-spend', lang)} v={<MoneyText cents={left} size="meta" color={color['ink-2']} />} />}
+                  {left != null && <KvRow metaLabel k={t('left-to-spend', lang)} v={<MoneyText cents={left} size="meta" color={color['ink-2']} />} />}
                 </Card>
               </Press>
             )}
