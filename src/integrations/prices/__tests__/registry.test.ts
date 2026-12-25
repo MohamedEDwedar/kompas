@@ -8,7 +8,7 @@ test('a store name maps to a price store through the receipt descriptors, then t
   expect(priceStoreLabel('plus')).toBe('Plus');
   expect(priceStoreLabel('zzz')).toBe('zzz');
 });
-test('the configured sources are the enabled adapters', () => { expect(priceSources().map((s) => s.id)).toEqual(['ah', 'lidl', 'jumbo', 'checkjebon']); });
+test('the configured sources are the enabled adapters', () => { expect(priceSources().map((s) => s.id)).toEqual(['ah', 'lidl', 'jumbo', 'checkjebon', 'receipts']); });
 
 test('the Dutch chains with no receipt adapter map from their names, and a name that only starts like one does not', () => {
   for (const [name, id] of [['Aldi Cul029', 'aldi'], ['Vomar Voordeelmarkt', 'vomar'], ['Hoogvliet Veghel', 'hoogvliet'], ['Coop Centrum', 'coop'], ['Spar City', 'spar'], ['EkoPlaza', 'ekoplaza'], ['Deka Markt', 'dekamarkt'], ['DekaMarkt Uden', 'dekamarkt'], ['Poiesz', 'poiesz'], ['Dirk van den Broek', 'dirk']]) expect(priceStoreOf(name)).toBe(id);

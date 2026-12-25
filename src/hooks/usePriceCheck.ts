@@ -10,6 +10,7 @@ import { getDb } from '@/data/db';
 import { getList } from '@/data/repos/shopping';
 import { demoCheck, demoPriceModel } from '@/data/demo/listPrices';
 import type { PlanKind } from '@/engine/plans';
+import type { PriceKind } from '@/engine/priceTypes';
 import { priceSources } from '@/integrations/prices';
 import type { PriceSource } from '@/integrations/prices/types';
 import { judgeEquivalence, readVerdicts } from '@/services/shopping/equivalence';
@@ -20,7 +21,7 @@ import { amsterdamDay } from '@/lib/dates';
 import { log, safeErr } from '@/lib/log';
 import { useSession } from '@/state/session';
 
-export interface FailedSource { store: string; sourceId: string; kind: 'app' | 'file' | null }
+export interface FailedSource { store: string; sourceId: string; kind: PriceKind | null }
 /** What the last check of a list said (kept for the session; the verdicts are in price_verdicts). */
 export interface CheckInfo { failed: FailedSource[]; skipped: number; at: string; offline: boolean }
 const last = new Map<number, CheckInfo>();
@@ -32,7 +33,7 @@ async function offlineNow(): Promise<boolean> {
   try { const n = await Network.getNetworkStateAsync(); return n.isConnected === false || n.isInternetReachable === false; } catch { return false; }
 }
 
-const kindOf = (sourceId: string): 'app' | 'file' | null => priceSources().find((s) => s.id === sourceId)?.kind ?? null;
+const kindOf = (sourceId: string): PriceKind | null => priceSources().find((s) => s.id === sourceId)?.kind ?? null;
 
 export interface ListPrices { model: PriceModel | null; check: CheckInfo | null }
 

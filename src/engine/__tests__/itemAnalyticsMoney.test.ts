@@ -81,6 +81,15 @@ test('a unit with no quantity, or a quantity of 0, gives no broken price', () =>
   expect(perShop(none)).toEqual([['ah', null, 151, '2026-09-05', 2]]);
 });
 
+test('a price older than the limit is shown with its day and does not compete for the cheapest; one of the day itself does', () => {
+  const i = input([buy('2026-07-30', 80, 1, { store: 'lidl' }), buy('2026-09-02', 120, 2)]);
+  expect(productPrices(i, 'Melk', '2026-07-30').cheapest).toBe('lidl');
+  const p = productPrices(i, 'Melk', '2026-07-31');
+  expect(p.cheapest).toBe('ah');
+  expect(p.shops.map((s) => [s.store, s.latestUnitCents, s.latestDate])).toEqual([['ah', 120, '2026-09-02'], ['lidl', 80, '2026-07-30']]);
+  expect(productPrices(i, 'Melk', '2026-09-03').cheapest).toBeNull();
+});
+
 test('a product never bought has no shops', () => {
   expect(productPrices(input([]), 'Melk')).toEqual({ unit: null, shops: [], cheapest: null, buysPerCycle: 0, nameEn: null, nameAr: null });
 });

@@ -12,6 +12,7 @@ import { MoneyText } from './MoneyText';
 import { ListSeparatorContext } from './List';
 import { SharedMarker } from './SharedMarker';
 import type { MarkerView } from '@/sharing/markerView';
+import type { PriceKind } from '@/engine/priceTypes';
 import { useTheme } from '@/lib/theme';
 
 // prototype `.row.two[data-component=ListItemRow]`: a round tickbox in the item's department colour (a ticked row is struck
@@ -19,7 +20,7 @@ import { useTheme } from '@/lib/theme';
 // by the screen once per data change. `amountCents` undefined: no amount column; null: the dash of "no price".
 // A part of the second line: words, an amount, a store's dot and name (prices), the sources' icons, a chip (an offer, "confirmed",
 // "alternative?") or the spinner of a price still being looked up.
-export type SubPart = string | { money: string } | { store: string; label: string } | { sources: { kind: 'app' | 'file'; label: string }[] }
+export type SubPart = string | { money: string } | { store: string; label: string } | { sources: { kind: PriceKind; label: string }[] }
   | { chip: string; icon?: IconName; tone?: 'brand' | 'plain' | 'review' } | { spin: true } | { marker: MarkerView };
 export interface ItemRowView {
   id: number; name: string; color: string | null; checked: boolean; disabled?: boolean;

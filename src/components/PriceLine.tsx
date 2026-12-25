@@ -8,13 +8,14 @@ import { ListSeparatorContext } from './List';
 import { Txt } from './primitives/Txt';
 import { DataText } from './primitives/DataText';
 import type { SubPart } from './ListItemRow';
+import type { PriceKind } from '@/engine/priceTypes';
 import { useTheme } from '@/lib/theme';
 import { storeColorKey } from '@/services/shopping/storeName';
 
 // prototype `.row.two[data-component=PriceLine]` (Sheet/ItemPrices): a store's badge and name, its sources, chips and the
 // words under them (l3), and the price. `faded`: a product found that is not counted. The words come made by the sheet.
 export interface PriceLineView {
-  key: string; store: string; sources?: { kind: 'app' | 'file'; label: string }[]; name: string; chips?: Extract<SubPart, { chip: string }>[]; nameChip?: Extract<SubPart, { chip: string }>;
+  key: string; store: string; sources?: { kind: PriceKind; label: string }[]; name: string; chips?: Extract<SubPart, { chip: string }>[]; nameChip?: Extract<SubPart, { chip: string }>;
   note?: string; l3?: string; cents: number | null; faded?: boolean; dim?: boolean;
 }
 

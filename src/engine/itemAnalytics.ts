@@ -333,7 +333,7 @@ function mainUnit(rows: Row[]): Unit | null {
  * `cheapest` is among the shops priced in the main unit, however old their `latestDate`. `store` is the receipt's
  * merchant text as written.
  */
-export function productPrices(i: AnalyticsInput, productKey: string): ProductPrices {
+export function productPrices(i: AnalyticsInput, productKey: string, _oldest = ''): ProductPrices {
   const rows = rowsOf(i, 'product', null).filter((r) => names(productKey, r.label, r.categoryKey));
   const paid = rows.filter((r) => r.cents > 0 && r.store);
   const unit = mainUnit(paid);

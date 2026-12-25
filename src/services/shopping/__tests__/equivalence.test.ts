@@ -49,6 +49,26 @@ test('no key: exact name and size only, nothing sent', async () => {
   expect(r.get(1)!.map((j) => j.verdict)).toEqual(['use', 'drop', 'drop']);
 });
 
+// Clarity C11: a receipt line was found by the list's own product or name, so it is that product. Its text stays on the phone.
+test('a receipt line is never asked about and gets no verdict of its own; only its size decides, within 2 %', async () => {
+  const line = (title: string, sizeNorm: number | null, unit: Quote['unit'] = sizeNorm == null ? null : 'l'): Quote => ({ ...quote(title, sizeNorm, unit), store: 'lidl', kind: 'receipt', sourceId: 'receipts' });
+  const lines = [line('HUISMERK HV MELK', 1), line('HUISMERK HV MELK ACTIE', 1.015), line('HUISMERK HV MELK GROOT', 1.025), line('HUISMERK HV MELK KILO', 1, 'kg'), line('HUISMERK HV MELK LOS', null)];
+  const f = new Map([[1, [...lines, quote('AH Halfvolle melk')]]]);
+  const d = db();
+  const sent: Sent[] = [];
+  const own = ['use', 'use', 'alternative', 'alternative', 'alternative'];
+  expect((await judgeEquivalence(d, wanted1, f, { fetch: classifierFetch(() => ({ yes: 0.9 }), sent) })).get(1)!.map((j) => j.verdict)).toEqual([...own, 'use']);
+  expect(sent.map((s) => Object.keys(s.questions).length)).toEqual([1]);
+  expect(JSON.stringify(sent)).not.toContain('HUISMERK');
+  expect((await verdictsFor(d, ['halfvolle melk'])).map((v) => v.titleNorm)).toEqual(['ah halfvolle melk']);
+  expect((await readVerdicts(d, wanted1, f)).get(1)!.map((j) => j.verdict)).toEqual([...own, 'use']);
+  mockKey = null;
+  expect((await judgeEquivalence(db(), wanted1, f)).get(1)!.map((j) => j.verdict)).toEqual([...own, 'drop']);
+  // No usual size is known: whatever was bought is it.
+  const any = new Map([[1, { ...milk, sizeNorm: null }]]);
+  expect((await readVerdicts(db(), any, new Map([[1, lines]]))).get(1)!.map((j) => j.verdict)).toEqual(Array(5).fill('use'));
+});
+
 test('more than 120 pairs: the surplus falls back to the rule', async () => {
   const f = new Map([[1, Array.from({ length: MAX_EQUIVALENCE_PAIRS + 5 }, (_, i) => quote(`Melk ${i}`))]]);
   const sent: Sent[] = [];

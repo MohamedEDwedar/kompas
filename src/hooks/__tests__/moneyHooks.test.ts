@@ -210,11 +210,21 @@ describe('a product', () => {
     await receipt('Jumbo', '2026-08-01', [['melk', 70]]);
     await receipt('Aldi', '2026-04-25', [['melk', 60]]);
     const now = (await loaded(() => useProductPrices('melk'))).result.current.data!;
-    expect(now.shops.map((s) => [s.name, s.cheapest])).toEqual([['Aldi', true], ['Jumbo', false], ['Lidl', false]]);
+    expect(now.shops.map((s) => [s.name, s.cents, s.cheapest])).toEqual([['Aldi', 60, false], ['Jumbo', 70, true], ['Lidl', 90, false]]); // Aldi's price is of April: shown, and no price of now
     for (const sel of [{ kind: 'range', from: '2026-09-01', to: '2026-09-13' }, { kind: 'cycle', offset: -1 }] as const) {
       usePeriod.getState().set(sel);
       expect((await loaded(() => useProductPrices('melk'))).result.current.data).toEqual(now);
     }
+  });
+
+  test('"Cheapest now" is among the prices of the last 90 days: on the 90th day a price counts, the day after it does not', async () => {
+    const { receipt } = await ledger();
+    await receipt('Aldi', '2026-06-15', [['melk', 60]]); // 90 days before 13 Sep
+    await receipt('Lidl', '2026-09-10', [['melk', 90]]);
+    const cheapest = async () => (await loaded(() => useProductPrices('melk'))).result.current.data!.shops.filter((s) => s.cheapest).map((s) => s.name);
+    expect(await cheapest()).toEqual(['Aldi']);
+    mockNow = new Date('2026-09-14T12:00:00+02:00');
+    expect(await cheapest()).toEqual([]); // one shop is left to compare: no badge
   });
 
   test("the demo: the frames' milk, and the empty frame", async () => {

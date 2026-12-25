@@ -101,6 +101,12 @@ export async function listStapleLines(db: Db, since: string, limit = 30): Promis
   return rows.map(([productId, source, merchant, date, qty, quantityNorm, unitNorm, lineTotalCents, discountCents]) => ({ productId, store: chainOf(source, merchant), date, qty, quantityNorm, unitNorm: (unitNorm as PricedLine['unitNorm']) ?? null, lineTotalCents, discountCents }));
 }
 
+export interface PaidLine { chain: string; name: string; qty: number; lineTotalCents: number; quantityNorm: number | null; unitNorm: Unit | null; at: string }
+/** What was paid for a product, by its canonical name or by a printed name, on or after `since` (yyyy-MM-dd): the newest line first. */
+export async function paidLines(_db: Db, _by: { product: string } | { nameNorm: string }, _since: string): Promise<PaidLine[]> {
+  return [];
+}
+
 /** Receipt lines with a product, bought on or after `since` (yyyy-MM-dd), oldest first. */
 // Test seam (no production caller): the perf and priced-lines tests pin its query.
 export async function listPricedLines(db: Db, since: string): Promise<PricedLine[]> {

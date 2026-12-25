@@ -3,7 +3,7 @@ import { seedTaxonomy } from '@/data/seed';
 import { insertReceipt } from '@/data/repos/receipts';
 import { receiptItems } from '@/data/schema';
 import { getBasket } from '@/data/repos/analytics';
-import { chainOf, listPricedLines, storeLabel, upsertProduct } from '../products';
+import { chainOf, listPricedLines, paidLines, storeLabel, upsertProduct, type PaidLine } from '../products';
 import { subcategories } from '@/data/schema';
 import { eq } from 'drizzle-orm';
 
@@ -32,6 +32,23 @@ test('listPricedLines: product lines since a date, the chain as the store', asyn
     ['lidl', banana, '2026-09-01', 199, 1, 'kg'], ['lidl', milk, '2026-09-01', 109, 1, 'l'], ['ah', banana, '2026-09-02', 470, 2, 'kg'],
   ]);
   expect([storeLabel('lidl'), storeLabel('ah'), storeLabel('jumbo'), storeLabel('Plus Veghel')]).toEqual(['Lidl', 'Albert Heijn', 'Jumbo', 'Plus Veghel']);
+});
+
+// Clarity C11: the receipts as a price source.
+test('paidLines: what was paid for a product, or for a printed name, since a day: the newest line first, with its chain', async () => {
+  const { db, banana, milk, receipt } = await setup();
+  await receipt('lidl', 'Lidl', '2026-09-01', [[banana, 199, 1], [milk, 109, 1]]);
+  await receipt('photo', 'Albert Heijn', '2026-09-02T10:00:00', [[banana, 470, 2]]);
+  await receipt('photo', 'Bakkerij Jansen', '2026-08-31', [[banana, 90, 1], [banana, -50, 1], [banana, 95, 1]]);
+  const shown = (lines: PaidLine[]) => lines.map((l) => [l.chain, l.name, l.at, l.qty, l.lineTotalCents, l.quantityNorm, l.unitNorm]);
+  expect(shown(await paidLines(db, { product: 'Bananen' }, '2026-08-31'))).toEqual([
+    ['ah', 'x', '2026-09-02T10:00:00', 1, 470, 2, 'kg'], ['lidl', 'x', '2026-09-01', 1, 199, 1, 'kg'],
+    ['Bakkerij Jansen', 'x', '2026-08-31', 1, 95, 1, 'kg'], ['Bakkerij Jansen', 'x', '2026-08-31', 1, 90, 1, 'kg'], // a refund is no price
+  ]);
+  expect((await paidLines(db, { product: 'Bananen' }, '2026-09-01')).map((l) => l.chain)).toEqual(['ah', 'lidl']);
+  expect(await paidLines(db, { product: 'Kaas' }, '2026-08-31')).toEqual([]);
+  expect((await paidLines(db, { nameNorm: 'x' }, '2026-09-01')).map((l) => l.lineTotalCents)).toEqual([470, 109, 199]);
+  expect(await paidLines(db, { nameNorm: '' }, '2026-08-31')).toEqual([]);
 });
 
 test('getBasket: the stores with enough coverage, labelled, coverage in whole percent', async () => {

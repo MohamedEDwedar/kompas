@@ -273,6 +273,28 @@ describe('Check prices: real data, fake sources', () => {
     expect(r.queryByText('Jumbo prices are not available right now.')).toBeNull();
   });
 
+  test('a price from the owner\'s receipts has the receipt icon and its day, in the prices, when no shop can be reached, and in a chosen plan', async () => {
+    const receipts = fakeSource({ id: 'receipts', kind: 'receipt', stores: ['lidl'], search: async () => [fakeQuote('lidl', 'HUISMERK MELK', { kind: 'receipt', sourceId: 'receipts', priceCents: 120, fetchedAt: '2026-09-22' })] });
+    const app = (up: boolean) => fakeSource({ id: 'lidl-app', stores: ['lidl'], search: async () => { if (!up) throw new PriceSourceUnavailable('network'); return []; } });
+    for (const [up, frame] of [[true, 'prices'], [false, 'offline']] as const) {
+      const { db, list, ids } = await fixture(['Melk'], ['lidl']);
+      const r = await renderReal(list, [app(up), receipts]);
+      await act(async () => { fireEvent.press(r.getByText('Check prices')); });
+      await waitFor(() => expect(r.getByTestId(`screen-list-detail-${frame}`)).toBeTruthy(), { timeout: 4000 });
+      expect(r.getAllByText('€1.20').length).toBeGreaterThan(0);
+      expect(r.getAllByLabelText('Your receipts')).toHaveLength(1);
+      expect(r.getByText('22 Sep')).toBeTruthy(); // the day itself, not "yesterday": it is the day of a purchase
+      await r.unmount();
+      await updateList(db, list, { chosenPlan: 'one_store' }, NOW);
+      await updateItem(db, ids[0], { plannedStore: 'lidl', plannedCents: 120, plannedSource: 'receipts' }, NOW);
+      const plan = await renderReal(list, []);
+      await waitFor(() => expect(plan.getByTestId('screen-list-detail-plan')).toBeTruthy());
+      expect(plan.getAllByLabelText('Your receipts')).toHaveLength(1);
+      expect(plan.getByText('22 Sep')).toBeTruthy();
+      await plan.unmount();
+    }
+  });
+
   test('the step "Price file" shows only when a shop of the list is in the file', async () => {
     let answer!: () => void;
     const held = new Promise<void>((done) => { answer = done; });

@@ -1,4 +1,4 @@
-import { couponHint, offerChip } from '../priceText';
+import { couponHint, offerChip, sourceIcons, whenLabel } from '../priceText';
 import type { StoreLine } from '@/services/shopping/prices';
 import type { Offer } from '@/engine/priceTypes';
 
@@ -18,6 +18,16 @@ test('a Lidl Plus coupon names itself on the chip and, until activated, the shee
 test('a store deal without its own text reads "Shop deal", never an empty chip', () => {
   const l = line({ kind: 'fixed_price', priceCents: 150, text: '', ...week } as Offer);
   expect(offerChip(l, 1, '2026-10-05', 'en')?.chip).toBe('Shop deal');
+});
+
+test('a price from the receipts names them; a day without a time shows no time', () => {
+  const l = line({ kind: 'percent', percent: 20, text: '20% KORTING', ...week });
+  l.quotes = [{ ...l.chosen, kind: 'receipt', sourceId: 'receipts', fetchedAt: '2026-09-03' }];
+  expect(sourceIcons(l, 'en')).toEqual({ sources: [{ kind: 'receipt', label: 'Your receipts' }] });
+  const now = new Date('2026-09-23T10:00:00Z');
+  expect(whenLabel('2026-09-03', now, 'en')).toBe('3 Sep');
+  expect(whenLabel('2026-09-22', now, 'en')).toBe('yesterday');
+  expect(whenLabel('2026-09-22T16:20:00.000Z', now, 'en')).toBe('yesterday 18:20');
 });
 
 test('a coupon of an unknown source is just an offer: no coupon words, no activate hint', () => {

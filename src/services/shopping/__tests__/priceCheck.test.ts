@@ -155,6 +155,15 @@ test('S2: the file source makes no request, so it never spends the budget: 15 it
   expect(r.skipped).toBe(0);
 });
 
+test('the owner\'s receipts make no request either: 70 items spend nothing and none is skipped', async () => {
+  const { db } = makeTestDb();
+  const { listId } = await listWith(db, Array.from({ length: 70 }, (_, i) => `item ${i}`), ['lidl']);
+  let asked = 0;
+  const own = fakeSource({ id: 'receipts', kind: 'receipt', stores: ['lidl'], search: async () => { asked++; return []; } });
+  const r = await runPriceCheck(db, listId, { fetch: fetchStub, now: NOW, sources: [own] });
+  expect([asked, r.requests, r.skipped]).toEqual([70, 0, 0]);
+});
+
 test('S7/C8: two items with the same words ask once and save one set of rows', async () => {
   const { db } = makeTestDb();
   const { listId, ids } = await listWith(db, ['melk', 'melk', 'Melk'], ['ah']);
