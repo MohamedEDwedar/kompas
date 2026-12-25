@@ -14,7 +14,7 @@ export function HowToSteps({ steps }: { steps: string[] }) {
     <View style={{ gap: 10 }}>
       {steps.map((s, i) => (
         <View key={i} style={{ flexDirection: 'row' }}>
-          <Txt color={color.brand} weight="600" textStyle={{ minWidth: 22 }}>{`${formatNumber(i + 1, { lang })}.`}</Txt>
+          <Txt color={color.brand} weight="600" textStyle={{ minWidth: 22, paddingEnd: 4 }}>{`${formatNumber(i + 1, { lang })}.`}</Txt>
           <Txt textStyle={{ flex: 1 }}>{s}</Txt>
         </View>
       ))}
