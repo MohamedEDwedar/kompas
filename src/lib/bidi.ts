@@ -1,5 +1,5 @@
 import { Platform } from 'react-native';
-import type { Lang } from '@/i18n';
+import type { Lang } from '@/state/session';
 
 // `text-align:end` of a paragraph in the UI's own language. An Arabic paragraph ends at the left: the web takes textAlign 'left' for it, but native reads
 // textAlign as flow-relative in an RTL paragraph (Android TextLayoutManager.getTextAlignment, iOS swaps the two), so the same end is 'right' there.
