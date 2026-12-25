@@ -231,12 +231,12 @@ describe('Check prices: real data, fake sources', () => {
     fakeSource({ id: 'lidl-file', stores: ['lidl'], kind: 'file', search: async (q) => (q.text === 'Melk' ? [fakeQuote('lidl', 'Melk', { priceCents: 120, kind: 'file', sourceId: 'lidl-file' })] : []) }),
     fakeSource({ id: 'jumbo-app', stores: ['jumbo'], search: async () => { throw new PriceSourceUnavailable('down'); } }),
   ];
-  async function fixture(texts: string[]) {
+  async function fixture(texts: string[], stores = ['ah', 'lidl', 'jumbo']) {
     const { db } = makeTestDb();
     mockDb = db;
     forgetChecks();
     useSession.setState({ demo: false, state: null });
-    const list = await createList(db, { name: 'Week', rhythm: 'week', startsOn: '2026-09-21', endsOn: '2026-09-27', stores: ['ah', 'lidl', 'jumbo'] }, NOW);
+    const list = await createList(db, { name: 'Week', rhythm: 'week', startsOn: '2026-09-21', endsOn: '2026-09-27', stores }, NOW);
     const ids: number[] = [];
     for (const text of texts) ids.push(await addItem(db, { listId: list, text, productId: null, origin: 'typed' }, NOW));
     return { db, list, ids };
@@ -259,6 +259,32 @@ describe('Check prices: real data, fake sources', () => {
     expect(r.getAllByText('€2.00').length).toBeGreaterThan(0);
     expect(r.getAllByText('no price').length).toBe(1); // Tahin
     expect(r.getByText('Albert Heijn + Lidl')).toBeTruthy(); // the bigger spend first
+  });
+
+  // Clarity C11: a shop is named as failed when the owner misses its prices, not when only its price file did not come.
+  test('the price file fails: a shop with a price from its app is not named, a shop left without one is', async () => {
+    const { list } = await fixture(['Melk'], ['ah', 'jumbo', 'spar']);
+    const app = (store: string) => fakeSource({ id: `${store}-app`, stores: [store], search: async (q) => [fakeQuote(store, q.text, { priceCents: 150, sourceId: `${store}-app` })] });
+    const file = fakeSource({ id: 'checkjebon', kind: 'file', stores: ['jumbo', 'spar'], search: async () => { throw new PriceSourceUnavailable('price file HTTP 500'); } });
+    const r = await renderReal(list, [app('ah'), app('jumbo'), file]);
+    await act(async () => { fireEvent.press(r.getByText('Check prices')); });
+    await waitFor(() => expect(r.getByTestId('screen-list-detail-prices')).toBeTruthy(), { timeout: 4000 });
+    expect(r.getByText('Spar prices are not available right now.')).toBeTruthy();
+    expect(r.queryByText('Jumbo prices are not available right now.')).toBeNull();
+  });
+
+  test('the step "Price file" shows only when a shop of the list is in the file', async () => {
+    let answer!: () => void;
+    const held = new Promise<void>((done) => { answer = done; });
+    const app = (store: string) => fakeSource({ id: `${store}-app`, stores: [store], search: async (q) => { await held; return [fakeQuote(store, q.text)]; } });
+    const file = fakeSource({ id: 'checkjebon', kind: 'file', stores: ['jumbo'], search: async () => { await held; return []; } });
+    const { list } = await fixture(['Melk'], ['ah', 'lidl']);
+    const r = await renderReal(list, [app('ah'), app('lidl'), file]);
+    await act(async () => { fireEvent.press(r.getByText('Check prices')); });
+    await waitFor(() => expect(r.getByText('Checking prices')).toBeTruthy());
+    expect(r.queryByText('Price file (Checkjebon)')).toBeNull();
+    await act(async () => { answer(); });
+    await waitFor(() => expect(r.getByTestId('screen-list-detail-prices')).toBeTruthy(), { timeout: 4000 });
   });
 
   test('every source down and no old prices: the screen stays and says there is no connection', async () => {

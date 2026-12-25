@@ -55,7 +55,7 @@ describe('every sheet renders in three languages (the demo frames)', () => {
     ['PickProduct', () => <PickProduct />, { en: ['Which product is this?', 'Kompas is not sure what "pasta" means for you.', 'Penne 500 g', 'Kompas remembers your choice for this word.'], nl: ['Welk product is dit?', 'Kompas weet niet zeker wat "pasta" voor jou betekent.'], ar: ['أي منتج هذا؟'] }],
     ['ListSettings', () => <ListSettings />, { en: ['List settings', 'Repeats', 'Shopping day', 'Saturday 19 Sep', 'AH, Lidl, Jumbo', 'Yoghurt naturel 1 L', 'Delete list'], nl: ['Lijstinstellingen', 'Herhaalt', 'Boodschappendag', 'zaterdag 19 sep'], ar: ['إعدادات القائمة', 'يوم التسوق'] }],
     ['ListItem', () => <ListItem />, { en: ['Halfvolle melk 2 L', 'last bought 9 Sep · AH', 'Quantity', 'Remove item', 'Private'], nl: ['laatst gekocht 9 sep · AH', 'Aantal'], ar: ['الكمية'] }],
-    ['ListStores', () => <ListStores />, { en: ['Shops for this list', 'Albert Heijn', 'usual', 'store app signed in · offers included', 'price file only'], nl: ['Winkels voor deze lijst', 'vast'], ar: ['متاجر هذه القائمة', 'معتاد'] }],
+    ['ListStores', () => <ListStores />, { en: ['Shops for this list', 'Albert Heijn', 'usual', 'shop app signed in · offers included', 'Lidl Plus offers · prices from your own receipts', 'from your receipts only'], nl: ['Winkels voor deze lijst', 'vast', 'winkel-app ingelogd · aanbiedingen inbegrepen'], ar: ['متاجر هذه القائمة', 'معتاد'] }],
   ];
   for (const [name, ui, words] of CASES) {
     test(name, async () => {

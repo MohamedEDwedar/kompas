@@ -7,7 +7,7 @@ import { words } from '../common';
 import { buildIndex, compactOf, indexOf, type Index, type Row } from './parse';
 
 const MAX_QUOTES = 10;
-export interface CheckjebonDeps { fs: FileStore; network: () => Promise<{ wifi: boolean }> }
+export interface CheckjebonDeps { fs: FileStore; network: () => Promise<{ wifi: boolean }>; /** The shops of the file whose rows count (config/prices.json). */ shops: string[] }
 const realNetwork = async () => ({ wifi: (await Network.getNetworkStateAsync()).type === Network.NetworkStateType.WIFI });
 
 export function createCheckjebonSource(deps?: Partial<CheckjebonDeps>): PriceSource {

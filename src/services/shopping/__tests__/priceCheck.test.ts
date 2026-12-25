@@ -5,7 +5,7 @@ import { priceQuotes, receiptItems, subcategories } from '@/data/schema';
 import { upsertProduct } from '@/data/repos/products';
 import { insertReceipt } from '@/data/repos/receipts';
 import { addItem, createList, saveQuotes } from '@/data/repos/shopping';
-import { PriceNotLoggedIn, PriceSourceUnavailable } from '@/integrations/prices/types';
+import { PriceNotLoggedIn, PriceSourceUnavailable, PriceTooOld } from '@/integrations/prices/types';
 import { fakeQuote, fakeSource } from '@/integrations/prices/testing';
 import { log } from '@/lib/log';
 import { runPriceCheck, type CheckProgress } from '../priceCheck';
@@ -125,6 +125,22 @@ test('a failed source is logged once per check with its source, store and a shor
   expect(entries.map((e) => e.level)).toEqual(['warn', 'warn']);
   expect(entries.map((e) => e.data)).toEqual([{ source: 'lidl', store: 'lidl', reason: 'HTTP 406' }, { source: 'jumbo', store: 'jumbo', reason: 'unexpected TypeError' }]);
   expect(JSON.stringify(entries)).not.toMatch(/melkpakje|token|https/);
+});
+
+test('prices that are too old are no prices: nothing is named as failed, and the log says once which source, which shop and how many days', async () => {
+  const { db } = makeTestDb();
+  const { listId } = await listWith(db, ['melk', 'brood', 'eieren', 'jam', 'rijst', 'thee'], ['jumbo']);
+  const quiet = jest.spyOn(console, 'log').mockImplementation(() => {});
+  const before = log.entries().length;
+  const old = fakeSource({ id: 'checkjebon', kind: 'file', stores: ['jumbo'], search: async () => { throw new PriceTooOld(15); } });
+  const seen: CheckProgress[] = [];
+  const r = await runPriceCheck(db, listId, { fetch: fetchStub, now: NOW, sources: [src('jumbo', []), old], onProgress: (p) => seen.push(p) });
+  quiet.mockRestore();
+  expect(r.failed).toEqual([]);
+  expect(seen.at(-1)).toEqual([{ store: 'jumbo', state: 'ok' }]);
+  expect(r.quotes.size).toBe(6); // the app's
+  expect([...r.quotes.values()].flat().every((q) => q.sourceId === 's-jumbo')).toBe(true);
+  expect(log.entries().slice(before).filter((e) => e.msg.startsWith('prices.')).map((e) => [e.level, e.data])).toEqual([['info', { source: 'checkjebon', store: 'jumbo', days: 15 }]]);
 });
 
 test('S2: the file source makes no request, so it never spends the budget: 15 items x 3 stores x (file + app) stays under 60 real requests', async () => {

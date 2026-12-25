@@ -12,7 +12,7 @@ const RAW = fs.readFileSync(path.join(__dirname, '..', '..', '..', '..', '..', '
 const NOW = new Date('2026-10-04T20:00:00Z');
 function fakes(o: { file: string; fetchedAt: string }) {
   const stored = { text: o.file, fetchedAt: o.fetchedAt };
-  return { fs: { read: async () => stored, write: jest.fn(async () => undefined) }, network: async () => ({ wifi: true }), fetch: jest.fn() as unknown as typeof fetch };
+  return { fs: { read: async () => stored, write: jest.fn(async () => undefined), touch: jest.fn(async () => undefined) }, network: async () => ({ wifi: true }), fetch: jest.fn() as unknown as typeof fetch };
 }
 const src = (f: ReturnType<typeof fakes>) => createCheckjebonSource({ fs: f.fs, network: f.network });
 const deps = (f: ReturnType<typeof fakes>) => ({ fetch: f.fetch, now: NOW });

@@ -17,7 +17,7 @@ function fakes(o: { file: string | null; fetchedAt?: string; wifi: boolean; down
   const download = o.download ?? RAW;
   return {
     get stored() { return stored; },
-    fs: { read: async () => stored, write: jest.fn(async (text: string, fetchedAt: string) => { stored = { text, fetchedAt }; }) },
+    fs: { read: async () => stored, write: jest.fn(async (text: string, fetchedAt: string) => { stored = { text, fetchedAt }; }), touch: jest.fn(async (fetchedAt: string) => { stored = { text: stored!.text, fetchedAt }; }) },
     network: async () => ({ wifi: o.wifi }),
     fetch: jest.fn(async () => { if (download instanceof Error) throw download; return { ok: true, status: 200, text: async () => download }; }) as unknown as jest.Mock & typeof fetch,
   };
