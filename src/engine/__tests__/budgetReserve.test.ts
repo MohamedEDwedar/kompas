@@ -169,3 +169,22 @@ test('a cost is not predicted after its end date nor before its start; its reser
   expect(reserveOf(yearly({ endDate: '2027-03-01' }), cycle)).toBe(2000);         // ends inside it
   expect(reserveOf(yearly({ startDate: '2027-04-01' }), cycle)).toBe(0);          // not started
 });
+
+// Clarity C8, D-4: a debit that was shared as a payment by itself and belongs to a fixed cost. What the others have of it comes off that cost, in the period of the payment.
+describe('the others\' part of a payment for a fixed cost', () => {
+  const terms = (c: CommitmentRow, paid = true) => {
+    const q = cycleQuantities(base([c], { paidCommitmentIds: paid ? [c.id] : [] }));
+    return { left: q.fixedForLeft.map((r) => r.amountCents), due: q.fixedDueCents, paid: q.fixedPaidCents, remaining: q.fixedRemainingCents, onlyNow: q.unreservedCents, safe: q.safeCents };
+  };
+  test('a monthly cost: the bill of this period at my part, and it is of this period only', () => {
+    expect(terms(monthly(3, 'Cleaning', 6000, 6))).toEqual({ left: [6000], due: 6000, paid: 6000, remaining: 0, onlyNow: 0, safe: 294000 });
+    expect(terms({ ...monthly(3, 'Cleaning', 6000, 6), othersCents: 3000 })).toEqual({ left: [3000], due: 3000, paid: 3000, remaining: 0, onlyNow: -3000, safe: 297000 });
+  });
+  test('a yearly cost: its reserve goes on and her part of the bill comes back; one that is not due in this period too', () => {
+    expect(terms(yearly({ othersCents: 12000 }))).toEqual({ left: [-12000], due: 12000, paid: 12000, remaining: 0, onlyNow: -12000, safe: 300000 - 2000 + 12000 });
+    expect(terms(yearly({ dueMonth: 9, othersCents: 12000 }), false)).toEqual({ left: [-12000], due: -12000, paid: -12000, remaining: 0, onlyNow: -12000, safe: 310000 });
+  });
+  test('her part is mine again later: that period has it on top of its own bill', () => {
+    expect(terms({ ...monthly(3, 'Cleaning', 6000, 6), othersCents: -3000 }, false)).toEqual({ left: [9000], due: 9000, paid: 3000, remaining: 6000, onlyNow: 3000, safe: 291000 });
+  });
+});

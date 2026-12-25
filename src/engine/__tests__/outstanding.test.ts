@@ -1,6 +1,6 @@
 import { addDays } from '@/lib/dateMath';
 import { cycleFor } from '../cycle';
-import { allRefunded, deriveRemaining, instalmentsDue, scheduleOf, tableAsOrdered, type LiabilityFacts, type OwedOrder, type Payment, type RefundedOrder } from '../outstanding';
+import { allRefunded, deriveRemaining, instalmentsDue, scheduleOf, tableAsOrdered, yourParts, type LiabilityFacts, type OwedOrder, type Payment, type RefundedOrder } from '../outstanding';
 
 const cycle = cycleFor(24, new Date('2026-09-27T12:00:00+02:00'), []);
 const l = (o: Partial<LiabilityFacts>): LiabilityFacts => ({ id: 1, label: 'Klarna', balanceKnown: true, balanceCents: 10300, instalmentCents: null, dueDay: null, schedule: [], ...o });
@@ -137,5 +137,55 @@ describe('dividing payments over orders', () => {
     expect(allRefunded(paid(3000, '2026-10-31'), [refunded()])).toBe(true);
     expect(allRefunded(paid(3100, '2026-10-31'), [refunded()])).toBe(false);
     expect(allRefunded([], [refunded()])).toBe(false);
+  });
+});
+
+// Clarity C8: a shared order. € 309 in three parts of 103, 5 October, 4 November and 4 December.
+describe('your part of each instalment', () => {
+  const table = [{ due: '2026-10-05', amountCents: 10300 }, { due: '2026-11-04', amountCents: 10300 }, { due: '2026-12-04', amountCents: 10300 }];
+  const change = (day: string, amountCents: number, othersCents: number) => ({ day, amountCents, othersCents });
+  const half = change('2026-10-05', 30900, 15450);
+  const of = (parts: typeof table, ...changes: ReturnType<typeof change>[]) => yourParts(parts, changes).map((p) => [p.due, p.amountCents, p.bankCents]);
+  const mine = (...a: Parameters<typeof of>) => of(...a).map((p) => p[1]);
+
+  test('each part less the others\' part of it, to the cent, and what the bank takes beside it', () => {
+    expect(of(table, half)).toEqual([['2026-10-05', 5150, 10300], ['2026-11-04', 5150, 10300], ['2026-12-04', 5150, 10300]]);
+    expect(mine(table, change('2026-10-05', 30900, 10000))).toEqual([6966, 6967, 6967]); // 33,34 + 33,33 + 33,33
+    expect(mine([{ due: '2026-10-05', amountCents: 3434 }, { due: '2026-11-04', amountCents: 3433 }, { due: '2026-12-04', amountCents: 3433 }], change('2026-10-05', 10300, 5150))).toEqual([1717, 1716, 1717]);
+    expect(mine(table, change('2026-10-05', 30900, 0))).toEqual([10300, 10300, 10300]);
+  });
+
+  test('divided otherwise: the parts that fell due stay as they were counted, the others hold the rest', () => {
+    expect(mine(table, half, change('2026-10-28', 0, -6180))).toEqual([5150, 8240, 8240]);
+    expect(mine(table, half, change('2026-11-04', 0, 6180))).toEqual([5150, 2060, 2060]); // a part of that very day is still to come
+    expect(mine(table, half, change('2026-10-28', 0, -6180), change('2026-11-28', 0, 6180))).toEqual([5150, 8240, 2060]);
+  });
+
+  test('what the parts to come cannot hold is an entry on the day of the change, which the bank knows nothing of', () => {
+    expect(of(table, half, change('2026-10-28', 0, -15450))).toEqual([['2026-10-05', 5150, 10300], ['2026-11-04', 10300, 10300], ['2026-12-04', 10300, 10300], ['2026-10-28', 5150, 0]]);
+    expect(of(table, half, change('2026-12-20', 0, -6180)).at(-1)).toEqual(['2026-12-20', 6180, 0]); // all of it was due
+    expect(mine(table, half, change('2026-10-28', 0, -15450), change('2026-10-28', 0, 15450))).toEqual([5150, 2575, 2575, 5150]); // shared again that day: their part of the first one came back to you, so it is in the two to come
+  });
+
+  test('money back leaves the division as it is; the table has the lower price', () => {
+    const lowered = [{ due: '2026-10-05', amountCents: 10300 }, { due: '2026-11-04', amountCents: 10300 }, { due: '2026-12-04', amountCents: 300 }];
+    expect(mine(lowered, half, change('2026-10-20', -10000, -5000))).toEqual([5150, 5150, 150]);
+    expect(mine(table, half, change('2026-10-20', -30900, -15450), change('2026-10-22', 30900, 15450))).toEqual([5150, 5150, 5150]); // cancelled, and it went on after all
+  });
+
+  test('whatever happens, the parts add up to the order less what the others owe of it now', () => {
+    let seed = 7;
+    const int = (n: number) => { seed = (seed * 48271) % 2147483647; return seed % n; };
+    for (let run = 0; run < 300; run++) {
+      const price = 100 + int(50000), third = Math.floor(price / 3);
+      const parts = [{ due: '2026-10-05', amountCents: price - 2 * third }, { due: '2026-11-04', amountCents: third }, { due: '2026-12-04', amountCents: third }];
+      let others = int(price + 1);
+      const changes = [change('2026-10-05', price, others)];
+      for (const day of ['2026-10-05', '2026-10-28', '2026-11-20', '2026-12-10'].slice(0, int(5))) { const to = int(price + 1); changes.push(change(day, 0, to - others)); others = to; }
+      const got = yourParts(parts, changes);
+      expect(got.reduce((a, p) => a + p.amountCents, 0)).toBe(price - others);
+      expect(got.reduce((a, p) => a + p.bankCents, 0)).toBe(price);
+      expect(got.slice(0, 3).every((p) => p.amountCents >= 0 && p.amountCents <= p.bankCents)).toBe(true);
+    }
   });
 });

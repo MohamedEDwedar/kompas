@@ -56,6 +56,7 @@ import { itemNorm, nameNorm } from '@/normalise/item';
 import { slugify } from '@/lib/slug';
 import { loadAnalyticsInput } from '@/data/repos/analytics';
 import { loadCycleInputs } from '@/data/repos/engineInputs';
+import { categoryActualsMany, loadCycleInputsMany } from '@/data/repos/cycleBatch';
 import { cycleFor } from '@/engine/cycle';
 import { useSession, type Lang } from '@/state/session';
 import type { Db } from '@/data/db';
@@ -504,6 +505,66 @@ test('your share: Today inside the budget with and without a household, and the 
   } finally {
     await clearHousehold(seed.db);
     raw.prepare('delete from share_splits').run();
+  }
+});
+
+// Clarity C8: five years of shared shopping. About 2 000 purchases (one in five paid by the other member, one in ten shared as a receipt), a refund on one in twenty and a settle-up a month
+// are read by every page that shows your share; the pages stay inside their budgets and run no statement more than on a phone that shares nothing.
+test('your share with 2 000 shared purchases: Today, Plan, Due, a budget and Money inside their budgets, without a statement more', async () => {
+  useSession.setState({ lang: 'en', demo: false, state: null, demoKnown: true });
+  usePeriod.setState({ sel: LAST });
+  const screens: [string, () => unknown, number][] = [
+    ['useToday', () => H.useToday(), BUDGET.screenMs], ['usePlan', () => H.usePlan(), BUDGET.screenMs], ['useDue', () => H.useDue(), BUDGET.screenMs], ['useBudgets', () => H.useBudgets(), BUDGET.screenMs],
+    ['useCategory(boodschappen)', () => H.useCategory('boodschappen'), BUDGET.insightsMs], ['useCategory(wonen)', () => H.useCategory('wonen'), BUDGET.insightsMs], ['useMoney', () => H.useMoney(), BUDGET.insightsMs], ['useChanged', () => H.useChanged(), BUDGET.insightsMs],
+  ];
+  const read = async (name: string, hook: () => unknown, budgetMs: number) => {
+    const qs = (await queriesOf(hook)).filter((q) => !q.infinite);
+    return within(budgetMs, async () => {
+      let sum: Timing = { cost: 0, load: 1, stmts: 0 };
+      for (const q of qs) { const x = await timeFn(name, () => q.queryFn!(ctx(q, undefined))); sum = { cost: sum.cost + x.cost, load: Math.max(sum.load, x.load), stmts: sum.stmts + x.stmts }; }
+      return sum;
+    });
+  };
+  const alone = new Map<string, number>();
+  for (const [name, hook, budgetMs] of screens) alone.set(name, (await read(name, hook, budgetMs)).stmts);
+  await clearHousehold(seed.db);
+  await createHouseholdRow(seed.db, { name: 'Thuis', myMemberId: 'me', now: NOW });
+  await addMember(seed.db, { id: 'me', name: 'Mo', color: 'brand', publicKey: 'AAAA', joinedAt: '2021-01-01T00:00:00.000Z' });
+  await addMember(seed.db, { id: 'sa', name: 'Sara', color: 'vers', publicKey: 'AAAA', joinedAt: '2021-01-01T00:00:00.000Z' });
+  const debits = raw.prepare(`select t.id, t.booking_date d, -t.amount_cents c, k.key k, (select r.id from receipts r where r.transaction_id = t.id limit 1) r from transactions t join categories k on k.id = t.category_id
+    where t.amount_cents < -100 and k.kind = 'variable' and t.commitment_id is null and t.id % 7 = 0 order by t.booking_date desc limit 2000`).all() as { id: number; d: string; c: number; k: string; r: number | null }[];
+  expect(debits.length).toBeGreaterThan(1500);
+  const buy = raw.prepare(`insert into purchases (origin, source, merchant, merchant_key, total_cents, purchased_at, status, transaction_id, receipt_id, created_at) values ('own', 'manual', 'Perf', 'name:perf', ?, ?, 'matched', ?, ?, 't')`);
+  const split = raw.prepare(`insert into share_splits (share_id, kind, attached_id, label, amount_cents, payer_id, mode, shares_json, purchase_share_id, since, category_key, updated_at) values (?, ?, ?, 'Perf', ?, ?, 'equal', ?, ?, ?, ?, 't')`);
+  const settle = raw.prepare(`insert into share_settlements (share_id, from_id, to_id, amount_cents, day, transaction_id, created_at) values (?, 'sa', 'me', ?, ?, ?, 't')`);
+  const parts = (cents: number, sign = 1) => JSON.stringify({ me: sign * (cents - Math.floor(cents / 2)), sa: sign * Math.floor(cents / 2) });
+  raw.transaction(() => debits.forEach(({ id, d, c, k, r }, i) => {
+    const mine = i % 5 !== 0, atTill = r != null && i % 2 === 1;
+    const pid = mine ? Number(buy.run(c, d, atTill ? null : id, atTill ? r : null).lastInsertRowid) : null;
+    split.run(`p${i}`, 'purchase', pid, c, mine ? 'me' : 'sa', parts(c), `q${i}`, d, k);
+    if (i % 20 === 1) split.run(`c${i}`, 'correction', pid, -50, 'me', parts(50, -1), `q${i}`, addDays(d, 9), k);
+    if (i % 33 === 2) settle.run(`s${i}`, c, d, id);
+  }))();
+  try {
+    for (const [name, hook, budgetMs] of screens) {
+      const t = await read(name, hook, budgetMs);
+      record(`${name} (2 000 shared purchases)`, 'en', t, budgetMs, { budgetStmts: alone.get(name) });
+      expect([name, t.stmts]).toEqual([name, alone.get(name)]);
+      expect(t.cost).toBeLessThanOrEqual(budgetMs * SCALE * t.load);
+    }
+    // The rollover reads all periods at once.
+    const all = Array.from({ length: 60 }, (_, n) => { const d = new Date(NOW); d.setUTCDate(10); d.setUTCMonth(d.getUTCMonth() - n); return cycleFor(24, d); });
+    const t = await within(BUDGET.rolloverMs, () => timeFn('loadCycleInputsMany', async () => { await loadCycleInputsMany(seed.db, all); await categoryActualsMany(seed.db, all); }, 3));
+    record('60 periods at once (2 000 shared purchases)', '-', t, BUDGET.rolloverMs, { budgetStmts: 10 });
+    expect(t.stmts).toBeLessThanOrEqual(10);
+    expect(t.cost).toBeLessThanOrEqual(BUDGET.rolloverMs * SCALE * t.load);
+  } finally {
+    usePeriod.setState({ sel: THIS_PERIOD });
+    await clearHousehold(seed.db);
+    raw.prepare('delete from share_splits').run();
+    raw.prepare('delete from share_settlements').run();
+    raw.prepare(`delete from purchases where merchant_key = 'name:perf'`).run();
+    mockFetched.clear();
   }
 });
 

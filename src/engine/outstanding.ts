@@ -126,13 +126,17 @@ export function deriveRemaining(orders: OwedOrder[], payments: Payment[], refund
 /** Every payment is explained by an order that was refunded: with no order left, nothing is owed, and that is known. */
 export const allRefunded = (payments: Payment[], refunded: RefundedOrder[]): boolean => payments.length > 0 && divide([], payments, refunded).lost === 0;
 
+export interface PartsChange { day: string; amountCents: number; othersCents: number }
+/** C8, not built yet. */
+export const yourParts = (parts: readonly Instalment[], _changes: readonly PartsChange[]): (Instalment & { bankCents: number })[] => parts.map((p) => ({ ...p, bankCents: p.amountCents }));
+
 export interface LiabilityFacts {
   id: number; label: string;
   balanceKnown: boolean; balanceCents: number;
   instalmentCents: number | null; dueDay: number | null;
-  schedule: { merchant: string; due: string; amountCents: number }[];
+  schedule: { merchant: string; due: string; amountCents: number; bankCents?: number }[];
   /** The same parts per order, with what is still open of it: Due and the Agenda list what has not been paid. */
-  orders?: { amountCents: number; remainingCents: number; parts: { merchant: string; due: string; amountCents: number }[] }[];
+  orders?: { amountCents: number; remainingCents: number; parts: { merchant: string; due: string; amountCents: number; bankCents?: number }[] }[];
 }
 export interface DueInstalment { liabilityId: number; label: string; date: string; amountCents: number }
 

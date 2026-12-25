@@ -43,6 +43,7 @@ export interface CommitmentRow {
   certain?: boolean;
   estimate?: boolean; // a yearly cost no bank payment can be matched to: set aside for, never a bill due
   matchable?: boolean; // the bank can link a debit to it: it has a bank's merchant key (not a typed, converted or seeded cost, nor a partner's line)
+  othersCents?: number; // C8, not read yet
 }
 export interface CycleInputs {
   cycle: Cycle;

@@ -1,4 +1,4 @@
-import { commitmentPayments, liabilityPayments, reminderPayments } from '../agendaPayments';
+import { commitmentPayments, lateInstalmentCents, liabilityPayments, reminderPayments } from '../agendaPayments';
 import { occurrencesBetween } from '../occurrence';
 import type { CommitmentRow } from '../budget';
 import type { LiabilityFacts } from '../outstanding';
@@ -67,6 +67,12 @@ describe('liabilityPayments (wraps instalmentsDue)', () => {
   test('certain with a purchase table, likely for the learned instalment', () => {
     const table = L({ id: 6, schedule: [{ merchant: '', due: '2026-10-06', amountCents: 100 }] });
     expect(liabilityPayments([table, L({})], '2026-10-05', '2026-10-31').map((x) => [x.target.id, x.certain])).toEqual([[6, true], [5, false]]);
+  });
+  test('a shared order: what the bank takes, also when it is late, never your part of it', () => {
+    const parts = [{ merchant: 'Shop', due: '2026-10-05', amountCents: 5150, bankCents: 10300 }, { merchant: 'Shop', due: '2026-11-04', amountCents: 5150, bankCents: 10300 }, { merchant: 'Shop', due: '2026-10-28', amountCents: -300, bankCents: 0 }];
+    const shared = L({ balanceCents: 20600, schedule: parts, orders: [{ amountCents: 30900, remainingCents: 20600, parts: [{ merchant: 'Shop', due: '2026-09-05', amountCents: 5150, bankCents: 10300 }, ...parts] }] });
+    expect(liabilityPayments([shared], '2026-10-01', '2026-12-31').map((x) => [x.day, x.amountCents])).toEqual([['2026-10-05', 10300], ['2026-11-04', 10300]]);
+    expect(lateInstalmentCents([shared], '2026-10-20')).toBe(10300);
   });
   test('an unknown balance keeps the learned instalment going', () => {
     expect(liabilityPayments([L({ balanceKnown: false, balanceCents: 0 })], '2026-10-05', '2026-12-31').map((x) => x.amountCents)).toEqual([4000, 4000, 4000]);

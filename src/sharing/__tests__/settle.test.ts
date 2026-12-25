@@ -258,8 +258,8 @@ test('COR7: the matcher leaves the category of a credit a rule or the AI filed',
   expect(await categoryKeyOf(a.db, tx)).toBe('wonen');
 });
 
-// Ruling 15: what I paid of a shared purchase stays in my spending in full; a settle-up I receive is a transfer, neither income nor spending.
-test('ruling 15: an own-paid shared purchase stays in spend, a received settle-up credit is neither income nor spend', async () => {
+// C8 replaces ruling 15 of S2 (docs/DECISIONS.md): of a shared purchase that I paid only my part is spending. What stays: a settle-up I receive is neither income nor spending.
+test('an own-paid shared purchase counts at my part, a received settle-up credit is neither income nor spend', async () => {
   const { a, A, B, insertBankRow } = await pairedWithRentOwing();
   const CYCLE = { start: '2026-09-24', end: '2026-10-23', days: 30, elapsed: 10, left: 20, nextPayday: '2026-10-24' };
   const groceries = (await a.db.select({ id: categories.id }).from(categories).where(eq(categories.key, 'boodschappen')))[0].id;
@@ -269,7 +269,7 @@ test('ruling 15: an own-paid shared purchase stays in spend, a received settle-u
   const purchaseId = await on(a, () => ensurePurchaseForTransaction(a.db, debit, NOW));
   await on(a, () => setSplit(a.db, { kind: 'purchase', attachedId: purchaseId, label: 'AH', amountCents: 2000, payerId: A, mode: 'equal', shares: { [A]: 1000, [B]: 1000 }, purchaseShareId: 'f'.repeat(32), since: '2026-10-02' }, NOW));
   const afterSplit = await spend();
-  expect(afterSplit.spent - before.spent).toBe(2000); // the whole payment, not my half
+  expect(afterSplit.spent - before.spent).toBe(1000); // my half, not the whole payment
   await settle(a, B, A, 60000);
   await insertBankRow(a.db, { bookingDate: '2026-10-03', amountCents: 60000 });
   expect(await match(a)).toEqual({ linked: 1 });

@@ -7,7 +7,10 @@ import { leaveHousehold } from '@/sharing/household';
 import { randomHex } from '@/sharing/repo';
 import { loadBalance } from '@/sharing/settle';
 import { bankRow, moneyBack, NOW, on, receiptToShare, seedPhone, sharePurchase, syncAll, syncBoth, threePhones, twoPhones, type Phone } from '@/sharing/testHelpers';
-import { VARIABLE_SPEND } from '../engineInputs';
+import type { ResolvedPeriod } from '@/engine/period';
+import { cycleFor } from '@/engine/cycle';
+import { loadCycleInputs, VARIABLE_SPEND } from '../engineInputs';
+import { moneyTotals } from '../money';
 import { parseShareDeltas, shareDeltas, shareDeltasJson, type ShareDelta } from '../myShare';
 import { ensurePurchaseForTransaction, getPurchaseByTransaction } from '../purchases';
 import { listSplits, recordSettlement, refundSplit, removeSplit, setSplit } from '../split';
@@ -74,8 +77,8 @@ async function case1() {
 describe('the cases', () => {
   test('1: I pay € 100 of groceries: € 50 counts here and € 50 there, and she owes me 50', async () => {
     const t = await case1();
-    expect(await deltas(t.a)).toEqual([{ day: '2026-10-02', categoryKey: groceries, variable: true, commitmentId: null, payLater: false, income: false, debit: true, cents: -5000, transactionId: t.tx }]);
-    expect(await deltas(t.b)).toEqual([{ day: '2026-10-02', categoryKey: groceries, variable: true, commitmentId: null, payLater: false, income: false, debit: true, cents: 5000, transactionId: null }]);
+    expect(await deltas(t.a)).toEqual([{ day: '2026-10-02', categoryKey: groceries, variable: true, commitmentId: null, payLater: false, income: false, debit: true, cents: -5000, transactionId: t.tx, money: 'variable', scope: 'shared' }]);
+    expect(await deltas(t.b)).toEqual([{ day: '2026-10-02', categoryKey: groceries, variable: true, commitmentId: null, payLater: false, income: false, debit: true, cents: 5000, transactionId: null, money: 'variable', scope: 'shared' }]);
     expect([await counts(t.a), await counts(t.b)]).toEqual([5000, 5000]);
     expect([await owed(t.a), await owed(t.b)]).toEqual([5000, -5000]);
   });
@@ -83,8 +86,8 @@ describe('the cases', () => {
   test('2: Sara pays me the 50: it counts on neither phone, whatever the two rows were filed under', async () => {
     const t = await case1();
     const { credit, debit } = await settleUp(t, t.b, t.a, 5000);
-    expect((await deltas(t.a)).find((d) => d.transactionId === credit)).toEqual({ day: '2026-10-04', categoryKey: groceries, variable: true, commitmentId: null, payLater: false, income: false, debit: false, cents: 5000, transactionId: credit });
-    expect((await deltas(t.b)).find((d) => d.transactionId === debit)).toEqual({ day: '2026-10-04', categoryKey: other, variable: true, commitmentId: null, payLater: false, income: false, debit: true, cents: -5000, transactionId: debit });
+    expect((await deltas(t.a)).find((d) => d.transactionId === credit)).toEqual({ day: '2026-10-04', categoryKey: groceries, variable: true, commitmentId: null, payLater: false, income: false, debit: false, cents: 5000, transactionId: credit, money: 'variable', scope: 'mine' });
+    expect((await deltas(t.b)).find((d) => d.transactionId === debit)).toEqual({ day: '2026-10-04', categoryKey: other, variable: true, commitmentId: null, payLater: false, income: false, debit: true, cents: -5000, transactionId: debit, money: 'variable', scope: 'mine' });
     expect([await counts(t.a), await counts(t.b)]).toEqual([5000, 5000]);
     expect([await owed(t.a), await owed(t.b)]).toEqual([0, 0]);
     // a row nobody linked is spending until it is: too low, never too high
@@ -122,7 +125,7 @@ describe('the cases', () => {
     const tx = await order(t.a, { day: '2026-10-05', cents: 30900 });
     await sharePurchase(t.a, { transactionId: tx }, { cents: 30900, others: { [t.B]: 15450 }, day: '2026-10-05', category: clothing });
     await sync(t);
-    expect(await deltas(t.a)).toEqual([{ day: '2026-10-05', categoryKey: clothing, variable: true, commitmentId: null, payLater: true, income: false, debit: true, cents: -15450, transactionId: tx }]);
+    expect(await deltas(t.a)).toEqual([{ day: '2026-10-05', categoryKey: clothing, variable: true, commitmentId: null, payLater: true, income: false, debit: true, cents: -15450, transactionId: tx, money: null, scope: 'shared' }]);
     expect(await deltas(t.b)).toMatchObject([{ day: '2026-10-05', categoryKey: clothing, payLater: false, cents: 15450 }]);
     expect(await owed(t.a)).toBe(15450);
   });
@@ -179,8 +182,8 @@ describe('the cases', () => {
   test('11: € 500 a month from Sara, linked: taken out of the category it was filed under, on both phones', async () => {
     const t = await twoPhones();
     const { credit, debit } = await settleUp(t, t.b, t.a, 50000, { credit: income, debit: housing });
-    expect(await deltas(t.a)).toEqual([{ day: '2026-10-04', categoryKey: income, variable: false, commitmentId: null, payLater: false, income: false, debit: false, cents: 50000, transactionId: credit }]);
-    expect(await deltas(t.b)).toEqual([{ day: '2026-10-04', categoryKey: housing, variable: false, commitmentId: null, payLater: false, income: false, debit: true, cents: -50000, transactionId: debit }]);
+    expect(await deltas(t.a)).toEqual([{ day: '2026-10-04', categoryKey: income, variable: false, commitmentId: null, payLater: false, income: false, debit: false, cents: 50000, transactionId: credit, money: 'in', scope: 'mine' }]);
+    expect(await deltas(t.b)).toEqual([{ day: '2026-10-04', categoryKey: housing, variable: false, commitmentId: null, payLater: false, income: false, debit: true, cents: -50000, transactionId: debit, money: 'fixed', scope: 'mine' }]);
     expect([await counts(t.a), await counts(t.b)]).toEqual([0, 0]);
   });
   // 12 (a wish the partner marked bought) holds no split and no settle-up: it is decided in the wishes, not here.
@@ -433,7 +436,7 @@ describe('the cases of the review', () => {
 async function order(p: Phone, o: { day: string; cents: number }): Promise<number> {
   const tx = await bankRow(p, { day: o.day, cents: -o.cents, category: clothing, source: 'manual' });
   const [{ id }] = await p.db.insert(liabilities).values({ label: 'Klarna', provider: 'klarna', openingBalanceCents: 0, currentBalanceCents: o.cents, updatedAt: 't' }).returning({ id: liabilities.id });
-  await p.db.insert(liabilityPurchases).values({ liabilityId: id, merchant: 'Shop', amountCents: o.cents, plan: 'in_3', instalments: 3, remainingCents: o.cents, source: 'manual', transactionId: tx, createdAt: 't' });
+  await p.db.insert(liabilityPurchases).values({ liabilityId: id, merchant: 'Shop', amountCents: o.cents, plan: 'in_3', instalments: 3, remainingCents: 0, source: 'manual', transactionId: tx, createdAt: 't', firstDue: o.day, scheduleJson: JSON.stringify([{ due: o.day, amountCents: o.cents }]) });
   return tx;
 }
 
@@ -451,7 +454,7 @@ describe('the reader', () => {
     expect([await raw(t.a), await deltas(t.a)]).toEqual([null, []]);
   });
 
-  test('it starts at the splits and the settle-ups: no bank row, receipt or purchase is scanned for it', async () => {
+  test('it starts at the rows of the period and at the settle-ups: no bank row, receipt or purchase is scanned for it', async () => {
     const t = await case1();
     await settleUp(t, t.b, t.a, 5000);
     const plan = ((await t.a.db.values<[number, number, number, string]>(sql`explain query plan select ${shareDeltasJson(FROM, TO)}`)) as unknown as [number, number, number, string][]).map((r) => r[3]);
@@ -507,7 +510,7 @@ describe('the reader', () => {
       await sharePurchase(t.b, { transactionId: tx }, { cents: 2000, others: { [t.A]: 1000 }, day: '2026-10-02', category });
     }
     await sync(t);
-    const none = { day: '2026-10-02', categoryKey: '', variable: true, commitmentId: null, payLater: false, income: false, debit: true, cents: 1000, transactionId: null };
+    const none = { day: '2026-10-02', categoryKey: '', variable: true, commitmentId: null, payLater: false, income: false, debit: true, cents: 1000, transactionId: null, money: 'variable', scope: 'shared' };
     expect(await deltas(t.a)).toEqual([none, none]);
   });
 
@@ -544,6 +547,8 @@ describe('three phones together, over random purchases, refunds, changes and set
   /** What left the account: the bank's rows (an order paid later never did, its parts do). */
   const left = async (p: Phone) => Number(((await p.db.values<[number]>(sql`select coalesce(-sum(amount_cents), 0) from transactions where source <> 'manual'`)) as unknown as [number][])[0][0]);
   const PERIODS: readonly (readonly [string, string])[] = [['2026-09-24', '2026-10-23'], ['2026-10-24', '2026-11-23']];
+  /** Money's Out, less what a settle-up that was filed as income would add to In. */
+  const moneyOut = (p: Phone, start: string, end: string) => on(p, async () => { const w = { start, end, days: 30 }; const { now: f } = await moneyTotals(p.db, { window: w, compare: w } as ResolvedPeriod); return f.outCents - f.inCents; });
 
   const did = { refunds: 0, changes: 0, stops: 0, settled: 0, costs: 0 }; // by the five runs together
   afterAll(() => { expect(Object.entries(did).filter(([, n]) => n < 3)).toEqual([]); });
@@ -659,6 +664,11 @@ describe('three phones together, over random purchases, refunds, changes and set
       expect(each.reduce((a, c) => a + c, 0)).toBe(paid - back + apart + waiting(...PERIODS[period]));
       if (period) expect(await three(...PERIODS[0])).toEqual(seen[0]);
       for (const p of t.phones) {
+        // What the pages show is that same sum: Money by its own statement, Left to spend's variable part by the engine's inputs.
+        for (const days of PERIODS.slice(0, period + 1)) {
+          expect(await moneyOut(p, ...days)).toBe(await counts(p, ...days));
+          expect((await on(p, () => loadCycleInputs(p.db, cycleFor(24, new Date(`${days[1]}T10:00:00Z`))))).variableSpentCents).toBe(Math.max(0, await variableSpend(p, ...days)));
+        }
         const v = (await on(p, () => loadBalance(p.db, now)))!;
         const onTheWay = coming.filter((c) => c.payer === p).reduce((a, c) => a + c.others, 0) - waiting(PERIODS[0][0], PERIODS[1][1], p);
         expect((await left(p)) - (await counts(p, PERIODS[0][0], PERIODS[1][1]))).toBe(v.balanceCents + onTheWay);
