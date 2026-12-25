@@ -6,6 +6,7 @@ import { aliasesOf, resolveStore } from '@/data/repos/stores';
 import { getSetting } from '@/data/repos/settings';
 import { storeKeyForName } from '@/normalise/merchant';
 import { isExcludedKey } from './identity';
+import { buildLedgers } from './purchases';
 import { excludedSettingKey } from './queries';
 
 // Winkels (stores spec §3.1): a transaction's, receipt's or purchase's store name opens its store. This finds the
@@ -24,9 +25,16 @@ export async function storeOfKey(db: Db, merchantKey: string, hasDocs = false): 
   if (isExcludedKey(store, category, true)) return null;
   const verdict = await getSetting<boolean>(db, excludedSettingKey(store));
   if (verdict === true) return null;
-  if (verdict === false || !store.startsWith('iban:') || (category && category.key !== CATEGORY_KEY.other)) return store;
   // An `iban:` transfer filed under Overig is a person's unless the store has a card payment, a receipt or an order.
-  return hasDocs || (await hasCardOrDocs(db, members)) ? store : null;
+  const isStore = verdict === false || !store.startsWith('iban:') || (category && category.key !== CATEGORY_KEY.other) || hasDocs || (await hasCardOrDocs(db, members));
+  // A category comes from a rule or a bank row, and either gives the store its page.
+  return isStore && (category || (await hasPage(db, store, members))) ? store : null;
+}
+
+/** Whether a store without a category has a page (queries.ts storeDetail): a bank row, or a document that counts. An order refunded before the bank showed it is in no store. */
+async function hasPage(db: Db, store: string, members: string[]): Promise<boolean> {
+  const [row] = await db.select({ id: transactions.id }).from(transactions).where(inArray(transactions.merchantKey, members)).limit(1);
+  return !!row || (await buildLedgers(db, store)).has(store);
 }
 
 /** storeOfKey for a document's printed shop name (a receipt, a pay-later purchase). */
