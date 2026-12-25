@@ -1,8 +1,8 @@
 import { useMemo } from 'react';
 import { useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query';
-import { getDb } from '@/data/db';
-import { DEMO_COMING_UP, DEMO_PAST, DEMO_AGENDA, DEMO_AGENDA_DAY, oneWeekGroup } from '@/data/demo/agenda';
-import { toAgendaTask } from '@/data/repos/agenda';
+import { getDb, type Db } from '@/data/db';
+import { DEMO_COMING_UP, DEMO_PAST, DEMO_AGENDA, DEMO_AGENDA_DAY, demoTexts, oneWeekGroup } from '@/data/demo/agenda';
+import { toAgendaTask, type StoredTask } from '@/data/repos/agenda';
 import { addManualTask, deleteTask, editTask, getTask, listDoneTasks, setTaskStatus, taskMailLinks, type DoneCursor, type ManualTaskInput } from '@/data/repos/tasks';
 import { buildAgenda, nextItems, type AgendaFilter, type AgendaTask } from '@/engine/agenda';
 import { getClock, useClock } from '@/lib/clock';
@@ -11,17 +11,29 @@ import { loadAgenda } from '@/services/agenda/load';
 import { alertsForTask, dropTaskAlerts } from '@/services/alerts/tasks';
 import { requestReschedule } from '@/services/notifications/Scheduler';
 import { shareView } from '@/sharing/markers';
-import { useSession } from '@/state/session';
-import { buildAgendaSections, comingUpRowOf, pastRowOf, type AgendaRow, type AgendaSection, type ComingUpRow } from './agendaRows';
+import { readAgendaTexts, type AgendaTexts } from '@/services/translate/agendaText';
+import type { ReadItem } from '@/services/translate/read';
+import { useSession, type Lang } from '@/state/session';
+import { buildAgendaSections, comingUpRowOf, pastRowOf, shownTask, type AgendaRow, type AgendaSection, type ComingUpRow } from './agendaRows';
 import { invalidate, qk } from './queryKeys';
 import { closePastTasksDaily, mailUrl } from './useTasks';
 
-export interface AgendaData { sections: AgendaSection[]; empty: boolean; pastCount: number; sharing: boolean }
+export interface AgendaData {
+  sections: AgendaSection[]; empty: boolean; pastCount: number; sharing: boolean;
+  /** The titles that can still be translated: for the page that shows them (useTranslateMissing). */
+  missing?: ReadItem[];
+}
+
+/** The tasks with the titles the app shows for them, and what of those has no translation yet. */
+async function inLanguage(db: Db, tasks: StoredTask[], lang: Lang): Promise<{ tasks: StoredTask[]; missing: ReadItem[] }> {
+  const { texts, missing } = await readAgendaTexts(db, tasks, lang, { summary: false });
+  return { tasks: tasks.map((k) => shownTask(k, texts.get(k.id))), missing };
+}
 
 /** The Agenda's one read. Today's Coming up is made from it too, so there is one cached list and the two cannot differ. */
-const agendaQuery = (demo: boolean, day: string) => ({
+const agendaQuery = (demo: boolean, day: string, lang: Lang) => ({
   // No filter in the key: the filter is applied over the one loaded list, so switching it refetches nothing.
-  queryKey: [qk.agenda, demo, day],
+  queryKey: [qk.agenda, demo, day, lang],
   enabled: !demo,
   queryFn: async () => {
     const db = getDb();
@@ -29,7 +41,7 @@ const agendaQuery = (demo: boolean, day: string) => ({
     await closePastTasksDaily(db, now);
     const src = await loadAgenda(db, now);
     const view = await shareView(db, 'task', src.tasks.filter((k) => k.source === 'manual').map((k) => k.id));
-    return { ...src, marks: view.marks, sharing: !!view.others };
+    return { ...src, ...await inLanguage(db, src.tasks, lang), marks: view.marks, sharing: !!view.others };
   },
 });
 
@@ -42,15 +54,15 @@ export function useAgenda(filter: AgendaFilter): AgendaData | undefined {
   const minute = Math.floor(now.getTime() / 60_000); // `now` is a fresh Date every render; markers need minute precision only
   // The demo Agenda is dated on the prototype frames' own day, not on the demo clock's.
   const today = demo ? DEMO_AGENDA_DAY : amsterdamDay(now);
-  const demoSrc = useMemo(() => (demo ? DEMO_AGENDA(state) : null), [demo, state]);
-  const q = useQuery(agendaQuery(demo, amsterdamDay(now)));
+  const demoSrc = useMemo(() => { const d = demo ? DEMO_AGENDA(state) : null; return d && { ...d, tasks: d.tasks.map((k) => shownTask(k, demoTexts(k, lang))) }; }, [demo, state, lang]);
+  const q = useQuery(agendaQuery(demo, amsterdamDay(now), lang));
   const src = demoSrc ?? q.data;
   // Rebuilt when the data, the Amsterdam day, the language or the digits change, not on every render (`digits`: the labels carry them).
   return useMemo(() => {
     if (!src) return undefined;
     const view = buildAgenda({ today, tasks: src.tasks, payments: src.payments, filter });
     const sections = buildAgendaSections(view, { lang, today, markers: src.marks, now, sharing: src.sharing });
-    return { sections: 'oneGroup' in src && src.oneGroup ? oneWeekGroup(sections, lang) : sections, empty: sections.length === 0 && filter === 'all', pastCount: src.pastCount, sharing: src.sharing };
+    return { sections: 'oneGroup' in src && src.oneGroup ? oneWeekGroup(sections, lang) : sections, empty: sections.length === 0 && filter === 'all', pastCount: src.pastCount, sharing: src.sharing, ...('missing' in src ? { missing: src.missing } : {}) };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `minute` stands for `now`
   }, [src, today, minute, lang, digits, filter]);
 }
@@ -61,7 +73,7 @@ export function useComingUp(): ComingUpRow[] {
   const lang = useSession((s) => s.lang);
   const digits = useSession((s) => s.digits);
   const [today, time] = amsterdamStamp(useClock()).split('T');
-  const { data } = useQuery(agendaQuery(demo, today));
+  const { data } = useQuery(agendaQuery(demo, today, lang));
   // `digits`: the labels carry them.
   return useMemo(
     () => (demo ? DEMO_COMING_UP : data ? nextItems({ today, time, tasks: data.tasks, payments: data.payments }) : []).map((i) => comingUpRowOf(i, lang)),
@@ -76,18 +88,19 @@ export function useAgendaPast(enabled: boolean): { data: AgendaRow[] | undefined
   const lang = useSession((s) => s.lang);
   const digits = useSession((s) => s.digits);
   const q = useInfiniteQuery({
-    queryKey: [qk.agendaPast, demo],
+    queryKey: [qk.agendaPast, demo, lang],
     enabled: enabled && !demo,
     initialPageParam: null as DoneCursor | null,
     queryFn: async ({ pageParam }) => {
       const db = getDb();
       await closePastTasksDaily(db, new Date());
-      return listDoneTasks(db, pageParam);
+      const page = await listDoneTasks(db, pageParam);
+      return { next: page.next, rows: (await inLanguage(db, page.rows.map(toAgendaTask), lang)).tasks };
     },
     getNextPageParam: (last: { next: DoneCursor | null }) => last.next ?? undefined,
   });
   const data = useMemo(() => {
-    const tasks = demo ? DEMO_PAST : q.data?.pages.flatMap((p) => p.rows.map(toAgendaTask));
+    const tasks = demo ? DEMO_PAST.map((k) => shownTask(k, demoTexts(k, lang))) : q.data?.pages.flatMap((p) => p.rows);
     return tasks?.map((k) => pastRowOf(k, lang));
   }, [demo, q.data, lang, digits]);
   const { hasNextPage, isFetchingNextPage, fetchNextPage } = q;
@@ -137,17 +150,28 @@ export function useAgendaWrites() {
   };
 }
 
+/** An item as it is stored, and for one of a mail what its page shows (`texts`) and can still ask for (`missing`). */
+export type AgendaItemModel = AgendaTask & { texts?: AgendaTexts; missing?: ReadItem[] };
 /**
  * One task for the sheets, read fresh (the list rows are translated views, not the row). Undefined while it is read and for a new one; null
  * when it is gone: no row, or the row without its text that a deleted mail item leaves. The demo has item 2 only (the frames' Tandarts).
  */
-export function useAgendaItem(id: number | undefined): AgendaTask | null | undefined {
+export function useAgendaItem(id: number | undefined): AgendaItemModel | null | undefined {
   const demo = useSession((s) => s.demo);
+  const lang = useSession((s) => s.lang);
   const q = useQuery({
-    queryKey: [qk.agenda, 'item', id], enabled: id != null && !demo,
-    queryFn: async () => { const r = await getTask(getDb(), id!); return r && !(r.status === 'dismissed' && !r.title) ? toAgendaTask(r) : null; },
+    queryKey: [qk.agenda, 'item', id, lang], enabled: id != null && !demo,
+    queryFn: async (): Promise<AgendaItemModel | null> => {
+      const db = getDb();
+      const r = await getTask(db, id!);
+      if (!r || (r.status === 'dismissed' && !r.title)) return null;
+      const task = toAgendaTask(r);
+      const { texts, missing } = await readAgendaTexts(db, [task], lang, { summary: true });
+      return { ...task, texts: texts.get(task.id), missing };
+    },
   });
-  if (demo) return id == null ? undefined : DEMO_AGENDA(null).tasks.find((k) => k.id === id) ?? null;
+  const demoItem = useMemo(() => { const k = demo && id != null ? DEMO_AGENDA(null).tasks.find((x) => x.id === id) : undefined; return k && { ...k, texts: demoTexts(k, lang) }; }, [demo, id, lang]);
+  if (demo) return id == null ? undefined : demoItem ?? null;
   return q.data;
 }
 

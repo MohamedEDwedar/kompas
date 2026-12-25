@@ -20,6 +20,11 @@ import { useClock } from '@/lib/clock';
 import { addDays, amsterdamDay, formatDay } from '@/lib/dates';
 import { log, safeErr } from '@/lib/log';
 import { t, trStored } from '@/i18n';
+import { asWritten } from '@/lib/bidi';
+import { useTranslateMissing } from '@/hooks/useTranslateMissing';
+import type { ShownText } from '@/services/translate/read';
+import { OriginalToggle } from '../OriginalToggle';
+import { TranslatedBy } from '../TranslatedBy';
 
 // prototype/parts/areas/agenda-sheets.html #sh-agenda-detail (Clarity C4): one item's date, place, alert and sender with Done, Edit,
 // Open e-mail, Not relevant and Delete. A mail item Kompas is unsure of asks "Is this right?" first (Yes clears it, No dismisses it).
@@ -49,6 +54,8 @@ export function AgendaDetail({ id: given }: { id?: number }) {
   const mailUrl = useAgendaMailUrl(id, task?.source === 'mail');
   const confirmDelete = useAgendaDelete(id, task?.source === 'mail', lang);
   const [answered, setAnswered] = useState(false);
+  const [original, setOriginal] = useState(false);
+  useTranslateMissing(task?.missing);
   const asking = !!task?.needsCheck && !answered;
   const real = !demo && id != null;
 
@@ -107,16 +114,31 @@ export function AgendaDetail({ id: given }: { id?: number }) {
   const dayText = day ? (day === today ? t('today', lang) : day === addDays(today, 1) ? t('tomorrow-2', lang) : formatDay(day, lang)) : null;
   const chips = [task.urgency >= 3 && 'urgent', asking && 'check', task.change].filter((c): c is 'urgent' | 'check' | 'changed' | 'cancelled' => !!c);
   const CHIP = { urgent: 'urgent', check: 'is-this-right', changed: 'changed', cancelled: 'cancelled' } as const;
+  // A mail's title and line, each with what was received under it (UI spec §5.56). Only the summary is a received text: notes are the owner's own.
+  const title = task.texts?.title;
+  const line = task.texts && (task.notes == null || task.notes === task.summary) ? task.texts.summary : null;
+  const both = [title, line].filter((s): s is ShownText => !!s);
+  const translated = both.some((s) => s.original !== null);
+  const byModel = both.some((s) => s.by === 'model');
+  const main = (s: ShownText) => (original && s.original !== null ? asWritten(s.original, lang) : s.original !== null ? s.text : asWritten(s.text, lang));
+  const under = (s: ShownText) => s.original !== null && !original && <Txt style="meta" color={color['ink-2']} accessibilityLabel={`${t('as-received', lang)}: ${s.original}`}>{asWritten(s.original, lang)}</Txt>;
   const kv = (k: string, v: string | null) => (v ? <KvRow key={k} k={t(k, lang)} v={<Txt>{v}</Txt>} minHeight={40} /> : null);
   return (
     <>
-      <Txt style="title">{trStored(task.title, lang)}</Txt>
+      <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 8 }}>
+        <View style={{ flex: 1, minWidth: 0 }}><Txt style="title">{title ? main(title) : trStored(task.title, lang)}</Txt></View>
+        {translated && <View style={{ marginVertical: -8 }}><OriginalToggle on={original} onPress={() => setOriginal((v) => !v)} /></View>}
+      </View>
+      {title && under(title)}
       {chips.length > 0 && (
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 8 }}>
           {chips.map((c) => <Chip key={c} sm label={t(CHIP[c], lang)} />)}
         </View>
       )}
-      {(task.notes ?? task.summary) && <Txt style="meta" color={color['ink-2']} textStyle={{ marginTop: 4 }}>{task.notes ?? task.summary}</Txt>}
+      {line && <Txt textStyle={{ marginTop: 8 }}>{main(line)}</Txt>}
+      {line && under(line)}
+      {!line && (task.notes ?? task.summary) && <Txt textStyle={{ marginTop: 8 }}>{task.notes ?? task.summary}</Txt>}
+      {byModel && !original && <TranslatedBy by="model" marginTop={4} />}
       <View style={{ marginTop: 12 }}><List>
         {kv('date', dayText && agendaDayTime(dayText, time, lang, end))}
         {kv('place', task.place && trStored(task.place, lang))}

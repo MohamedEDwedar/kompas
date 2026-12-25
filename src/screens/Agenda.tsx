@@ -11,6 +11,7 @@ import { useSession } from '@/state/session';
 import { useOverlay } from '@/state/overlay';
 import { t } from '@/i18n';
 import { useAgenda, useAgendaWrites } from '@/hooks/useAgenda';
+import { useTranslateMissing } from '@/hooks/useTranslateMissing';
 import type { AgendaRow, AgendaSection } from '@/hooks/agendaRows';
 import type { AgendaFilter } from '@/engine/agenda';
 import { paymentRoute } from '@/navigation/paymentRoute';
@@ -40,6 +41,7 @@ export function Agenda() {
   writes.current = w;
   const [filter, setFilter] = useState<AgendaFilter>(filterOf(params.filter));
   const data = useAgenda(filter);
+  useTranslateMissing(data?.missing);
 
   // A link (`/agenda?filter=todos`) can arrive while the screen is mounted: the filter follows it, then the param is cleared
   // (as `item` is) so the same link can switch the filter again after the owner picked another chip.

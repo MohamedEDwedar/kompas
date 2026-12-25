@@ -11,8 +11,10 @@ import { textContext } from './context';
 export interface ReadItem {
   key: number;
   raw: string;
-  /** What may be offered for it (bankText.ts, lineText.ts); null when nothing may: then only the word list is asked. */
+  /** What may be offered for it (bankText.ts, lineText.ts, agendaText.ts); null when nothing may: then only the word list is asked. */
   item: FlowItem | null;
+  /** False: its translation shows when there is one, and nobody is asked for one. */
+  offer?: boolean;
   /** The bank row it stands in, which remembers under which masked text its translation is (`text_source`). */
   row?: { id: number; descriptionRaw: string };
 }
@@ -64,7 +66,7 @@ export async function readShown(db: Db, items: readonly ReadItem[], lang: Target
     if (row) out.shown[it.key] = row.origin === 'same' || row.origin === 'none' ? received(it.raw) : beside(it.raw, restore(row.text, p!.tokens, lang), row.origin === 'user' ? 'owner' : row.origin === 'ai' && row.sourceLang === null ? 'model' : 'google');
     else {
       out.shown[it.key] = beside(it.raw, trName(it.raw, lang), null);
-      if (names && it.item && p!.sendable && needsSending(it.item.kind, it.raw, lang)) out.missing.push(it);
+      if (names && it.item && it.offer !== false && p!.sendable && needsSending(it.item.kind, it.raw, lang)) out.missing.push(it);
     }
   });
   return out;

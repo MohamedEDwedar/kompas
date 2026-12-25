@@ -4,6 +4,7 @@ import { t, trStored } from '@/i18n';
 import { agendaDayTime, agendaTime, taskDue, taskMeta } from '@/i18n/compose';
 import { formatCents } from '@/lib/money';
 import { addDays, formatDay, formatWeekdayDay, rawDayMonth } from '@/lib/dates';
+import type { AgendaTexts } from '@/services/translate/agendaText';
 import type { Marker } from '@/sharing/markers';
 import { markerView, type MarkerView } from '@/sharing/markerView';
 import type { Lang } from '@/state/session';
@@ -47,6 +48,11 @@ function alertParts(i: AgendaItem, lang: Lang, overdue: boolean): string[] {
   return [t(day === i.day ? 'alert' : 'alert-the-day-before', lang), agendaTime(time, lang)];
 }
 
+// A mail's title comes as it is shown (shownTask): a finished translation is not looked up again word by word. A typed one, a payment's too, has its place in the word list.
+const titleOf = (title: string, source: AgendaItem['sourceKind'] | undefined, lang: Lang) => (source === 'mail' ? title : trStored(title, lang));
+/** The task with the title the Agenda shows for it; the received one stays in the row of the database. */
+export const shownTask = <T extends AgendaTask>(k: T, texts: AgendaTexts | undefined): T => (texts ? { ...k, title: texts.title.text } : k);
+
 function rowOf(i: AgendaItem, lang: Lang, o: { marks?: Map<number, Marker>; now: Date; sharing?: boolean }, overdue: boolean): AgendaRow {
   // Under its day heading a row names its time (or "All day" for a dated one); an overdue to-do names the day it was due by; an undated one names neither.
   const when = overdue && i.day ? taskDue(rawDayMonth(i.day), lang) : i.time ? agendaTime(i.time, lang) : i.day ? t('all-day', lang) : null;
@@ -55,7 +61,7 @@ function rowOf(i: AgendaItem, lang: Lang, o: { marks?: Map<number, Marker>; now:
   const subParts = [when, i.place && trStored(i.place, lang), ...sourceOf(i.sourceKind, i.sender, lang, o.sharing)].filter((p): p is string => !!p);
   const alert = alertParts(i, lang, overdue);
   return {
-    key: i.key, type: i.type, title: trStored(i.title, lang),
+    key: i.key, type: i.type, title: titleOf(i.title, i.sourceKind, lang),
     sub: taskMeta(subParts), subParts, alert: alert.length ? alert.join(' ') : null, alertParts: alert, amount: i.amountCents != null ? formatCents(i.amountCents, { lang }) : null, chips: chipsOf(i, lang),
     tone: i.past ? 'past' : 'normal', tick: i.type === 'todo', done: i.done,
     ...(i.taskId != null ? { taskId: i.taskId } : {}), ...(i.target ? { target: i.target } : {}), ...(marker ? { marker } : {}),
@@ -76,7 +82,7 @@ export function buildAgendaSections(view: AgendaView, o: { lang: Lang; today: st
 }
 
 export const comingUpRowOf = (i: ComingUpItem, lang: Lang): ComingUpRow => ({
-  key: i.key, title: trStored(i.title, lang), dateLabel: i.day ? formatDay(i.day, lang) : '', time: i.time ? agendaTime(i.time, lang) : null,
+  key: i.key, title: titleOf(i.title, i.sourceKind, lang), dateLabel: i.day ? formatDay(i.day, lang) : '', time: i.time ? agendaTime(i.time, lang) : null,
   amountText: i.amountCents == null ? null : formatCents(i.amountCents, { lang }), certainty: i.certain == null ? null : i.certain ? 'certain' : 'likely',
   ...(i.sourceKind === 'contract_notice' ? { notice: true as const } : {}), ...(i.target ? { target: i.target } : {}), ...(i.taskId != null ? { taskId: i.taskId } : {}),
 });
@@ -91,7 +97,7 @@ export function pastRowOf(k: AgendaTask, lang: Lang): AgendaRow {
   const appointment = k.kind === 'appointment';
   const subParts = [appointment && day ? agendaDayTime(formatDay(day, lang), time, lang) : null, k.place && trStored(k.place, lang), ...sourceOf(k.source, k.source === 'mail' ? k.sender : null, lang)].filter((p): p is string => !!p);
   return {
-    key: `task:${k.id}`, type: appointment ? 'appointment' : 'todo', title: trStored(k.title, lang),
+    key: `task:${k.id}`, type: appointment ? 'appointment' : 'todo', title: titleOf(k.title, k.source, lang),
     sub: taskMeta(subParts), subParts, alert: null, alertParts: [], amount: null, chips: chipsOf({ urgent: false, check: !!k.needsCheck, change: k.change ?? null }, lang),
     tone: 'past', tick: !appointment, done: !appointment, taskId: k.id,
   };

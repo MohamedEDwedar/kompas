@@ -1,5 +1,7 @@
 import type { AgendaPayment, AgendaTask } from '@/engine/agenda';
-import { t } from '@/i18n';
+import { t, trStored } from '@/i18n';
+import type { AgendaTexts } from '@/services/translate/agendaText';
+import type { ShownText } from '@/services/translate/read';
 import type { AgendaSection, ComingUpItem } from '@/hooks/agendaRows';
 import type { Lang } from '@/state/session';
 import type { Marker } from '@/sharing/markers';
@@ -37,7 +39,7 @@ export function DEMO_AGENDA(state: string | null): DemoAgenda {
   return {
     tasks: [
       task({ id: 1, kind: 'action', title: 'Formulier school terugsturen', sender: 'info@school.nl', dueAt: '2026-09-17', needsCheck: true }),
-      task({ id: 2, title: 'Tandarts — controle', sender: 'praktijk@tandarts.nl', startsAt: '2026-10-06T10:30', place: 'Tandartspraktijk Centrum', notes: 'Halfjaarlijkse controle; neem je zorgpas mee.', alertMode: '1h' }),
+      task({ id: 2, title: 'Tandarts — controle', sender: 'praktijk@tandarts.nl', startsAt: '2026-10-06T10:30', place: 'Tandartspraktijk Centrum', summary: 'Halfjaarlijkse controle; neem je zorgpas mee.', notes: 'Halfjaarlijkse controle; neem je zorgpas mee.', alertMode: '1h' }),
       task({ id: 3, source: 'manual', kind: 'action', title: 'Huurverhoging bekijken', dueAt: '2026-10-06' }),
       task({ id: 4, title: 'Informatieavond', sender: 'info@school.nl', startsAt: '2026-10-08T19:30', change: 'cancelled', alertMode: 'none' }),
       task({ id: 5, title: 'Keuring auto', sender: 'garage@garage.nl', startsAt: '2026-10-12T09:00', change: 'changed', alertMode: 'none' }),
@@ -61,3 +63,7 @@ export const DEMO_COMING_UP: ComingUpItem[] = [
 
 /** The shared frame's single "This week" group. */
 export const oneWeekGroup = (sections: AgendaSection[], lang: Lang): AgendaSection[] => [{ key: 'week', title: t('this-week', lang), rows: sections.flatMap((s) => s.rows) }];
+
+const shown = (raw: string, lang: Lang): ShownText => { const text = trStored(raw, lang); return text === raw ? { text, original: null, by: null } : { text, original: raw, by: 'model' }; };
+/** The demo's mails in the language of the app, as the frames draw them: the owner's own model is the one that translates them. */
+export const demoTexts = (k: AgendaTask, lang: Lang): AgendaTexts | undefined => (k.source === 'mail' ? { title: shown(k.title, lang), summary: k.summary ? shown(k.summary, lang) : null } : undefined);

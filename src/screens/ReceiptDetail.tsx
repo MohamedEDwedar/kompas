@@ -131,7 +131,8 @@ export function ReceiptDetail({ id }: { id: string }) {
     return { name: n.main === item.name ? asWritten(n.main, lang) : n.main, sub: n.printed === null ? undefined : asWritten(n.printed, lang) };
   };
   const translated = original || receipt.items.some((i) => lineName(i).printed !== null);
-  const byGoogle = !original && receipt.items.some((i) => receipt.shown?.[i.id]?.by === 'google');
+  // Google's badge when it had a part in one line; otherwise the owner's model, when it had.
+  const by = !original && (['google', 'model'] as const).find((who) => receipt.items.some((i) => receipt.shown?.[i.id]?.by === who));
   const itemSheet = (item: (typeof receipt.items)[number]) => openSheet('item-edit', demo ? { name: itemName(item, lang).main, priceCents: item.priceCents } : { itemId: item.id, receiptId: receipt.id, name: item.name, priceCents: item.priceCents, product: item.canonicalName ?? undefined, subcategoryId: item.subcategoryId ?? undefined });
 
   return (
@@ -260,7 +261,7 @@ export function ReceiptDetail({ id }: { id: string }) {
           </>
         )}
 
-        {byGoogle && <TranslatedBy />}
+        {by && <TranslatedBy by={by} />}
 
         {/* The pay-later frame has no "+ Add item": its actions are the undo and the delete, four apart. */}
         {receipt.payLater ? (

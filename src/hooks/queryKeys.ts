@@ -44,8 +44,8 @@ export const QUERY_READS = {
   merchantCount: ['transactions'],
   inbox: ['alerts'],
   inboxUnread: ['alerts'],
-  agenda: ['tasks', 'mail', 'sharing', 'plan', 'transactions', 'settings'],
-  agendaPast: ['tasks', 'mail'],
+  agenda: ['tasks', 'mail', 'sharing', 'plan', 'transactions', 'settings', 'translations'],
+  agendaPast: ['tasks', 'mail', 'translations'],
   due: ['plan', 'transactions', 'accounts', 'settings', 'sharing', 'mail'], // 'mail': an order mail alone brings a pay-later part
   plan: ['plan', 'alerts', 'settings', 'transactions', 'mail'],
   budgets: ['plan', 'transactions', 'settings'],

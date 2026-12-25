@@ -164,7 +164,7 @@ export function TransactionDetail({ id }: { id: string }) {
           <>
             <SectionHeader title={t('description', lang)} />
             <OriginalLine shown={tx.description} original={original} testID="tx-description" />
-            {tx.description.by === 'google' && !original && <TranslatedBy />}
+            {(tx.description.by === 'google' || tx.description.by === 'model') && !original && <TranslatedBy by={tx.description.by} />}
           </>
         )}
 

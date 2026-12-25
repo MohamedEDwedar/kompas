@@ -8,13 +8,15 @@ import type { ReminderEvent } from '@/engine/agendaPayments';
 // Agenda reads (spec §4). One statement per source; the engine does the dating. Outstanding items come from loadInstalmentFacts (liabilities.ts).
 const day = sql<string | null>`coalesce(substr(${tasks.startsAt}, 1, 10), ${tasks.dueAt})`;
 
-export const toAgendaTask = (r: TaskRow): AgendaTask => ({
+/** `ownerEdited`: the owner changed the item of a mail, so its words may be the owner's own. */
+export type StoredTask = AgendaTask & { ownerEdited: boolean };
+export const toAgendaTask = (r: TaskRow): StoredTask => ({
   id: r.id, source: r.source, kind: r.kind, title: r.title, startsAt: r.startsAt, endsAt: r.endsAt, dueAt: r.dueAt, dueTime: r.dueTime, place: r.place,
-  notes: r.notes, summary: r.summary, alertMode: r.alertMode, status: r.status, urgency: r.urgency, sender: r.sender, needsCheck: !!r.needsCheck, change: r.change,
+  notes: r.notes, summary: r.summary, alertMode: r.alertMode, status: r.status, urgency: r.urgency, sender: r.sender, needsCheck: !!r.needsCheck, change: r.change, ownerEdited: !!r.ownerEdited,
 });
 
 /** Open items, and appointments done on or after `from` (the grey window). Dismissed items never. */
-export async function agendaTasks(db: Db, from: string): Promise<AgendaTask[]> {
+export async function agendaTasks(db: Db, from: string): Promise<StoredTask[]> {
   const rows = await db.select().from(tasks)
     .where(or(eq(tasks.status, 'open'), and(eq(tasks.status, 'done'), eq(tasks.kind, 'appointment'), gte(day, from))));
   return rows.map(toAgendaTask);

@@ -4,6 +4,7 @@ import { translationStore } from '@/data/repos/textTranslations';
 import { commitments, receiptItems, receipts, tasks, transactions } from '@/data/schema';
 import { incomingMode, repolishFlagged, translateConfig, translateTexts, usableKey, type FlowItem, type Target } from '@/integrations/translate';
 import { addDays, amsterdamDay } from '@/lib/dates';
+import { agendaItems } from './agendaText';
 import { bankItem } from './bankText';
 import { lineItem } from './lineText';
 
@@ -81,7 +82,7 @@ async function lines(db: Db, since: string, lang: Target): Promise<FlowItem[]> {
 
 /** Title and summary of what a mail put in the agenda: open, and as the mail said it. A partner's item is a typed one here. */
 async function agenda(db: Db): Promise<FlowItem[]> {
-  const rows = await db.select({ title: tasks.title, summary: tasks.summary }).from(tasks)
+  const rows = await db.select({ source: tasks.source, status: tasks.status, title: tasks.title, summary: tasks.summary }).from(tasks)
     .where(and(eq(tasks.status, 'open'), eq(tasks.source, 'mail'), eq(tasks.ownerEdited, 0), ne(tasks.title, '')));
-  return rows.flatMap((r) => [r.title, r.summary].filter((t): t is string => !!t).map((raw): FlowItem => ({ kind: 'agenda_text', raw, known: [] })));
+  return rows.flatMap((r) => agendaItems({ ...r, ownerEdited: false }));
 }
