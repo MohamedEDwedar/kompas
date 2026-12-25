@@ -15,7 +15,7 @@ import { syncCommitmentSplit } from './split';
 import type { Candidate } from '@/engine/recurring';
 import { band } from '@/engine/bands';
 import { RECURRING_TASK } from '@/engine/classifierTasks';
-import { estimateOf, suggestContract, type ContractGuess, type FixedType } from '@/engine/fixedContract';
+import { ESTIMATE_KEY, estimateOf, notesOf, suggestContract, type ContractGuess, type FixedType } from '@/engine/fixedContract';
 
 // Auto-record (owner, 4 Oct 2026): what the detector finds is recorded in the plan at once (`confirmed = 1`), there is no
 // confirm queue. The owner edits, adds and deletes every row; a deleted detected row is remembered as settings
@@ -54,39 +54,44 @@ const sameName = (a: string, b: string) => {
   return x.length > 0 && (x === y || (Math.min(x.length, y.length) >= 4 && (x.startsWith(y) || y.startsWith(x))));
 };
 /**
- * The fixed cost already in the plan that a detected one is: entered by hand under the same name, or an estimate (a converted provision, a seeded
- * yearly cost) with the same frequency and exactly that name (P-8: no guessing). It takes the merchant's key, so its debits are linked to it. An
- * estimate also takes the bank's day and month: its own is the first of a month nobody chose, and with a bank key it can be asked about.
+ * The fixed cost already in the plan that a detected one is: one of exactly that name (case, accents and punctuation aside) and the same frequency,
+ * typed by hand or an estimate (a converted provision, a seeded yearly cost), of several the nearest in amount; else one typed by hand whose name begins
+ * the same. Never one with a bank's key: that one has been paid already, so a second debit of its name is another cost.
+ * It takes the merchant's key, so its debits are linked to it. An estimate also takes the bank's day and month: its own was the first of a month,
+ * and with a bank's key it can be asked about. What the owner typed stays; the amount of an estimate nobody edited was a guess, so the bank's replaces it.
  */
-async function adoptManual(db: Db, c: Candidate) {
-  const rows = await db.select().from(commitments).where(and(eq(commitments.confirmed, 1), eq(commitments.active, 1)));
-  const byHand = rows.find((m) => m.merchantKey == null && sameName(m.label, c.displayName));
-  if (byHand) {
-    await db.update(commitments).set({ merchantKey: c.merchantKey }).where(eq(commitments.id, byHand.id));
-    return { ...byHand, merchantKey: c.merchantKey };
-  }
+async function adoptPlanned(db: Db, c: Candidate) {
+  const rows = (await db.select().from(commitments).where(and(eq(commitments.confirmed, 1), eq(commitments.active, 1)))).filter((m) => m.merchantKey == null || ESTIMATE_KEY.test(m.merchantKey));
   const name = plainName(c.displayName);
-  const estimate = rows.find((m) => estimateOf(m.merchantKey, m.detectedJson) && m.cadence === c.cadence && name !== '' && plainName(m.label) === name);
-  if (!estimate) return undefined;
-  const bank = { merchantKey: c.merchantKey, dueDay: c.typicalDay, dueMonth: c.typicalMonth };
+  const off = (m: { amountCents: number }) => Math.abs(m.amountCents - c.medianAmountCents);
+  const [exact] = rows.filter((m) => name !== '' && plainName(m.label) === name && m.cadence === c.cadence).sort((a, b) => off(a) - off(b) || a.id - b.id);
+  const hit = exact ?? rows.find((m) => m.merchantKey == null && sameName(m.label, c.displayName));
+  if (!hit) return undefined;
+  const now = getClock()();
+  const bank = {
+    merchantKey: c.merchantKey,
+    ...(hit.merchantKey != null && { dueDay: c.typicalDay, dueMonth: c.typicalMonth, detectedJson: JSON.stringify({ ...notesOf(hit.detectedJson), joined: amsterdamDay(now) }) }),
+    ...(estimateOf(hit.merchantKey, hit.detectedJson) && { amountCents: c.medianAmountCents }),
+  };
   await atomic(db, async () => {
-    await tombstone(db, 'commitment', estimate.merchantKey); // it lives on under the bank's key: seeding does not make it again
-    await db.update(commitments).set(bank).where(eq(commitments.id, estimate.id));
+    await tombstone(db, 'commitment', hit.merchantKey); // a seeded cost lives on under the bank's key: seeding does not make it again
+    await db.update(commitments).set(bank).where(eq(commitments.id, hit.id));
   });
-  await syncCommitmentSplit(db, estimate.id, getClock()());
-  return { ...estimate, ...bank };
+  if (hit.merchantKey != null) await syncCommitmentSplit(db, hit.id, now); // a shared one: the others get the new day and amount
+  return { ...hit, ...bank };
 }
 
 const PER_MONTH = { monthly: 1, quarterly: 3, yearly: 12 } as const;
 
-const keepEdited = (fresh: string, old: string | null): string => {
-  try { return (JSON.parse(old ?? '{}') as { edited?: boolean }).edited ? JSON.stringify({ ...JSON.parse(fresh), edited: true }) : fresh; } catch { return fresh; }
+const keepNotes = (fresh: string, old: string | null): string => {
+  const notes = notesOf(old);
+  return Object.keys(notes).length ? JSON.stringify({ ...JSON.parse(fresh), ...notes }) : fresh;
 };
 
 // A new key is recorded at once (confirmed, active) and raises one quiet Inbox line ("Added to your plan"); dismissed keys are
 // skipped. A recorded row keeps the owner's values: it only learns the detector's facts (detected_json, last seen).
 export async function upsertCandidates(db: Db, cs: Candidate[], dismissed: Set<string>): Promise<{ inserted: number; updated: number }> {
-  let updated = 0;
+  let updated = 0, joined = false;
   const added: { kind: CandidateKind; id: number; c: Candidate }[] = [];
   const overig = await categoryIdByKey(db, CATEGORY_KEY.other);
   const keyOf = new Map((await db.select({ id: categories.id, key: categories.key }).from(categories)).map((r) => [r.id, r.key]));
@@ -97,7 +102,7 @@ export async function upsertCandidates(db: Db, cs: Candidate[], dismissed: Set<s
       let row: typeof commitments.$inferSelect | undefined = (await db.select().from(commitments).where(eq(commitments.merchantKey, c.merchantKey)))[0];
       // A fixed cost the owner entered by hand has no merchant key, an estimate one of its own; one with the same name takes this
       // merchant's key instead of the merchant being recorded next to it.
-      if (!row) row = await adoptManual(db, c);
+      if (!row) { row = await adoptPlanned(db, c); joined ||= !!row; }
       if (!row) {
         const categoryId = c.suggestedCategoryId ?? overig;
         if (categoryId == null) continue;
@@ -106,8 +111,8 @@ export async function upsertCandidates(db: Db, cs: Candidate[], dismissed: Set<s
         const s = suggestContract({ label: c.displayName, categoryKey: keyOf.get(categoryId) ?? '', guess: (jev?.contract ?? null) as ContractGuess | null, guessIsSure: sure });
         const [{ id }] = await db.insert(commitments).values({ type: s.type, provider: s.provider, label: c.displayName, amountCents: c.medianAmountCents, cadence: c.cadence, dueDay: c.typicalDay, dueMonth: c.typicalMonth, categoryId, confirmed: 1, active: 1, detectedJson, merchantKey: c.merchantKey, lastSeen: c.lastSeen }).returning({ id: commitments.id });
         added.push({ kind: 'commitment', id, c });
-      } else if (row.lastSeen !== c.lastSeen || row.detectedJson !== detectedJson) {
-        await db.update(commitments).set({ detectedJson: keepEdited(detectedJson, row.detectedJson), lastSeen: c.lastSeen }).where(eq(commitments.id, row.id));
+      } else if (row.lastSeen !== c.lastSeen || row.detectedJson !== keepNotes(detectedJson, row.detectedJson)) {
+        await db.update(commitments).set({ detectedJson: keepNotes(detectedJson, row.detectedJson), lastSeen: c.lastSeen }).where(eq(commitments.id, row.id));
         updated++;
       }
     } else {
@@ -131,7 +136,7 @@ export async function upsertCandidates(db: Db, cs: Candidate[], dismissed: Set<s
       }
     }
   }
-  if (added.length) {
+  if (added.length || joined) {
     await ensureBufferGoal(db); // a Buffer still at target 0 takes its target from the fixed costs
     await linkRecurringTransactions(db);
     const now = getClock()();

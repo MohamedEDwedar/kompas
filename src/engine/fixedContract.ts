@@ -29,6 +29,16 @@ export function estimateOf(merchantKey: string | null, detectedJson: string | nu
   }
 }
 
+/** What the plan itself noted in detected_json, beside the facts of detection: the owner edited the cost; the day an estimate was joined to the bank's debit. */
+export function notesOf(detectedJson: string | null): { edited?: true; joined?: string } {
+  try {
+    const d = JSON.parse(detectedJson ?? 'null') as { edited?: unknown; joined?: unknown } | null;
+    return { ...(d?.edited === true && { edited: true as const }), ...(typeof d?.joined === 'string' && { joined: d.joined }) };
+  } catch {
+    return {};
+  }
+}
+
 /** The recurring-kind fan-out's contract answer (kept in a fixed cost's detected_json). */
 export const CONTRACT_GUESSES = ['energy', 'health_insurance', 'phone', 'internet', 'other_insurance', 'other_contract', 'none'] as const;
 export type ContractGuess = (typeof CONTRACT_GUESSES)[number];
