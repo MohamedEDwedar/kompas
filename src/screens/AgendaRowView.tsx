@@ -10,6 +10,7 @@ import { useTheme, categoryColor } from '@/lib/theme';
 import { useSession } from '@/state/session';
 import { t } from '@/i18n';
 import type { AgendaRow } from '@/hooks/agendaRows';
+import { paymentRoute } from '@/navigation/paymentRoute';
 
 // One Agenda or Past line (prototype `.row.two`): a to-do ends in its tick, a payment and an appointment in a chevron (none for a
 // payment with no page to open). A shared
