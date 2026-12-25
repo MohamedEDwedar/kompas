@@ -27,13 +27,36 @@ export function shopTotals(items: PlanItem[]): ShopTotal[] {
   });
 }
 
+const shopOf = (p: Plan) => new Map(Object.entries(p.byStore).flatMap(([s, ids]) => ids.map((id): [number, string] => [id, s])));
+
+/**
+ * What a plan surely saves on buying the same at `shops` alone, each product where it is cheapest of them. A product nobody judged yet, or that is
+ * perhaps the one, counts there (S-49): then those shops may have everything after all. Infinity when they are known to lack something of it.
+ */
+export function savingOnShops(items: PlanItem[], plan: Plan, shops: readonly string[]): number {
+  const at = shopOf(plan);
+  let cents = 0;
+  for (const it of items) {
+    const mine = at.get(it.itemId);
+    if (mine === undefined) continue;
+    const price = it.limits?.get(mine)?.high ?? it.perStore.get(mine)!, guess = it.estimated?.has(mine);
+    const there = shops.flatMap((s) => {
+      if (s === mine) return [0]; // the same product at the same price
+      const low = it.perStore.has(s) ? it.limits?.get(s)?.low ?? it.perStore.get(s)! : it.perhaps?.get(s);
+      return low === undefined ? [] : [guess || it.estimated?.has(s) ? Math.min(0, low - price) : low - price];
+    });
+    if (!there.length) return Infinity;
+    cents += Math.min(...there);
+  }
+  return cents;
+}
+
 /**
  * What one plan surely saves on another (S-20): a guess is never a saving, and what it can cost comes off; the plan it is compared with is
  * taken at the least it may ask (S-22). Null when the two do not buy the same items.
  */
 export function sureSaving(items: PlanItem[], on: Plan, plan: Plan): number | null {
   if (on.notHere.join() !== plan.notHere.join()) return null;
-  const shopOf = (p: Plan) => new Map(Object.entries(p.byStore).flatMap(([s, ids]) => ids.map((id): [number, string] => [id, s])));
   const from = shopOf(on), to = shopOf(plan);
   let cents = 0;
   for (const it of items) {

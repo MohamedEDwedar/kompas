@@ -102,6 +102,9 @@ export function usePriceCheck(idParam: string, o: { sources?: PriceSource[] } = 
       const list = await getList(db, id);
       const sig = list ? await listSignature(db, list) : undefined; // before the first question
       const asked = list ? asksOf(list, await listItems(db, id)) : [];
+      // from here on the prices of the check before are being replaced: no shop is named until this one has ended, on the Shopping page either
+      await setListCheck(db, id, null);
+      void invalidate(client, ['lists'], [qk.listDetail, qk.listSuggestions, qk.listPrices, qk.marker]);
       let latest: CheckProgress = [];
       const r = await runPriceCheck(db, id, { fetch: globalThis.fetch, now, sources: o.sources, onProgress: (p) => { latest = p; setProgress(p); }, onPass: (_store, done, total) => setStep({ done, total }),
         onItem: (_done, _total, itemId) => {
@@ -124,6 +127,8 @@ export function usePriceCheck(idParam: string, o: { sources?: PriceSource[] } = 
       // The check itself is done: when its outcome cannot be kept, the older one must not stay either.
       await refreshListBest(db, id, now, { complete: r.skipped === 0 && !Object.keys(r.unanswered).length, failed: r.unanswered }, sig)
         .catch(async (e) => { log.warn('priceCheck: outcome not kept', safeErr(e)); await setListCheck(db, id, null).catch(() => undefined); });
+      // The plan that was chosen is made of older prices ("Check again" under an old plan): the owner sees the new ones and chooses again.
+      if (list?.chosenPlan && !offline && r.quotes.size) await clearPlan(db, id, now);
       return { ...r, failed };
     },
     onSettled: () => { if (refresh.current) { clearTimeout(refresh.current); refresh.current = null; } return invalidate(client, 'priceCheck'); },

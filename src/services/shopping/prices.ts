@@ -1,8 +1,8 @@
 import { inArray } from 'drizzle-orm';
 import type { Db } from '@/data/db';
-import { cachedQuotesFor, clearPlanned, getList, listItems, pastProductsFor, setPlanned, setPlannedDays, standingCheck, updateList, usualSizes, type ItemRow, type List, type Outcome } from '@/data/repos/shopping';
+import { cachedQuotesFor, clearPlanned, getList, listItems, pastProductsFor, setPlanned, setPlannedDays, standingCheck, updateList, usualSizes, type CheckStatus, type ItemRow, type List, type ListCheck, type Outcome } from '@/data/repos/shopping';
 import { products } from '@/data/schema';
-import { shopTotals, SPLIT_MIN_CENTS, sureSaving, type ShopTotal } from '@/engine/basketTotals';
+import { savingOnShops, shopTotals, SPLIT_MIN_CENTS, sureSaving, type ShopTotal } from '@/engine/basketTotals';
 import { crossCheck, type CheckState } from '@/engine/crossCheck';
 import { estimateMissing, type Guess, type Limits, type RealPrice } from '@/engine/estimate';
 import { buyingDay, priceFor } from '@/engine/offers';
@@ -34,10 +34,10 @@ export interface ItemPrice {
   named: boolean;
 }
 /** `totals`: the whole list per shop, empty in the form without guesses (SHOW_WHOLE_LIST). `thirdStopCents` and the plans' `savingCents` are only for that form: the whole one says that something is `cheaper`, without an amount. */
-export interface PriceModel { items: Map<number, ItemPrice>; plans: Record<PlanKind, Plan>; usual: string | null; pricedAt: string | null; totals: ShopTotal[]; thirdStopCents: number; cheaper: Cheaper }
+export interface PriceModel { items: Map<number, ItemPrice>; plans: Record<PlanKind, Plan>; usual: string | null; pricedAt: string | null; totals: ShopTotal[]; thirdStopCents: number; cheaper: Cheaper; /** Whether two shops surely cost € 2 less than the one of the single-shop plan. It decides which plan is offered first (P-8) and is never said: another shop may have everything for as little. */ splitPays: boolean }
 /**
- * What is cheaper than what, by € 2 at the least whatever Kompas does not know about the products it found: two shops than the best single one, the
- * cheapest shop per product than those two, and each plan than the usual shop. In words only: an amount was more than 50 cents too high three
+ * What is cheaper than what, by € 2 at the least whatever Kompas does not know about the products it found: two shops than any single one that has or
+ * may have all of it, the cheapest shop per product than any two, and each plan than the usual shop. In words only: an amount was more than 50 cents too high three
  * times in ten, because the search does not give every product (S-53).
  */
 export interface Cheaper { split: boolean; third: boolean; plans: Record<PlanKind, boolean> }
@@ -49,6 +49,9 @@ const NOTHING: Cheaper = { split: false, third: false, plans: { one_store: false
  * line without quotes yet); a plan must not hold a price that no screen marks. Step 8 turns it on and removes the other form.
  */
 export const SHOW_WHOLE_LIST: boolean = false;
+
+/** The owner is asked about so many products of a shop at once; the next ones come when those are answered. */
+const ASKS_PER_SHOP = 3;
 
 const cheapestFirst = (a: StoreLine, b: StoreLine) => a.cents - b.cents || Number(!!a.estimated) - Number(!!b.estimated) || (a.store < b.store ? -1 : 1);
 
@@ -142,9 +145,19 @@ export function buildPriceModel(items: { id: number; qty: number; unit?: Quote['
       rows.push({ store, cost: price, plain: cost({ ...c.chosen, offer: undefined }), rest: others.map(cost).filter((x) => cheaper(x, price)) });
     }
     const priced = new Set(lines.map((l) => l.store));
+    const asks = [...new Set(maybe.map((q) => q.store))].sort().flatMap((store): Ask[] => {
+      const row = rows.find((r) => r.store === store), chosen = lines.find((l) => l.store === store)?.chosen;
+      const open = maybe.filter((q) => q.store === store && (!row || (!beside(q, chosen!) && cheaper(cost(q), row.cost)))).map((quote) => ({ quote, cents: cost(quote).shown }));
+      const waits = new Set(verdicts.filter((j) => j.unjudged).map((j) => j.quote));
+      const ordered = [...open.filter((a) => !waits.has(a.quote)).sort((a, b) => a.cents - b.cents), ...open.filter((a) => waits.has(a.quote))];
+      const asked = new Set<string>(); // two sources can give the same product: it is one question, and one answer
+      return ordered.filter(({ quote: q }) => { const key = `${itemNorm(q.title)}|${q.unit}|${q.sizeNorm}`, first = !asked.has(key); asked.add(key); return first; }).slice(0, ASKS_PER_SHOP);
+    });
     const spare = (q: Quote) => q.kind === 'receipt' && priced.has(q.store); // another size of an old receipt, at a shop that has a price
     lines.sort(cheapestFirst);
-    return { id, lines, rows, maybe: maybe.filter((q) => !priced.has(q.store)).map((q) => ({ store: q.store, cost: cost(q) })), best: lines[0] ?? null, alternatives: [...verdicts.filter((j) => j.verdict === 'alternative' && !spare(j.quote)).map((j) => j.quote), ...notPicked] };
+    const best = lines[0] ?? null;
+    const open = best !== null && maybe.some((q) => cheaper(cost(q), cost(best.chosen)));
+    return { id, lines, rows, asks, undecided: new Set(maybe), named: best !== null && !open && o.complete !== false, maybe: maybe.filter((q) => !priced.has(q.store)).map((q) => ({ store: q.store, cost: cost(q) })), best, alternatives: [...verdicts.filter((j) => j.verdict === 'alternative' && !spare(j.quote)).map((j) => j.quote), ...notPicked] };
   });
   const stores = [...new Set(drafts.flatMap((d) => d.lines.map((l) => l.store)))].sort();
 
@@ -174,30 +187,35 @@ export function buildPriceModel(items: { id: number; qty: number; unit?: Quote['
 
   const out = new Map<number, ItemPrice>();
   let pricedAt: string | null = null;
-  for (const { id, lines, best, alternatives } of drafts) {
+  for (const { id, lines, best, alternatives, asks, undecided, named } of drafts) {
     if (best && (pricedAt === null || best.chosen.fetchedAt > pricedAt)) pricedAt = best.chosen.fetchedAt;
     const guessed = shown?.guesses.get(id);
     const all = !guessed || !best ? lines : [...lines, ...[...guessed].map(([store, g]): StoreLine => ({
       store, cents: g.cents, estimated: true, limits: { low: g.low, high: g.high }, state: 'single', offerApplied: false, quotes: [],
       chosen: { store, title: wanted?.get(id)?.name ?? '', sizeNorm: null, unit: null, priceCents: g.cents, unitPriceCents: null, kind: 'file', sourceId: 'estimate', fetchedAt: best.chosen.fetchedAt },
     }))].sort(cheapestFirst);
-    out.set(id, { itemId: id, lines: all, best, alternatives, asks: [], undecided: new Set(), named: false });
+    out.set(id, { itemId: id, lines: all, best, alternatives, asks, undecided, named });
   }
   const p = plans(planItems, usual, whole);
-  if (!shown) return { items: out, plans: p, usual, pricedAt, totals: [], thirdStopCents: p.two_stores.totalCents - p.per_item.totalCents, cheaper: NOTHING };
+  if (!shown) return { items: out, plans: p, usual, pricedAt, totals: [], thirdStopCents: p.two_stores.totalCents - p.per_item.totalCents, cheaper: NOTHING, splitPays: false };
 
   // The totals are those on the shelf. What is named has to hold at the till and for as much too, in each of the three ways (S-25).
   const ways = [shown.items, countedAs('packs').items, countedAs('perUnit').items];
   const totals = shopTotals(shown.items);
   const sure = o.complete !== false && ways.every((its) => shopTotals(its).find((t) => t.best)?.store === totals[0]?.store);
-  const saves = (saving: (its: PlanItem[]) => number | null) => o.complete !== false && ways.every((its) => (saving(its) ?? 0) >= SPLIT_MIN_CENTS);
+  const pays = (saving: (its: PlanItem[]) => number | null) => ways.every((its) => (saving(its) ?? 0) >= SPLIT_MIN_CENTS);
+  const saves = (saving: (its: PlanItem[]) => number | null) => o.complete !== false && pays(saving);
+  const shops = [...new Set([...stores, ...drafts.flatMap((d) => d.maybe.map((x) => x.store))])];
+  const pairs = shops.flatMap((a, i) => shops.slice(i + 1).map((b) => [a, b]));
+  const splitPays = pays((its) => sureSaving(its, p.one_store, p.two_stores));
   const than = (plan: Plan) => usual !== null && saves((its) => savingOn(usual, its, plan.byStore));
   const plain = (plan: Plan): Plan => ({ ...plan, savingCents: null });
   return {
     items: out, usual, pricedAt, thirdStopCents: 0,
     plans: { per_item: plain(p.per_item), one_store: plain(p.one_store), two_stores: plain(p.two_stores) },
     totals: totals.map((t) => ({ ...t, best: t.best && sure })),
-    cheaper: { split: saves((its) => sureSaving(its, p.one_store, p.two_stores)), third: saves((its) => sureSaving(its, p.two_stores, p.per_item)), plans: { one_store: than(p.one_store), two_stores: than(p.two_stores), per_item: than(p.per_item) } },
+    splitPays,
+    cheaper: { split: splitPays && saves((its) => Math.min(...shops.map((s) => savingOnShops(its, p.two_stores, [s])))), third: saves((its) => sureSaving(its, p.two_stores, p.per_item)) && saves((its) => Math.min(...pairs.map((x) => savingOnShops(its, p.per_item, x)))), plans: { one_store: than(p.one_store), two_stores: than(p.two_stores), per_item: than(p.per_item) } },
   };
 }
 
@@ -250,25 +268,27 @@ async function pastPrices(db: Db, stores: string[], wanted: Map<number, Wanted>,
   return new Map([...await readVerdicts(db, wanted, past)].map(([id, js]) => [id, new Set(js.filter((j) => j.verdict !== 'drop').map((j) => j.quote.store))]));
 }
 
+/** `last`: the check that was kept, and what it is worth now; null in today's form and when the outcome was given. `unjudged`: something was found that nobody judged yet. */
+export interface ListPriceModel { items: ItemRow[]; model: PriceModel | null; askedAt: string | null; last: { check: ListCheck; status: CheckStatus } | null; unjudged: boolean }
 /**
  * A list's prices from what the phone keeps: the one reading behind the list's own screen and the best shop kept for the Shopping page
  * (listBest.ts). `usual` is asked for only when there is a price. `outcome`: what a check that just ended came to. Without it the kept one
  * holds (S-21): a best shop or a saving is named only while that stands, had no question open, and says the same shop. The model is null when no price is kept.
  */
-export async function listPriceModel(db: Db, list: List, now: Date, usual: () => Promise<string | null>, o: { whole?: boolean; outcome?: Outcome } = {}): Promise<{ items: ItemRow[]; model: PriceModel | null; askedAt: string | null }> {
+export async function listPriceModel(db: Db, list: List, now: Date, usual: () => Promise<string | null>, o: { whole?: boolean; outcome?: Outcome } = {}): Promise<ListPriceModel> {
   const whole = o.whole ?? SHOW_WHOLE_LIST;
   const today = amsterdamDay(now);
   const last = whole && !o.outcome ? await standingCheck(db, list, now) : null;
-  const outcome: Outcome = o.outcome ?? { complete: !!last?.stands && last.check.complete, failed: last?.check.failed ?? {} };
+  const outcome: Outcome = o.outcome ?? { complete: last?.status === 'stands' && last.check.complete, failed: last?.check.failed ?? {} };
   const { items, wanted, found: kept, askedAt } = await cachedListQuotes(db, list.id, now, list);
   const found = !whole ? kept : new Map([...kept].map(([id, qs]): [number, Quote[]] => [id, qs.filter((q) => current(q, today))]).filter(([, qs]) => qs.length > 0));
-  if (!found.size) return { items, model: null, askedAt };
+  if (!found.size) return { items, model: null, askedAt, last, unjudged: false };
   const judged = await readVerdicts(db, wanted, found);
   const blocked = whole ? await pastPrices(db, listPriceStores(list.storeKeys), wanted, kept, found, sinceOf(now)) : new Map<number, Set<string>>();
   for (const [store, ids] of Object.entries(outcome.failed)) for (const id of ids) blocked.set(id, new Set([...(blocked.get(id) ?? []), store]));
   const model = buildPriceModel(items.map((i) => ({ id: i.id, qty: i.qty, unit: i.unit })), judged, await usual(), buyingDay(list.shoppingDay, today), wanted, { whole, complete: outcome.complete, blocked });
   if (last) model.totals = model.totals.map((t) => ({ ...t, best: t.best && t.store === last.check.best?.store }));
-  return { items, askedAt, model };
+  return { items, askedAt, model, last, unjudged: [...judged.values()].some((js) => js.some((j) => j.unjudged)) };
 }
 
 /** Choosing a plan: the list remembers it and each item its store, cost, source ('estimate' for a guess) and the day of its price (items the plan leaves out lose theirs). */

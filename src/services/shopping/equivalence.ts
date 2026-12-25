@@ -1,5 +1,5 @@
 import type { Db } from '@/data/db';
-import { saveVerdicts, verdictsFor } from '@/data/repos/shopping';
+import { OWNER_VERDICT, saveVerdicts, verdictsFor, type VerdictRow } from '@/data/repos/shopping';
 import { engineFor } from '@/integrations/ai/route';
 import { band, classifyBatched, partialAnswers, type Answer, type YesNoAnswer } from '@/integrations/classifier';
 import { log } from '@/lib/log';
@@ -28,13 +28,15 @@ const ruled = (quote: Quote, w: Wanted): Judged => ({ quote, verdict: settled(w,
 
 /** The one shape of a verdict's key (the table's primary key): '' and -1 stand for a missing unit and size. */
 const verdictKey = (v: { wantedNorm: string; store: string; titleNorm: string; unit: string | null; sizeNorm: number | null }) => `${v.wantedNorm}|${v.store}|${v.titleNorm}|${v.unit ?? ''}|${v.sizeNorm ?? -1}`;
-const keyOf = (w: Wanted, q: Quote) => verdictKey({ wantedNorm: itemNorm(w.name), store: q.store, titleNorm: itemNorm(q.title), unit: q.unit, sizeNorm: q.sizeNorm });
+const keyOf = (w: Wanted, q: Quote) => verdictKey(pairOf(w.name, q));
+/** A wanted product and one that was found for it, as their verdict is kept. */
+export const pairOf = (wanted: string, q: Quote): Pick<VerdictRow, 'wantedNorm' | 'store' | 'titleNorm' | 'unit' | 'sizeNorm'> => ({ wantedNorm: itemNorm(wanted), store: q.store, titleNorm: itemNorm(q.title), unit: q.unit ?? '', sizeNorm: q.sizeNorm ?? -1 });
 
-/** The verdicts already kept for these pairs (a pair judged once is never asked again, whatever the app did since). */
+/** The verdicts already kept for these pairs (a pair judged once is never asked again, whatever the app did since). What the owner said holds whatever is asked today. */
 async function known(db: Db, wanted: Map<number, Wanted>, found: Map<number, Quote[]>): Promise<Map<string, Judged['verdict']>> {
   const norms = [...new Set([...found.keys()].flatMap((id) => (wanted.has(id) ? [itemNorm(wanted.get(id)!.name)] : [])))];
   const rows = await verdictsFor(db, norms);
-  return new Map(rows.filter((r) => r.promptVersion === EQUIVALENCE_VERSION).map((r) => [verdictKey(r), r.verdict]));
+  return new Map(rows.filter((r) => r.promptVersion === EQUIVALENCE_VERSION || r.promptVersion === OWNER_VERDICT).map((r) => [verdictKey(r), r.verdict]));
 }
 
 /** What a list's cached quotes count as, with no question asked: an exact product and a receipt line of the right size count, a pair judged before keeps its verdict, the rest is an alternative. */
@@ -98,7 +100,7 @@ export async function judgeEquivalence(db: Db, wanted: Map<number, Wanted>, foun
       const level = band(PRODUCT_EQUIVALENCE_TASK, (a as YesNoAnswer).yes);
       const verdict = level === 'act' ? 'use' : level === 'ask' ? 'alternative' : 'drop';
       p.slot[p.at] = { quote: p.quote, verdict, yes: (a as YesNoAnswer).yes };
-      fresh.push({ wantedNorm: itemNorm(p.w.name), store: p.quote.store, titleNorm: itemNorm(p.quote.title), unit: p.quote.unit ?? '', sizeNorm: p.quote.sizeNorm ?? -1, verdict, yes: (a as YesNoAnswer).yes, promptVersion: EQUIVALENCE_VERSION, judgedAt: at });
+      fresh.push({ ...pairOf(p.w.name, p.quote), verdict, yes: (a as YesNoAnswer).yes, promptVersion: EQUIVALENCE_VERSION, judgedAt: at });
     }
     // two quotes can be the same pair (two sources): the last answer is kept
     await saveVerdicts(db, [...new Map(fresh.map((r) => [verdictKey(r), r])).values()]);

@@ -1,5 +1,5 @@
 import type { Db } from '@/data/db';
-import { getList, listSignature, setListCheck, type ListCheck, type Outcome } from '@/data/repos/shopping';
+import { getList, listSignature, openLists, setListCheck, standingCheck, type ListCheck, type Outcome } from '@/data/repos/shopping';
 import { addDays, amsterdamDay, amsterdamStartOf } from '@/lib/dateMath';
 import config from '../../../config/prices.json';
 import { listPriceModel } from './prices';
@@ -18,10 +18,19 @@ export async function refreshListBest(db: Db, listId: number, now: Date, result:
   const outcome: Outcome = asked === undefined || asked === sig ? result : { ...result, complete: false };
   const { model, askedAt } = await listPriceModel(db, list, now, async () => null, { whole: true, outcome }); // the totals do not depend on the usual shop
   const top = model?.totals.find((t) => t.best);
-  const check = !model || !askedAt ? null : {
-    ...outcome, sig, best: top ? { store: top.store, cents: top.totalCents, estimated: top.estimated > 0 } : null,
-    until: [new Date(Date.parse(askedAt) + config.limits.quoteTtlHours * 3_600_000).toISOString(), amsterdamStartOf(addDays(amsterdamDay(now), 1))].sort()[0],
+  const fresh = askedAt && new Date(Date.parse(askedAt) + config.limits.quoteTtlHours * 3_600_000).toISOString();
+  const check = !model || !fresh ? null : {
+    ...outcome, sig, fresh, best: top ? { store: top.store, cents: top.totalCents, estimated: top.estimated > 0 } : null,
+    until: [fresh, amsterdamStartOf(addDays(amsterdamDay(now), 1))].sort()[0],
   };
   await setListCheck(db, listId, check);
   return check;
+}
+
+/** The owner said what a product is (answers.ts): what the last check came to is worked out again for every open list where it still stands. No question is asked. */
+export async function refreshStanding(db: Db, now: Date): Promise<void> {
+  for (const list of await openLists(db)) {
+    const last = await standingCheck(db, list, now);
+    if (last?.status === 'stands') await refreshListBest(db, list.id, now, { complete: last.check.complete, failed: last.check.failed });
+  }
 }

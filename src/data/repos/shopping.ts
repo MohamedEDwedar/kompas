@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, gte, inArray, isNull, lt, or, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, gte, inArray, isNull, lt, ne, or, sql } from 'drizzle-orm';
 import type { Db } from '../db';
 import type { RhythmInput } from '@/engine/shopping';
 import { deleteSetting, forgetList, getSetting, getSettings, listCheckKey, plannedDaysKey, setSetting } from './settings';
@@ -215,15 +215,23 @@ export async function verdictsFor(db: Db, wantedNorms: string[]): Promise<Verdic
   for (let n = 0; n < wantedNorms.length; n += 500) rows.push(...await db.select().from(priceVerdicts).where(inArray(priceVerdicts.wantedNorm, wantedNorms.slice(n, n + 500))));
   return rows;
 }
-/** 9 bound values per row, 25 rows a statement; a pair judged again replaces its old verdict. */
+/** 9 bound values per row, 25 rows a statement; a pair judged again replaces its old verdict, but never what the owner said of it: a check that began before that tap ends after it. */
 export async function saveVerdicts(db: Db, rows: VerdictRow[]): Promise<void> {
   for (let n = 0; n < rows.length; n += 25) {
-    await db.insert(priceVerdicts).values(rows.slice(n, n + 25)).onConflictDoUpdate({ target: [priceVerdicts.wantedNorm, priceVerdicts.store, priceVerdicts.titleNorm, priceVerdicts.unit, priceVerdicts.sizeNorm], set: { verdict: sql`excluded.verdict`, yes: sql`excluded.yes`, promptVersion: sql`excluded.prompt_version`, judgedAt: sql`excluded.judged_at` } });
+    await db.insert(priceVerdicts).values(rows.slice(n, n + 25)).onConflictDoUpdate({ target: [priceVerdicts.wantedNorm, priceVerdicts.store, priceVerdicts.titleNorm, priceVerdicts.unit, priceVerdicts.sizeNorm], set: { verdict: sql`excluded.verdict`, yes: sql`excluded.yes`, promptVersion: sql`excluded.prompt_version`, judgedAt: sql`excluded.judged_at` },
+      setWhere: sql`${priceVerdicts.promptVersion} <> ${OWNER_VERDICT} or excluded.prompt_version = ${OWNER_VERDICT}` });
   }
 }
-/** Drops verdicts judged before `before`: one DELETE, served by price_verdicts_judged_idx. */
+type VerdictKey = Pick<VerdictRow, 'wantedNorm' | 'store' | 'titleNorm' | 'unit' | 'sizeNorm'>;
+const isPair = (k: VerdictKey) => and(eq(priceVerdicts.wantedNorm, k.wantedNorm), eq(priceVerdicts.store, k.store), eq(priceVerdicts.titleNorm, k.titleNorm), eq(priceVerdicts.unit, k.unit), eq(priceVerdicts.sizeNorm, k.sizeNorm));
+/** What was said of one pair, by the classifier or the owner. */
+export async function verdictOf(db: Db, k: VerdictKey): Promise<VerdictRow | null> {
+  return (await db.select().from(priceVerdicts).where(isPair(k)))[0] ?? null;
+}
+export async function forgetVerdict(db: Db, k: VerdictKey): Promise<void> { await db.delete(priceVerdicts).where(isPair(k)); }
+/** Drops the classifier's verdicts from before `before`; the owner's answers have no age. One DELETE, served by price_verdicts_judged_idx. */
 export async function pruneVerdicts(db: Db, before: string): Promise<void> {
-  await db.delete(priceVerdicts).where(lt(priceVerdicts.judgedAt, before));
+  await db.delete(priceVerdicts).where(and(lt(priceVerdicts.judgedAt, before), ne(priceVerdicts.promptVersion, OWNER_VERDICT)));
 }
 
 export interface Planned { itemId: number; store: string; cents: number; source: string }
@@ -262,9 +270,10 @@ export async function readListChecks(db: Db, ids: number[]): Promise<Map<number,
 /** What the last check of a list is worth now. `stands`: the list is as it was, and has the same prices. `changed`: it is another list, or another day. `over`: its first price is as old as prices are kept. */
 export type CheckStatus = 'stands' | 'changed' | 'over';
 /** The kept check of one list, and what it is worth now. */
-export async function standingCheck(db: Db, list: List, now: Date): Promise<{ check: ListCheck; stands: boolean; status: CheckStatus } | null> {
-  const check = (await readListChecks(db, [list.id])).get(list.id);
-  return check ? { check, stands: check.until > now.toISOString() && check.sig === await listSignature(db, list), status: 'stands' } : null;
+export async function standingCheck(db: Db, list: List, now: Date): Promise<{ check: ListCheck; status: CheckStatus } | null> {
+  const check = (await readListChecks(db, [list.id])).get(list.id), at = now.toISOString();
+  if (!check) return null;
+  return { check, status: check.fresh != null && check.fresh <= at ? 'over' : check.until > at && check.sig === await listSignature(db, list) ? 'stands' : 'changed' };
 }
 export async function setListCheck(db: Db, id: number, check: ListCheck | null): Promise<void> {
   if (check) await setSetting(db, listCheckKey(id), check); else await deleteSetting(db, listCheckKey(id));
