@@ -14,6 +14,7 @@ import { instalmentsDue } from '@/engine/outstanding';
 import type { CategoryActual } from '@/engine/cycleClose';
 import { listBudgetsWithSpend } from './budgets';
 import { parseShareDeltas, shareDeltasJson, shareTerms, withOthers } from './myShare';
+import { MEMBERS_INCOME, plannedIds } from './settleRows';
 import { OWN_WISH } from './wishlist';
 import { getClock } from '@/lib/clock';
 import { applyShares, parseSplitData, settledToPayer, SPLIT_JSON } from '@/sharing/yourShare';
@@ -87,7 +88,7 @@ export async function loadCycleInputs(db: Db, cycle: Cycle): Promise<CycleInputs
     (select coalesce(sum(monthly_set_aside_cents), 0) from provisions where active = 1),
     (select coalesce(sum(monthly_contribution_cents), 0) from goals where active = 1),
     (select coalesce(sum(current_balance_cents), 0) from liabilities where active = 1),
-    ${SPLIT_JSON}, ${shareDeltasJson(s, e)}`);
+    ${SPLIT_JSON}, ${shareDeltasJson(s, e)}, ${MEMBERS_INCOME}`);
   const [received, variable, cash, atm, boughtWishes, balance, provisionsMonthly, savingsMonthly, liabilitiesOutstanding] = (v as unknown as (number | null)[]).slice(0, 9).map((x) => (x == null ? null : Number(x)));
   let commitments: CycleInputs['commitments'] = fixed.map(commitmentOf);
   let paidCommitmentIds = fixed.filter((r) => !!r[14]).map((r) => r[0]);
@@ -100,9 +101,10 @@ export async function loadCycleInputs(db: Db, cycle: Cycle): Promise<CycleInputs
   }
   // The same for the shared purchases and the settle-ups (C8): the rows count in full above, the corrections come on top.
   const share = shareTerms(parseShareDeltas((v as unknown as unknown[])[10]));
+  const asked = plannedIds((v as unknown as unknown[])[11]);
   return {
     cycle,
-    incomes: incomes.map((r) => ({ id: r.id, amountCents: r.amountCents, cadence: r.cadence, anchorDate: r.anchorDate, dayOfMonth: r.dayOfMonth, month: r.month, isPrimary: !!r.isPrimary })),
+    incomes: incomes.filter((r) => !asked.has(r.id)).map((r) => ({ id: r.id, amountCents: r.amountCents, cadence: r.cadence, anchorDate: r.anchorDate, dayOfMonth: r.dayOfMonth, month: r.month, isPrimary: !!r.isPrimary })),
     commitments: withOthers(commitments, share.ofCosts),
     paidCommitmentIds,
     receivedIncomeCents: (received ?? 0) + share.receivedCents,

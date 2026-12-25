@@ -10,6 +10,7 @@ import { commitmentOf, FIXED_COST_COLUMNS, VARIABLE_SPEND, type FixedCostRow } f
 import { loadInstalmentFacts } from './liabilities';
 import { onFirstBudget } from './budgets';
 import { budgetShare, categoryShare, parseShareDeltas, shareDeltasJson, shareTerms, within, withOthers, type ShareDelta } from './myShare';
+import { MEMBERS_INCOME, plannedIds } from './settleRows';
 import { OWN_WISH } from './wishlist';
 import { instalmentsDue } from '@/engine/outstanding';
 import { applyShares, parseSplitData, settledToPayer, SPLIT_JSON } from '@/sharing/yourShare';
@@ -48,10 +49,11 @@ export async function loadCycleInputsMany(db: Db, cycles: Cycle[]): Promise<Cycl
     (select coalesce(sum(monthly_set_aside_cents), 0) from provisions where active = 1),
     (select coalesce(sum(monthly_contribution_cents), 0) from goals where active = 1),
     (select coalesce(sum(current_balance_cents), 0) from liabilities where active = 1),
-    ${SPLIT_JSON}, ${shareDeltasJson(...spanOf(cycles))}`));
+    ${SPLIT_JSON}, ${shareDeltasJson(...spanOf(cycles))}, ${MEMBERS_INCOME}`));
   const [balance, provisions, savings, liabilities] = globals.slice(0, 4).map((v) => (v == null ? null : Number(v)));
   const sp = parseSplitData(globals[4]); // ruling 12: the splits ride on this row, no further statement; so do the corrections of the shared purchases
   const deltas = parseShareDeltas(globals[5]);
+  const asked = plannedIds(globals[6]);
 
   const sums = new Map<number, [number, number, number]>();
   for (const [idx, received, variable, atm] of await perChunk(cycles, async (cs, o) => rowsOf<[number, number, number, number]>(await db.values(sql`${periods(cs, o)}
@@ -93,7 +95,7 @@ export async function loadCycleInputsMany(db: Db, cycles: Cycle[]): Promise<Cycl
     const share = shareTerms(within(deltas, cycle));
     return {
       cycle,
-      incomes: incomes.map((r) => ({ id: r.id, amountCents: r.amountCents, cadence: r.cadence, anchorDate: r.anchorDate, dayOfMonth: r.dayOfMonth, month: r.month, isPrimary: !!r.isPrimary })),
+      incomes: incomes.filter((r) => !asked.has(r.id)).map((r) => ({ id: r.id, amountCents: r.amountCents, cadence: r.cadence, anchorDate: r.anchorDate, dayOfMonth: r.dayOfMonth, month: r.month, isPrimary: !!r.isPrimary })),
       commitments: withOthers(commitments, share.ofCosts),
       paidCommitmentIds,
       receivedIncomeCents: received + share.receivedCents,

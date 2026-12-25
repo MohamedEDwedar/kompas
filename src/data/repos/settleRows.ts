@@ -143,25 +143,43 @@ export const NOT_BETWEEN_MEMBERS: SQL = sql`(transactions.id not in (select tran
 /** A payment between members that is in the plan as income or as a fixed cost: it counts there, and in the balance too. `members`: whose it is; two can share an account. */
 export interface PlannedPayment { kind: PlanKind; id: number; label: string; amountCents: number; cadence: string; members: { id: string; name: string }[] }
 
-/**
- * The ones the app can tell: from or to an account that the owner confirmed as a member's, or a row of the plan that fits a settle-up which still looks for its bank
- * row (of its amount and in its days, by account and not of a firm). The owner answers with settlesUp or keepInPlan (sharing/settleUp.ts). One statement.
- */
-export async function paymentsInPlan(db: Db): Promise<PlannedPayment[]> {
-  type Found = [kind: PlanKind, id: number, label: string, cents: number, cadence: string, memberId: string, name: string, payee: string | null];
+type Found = [kind: PlanKind, id: number, label: string, cents: number, cadence: string, memberId: string, name: string, payee: string | null];
+/** The rows of the plan of these kinds that are a payment between members, as one JSON value: a scalar column that can ride on a statement a reader already runs. Null without a household. */
+function plannedJson(kinds: readonly PlanKind[]): SQL {
   const [me, member] = [sql`(select my_member_id from share_household limit 1)`, sql`substr(x.key, ${PAYER.length + 1})`];
   const kept = (kind: PlanKind) => sql`not exists (select 1 from settings z where z.key = ${`${KEEP}${kind}:`} || i.merchant_key)`;
-  const known = (kind: PlanKind, table: SQL) => sql`select ${kind}, i.id, i.label, i.amount_cents, i.cadence, ${member}, m.name, null from settings x, json_each(x.value) j
+  const known = (kind: PlanKind, table: SQL) => sql`select ${kind} as kind, i.id as id, i.label as label, i.amount_cents as cents, i.cadence as cadence, ${member} as member, m.name as name, null as payee from settings x, json_each(x.value) j
       join ${table} i on i.merchant_key = 'iban:' || json_extract(j.value, '$.iban') join share_members m on m.id = ${member} where ${under('x', PAYER)} and i.active = 1 and ${kept(kind)}`;
   const fits = (kind: PlanKind, table: SQL, link: SQL, mine: SQL, other: SQL, cents: SQL, before: number, after: number) => sql`select ${kind}, i.id, i.label, i.amount_cents, i.cadence, ${other}, m.name, t.counterparty_name
       from share_settlements s cross join transactions t cross join ${table} i on i.id = ${link} join share_members m on m.id = ${other}
       where ${mine} = ${me} and s.transaction_id is null and t.booking_date >= date(s.day, ${`-${before} days`}) and t.booking_date <= date(s.day, ${`+${after} days`}) and t.amount_cents = ${cents}
         and t.merchant_key like 'iban:%' and t.merchant_key = i.merchant_key and i.active = 1 and ${kept(kind)}`;
-  const rows = (await db.values<Found>(sql`${known('income', sql`income_sources`)} union ${known('commitment', sql`commitments`)}
-    union ${fits('income', sql`income_sources`, sql`t.income_source_id`, sql`s.to_id`, sql`s.from_id`, sql`s.amount_cents`, 3, 3)}
-    union ${fits('commitment', sql`commitments`, sql`t.commitment_id`, sql`s.from_id`, sql`s.to_id`, sql`-s.amount_cents`, 4, 1)} order by 1, 2, 7`)) as unknown as Found[];
+  const of: Record<PlanKind, SQL[]> = {
+    income: [known('income', sql`income_sources`), fits('income', sql`income_sources`, sql`t.income_source_id`, sql`s.to_id`, sql`s.from_id`, sql`s.amount_cents`, 3, 3)],
+    commitment: [known('commitment', sql`commitments`), fits('commitment', sql`commitments`, sql`t.commitment_id`, sql`s.from_id`, sql`s.to_id`, sql`-s.amount_cents`, 4, 1)],
+  };
+  return sql`(select case when exists (select 1 from share_household) then (select json_group_array(json_array(kind, id, label, cents, cadence, member, name, payee))
+      from (${sql.join(kinds.flatMap((k) => of[k]), sql` union `)} order by 1, 2, 7)) end)`;
+}
+
+/**
+ * The incomes that the app can tell to be a member's payment and that the owner has not answered about yet: they are not counted on (G-4). Left to spend would be too
+ * high by them, every month; what is really income is back in it after "Keep". For loadCycleInputs and loadCycleInputsMany, read by plannedIds.
+ */
+export const MEMBERS_INCOME: SQL = plannedJson(['income']);
+export const plannedIds = (json: unknown): Set<number> => new Set(parsePlanned(json).map((p) => p.id));
+
+/**
+ * The ones the app can tell: from or to an account that the owner confirmed as a member's, or a row of the plan that fits a settle-up which still looks for its bank
+ * row (of its amount and in its days, by account and not of a firm). The owner answers with settlesUp or keepInPlan (sharing/settleUp.ts). One statement.
+ */
+export async function paymentsInPlan(db: Db): Promise<PlannedPayment[]> {
+  const [r] = (await db.values<[unknown]>(sql`select ${plannedJson(['income', 'commitment'])}`)) as unknown as [unknown][];
+  return parsePlanned(r?.[0]);
+}
+function parsePlanned(json: unknown): PlannedPayment[] {
   const out: PlannedPayment[] = [];
-  for (const [kind, id, label, cents, cadence, memberId, name, payee] of rows) {
+  for (const [kind, id, label, cents, cadence, memberId, name, payee] of typeof json === 'string' ? (JSON.parse(json) as Found[]) : []) {
     if (isBusinessName(payee ?? '')) continue;
     let p = out.find((x) => x.kind === kind && x.id === Number(id));
     if (!p) out.push((p = { kind, id: Number(id), label, amountCents: Number(cents), cadence, members: [] }));
