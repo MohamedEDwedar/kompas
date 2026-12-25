@@ -52,7 +52,7 @@ test('a fixed cost paid in a variable category is a part of Fixed costs, so a li
   const m = await build('out');
   expect(partsOf(m, 'fixed')).toEqual([['Housing', 100000], ['Groceries', 2500]]);
   expect(partsOf(m, 'variable')).toEqual([['Groceries', 4000], ['Eating out', 3000]]);
-  expect([byId(m, 'fixed').cents, byId(m, 'variable').cents, m.total.cents]).toEqual([102500, 7000, 109500]);
+  expect([byId(m, 'fixed').cents, byId(m, 'variable').cents, m.total!.cents]).toEqual([102500, 7000, 109500]);
 });
 
 test('lines add up to the total, and parts to their line, to the cent, in every kind and scope', async () => {
@@ -64,11 +64,11 @@ test('lines add up to the total, and parts to their line, to the cent, in every 
   for (const scope of ['all', 'mine', 'shared'] as const) {
     for (const kind of KINDS) {
       const m = await build(kind, { scope });
-      expect([kind, scope, sumOfLines(m.lines)]).toEqual([kind, scope, m.total.cents]);
+      expect([kind, scope, sumOfLines(m.lines)]).toEqual([kind, scope, m.total!.cents]);
       for (const l of m.lines) if (l.parts) expect([kind, scope, l.id, partSum(l)]).toEqual([kind, scope, l.id, l.cents]);
     }
   }
-  expect((await build('out', { scope: 'shared' })).total.cents).toBe(102501);
+  expect((await build('out', { scope: 'shared' })).total!.cents).toBe(102501);
   expect(partsOf(await build('out'), 'variable')).toContainEqual(['Clothing', -9999]);
 });
 
@@ -78,7 +78,7 @@ test('a refund is a part of Variable below zero, never a part of In', async () =
   const m = await build('kept');
   expect(m.lines.map((l) => [l.id, l.cents])).toEqual([['in', 300000], ['fixed', 100000], ['variable', -1000]]);
   expect(partsOf(m, 'variable')).toEqual([['Groceries', 4000], ['Eating out', 3000], ['Refund', -8000]]);
-  expect(m.total.cents).toBe(201000);
+  expect(m.total!.cents).toBe(201000);
 });
 
 test('Out and Spent add the two Out lines; In is one line without a note', async () => {
@@ -124,7 +124,7 @@ test('an unknown kind does not type-check', () => {
 test('an empty ledger reads zero everywhere', async () => {
   mockDb = makeTestDb().db;
   const m = await build('kept');
-  expect([m.total.cents, ...m.lines.map((l) => l.cents)]).toEqual([0, 0, 0, 0]);
+  expect([m.total!.cents, ...m.lines.map((l) => l.cents)]).toEqual([0, 0, 0, 0]);
   expect(byId(m, 'fixed').parts).toEqual([]);
 });
 
@@ -137,7 +137,7 @@ test('demo shows the figures of the frame without reading the database', async (
   expect(partsOf(m, 'variable').slice(0, 4)).toEqual([['Groceries', 31200], ['Clothing', 9600], ['Eating out', 9600], ['Delivery', 4400]]);
   expect(byId(m, 'variable').parts).toHaveLength(7);
   for (const l of m.lines) if (l.parts) expect(partSum(l)).toBe(l.cents);
-  expect([m.total.cents, sumOfLines(m.lines), m.foot?.cents]).toEqual([82730, 82730, 25000]);
+  expect([m.total!.cents, sumOfLines(m.lines), m.foot?.cents]).toEqual([82730, 82730, 25000]);
 });
 
 test('periodEnv: the payday, today and the first booking', async () => {
