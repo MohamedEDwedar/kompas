@@ -594,6 +594,8 @@ def walk(r, a):
     big = 'Largest text: start the app at 200 %'
     step(big, lambda: (text_size('2.0'), r.read('Left to spend'))[1], needs=(on,))
     step('Largest text: Can I afford it?', lambda: (r.tab('Today', 'screen-today'), afford_sheet()(), answer(), back_to('screen-today')())[2], needs=(big,))
+    step('Largest text: Wishes and a wish', lambda: (r.tab('Plan', 'screen-plan'), follow(text='Wishes')(), r.read('Sneakers', 'Fits now', id='screen-plan-wishlist', scroll=3), follow(text='Sneakers')(),
+                                                    r.read('Yes, you can.', 'Bought', 'Let it go', '7 more days', scroll=3, shots='large-wish'), back_to('screen-plan-wishlist')())[2], needs=(big,))
     step('Largest text: Due', lambda: (r.tab('Plan', 'screen-plan'), follow(text='Due')(), due())[2], needs=(big,))
     step('Largest text: Yearly and quarterly', lambda: (r.tab('Plan', 'screen-plan'), yearly(), fixed_yearly())[2], needs=(big,))
     step('Largest text: back to the normal size', lambda: text_size('1.0'), needs=(on,))

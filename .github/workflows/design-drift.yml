@@ -74,8 +74,9 @@ jobs:
           failed=0
           for audit in names structure table; do echo "== $audit"; node tools/clarity/audit.mjs $audit || failed=1; done
           exit $failed
+      # Also of a green run: the sheets in Dutch and Arabic (sheets-languages.spec.ts) have no reference and are looked at by eye.
       - uses: actions/upload-artifact@v4
-        if: failure()
+        if: ${{ !cancelled() }}
         with:
           name: visual-report
           path: design/visual-report
