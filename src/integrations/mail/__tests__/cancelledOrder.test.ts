@@ -1,5 +1,6 @@
 import { mailMessages } from '@/data/schema';
 import { freezeClock, klarna, mailWorld, orderMail, type TestMail } from '@/test-utils/mailFixture';
+import { isCancelledOrder } from '../classify';
 jest.mock('@/integrations/llm/secrets', () => ({ getApiKey: async (id: string) => (id === 'typesafe' ? null : 'sk') }));
 freezeClock();
 
@@ -48,7 +49,7 @@ describe('left as it is', () => {
     return t;
   };
   test.each([
-    'Een artikel uit je bestelling is geannuleerd', 'Je bestelling is gedeeltelijk geannuleerd', 'Part of your order has been cancelled',
+    'Een artikel uit je bestelling is geannuleerd', 'Je bestelling is gedeeltelijk geannuleerd', 'Order confirmed, but part of it has been cancelled',
     'Je verzoek tot annulering van je bestelling is ontvangen', 'Je bestelling kan niet worden geannuleerd', 'Je bestelling wordt geannuleerd als je niet betaalt',
     'Order confirmed, free cancellation until tomorrow', 'Je bestelling: gratis annulering tot morgen',
   ])('"%s"', async (subject) => {
@@ -70,4 +71,9 @@ describe('left as it is', () => {
     await kept([order(), cancel({ merchant: 'Elders' })]);
     await kept([order(), cancel({ order_id: '80099999' })]);
   });
+});
+
+// Subjects the rules leave to the model otherwise: this rule alone says "cancelled", never the model.
+test.each(['Part of your order has been cancelled', 'Your order has been partially cancelled', '2 items of your order were cancelled', 'Your order could not be cancelled', 'Has your order been cancelled?', 'Your subscription has been cancelled'])('no whole order is off: "%s"', (subject) => {
+  expect(isCancelledOrder(subject)).toBe(false);
 });

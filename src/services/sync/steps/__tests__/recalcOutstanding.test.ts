@@ -2,9 +2,11 @@ import { eq } from 'drizzle-orm';
 import { categoryIdByKey } from '@/data/repos/categories';
 import { addLiability, listLiabilities } from '@/data/repos/liabilities';
 import { upsertRule } from '@/data/repos/rules';
+import { setSetting } from '@/data/repos/settings';
 import { liabilities, liabilityPurchases } from '@/data/schema';
 import { CATEGORY_KEY } from '@/lib/categoryKeys';
 import { freezeClock, klarna, mailWorld, NOW, orderMail, refundMail } from '@/test-utils/mailFixture';
+import { OUTSTANDING_MARKER } from '../repairOutstanding';
 import { runRepairs } from '../repairs';
 jest.mock('@/integrations/llm/secrets', () => ({ getApiKey: async (id: string) => (id === 'typesafe' ? null : 'sk') }));
 freezeClock();
@@ -12,6 +14,7 @@ freezeClock();
 // An earlier version gave the payment of a refunded order to the order still open: € 0 owed instead of € 50.
 test('what is owed is worked out once again; a balance the owner typed stays', async () => {
   const t = await mailWorld();
+  await setSetting(t.db, OUTSTANDING_MARKER, 'done'); // the earlier version did its own repair; run here it would hide what this one does
   await upsertRule(t.db, { merchantKey: 'name:KLARNA', displayName: 'Klarna', categoryId: (await categoryIdByKey(t.db, CATEGORY_KEY.outstanding))!, confidence: 1, source: 'seed' });
   const typed = await addLiability(t.db, { label: 'Riverty', balanceCents: 30000, instalmentCents: null, dueDay: null });
   await t.sync([{ day: '2026-10-31', cents: -10000, name: 'Klarna' }], [
