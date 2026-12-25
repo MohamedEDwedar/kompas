@@ -39,6 +39,6 @@ test('a card line has none, nor a line without a label or without the field', ()
   expect(bankFreeText('BEA, Google Pay  Shop 12 City   NR:87105686, 30.05.26/14:10   CITY, LAND: NLD   KAARTNUMMER: **3308')).toBe('');
   expect(bankFreeText('Naam: Jan Jansen   IBAN: NL91ABNA0417164300')).toBe('');
   expect(bankFreeText('/TRTP/SEPA OVERBOEKING/IBAN/NL91ABNA0417164300/NAME/J de Vries/EREF/X')).toBe('');
-  expect(bankFreeText('J de Vries huur september')).toBe(''); // no label: nobody has read such a row yet (ruling P-12)
+  expect(bankFreeText('J de Vries huur september')).toBe(''); // no label: nobody has read such a row yet
   expect(bankFreeText('')).toBe('');
 });

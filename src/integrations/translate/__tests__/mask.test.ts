@@ -24,7 +24,7 @@ const SARA = ['Sara'];
 const SAM = ['Sam'];
 type Row = [kind: TextKind, raw: string, source: string, known?: readonly string[]];
 
-describe('the table of the amendments: exactly this leaves the phone', () => {
+describe('the contract: exactly this leaves the phone', () => {
   const TABLE: Row[] = [
     ['tx_text', 'Huur september', 'Huur september', SARA],
     ['tx_text', 'Huur september 12-09-2026', 'Huur september ⟦1⟧', SARA],
@@ -67,7 +67,7 @@ describe('the table of the amendments: exactly this leaves the phone', () => {
     ['order_line', 'Melk halfvol 2L', 'Melk halfvol 2L'],
     ['order_line', 'Zwarte Leren Jas maat 52', 'Zwarte Leren Jas maat 52'],
     ['order_line', 'Philips Hue E27 1100lm', 'Philips Hue ⟦1⟧ ⟦2⟧'],
-    // Stricter than the table, which let the "02" at the end of the order number go.
+    // The whole order number, its short last group too.
     ['order_line', 'Bestelnr 1027 4331 02 lamp', 'Bestelnr ⟦1⟧ lamp'],
     ['order_line', 'Simkaart 0612345678', 'Simkaart ⟦1⟧'],
   ];
@@ -77,8 +77,8 @@ describe('the table of the amendments: exactly this leaves the phone', () => {
 });
 
 // KNOWN MISSES. The masking is not complete: these names leave the phone, because nothing in the text says that they are
-// names. They stand here so nobody reads the masking as "names are removed". What limits them is written in the
-// amendments, 0.1 (transfers with people are not sent, agenda texts not to Google).
+// names. They stand here so nobody reads the masking as "names are removed". The flow has to limit them: transfers with
+// people are not sent at all, agenda texts never go to Google.
 describe('known misses: a name nothing gives away', () => {
   const MISSES: Row[] = [
     ['tx_text', 'Lisa verjaardag', 'Lisa verjaardag'], // the first word of the text
@@ -86,9 +86,15 @@ describe('known misses: a name nothing gives away', () => {
     ['tx_text', 'HUUR SEPTEMBER JANSEN', 'HUUR SEPTEMBER JANSEN'], // a text all in capitals
     ['order_line', 'Mok met naam Lisa', 'Mok met naam Lisa'], // a name on a product
     ['tx_text', 'هدية إلى أحمد', 'هدية إلى أحمد'], // a name in Arabic script without a title
+    ['tx_text', 'cadeau Mei', 'cadeau Mei'], // a name that is a month and no other word
+    ['tx_text', 'jo verjaardag', 'jo verjaardag', ['Jo de Wit']], // two letters of a known name
+    ['tx_text', 'cadeau l i s a', 'cadeau l i s a'], // spelled letter by letter
+    ['tx_text', 'mail jan apenstaartje example punt com', 'mail jan apenstaartje example punt com'], // a mail address in words
+    ['order_line', 'Prijs per stuk 3', 'Prijs per stuk 3'], // a small number nothing labels
+    ['order_line', 'Veghel', 'Veghel'], // a town alone
   ];
-  test.each(MISSES)('%s: %s', (kind, raw, source) => {
-    expect(sound(kind, raw).source).toBe(source);
+  test.each(MISSES)('%s: %s', (...[kind, raw, source, known]) => {
+    expect(sound(kind, raw, known).source).toBe(source);
   });
 });
 

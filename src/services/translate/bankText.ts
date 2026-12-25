@@ -3,7 +3,7 @@ import { cardLine } from '@/normalise/merchant';
 
 // The descriptive part of a bank row: the only part of it that may be translated. A card line (BEA, ECOM, GEA) and every
 // other field carry the shop, a person, an account or a reference. A row without these labels (the files of ING and
-// Rabobank, Enable Banking's general form) gives nothing until real ones have been read (ruling P-12).
+// Rabobank, Enable Banking's general form) gives nothing until real ones have been read.
 
 // Everything from the next label on is another field, whatever stands in it.
 const NEXT = 'Kenmerk|Machtiging(?: ?ID)?|Machtigingskenmerk|IBAN|BIC|Incassant(?: ?ID)?|Crediteur(?: ?ID)?|Naam|Tegenrekening|Rekening|Datum|Valutadatum|Transactiedatum|Datum/Tijd|Referentie|Betalingskenmerk|Kosten|Koers|Bedrag|Kaartnummer|Pasnummer|Pasvolgnr|Volgnummer|Transactie|Terminal|Term|Land|Omschrijving';

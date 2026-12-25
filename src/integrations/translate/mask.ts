@@ -3,7 +3,7 @@ import { EMAIL, PHONE_INTL, PHONE_NL, POSTCODE } from '@/lib/pii';
 import type { Target, TextKind } from './types';
 import { CALENDAR, EVERYDAY, JOINERS, MONTH_NAMES_TOO, PARTICLES, TITLES } from './words';
 
-// What of a received text may leave the phone (docs: the amendments of the plan, 0.1; the contract is the table in
+// What of a received text may leave the phone (clarity spec section 8, "Privacy"; the contract is the table in
 // __tests__/mask.test.ts). Every rule below marks a stretch of the text as private; what no rule marked is sent, a marked
 // stretch becomes a placeholder ⟦n⟧ and its value stays here. The rules only add up: none can undo or cut into another's
 // work, so their order does not matter.
