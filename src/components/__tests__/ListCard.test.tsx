@@ -1,4 +1,4 @@
-import { StyleSheet } from 'react-native';
+import { PixelRatio, StyleSheet } from 'react-native';
 import { render } from '@testing-library/react-native';
 import { ListCard, type ListCardView } from '../ListCard';
 import { useSession } from '@/state/session';
@@ -13,6 +13,16 @@ test('a planned total goes before the cheapest shop found; without either there 
   expect(await card({ best })).toEqual(['€10.00', 'planned']);
   expect(await card({ plannedCents: null, best })).toEqual(['€72.40', 'cheapest found, estimated', 'Lidl']);
   expect(await card({ plannedCents: null, best: null })).toEqual(['planned', '–']);
+});
+
+test('the words under the total never push the name away: they take 45 % at the most and wrap, and at large text they go under the name (S-66)', async () => {
+  useSession.setState({ lang: 'nl' });
+  const v = { ...view('Maandelijks Sep'), plannedCents: null, best: { cents: 7240, words: 'goedkoopst gevonden, geschat', shop: 'Albert Heijn' } };
+  const styles = async () => { const r = await render(withSafeArea(<ListCard v={v} onOpen={jest.fn()} />)); const of = (id: string) => StyleSheet.flatten(r.getByTestId(id).props.style); const seen = [of('list-head'), of('list-text'), of('list-total')]; expect(r.getByText('goedkoopst gevonden, geschat').props.numberOfLines).toBeUndefined(); await r.unmount(); return seen; };
+  const [head, text, total] = await styles();
+  expect([head.flexWrap, text.flexBasis, text.flexShrink, total.maxWidth, total.flexShrink]).toEqual(['wrap', 88, 1, '45%', 1]);
+  const spy = jest.spyOn(PixelRatio, 'getFontScale').mockReturnValue(2);
+  try { expect((await styles())[1].flexBasis).toBe(176); } finally { spy.mockRestore(); } // 40 for the tile, 176, and up to 45 % of 340: more than a line holds
 });
 
 test('in Arabic a Latin list name stays left-to-right, an Arabic one is left alone', async () => {

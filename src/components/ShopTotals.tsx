@@ -11,7 +11,7 @@ import { estimatedCount, itemsMissing } from '@/i18n/compose';
 // prototype `[data-component=ShopTotals]` (Screen/ListDetail-Prices and its states): the whole list at each shop. A guess and a gap are said beside
 // the total they are in; one shop at the most is called the cheapest found, never "the best": the search does not give everything a shop sells.
 /** `estimated`, `missing`: how many products of the list are a guess there, or have no price. */
-export interface ShopTotalView { store: string; name: string; cents: number; best: boolean; estimated: number; missing: number }
+export interface ShopTotalView { store: string; name: string; /** Null: Kompas has no price there at all. */ cents: number | null; best: boolean; estimated: number; missing: number }
 
 /** `says`: why no shop is named, when none is. `split`: the two shops that are cheaper than any one. */
 export function ShopTotals({ rows, says, split }: { rows: ShopTotalView[]; says: string[]; split?: string }) {

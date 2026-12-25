@@ -257,7 +257,7 @@ export interface Outcome { complete: boolean; failed: Record<string, number[]> }
  * shop that is surely the best for the whole list, with a guess in the amount or not. `sig`: the list as it was (listSig). `until`: from then
  * on the list no longer has these prices. A setting: small, and it stays on this phone.
  */
-export interface ListCheck extends Outcome { sig: string; until: string; /** Until when these prices are kept at all; `until` can be midnight before that. */ fresh?: string; best: { store: string; cents: number; estimated: boolean } | null }
+export interface ListCheck extends Outcome { sig: string; /** The list was another one when the check ended: nothing is named until the next, also when it is changed back (S-30). */ changed?: true; until: string; /** Until when these prices are kept at all; `until` can be midnight before that. */ fresh?: string; best: { store: string; cents: number; estimated: boolean } | null }
 /** What a list's prices depend on: its shops, its shopping day and what each item asks for. A tick or a new name is not in it. */
 export const listSig = (l: Pick<List, 'storeKeys' | 'shoppingDay'>, p: ListProgress | undefined): string =>
   JSON.stringify([[...l.storeKeys].sort(), l.shoppingDay, (p?.items ?? '').split('\n').sort()]);

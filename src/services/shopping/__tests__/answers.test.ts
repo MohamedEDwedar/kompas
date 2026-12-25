@@ -1,10 +1,11 @@
 import { makeTestDb } from '@/data/__tests__/testDb';
-import { addItem, createList, getList, OWNER_VERDICT, pruneVerdicts, readListChecks, saveQuotes, saveVerdicts, updateItem, verdictsFor } from '@/data/repos/shopping';
+import { addItem, createList, getList, OWNER_VERDICT, pruneVerdicts, readListChecks, saveQuotes, saveVerdicts, standingCheck, updateItem, verdictsFor } from '@/data/repos/shopping';
 import { loadOpenLists } from '@/hooks/useLists';
 import { itemNorm } from '@/normalise/item';
 import { classifierFetch, type Sent } from '@/test-utils/classifierFetch';
-import { answerProduct } from '../answers';
-import { judgeEquivalence } from '../equivalence';
+import { fakeQuote } from '@/integrations/prices/testing';
+import { answerProduct, withdrawAnswer } from '../answers';
+import { judgeEquivalence, readVerdicts, type Wanted } from '../equivalence';
 import { refreshListBest } from '../listBest';
 import { cachedListQuotes, listPriceModel } from '../prices';
 import { EQUIVALENCE_VERSION } from '../shoppingQuestions';
@@ -12,6 +13,12 @@ import { EQUIVALENCE_VERSION } from '../shoppingQuestions';
 // Clarity C11 (S-52): the owner says of a product that is perhaps the one "This is it" or "Not this". That holds for the product from then on,
 // on every list and in every later check; the classifier is not asked about it again and cannot change it.
 jest.mock('@/integrations/llm/secrets', () => ({ getApiKey: jest.fn(async (id: string) => (id === 'typesafe' ? 'ts-key' : null)) }));
+
+let mockAfter: (() => Promise<unknown>) | null = null; // what happens just after a list was seen to be as it was checked
+jest.mock('@/data/repos/shopping', () => {
+  const actual = jest.requireActual('@/data/repos/shopping');
+  return { ...actual, standingCheck: async (...a: unknown[]) => { const r = await actual.standingCheck(...a), then = mockAfter; mockAfter = null; await then?.(); return r; } };
+});
 
 const NOW = new Date('2026-10-05T10:00:00Z');
 const PIECE = { sizeNorm: 1, unit: 'pc' as const };
@@ -97,4 +104,39 @@ test('what the last check came to is worked out again for every list, the Shoppi
   expect([checks.get(f.ids[1]), checks.has(f.ids[2])]).toEqual([old, false]);
   await undo();
   expect(await shown()).toEqual([['L0', null], ['L1', null], ['L2', null]]);
+});
+
+test('what the owner answered about stays on the item, apart from the other products found, and "Change" makes it a question again (S-63)', async () => {
+  const f = await shopped();
+  await refreshListBest(f.db, f.ids[0], NOW);
+  const pak = await f.quoteOf(PAK), said = async () => (await f.read()).it.answered.map((a) => [a.quote.title, a.cents, a.yes]);
+  expect(await said()).toEqual([]);
+  await answerProduct(f.db, 'Melk', await f.quoteOf(MAGERE), false, NOW);
+  await answerProduct(f.db, 'Melk', pak, true, NOW);
+  expect([await said(), (await f.read()).it.alternatives]).toEqual([[[MAGERE, 50, false], [PAK, 60, true]], []]);
+  const best = async () => (await readListChecks(f.db, f.ids)).get(f.ids[0])!.best?.store ?? null;
+  expect(await best()).toBe('lidl');
+  await withdrawAnswer(f.db, 'Melk', pak, NOW);
+  expect(await f.read()).toMatchObject({ lines: [['ah', 100]], asks: [PAK] });
+  expect([await said(), await f.kept(PAK), await best()]).toEqual([[[MAGERE, 50, false]], undefined, null]);
+});
+
+test('an answer goes before the rule for the same name and size, for what the shop sells now; what was bought is no question (review, Minor 2)', async () => {
+  const { db } = makeTestDb();
+  const wanted = new Map<number, Wanted>([[1, { name: 'Kaas', unit: 'kg', sizeNorm: 0.5 }]]), sold = fakeQuote('ah', 'kaas', { sizeNorm: 0.5, unit: 'kg' });
+  const found = () => new Map([[1, [sold, { ...sold, kind: 'receipt' as const, sourceId: 'receipts' }]]]);
+  const verdicts = async () => [await readVerdicts(db, wanted, found()), await judgeEquivalence(db, wanted, found())].map((m) => m.get(1)!.map((j) => j.verdict));
+  expect(await verdicts()).toEqual([['use', 'use'], ['use', 'use']]);
+  await answerProduct(db, 'Kaas', sold, false, NOW);
+  expect(await verdicts()).toEqual([['drop', 'use'], ['drop', 'use']]);
+});
+
+test('a list that is changed while an answer is worked out does not get the outcome as if it had been checked so (review, Minor 3)', async () => {
+  const f = await shopped();
+  await refreshListBest(f.db, f.ids[0], NOW);
+  const pak = await f.quoteOf(PAK);
+  mockAfter = () => updateItem(f.db, f.milk[0], { qty: 2 }, NOW);
+  await answerProduct(f.db, 'Melk', pak, true, NOW);
+  expect((await standingCheck(f.db, (await getList(f.db, f.ids[0]))!, NOW))!.status).toBe('changed');
+  expect((await loadOpenLists(f.db, NOW))[0].best).toBeNull();
 });

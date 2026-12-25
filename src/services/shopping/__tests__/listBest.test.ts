@@ -2,7 +2,7 @@ import { and, eq } from 'drizzle-orm';
 import { makeTestDb } from '@/data/__tests__/testDb';
 import type { Db } from '@/data/db';
 import { deleteReceipt, insertReceipt } from '@/data/repos/receipts';
-import { addItem, closeList, createList, deleteList, getList, listItems, readListChecks, removeItem, saveQuotes, saveVerdicts, setListCheck, setPlannedDays, standingCheck, updateItem, updateList, type ListCheck } from '@/data/repos/shopping';
+import { addItem, closeList, createList, deleteList, getList, listItems, listSignature, readListChecks, removeItem, saveQuotes, saveVerdicts, setListCheck, setPlannedDays, standingCheck, updateItem, updateList, type ListCheck } from '@/data/repos/shopping';
 import { priceQuotes, settings, shoppingItems } from '@/data/schema';
 import type { Offer } from '@/engine/priceTypes';
 import { loadOpenLists } from '@/hooks/useLists';
@@ -167,6 +167,18 @@ describe('what a check is worth later', () => {
   test('after midnight it is another day, until they go', async () => {
     const at = await worth(evening);
     expect([await at(later(11, 59)), await at(later(12)), await at(later(15, 59)), await at(later(16))]).toEqual(['stands', 'changed', 'changed', 'over']);
+  });
+  test('a list that was changed while it was asked about: the outcome is of the list that was asked about, with what it came to, and no later list is it (S-30, S-64)', async () => {
+    const f = await listOf();
+    const list = async () => (await getList(f.db, f.id))!, asked = await listSignature(f.db, await list());
+    await updateItem(f.db, f.ids.melk, { qty: 3 }, NOW);
+    await refreshListBest(f.db, f.id, NOW, { complete: true, failed: {} }, asked);
+    const now = async () => { const { status, check } = (await standingCheck(f.db, await list(), later(0, 5)))!; return [status, check.complete, check.sig === asked, check.best]; };
+    expect(await now()).toEqual(['changed', true, true, null]);
+    await updateItem(f.db, f.ids.melk, { qty: 1 }, NOW); // changed back
+    expect([await now(), await f.shown()]).toEqual([['changed', true, true, null], null]);
+    await refreshListBest(f.db, f.id, NOW);
+    expect(await now()).toEqual(['stands', true, true, lidl]);
   });
   test('another list, until they go', async () => {
     const at = await worth(NOW, 'changed');

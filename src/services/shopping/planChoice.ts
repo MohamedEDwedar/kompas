@@ -16,7 +16,7 @@ const sameAs = (a: PlanKind, b: PlanKind, m: PriceModel): boolean =>
  * shops' apps were asked; of a plan without any, the day of the price file, which is made once a day. A receipt is always of an earlier day, and says
  * so itself. Null once something was paid: the shopping has begun.
  */
-export function oldPlanDay(items: Pick<ItemView, 'plannedStore' | 'plannedSource' | 'plannedDay' | 'paidCents'>[], today: string): string | null {
+export function oldPlanDay(items: Pick<ItemView, 'plannedStore' | 'plannedSource' | 'plannedDay' | 'paidCents'>[], today: string, _askedOn?: string | null): string | null {
   if (items.some((i) => i.paidCents != null)) return null;
   const first = (kind: PriceKind) => items.flatMap((i) => (i.plannedStore && i.plannedDay && priceKindOf(i.plannedSource) === kind ? [i.plannedDay] : [])).sort()[0];
   const asked = first('app'), file = first('file');

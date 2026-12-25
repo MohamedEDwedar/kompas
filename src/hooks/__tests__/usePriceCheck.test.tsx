@@ -3,7 +3,7 @@ import { act, renderHook, waitFor } from '@testing-library/react-native';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { makeTestDb } from '@/data/__tests__/testDb';
 import type { Db } from '@/data/db';
-import { addItem, createList, getList, listItems, readListChecks, removeItem, saveVerdicts, setListCheck, setPlanned, updateItem, updateList, type ListCheck } from '@/data/repos/shopping';
+import { addItem, createList, getList, listItems, readListChecks, removeItem, saveVerdicts, setListCheck, setPlanned, standingCheck, updateItem, updateList, type ListCheck } from '@/data/repos/shopping';
 import { PriceSourceUnavailable } from '@/integrations/prices/types';
 import { fakeQuote, fakeSource } from '@/integrations/prices/testing';
 import { itemNorm } from '@/normalise/item';
@@ -102,7 +102,7 @@ test('a check that could not ask everything says how many are left', async () =>
   await act(async () => { r.result.current.check.start(); });
   await waitFor(() => expect(r.result.current.check.running).toBe(false));
   await waitFor(() => expect(r.result.current.check.skipped).toBeGreaterThan(0));
-  expect(r.result.current.check.skipped).toBeGreaterThan(0);
+  await waitFor(() => expect(r.result.current.prices.outcome).toMatchObject({ status: 'stands', complete: false, askedOn: '2026-09-23' })); // also after a restart, when the number is gone
 });
 
 test('choosing a plan sets chosen_plan and each item\'s planned store, cost and source; items without a price lose theirs', async () => {
@@ -253,11 +253,11 @@ describe('a list that changes while its prices are checked', () => {
     await edit(db, list, ids);
     await act(async () => { gate.release(); });
     await waitFor(() => expect(r.result.current.check.running).toBe(false));
-    const none = [null, null], lidl = ['lidl', 'lidl'];
-    expect([what, await named()]).toEqual([what, undo ? none : lidl]);
+    const none = [null, null], lidl = ['lidl', 'lidl'], worth = async () => (await standingCheck(db, (await getList(db, list))!, NOW))!.status;
+    expect([what, await named(), await worth()]).toEqual([what, undo ? none : lidl, undo ? 'changed' : 'stands']); // the page gives that as the reason (S-64)
     if (!undo) return;
     await undo(db, list, ids); // back to the list that was asked about: its outcome was worked out for the other one
-    expect(await named()).toEqual(none);
+    expect([await named(), await worth()]).toEqual([none, 'changed']);
     await act(async () => { r.result.current.check.start(); });
     await waitFor(() => expect(r.result.current.check.running).toBe(false));
     expect(await named()).toEqual(lidl);
@@ -304,6 +304,15 @@ test('a check that brings prices ends the chosen plan; one without a connection 
   mockNet = { isConnected: true, isInternetReachable: true };
   await run(r);
   expect(await planned()).toEqual([null, 0]);
+});
+
+test('a plan that was chosen on another phone is not ended by a check on this one (review, Minor 4)', async () => {
+  const { db, list } = await fixture();
+  await updateList(db, list, { chosenPlan: 'per_item' }, NOW); // shared; which shop it plans for each product is not
+  const r = await mount(list);
+  await act(async () => { r.result.current.check.start(); });
+  await waitFor(() => expect(r.result.current.check.running).toBe(false));
+  expect((await getList(db, list))!.chosenPlan).toBe('per_item');
 });
 
 test('nothing is claimed about the prices of the list as it was: not while the new ones are read, and not after it', async () => {

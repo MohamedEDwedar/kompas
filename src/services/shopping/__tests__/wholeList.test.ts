@@ -268,11 +268,9 @@ describe('what Kompas does not know keeps a shop from being the best', () => {
     const lacks = (b: number) => model([[unjudged('a', 499), at('b', 549), at('c', 600)], [at('a', 1000), at('b', b), at('c', 950)]], { usual: 'a' }).cheaper.plans.one_store;
     expect([lacks(740), lacks(760)]).toEqual([true, false]); // 2,60 and 2,40, less 0,50
   });
-  test('and it has to be saved per kilo too (S-25); so has what a third stop saves', () => {
+  test('and it has to be saved per kilo too (S-25)', () => {
     const cheese = (size: number) => [[at('a', 449, { sizeNorm: 0.5, unit: 'kg' }), at('b', 249, { sizeNorm: size, unit: 'kg' })], [at('a', 1000), at('b', 1000)]];
     expect([0.5, 0.25].map((size) => model(cheese(size), { usual: 'a' }).cheaper.plans.one_store)).toEqual([true, false]); // 2,00; 0,49 dearer for as much
-    const third = (size: number) => model([[at('a', 100), at('b', 500), at('c', 500)], [at('a', 500), at('b', 100), at('c', 500)], [at('a', 449, { sizeNorm: 0.5, unit: 'kg' }), at('b', 449, { sizeNorm: 0.5, unit: 'kg' }), at('c', 249, { sizeNorm: size, unit: 'kg' })]]);
-    expect([third(0.5).cheaper.third, third(0.25).cheaper.third]).toEqual([true, false]);
   });
   test('a check with an open question names neither, and guesses nothing that was not asked (S-21)', () => {
     const rows = [[at('a', 300), at('b', 500)], [at('a', 500), at('b', 280)]];
@@ -430,19 +428,13 @@ describe('what is called cheaper (S-46, S-51, S-53): from € 2 at the least, in
     expect([unjudged('c', 300), perhaps('c', 459), perhaps('c', 460), dropped(perhaps('c', 300))].map((x) => third(x).cheaper.split)).toEqual([false, false, true, true]);
     expect(defaultPlan(m, null)).toBe('two_stores'); // it is still the cheapest way that is known
   });
-  test('nor a third stop, when another pair of shops perhaps comes that close', () => {
-    const m = (...more: Judged[]) => model([[at('a', 100), at('b', 500), at('c', 500)], [at('a', 500), at('b', 100), at('c', 500), ...more], [at('a', 460), at('b', 449), at('c', 149)]]).cheaper.third;
-    expect([m(), m(perhaps('c', 400)), m(perhaps('c', 120)), m(dropped(perhaps('c', 120)))]).toEqual([true, true, false, true]); // a and c for 3,69, all three for 3,49
-  });
-  test('a plan beside the usual shop, also when that is not known to have a product; and a third stop', () => {
+  test('a plan beside the usual shop, also when that is not known to have a product', () => {
     const coffee = (...more: Judged[]) => model([[at('a', 799), at('b', 549), ...more], [at('a', 1000), at('b', 1000)]], { usual: 'a' }).cheaper.plans.one_store;
     expect([coffee(), coffee(perhaps('a', 749)), coffee(perhaps('a', 700)), coffee(perhaps('b', 500))]).toEqual([true, true, false, true]);
     expect(model([[at('b', 549), at('c', 600)], [at('a', 1000), at('b', 700), at('c', 950)]], { usual: 'a' }).cheaper.plans.one_store).toBe(true); // 3,00 on the second one
-    const third = (...more: Judged[]) => model([[at('a', 100), at('b', 500), at('c', 500)], [at('a', 500), at('b', 100), at('c', 500)], [at('a', 460), at('b', 449), at('c', 149), ...more]]).cheaper.third;
-    expect([third(), third(perhaps('b', 420)), third(perhaps('b', 340))]).toEqual([true, true, false]);
   });
   test('nothing without a usual shop, or with a question open; and no amount in the model', () => {
-    const none = { split: false, third: false, plans: { one_store: false, two_stores: false, per_item: false } };
+    const none = { split: false, plans: { one_store: false, two_stores: false, per_item: false } };
     expect(model(rows()).cheaper.plans).toEqual(none.plans);
     expect(model(rows(), { complete: false, usual: 'a' }).cheaper).toEqual(none);
     const m = model(rows(), { usual: 'a' });
@@ -463,21 +455,79 @@ describe('the products the owner is asked about (S-52)', () => {
   test('not a size that is not compared, nor a receipt: those say why they do not count', () => {
     const rows = [kilo('a', 449, 0.5), { ...kilo('b', 120, 0.1), verdict: 'alternative' as const }, { ...kilo('b', 399, 0.45, { kind: 'receipt', sizeNorm: null, unit: null }), verdict: 'alternative' as const }];
     const it = model([rows]).items.get(1)!;
-    expect([it.asks, it.alternatives.length, it.undecided.size]).toEqual([[], 2, 0]);
+    expect([it.asks, it.alternatives.length]).toEqual([[], 2]);
     const open = model([[at('a', 129), perhaps('a', 140)]]).items.get(1)!;
-    expect([open.asks, [...open.undecided].map((q) => q.priceCents)]).toEqual([[], [140]]);
+    expect([open.asks, open.alternatives.map((q) => q.priceCents)]).toEqual([[], [140]]);
   });
   test('at most three a shop: first what the classifier doubted, the cheapest first, then what nobody judged, as the shop gave it; the same product of two sources once', () => {
     const named = (j: Judged, title: string, over: Partial<Quote> = {}): Judged => ({ ...j, quote: { ...j.quote, title, ...over } });
     const rows = [at('a', 200), named(unjudged('b', 150), 'p'), named(unjudged('b', 90), 'q'), named(perhaps('b', 130), 'r'), named(perhaps('b', 110), 's'), named(perhaps('b', 111), 's', { kind: 'file', sourceId: 'checkjebon' }), named(unjudged('a', 80), 't')];
     expect(asked(rows)).toEqual([['a', 80, 80], ['b', 110, 110], ['b', 130, 130], ['b', 150, 150]]);
   });
-  test('an item\'s cheapest price is named only when the check got every answer and no cheaper product is open', () => {
-    const named = (rows: Judged[], o: Options = {}) => model([rows], o).items.get(1)!.named;
-    const two = [at('a', 129), at('b', 120)];
-    expect([named(two), named([...two, perhaps('a', 125)]), named([...two, perhaps('a', 115)]), named([...two, unjudged('c', 100)]), named([...two, dropped(perhaps('a', 50))]), named(two, { complete: false }), named([perhaps('a', 50)])])
-      .toEqual([true, true, false, false, true, false, false]);
+});
+
+// Review of step 8, Critical 1 (S-61): the sheet of one item says "Cheapest found" too, by the same rules as the list.
+describe('the cheapest shop found for one item (S-61)', () => {
+  const kg = (store: string, cents: number, size: number, over: Partial<Quote> = {}) => at(store, cents, { sizeNorm: size, unit: 'kg', ...over });
+  const file = (j: Judged, title = 'y'): Judged => ({ ...j, quote: { ...j.quote, kind: 'file', sourceId: 'checkjebon', title } });
+  const usual: Options = { wanted: { 1: { name: 'x', unit: 'kg', sizeNorm: 0.5 } } };
+  const named = (rows: Judged[], o: Options = {}) => { const it = model([rows], o).items.get(1)!; return it.named ? it.best!.store : null; };
+  const big = kg('b', 449, 0.5);
+  test('a smaller pack that costs less is not cheaper: 250 g for 2,49 beside 500 g for 4,49', () => {
+    const rows = [kg('a', 249, 0.25), big];
+    expect([named(rows), named(rows, usual)]).toEqual([null, null]); // 4,98 for as much
+    expect(named([kg('a', 220, 0.25), big])).toBe('a'); // 4,40
   });
+  test('nor is one of which nobody knows what is in it, unless half of the usual size would do', () => {
+    expect([named([sizeless('a', 399), big]), named([sizeless('a', 224), big]), named([kg('a', 400, 0.5), sizeless('b', 700)])]).toEqual([null, 'a', null]);
+    expect(named([sizeless('a', 100), sizeless('b', 449)])).toBe('a'); // 2,00 at the most against 2,24 at the least
+  });
+  test('nor when another shop has a cheaper pack that only the price file knows; an older price of the same pack is no doubt', () => {
+    const rows = (j: Judged) => [kg('a', 400, 0.5), big, j];
+    expect([named(rows(file(kg('b', 350, 0.5)))), named(rows(file(kg('b', 350, 0.5), 'x')))]).toEqual([null, 'a']);
+    expect(named([...rows(file(kg('b', 350, 0.5))).slice(0, 2), file(kg('a', 350, 0.5))])).toBe('a'); // its own cheaper pack makes it no dearer
+  });
+  test('a product that is perhaps the one, or that nobody judged, is a doubt at any shop; not a dearer one, nor another product', () => {
+    const two = [at('a', 129), at('b', 120)];
+    expect([named(two), named([...two, perhaps('a', 125)]), named([...two, perhaps('a', 115)]), named([...two, unjudged('c', 100)]), named([...two, unjudged('c', 121)]), named([...two, dropped(perhaps('a', 50))])]).toEqual(['b', 'b', null, null, 'b', 'b']);
+    expect(named([...two, perhaps('b', 90)])).toBeNull(); // the sheet asks about it under this very line
+    expect(named([at('a', 449, { sizeNorm: 0.5, unit: 'kg' }), kg('b', 480, 0.5), { ...kg('b', 460, 1), verdict: 'alternative', yes: 0.7 }])).toBeNull(); // more at the till, half the price for as much
+  });
+  test('beside the owner\'s own pack another size is no doubt (S-42)', () => {
+    const rows = [kg('a', 400, 0.5), big, { ...kg('b', 350, 0.45), verdict: 'alternative' as const, yes: 0.7 }];
+    expect([named(rows), named(rows, usual)]).toEqual([null, 'a']);
+  });
+  test('it takes a price at two shops and every answer; a guess is not found, so it is no rival (P-7); at the same price the first is not dearer', () => {
+    const two = [at('a', 100), at('b', 100)];
+    expect([named([at('a', 100)]), named([perhaps('a', 50)]), named(two), named(two, { complete: false })]).toEqual([null, null, 'a', null]);
+    // c asks three quarters of what the others ask, so it is guessed below them
+    const rest = [[at('a', 200), at('b', 210), at('c', 150)], [at('a', 300), at('b', 310), at('c', 230)], [at('a', 400), at('b', 410), at('c', 300)]];
+    const first = (row: Judged[]) => { const it = model([row, ...rest]).items.get(1)!; return [it.lines.map((l) => [l.store, !!l.estimated]), it.named]; };
+    expect(first([at('a', 100), at('b', 110)])).toEqual([[['c', true], ['a', false], ['b', false]], true]);
+    expect(first([at('a', 100)])).toEqual([[['c', true], ['a', false], ['b', true]], false]);
+  });
+});
+
+// Review of step 8, Important 1 (S-62): "Counted from now on" has to be true.
+describe('a yes is asked only where it makes the product the price of its shop (S-62)', () => {
+  const kg = (store: string, cents: number, size: number, over: Partial<Quote> = {}) => at(store, cents, { sizeNorm: size, unit: 'kg', ...over });
+  const open = (j: Judged): Judged => ({ ...j, verdict: 'alternative', yes: 0.7 });
+  /** What is asked about a's product, and whether it is a's price once the owner said yes. */
+  const asked = (rows: Judged[], about: Judged, o: Options = {}) => {
+    const all = [...rows, about], it = model([all], o).items.get(1)!;
+    const yes = model([all.map((j) => (j === about ? { ...j, verdict: 'use' as const, owner: true as const } : j))], o).items.get(1)!;
+    return [it.asks.map((x) => x.counts), yes.lines.find((l) => l.store === about.quote.store)?.chosen === about.quote];
+  };
+  const half = [kg('a', 449, 0.5), kg('b', 460, 0.5)];
+  test.each<[string, Judged[], Judged, boolean]>([
+    ['a pack without a size, where the shop has one with a size', half, open(sizeless('a', 350)), false],
+    ['one piece beside packs by weight', half, open(at('a', 350)), false],
+    ['a pack that only the price file has, where the app has another', half, open(kg('a', 350, 0.5, { kind: 'file', sourceId: 'checkjebon', title: 'y' })), false],
+    ['a cheaper pack of the same size', half, open(kg('a', 350, 0.5)), true],
+    ['a pack without a size, where the shop has no price', half.slice(1), open(sizeless('a', 350)), true],
+    ['a pack without a size, where its price is of one too', [sizeless('a', 449), kg('b', 460, 0.5)], open(sizeless('a', 350)), true],
+    ['a pack without a size, where the shop is only known from a receipt', [kg('a', 449, 0.5, { kind: 'receipt', sourceId: 'receipts' }), kg('b', 460, 0.5)], open(sizeless('a', 350)), true],
+  ])('%s', (_what, rows, about, counts) => { expect(asked(rows, about)).toEqual([[counts], counts]); });
 });
 
 describe('which plan the owner is offered first', () => {
@@ -509,13 +559,6 @@ describe('which plan the owner is offered first', () => {
     const plan = (notHere: number[], estimatedItems: number): Plan => ({ totalCents: 0, priced: 6, unpriced: 0, byStore: {}, notHere, estimatedItems });
     const m = (guessed: number): PriceModel => ({ ...model([[at('a', 100)]]), plans: { one_store: plan([6], 0), two_stores: plan([], guessed), per_item: plan([], 0) } });
     expect([worthSplitting(m(0)), worthSplitting(m(1))]).toEqual([true, false]);
-  });
-  test('what a third stop saves is what is left when two shops could have had the guessed product for less', () => {
-    // a and b ask 1,2 times the average, so both are guessed at € 1,20 for the product that c sells at € 1,00
-    const four = [[at('a', 100), at('b', 500), at('c', 500)], [at('a', 500), at('b', 100), at('c', 500)], [at('a', 300), at('b', 300), at('c', 200)], [at('a', 300), at('b', 300), at('c', 200)]];
-    const m = model([...four, [at('c', 100)]]);
-    expect([m.plans.two_stores.totalCents, m.plans.two_stores.estimatedItems, m.plans.per_item.totalCents]).toEqual([920, 1, 700]);
-    expect([model(four).cheaper.third, m.cheaper.third]).toEqual([true, false]); // 8,00 against 6,00 for the four; the fifth costs 1,00 at c and can be 0,60 at a: 1,60
   });
 });
 

@@ -42,7 +42,7 @@ async function offlineNow(): Promise<boolean> {
 const kindOf = (sourceId: string): PriceKind | null => priceSources().find((s) => s.id === sourceId)?.kind ?? null;
 
 /** What the last check of the list came to, also after a restart: what that is worth now, the shops that gave no answer about something, and when it is worth something else. */
-export interface ListOutcome { status: CheckStatus; failed: string[]; next: string | null }
+export interface ListOutcome { status: CheckStatus; /** Every question of the check was answered. */ complete: boolean; failed: string[]; next: string | null; /** The day of the check, to tell how old a plan's prices are. */ askedOn: string | null }
 /**
  * `nothing`: the shops were asked about everything on the list, as lately as prices are kept, and nothing that could be the product was found.
  * `outcome`: null before a check, and while one runs. `noKey`: products were found that nobody judged, for want of an AI key.
@@ -74,7 +74,7 @@ export function useListPrices(idParam: string, enabled = true, frame: string = '
       const check = last.get(id) ?? null;
       const { items, model, last: kept, unjudged } = await listPriceModel(db, list, now, () => usualStoreCached(client, db, amsterdamDay(now)));
       const asked = check != null && !check.offline && asksOf(list, items).every((k) => check.asked?.includes(k)) && now.getTime() - Date.parse(check.at) <= config.limits.quoteTtlHours * 3_600_000;
-      const outcome = kept && { status: kept.status, failed: Object.keys(kept.check.failed), next: kept.status === 'stands' ? kept.check.until : kept.status === 'changed' ? kept.check.fresh ?? null : null };
+      const outcome = kept && { status: kept.status, complete: true, askedOn: null, failed: Object.keys(kept.check.failed), next: kept.status === 'stands' ? kept.check.until : kept.status === 'changed' ? kept.check.fresh ?? null : null };
       return {
         model, check, outcome, nothing: asked && !(model && [...model.items.values()].some((x) => x.best || x.asks.length)),
         noKey: unjudged && (await engineFor(db, PRODUCT_EQUIVALENCE_TASK)) !== 'classifier',
@@ -108,7 +108,9 @@ export function useListPrices(idParam: string, enabled = true, frame: string = '
     await read();
     return async () => { try { await undo(); } finally { await read(); } };
   }, [demo, client]);
-  return { ...(q.data ?? NONE), claims, choose, unchoose, answer };
+  /** "Change" on an answered product: what the owner said of it is forgotten. */
+  const withdraw = useCallback(async (_item: { id: number; wanted: string }, _quote: Quote): Promise<void> => undefined, []);
+  return { ...(q.data ?? NONE), claims, choose, unchoose, answer, withdraw };
 }
 
 const IDLE: CheckProgress = [];

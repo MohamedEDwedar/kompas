@@ -1,3 +1,4 @@
+import { PixelRatio, StyleSheet } from 'react-native';
 import { act, fireEvent, render } from '@testing-library/react-native';
 import { makeTestDb } from '@/data/__tests__/testDb';
 import type { Db } from '@/data/db';
@@ -19,22 +20,25 @@ jest.mock('@/data/db', () => ({ getDb: () => mockDb }));
 jest.mock('@/integrations/llm/secrets', () => ({ getApiKey: jest.fn(async () => null) }));
 jest.mock('@/lib/clock', () => ({ ...jest.requireActual('@/lib/clock'), getClock: () => () => new Date('2026-09-23T10:00:00Z'), useClock: () => new Date('2026-09-23T10:00:00Z') }));
 
-const NOW = new Date('2026-09-23T10:00:00Z'), PIECE = { sizeNorm: 1, unit: 'pc' as const };
+const NOW = new Date('2026-09-23T10:00:00Z'), PIECE = { sizeNorm: 1, unit: 'pc' as const }, LITRE = { sizeNorm: 1, unit: 'l' as const };
 beforeEach(() => {
   useSession.setState({ lang: 'en', demo: false, state: null, theme: 'light' });
   useOverlay.setState({ sheet: null, toast: null });
 });
 
-/** Milk at Albert Heijn; at Lidl one the classifier doubts, and four nobody judged. */
-async function sheet() {
+type Row = readonly [store: string, title: string, cents: number, size?: { sizeNorm: number | null; unit: 'l' | null }];
+const MILK: readonly Row[] = [['ah', 'melk', 129], ['lidl', 'pak', 99], ['lidl', 'fles', 109], ['lidl', 'kan', 119], ['lidl', 'vat', 899], ['lidl', 'tank', 999]];
+/** Milk at Albert Heijn; at Lidl one the classifier doubts, and four nobody judged. `right`: the titles that were judged to be the product, of a litre. */
+async function sheet(rows = MILK, right: string[] = []) {
   const { db } = makeTestDb();
   mockDb = db;
   const list = await createList(db, { name: 'L', rhythm: 'week', startsOn: '2026-09-21', endsOn: '2026-09-27', stores: ['ah', 'lidl'] }, NOW);
   const item = await addItem(db, { listId: list, text: 'melk', productId: null, origin: 'typed' }, NOW);
   const at = NOW.toISOString(), judged = { wantedNorm: 'melk', ...PIECE, promptVersion: EQUIVALENCE_VERSION, judgedAt: at };
-  await saveVerdicts(db, [{ ...judged, store: 'ah', titleNorm: 'melk', verdict: 'use', yes: 0.95 }, { ...judged, store: 'lidl', titleNorm: 'pak', verdict: 'alternative', yes: 0.7 }]);
-  await saveQuotes(db, ([['ah', 'melk', 129], ['lidl', 'pak', 99], ['lidl', 'fles', 109], ['lidl', 'kan', 119], ['lidl', 'vat', 899], ['lidl', 'tank', 999]] as const).map(([storeKey, title, priceCents]) => ({
-    queryNorm: 'melk', storeKey, sourceId: storeKey, kind: 'app' as const, title, ...PIECE, priceCents, unitPriceCents: null, offerJson: null, url: null, fetchedAt: at, cachedAt: at,
+  await saveVerdicts(db, [{ ...judged, store: 'ah', titleNorm: 'melk', verdict: 'use', yes: 0.95 }, { ...judged, store: 'lidl', titleNorm: 'pak', verdict: 'alternative', yes: 0.7 },
+    ...right.map((titleNorm) => ({ ...judged, ...LITRE, store: 'ah', titleNorm, verdict: 'use' as const, yes: 0.95 }))]);
+  await saveQuotes(db, rows.map(([storeKey, title, priceCents, size]) => ({
+    queryNorm: 'melk', storeKey, sourceId: storeKey, kind: 'app' as const, title, ...(size ?? PIECE), priceCents, unitPriceCents: null, offerJson: null, url: null, fetchedAt: at, cachedAt: at,
   })));
   await refreshListBest(db, list, NOW);
   const client = testQueryClient();
@@ -47,7 +51,7 @@ async function sheet() {
 
 test('three products of a shop at a time, the doubted one first; an answer brings the next and is kept for good', async () => {
   const { r, tap, kept } = await sheet();
-  const on = () => ['pak', 'fles', 'kan', 'vat', 'tank'].filter((t) => r.queryByText(t) || r.queryByText(new RegExp(`^${t} ·`)));
+  const on = () => ['pak', 'fles', 'kan', 'vat', 'tank'].filter((t) => r.queryByText(t) || r.queryByText(new RegExp(`^${t} · (?!your answer)`)));
   expect(r.getAllByText('This is it')).toHaveLength(3);
   expect(on()).toEqual(['pak', 'fles', 'kan', 'vat', 'tank']); // the last two among the other products found
   expect(r.getByText('no price')).toBeTruthy();
@@ -55,6 +59,7 @@ test('three products of a shop at a time, the doubted one first; an answer bring
   await tap('Not this');
   expect(await kept('pak')).toEqual(['drop', true]);
   expect([on(), r.getAllByText('This is it').length]).toEqual([['fles', 'kan', 'vat', 'tank'], 3]);
+  expect(r.getByText('pak · your answer: not this')).toBeTruthy();
   await tap('This is it'); // fles, 1,09: what is dearer than that is asked no more
   expect(await kept('fles')).toEqual(['use', true]);
   expect(r.queryByText('Is this it?')).toBeNull();
@@ -81,4 +86,32 @@ test('an answer that cannot be kept says so and changes nothing', async () => {
   expect(r.getAllByText('This is it')).toHaveLength(3);
   full.mockRestore();
   expect((await db.select().from(priceVerdicts)).some((v) => v.promptVersion === OWNER_VERDICT)).toBe(false);
+});
+
+test('a wrong tap can be put right later: "Change" makes it a question again, for this sheet and for what the check came to (S-63)', async () => {
+  const { db, list, r, tap, kept } = await sheet();
+  const best = async () => (await readListChecks(db, [list])).get(list)!.best?.store ?? null;
+  await tap('This is it');
+  expect([await best(), r.queryByText('Is this it?')]).toEqual(['lidl', null]);
+  useOverlay.setState({ toast: null }); // long after its Undo is gone
+  await tap('Change');
+  expect([await kept('pak'), await best(), r.queryByText(/your answer/), r.getAllByText('This is it').length]).toEqual([null, null, null, 3]);
+  await tap('Not this');
+  expect(await kept('pak')).toEqual(['drop', true]);
+});
+
+test('a product whose size nobody can read is only asked "Not this" where the shop has one with a size, and says why it does not count (S-62)', async () => {
+  const { r, tap, kept } = await sheet([['ah', 'melk', 129, LITRE], ['ah', 'duur', 199, LITRE], ['ah', 'zak', 99, { sizeNorm: null, unit: null }]], ['melk', 'duur']);
+  for (const s of ['Is this it?', 'zak · not counted: size unknown', 'Not this', 'duur']) expect(r.getAllByText(s)).toHaveLength(1);
+  for (const s of ['This is it', /until you say so/, /other product$/]) expect(r.queryByText(s)).toBeNull(); // "duur" is the product, and only costs more (review, Minor 5)
+  await tap('Not this');
+  expect(await kept('zak')).toEqual(['drop', true]);
+  expect(r.getByText('zak · your answer: not this')).toBeTruthy();
+});
+
+test('at large text the two answers stand under each other, each in a button as wide as the sheet (review, Minor 6)', async () => {
+  const direction = async () => { const { r } = await sheet(); const d = StyleSheet.flatten(r.getAllByTestId('answer-row')[0].props.style).flexDirection; await r.unmount(); return d; };
+  expect(await direction()).toBe('row');
+  const spy = jest.spyOn(PixelRatio, 'getFontScale').mockReturnValue(2);
+  try { expect(await direction()).toBe('column'); } finally { spy.mockRestore(); }
 });

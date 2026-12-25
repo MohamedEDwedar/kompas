@@ -76,9 +76,9 @@ function demoJudged(state: Frame, ids: number[]): Map<number, Judged[]> {
 }
 
 /** What the last check of the demo's list came to: whether it still stands, and the shops that gave no answer. */
-export function demoOutcome(state: string | null): { status: CheckStatus; failed: string[]; next: null } | null {
+export function demoOutcome(state: string | null): { status: CheckStatus; complete: boolean; failed: string[]; next: null; askedOn: string } | null {
   if (!isPriceFrame(state) || state === 'checking') return null;
-  return { status: state === 'prices-changed' ? 'changed' : 'stands', failed: state === 'prices-noanswer' ? ['jumbo'] : [], next: null };
+  return { status: state === 'prices-changed' ? 'changed' : 'stands', complete: state !== 'prices-noanswer', failed: state === 'prices-noanswer' ? ['jumbo'] : [], next: null, askedOn: '2026-09-13' };
 }
 
 /** The frames' prices: `checking` has the first seven items priced, the others all eleven; `prices-changed` has a product more that nobody was asked about. */
@@ -103,5 +103,5 @@ export function demoCheck(state: string | null) {
 
 /** The sheets of one item over Today: Kipfilet (the counted offer), Eieren (the sources disagree), Volkoren brood (a guess) and Appelsap (perhaps the one), each with the frame its prices come from. */
 export const DEMO_PRICE_ITEMS = {
-  prices: { itemId: 4, frame: 'prices' }, differ: { itemId: 5, frame: 'prices-noanswer' }, estimated: { itemId: 3, frame: 'prices' }, alternative: { itemId: 9, frame: 'prices-unsure' },
+  prices: { itemId: 4, frame: 'prices' }, differ: { itemId: 5, frame: 'prices-noanswer' }, estimated: { itemId: 3, frame: 'prices' }, alternative: { itemId: 9, frame: 'prices-unsure' }, answered: { itemId: 9, frame: 'prices-unsure' },
 } as const satisfies Record<string, { itemId: number; frame: Frame }>;

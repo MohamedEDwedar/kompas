@@ -45,7 +45,7 @@ beforeEach(() => {
 afterAll(() => useSession.setState({ lang: 'en', demo: false, state: null, theme: 'light' }));
 
 const CARD = 'The whole list per shop', CHIP = 'Cheapest found', FOUND = 'From the prices Kompas found.';
-const UNSURE = 'The difference is too small or too uncertain to name the cheapest shop.', CHANGED = 'The list or the day changed after this check. Check again to compare the shops.', KEY = 'Without an AI key, Kompas counts few prices.';
+const UNSURE = 'The difference is too small or too uncertain to name the cheapest shop.', CHANGED = 'The list or the day changed after this check. Check again to compare the shops.', KEY = 'Without an AI key, Kompas counts few prices.', LEFT = 'No cheapest shop is named, because not all prices were checked.';
 
 const settle = (ms = 40) => act(async () => { await new Promise((done) => setTimeout(done, ms)); });
 async function renderList(id = 'weekboodschappen') {
@@ -181,7 +181,7 @@ describe('Check prices: the demo frames', () => {
     const r = await renderList();
     await toEnd(r);
     expect(r.getByTestId('screen-list-detail-prices')).toBeTruthy();
-    for (const s of ['Suggested plan', '€34.93', 'Lidl + Albert Heijn', CARD, 'Jumbo', '€40.70', '1 estimated', '€41.95', '€34.46', '1 item missing', SPLIT, FOUND, 'Check again',
+    for (const s of ['Suggested plan', '€34.93', 'Lidl + Albert Heijn', CARD, 'Jumbo', '€40.70', '1 estimated', '€41.95', '€34.46', '1 item without a price', SPLIT, FOUND, 'Check again',
       '25 % off', 'confirmed', '2 for €3', '2nd half price: buy 2', 'no price', 'Prices from today 11:42. Offers that end before your shopping day are ignored.']) expect(r.getAllByText(s).length).toBeGreaterThan(0);
     expect(r.getAllByText(CHIP)).toHaveLength(1);
     for (const s of [/not available right now/, 'alternative?', UNSURE, /saves/, /[Bb]est/]) expect(r.queryByText(s)).toBeNull();
@@ -196,9 +196,9 @@ describe('Check prices: the demo frames', () => {
   });
 
   test.each([
-    ['prices-unsure', [CARD, UNSURE, OPEN, FOUND, 'alternative?', '1 estimated', '1 item missing'], [CHIP, SPLIT, AWAY, CHANGED, KEY], 'the difference is not sure'],
+    ['prices-unsure', [CARD, UNSURE, OPEN, FOUND, 'alternative?', '1 estimated', '1 item without a price'], [CHIP, SPLIT, AWAY, CHANGED, KEY, LEFT], 'the difference is not sure'],
     ['prices-noanswer', [CARD, AWAY, FOUND, 'Jumbo prices are not available right now.', 'Its prices come from the price file of 12 Sep. The other sources still count.', 'Try again', '€39.18'], [CHIP, SPLIT, UNSURE, OPEN, CHANGED, '1 estimated'], 'a shop did not answer'],
-    ['prices-changed', [CARD, CHANGED, FOUND, '€40.70', 'Roomboter 250 g'], [CHIP, SPLIT, UNSURE, AWAY], 'the list changed'],
+    ['prices-changed', [CARD, CHANGED, FOUND, '€40.70', 'Roomboter 250 g', 'Aldi'], [CHIP, SPLIT, UNSURE, AWAY], 'the list changed'],
     ['prices-nokey', [KEY, 'Only products with exactly the same name count now, and what is on your receipts.', 'Add a key', 'Suggested plan', '€14.98', 'alternative?'], [CARD, CHIP, SPLIT, FOUND, UNSURE], 'no AI key'],
   ])('%s: what it says, and what it does not', async (state, says, not, _why) => {
     useSession.setState({ state });
@@ -470,6 +470,27 @@ describe('Check prices: real data, fake sources', () => {
       expect([some.queryByText('Suggested plan') != null, says(some)]).toEqual([true, []]);
     });
 
+    test('a shop of the list without any price has its row too, says so, and is no rival (S-65)', async () => {
+      const { list } = await fixture(GOODS, ['ah', 'lidl', 'dirk']);
+      const r = await renderReal(list, [app('ah', CHEAP), app('lidl', DEAR), app('dirk', {})]);
+      await check(r);
+      expect(says(r)).toContain(CHIP);
+      expect(['ah', 'lidl', 'dirk'].map((s) => r.queryAllByTestId(`price-total-${s}`).length)).toEqual([1, 1, 1]);
+      expect(r.getAllByText('no price')).toHaveLength(1);
+      expect(r.getByText('Dirk')).toBeTruthy();
+    });
+
+    test('a check that left questions out says so as the reason, also after a restart, and not that an answer could help (S-64)', async () => {
+      const { db, list } = await fixture(GOODS, ['ah', 'lidl']);
+      const r = await renderReal(list, [app('ah', CHEAP), app('lidl', DEAR)]);
+      await check(r);
+      await r.unmount();
+      const kept = (await readListChecks(db, [list])).get(list)!;
+      await setListCheck(db, list, { ...kept, complete: false, best: null });
+      const later = await renderReal(list, []);
+      expect([says(later), later.queryByText(LEFT) != null, later.queryByText(/can change that/)]).toEqual([[CARD], true, null]);
+    });
+
     test('nothing is named while a check runs, nor beside a list that is no longer the one that was checked', async () => {
       let answer!: () => void;
       const held = new Promise<void>((done) => { answer = done; });
@@ -549,6 +570,16 @@ describe('Check prices: real data, fake sources', () => {
       await r.unmount();
       await updateItem(db, ids[0], { checked: 1, paidCents: 100 }, NOW);
       expect((await renderReal(list, [])).queryByText(/These prices are from/)).toBeNull();
+    });
+    test('a plan from the price file alone is not called old on the day it was checked: the file has nothing newer (review, Minor 1)', async () => {
+      const { db, list } = await planned([['checkjebon', '2026-09-12']]);
+      const says = async () => { const r = await renderReal(list, []); const n = r.queryAllByText('These prices are from 12 Sep.').length; await r.unmount(); return n; };
+      expect(await says()).toBe(1); // nobody knows when it was checked
+      const at = (h: number) => new Date(NOW.getTime() + h * 3_600_000).toISOString();
+      await setListCheck(db, list, { complete: true, failed: {}, sig: 'x', until: at(6), fresh: at(6), best: null });
+      expect(await says()).toBe(0);
+      await setListCheck(db, list, { complete: true, failed: {}, sig: 'x', until: at(-18), fresh: at(-18), best: null }); // checked yesterday
+      expect(await says()).toBe(1);
     });
     test('a plan from before Kompas kept the day of its prices is dropped, and the owner is told to check (S-17)', async () => {
       const { db, list } = await planned([['lidl', '2026-09-23'], ['lidl', null]]);

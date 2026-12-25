@@ -13,7 +13,7 @@ import { EQUIVALENCE_VERSION, MAX_EQUIVALENCE_PAIRS, PRODUCT_EQUIVALENCE_TASK, e
 // and the owner's own receipts, which are never asked about.
 
 export type { Wanted };
-export type Judged = { quote: Quote; verdict: 'use' | 'alternative' | 'drop'; yes: number | null; /** An alternative only because nobody has judged it yet (readVerdicts). */ unjudged?: true };
+export type Judged = { quote: Quote; verdict: 'use' | 'alternative' | 'drop'; yes: number | null; /** An alternative only because nobody has judged it yet (readVerdicts). */ unjudged?: true; /** The owner said so (answers.ts). */ owner?: true };
 
 export const exact = (w: Wanted, q: Quote) => itemNorm(w.name) === itemNorm(q.title) && w.unit === q.unit && w.sizeNorm === q.sizeNorm;
 /** A receipt line was found by the list's own product or name, so it is that product. Its size still has to fit, within 2 % ("Cola 1,5 L"

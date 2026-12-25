@@ -53,6 +53,7 @@ export const SHEETS: Record<SheetId, (() => ComponentType<any>) | null> = {
   'item-prices-differ': () => require('./ItemPrices').ItemPricesDiffer,
   'item-prices-estimated': () => require('./ItemPrices').ItemPricesEstimated,
   'item-prices-alternative': () => require('./ItemPrices').ItemPricesAlternative,
+  'item-prices-answered': () => require('./ItemPrices').ItemPricesAnswered,
   'plan': () => require('./PlanChooser').PlanChooser,
   // Sharing: an opened .kompas file (what it holds, Apply) and a file that cannot be opened.
   'share-import': () => require('./ShareImport').ShareImport,

@@ -6,7 +6,7 @@ import { sheetIdFromPrototype, useOverlay } from '@/state/overlay';
 import { useSession, type Lang } from '@/state/session';
 import { withSafeArea } from '@/test-utils/safeArea';
 import { Sheet } from '../../Sheet';
-import { ItemPrices, ItemPricesAlternative, ItemPricesDiffer, ItemPricesEstimated } from '../ItemPrices';
+import { ItemPrices, ItemPricesAlternative, ItemPricesAnswered, ItemPricesDiffer, ItemPricesEstimated } from '../ItemPrices';
 import { PlanChooser } from '../PlanChooser';
 
 // Shopping list Task 17: the price sheets (the demo frames): every quote of one item, where the sources disagree, the three plans.
@@ -82,25 +82,44 @@ describe('ItemPricesAlternative (Appelsap)', () => {
   test('"This is it": it is Lidl\'s price from then on; Undo asks again', async () => {
     const r = await answer('This is it');
     for (const s of ['Is this it?', 'no price', HINT]) expect(r.queryByText(s)).toBeNull();
-    for (const s of ['Cheapest found: Lidl', 'Troebel appelsap 1 L · app today']) expect(r.getByText(s)).toBeTruthy();
+    for (const s of ['Cheapest found: Lidl', 'Troebel appelsap 1 L · app today', 'Troebel appelsap 1 L · your answer: this is it', 'Change']) expect(r.getByText(s)).toBeTruthy();
     expect(useOverlay.getState().toast).toMatchObject({ text: 'Counted from now on', action: { label: 'Undo' } });
     await act(async () => { useOverlay.getState().toast!.action!.onPress(); });
     await settle();
     expect(r.getByText('Is this it?')).toBeTruthy();
     expect(useOverlay.getState().toast).toBeNull();
   });
-  test('"Not this": it goes', async () => {
+  test('"Not this": it does not count, and stays with that answer', async () => {
     const r = await answer('Not this');
     for (const s of ['Is this it?', 'Troebel appelsap 1 L']) expect(r.queryByText(s)).toBeNull();
-    expect(r.getByText('Cheapest found: Jumbo')).toBeTruthy();
+    for (const s of ['Cheapest found: Jumbo', 'Other products found', 'Troebel appelsap 1 L · your answer: not this', 'Change']) expect(r.getByText(s)).toBeTruthy();
     expect(useOverlay.getState().toast).toMatchObject({ text: 'Left out from now on', action: { label: 'Undo' } });
     await act(async () => { useOverlay.getState().toast!.action!.onPress(); });
     await settle();
   });
 });
 
-test('both frames open from the prototype\'s ids', () => {
-  expect(['sh-item-prices-estimated', 'sh-item-prices-alternative'].map(sheetIdFromPrototype)).toEqual(['item-prices-estimated', 'item-prices-alternative']);
+describe('ItemPricesAnswered (Appelsap)', () => {
+  test('two answers, each with a way to change it, the cheapest first; what counts is the price of its shop', async () => {
+    const r = await mount(<ItemPricesAnswered />);
+    for (const s of ['Appelsap 1 L', 'Cheapest found: Lidl', 'Troebel appelsap 1 L · app today', '€1.29', '€1.59', 'Other products found', 'Appeldrank 1 L · your answer: not this', '€0.89', 'Troebel appelsap 1 L · your answer: this is it',
+      'Two sources agreeing within 1 cent count as confirmed. Otherwise the freshest shop source wins.']) expect(r.getAllByText(s)).toHaveLength(1);
+    for (const s of ['Is this it?', 'alternative?', 'no price', /not counted/]) expect(r.queryByText(s)).toBeNull();
+    expect(r.getAllByTestId(/^price-/).map((n) => n.props.testID)).toEqual(['price-lidl', 'price-jumbo', 'price-ah', 'price-said-0', 'price-said-1']);
+  });
+  test('"Change" makes it a question again', async () => {
+    const r = await mount(<ItemPricesAnswered />);
+    await act(async () => { fireEvent.press(r.getAllByText('Change')[1]); });
+    await settle();
+    for (const s of ['Is this it?', 'This is it', 'Not this', 'Troebel appelsap 1 L', 'no price', 'Appeldrank 1 L · your answer: not this', 'Change']) expect(r.getAllByText(s)).toHaveLength(1);
+    for (const s of [/Cheapest found/, 'Troebel appelsap 1 L · your answer: this is it']) expect(r.queryByText(s)).toBeNull();
+    await act(async () => { fireEvent.press(r.getByText('This is it')); }); // as the frame has it, for the next test
+    await settle();
+  });
+});
+
+test('the frames open from the prototype\'s ids', () => {
+  expect(['sh-item-prices-estimated', 'sh-item-prices-alternative', 'sh-item-prices-answered'].map(sheetIdFromPrototype)).toEqual(['item-prices-estimated', 'item-prices-alternative', 'item-prices-answered']);
 });
 
 describe('ItemPricesDiffer (Eieren)', () => {
@@ -115,10 +134,10 @@ describe('PlanChooser', () => {
   test('the three plans with total, stores, saving and items priced; the left-out item; Use this plan regroups the list', async () => {
     const r = await mount(<PlanChooser />);
     for (const s of ['Plans', 'Compared with your usual shop, Albert Heijn', 'Two shops', '€34.93', 'Cheapest per item', '€34.63', 'One shop', '€40.70', '1 estimated',
-      'Three stops.', 'Lidl is not offered: it has no counted price for Appelsap 1 L.', 'Use this plan']) expect(r.getAllByText(s)).toHaveLength(1);
+      'Lidl is not offered: it has no counted price for Appelsap 1 L.', 'Use this plan']) expect(r.getAllByText(s)).toHaveLength(1);
     expect(r.getAllByText('11 of 12 items priced').length).toBe(3);
     expect(r.getAllByText('cheaper than your usual shop')).toHaveLength(2); // the single shop saves 1,25
-    expect(r.queryByText(/saves|Best/)).toBeNull();
+    expect(r.queryByText(/saves|Best|stops/)).toBeNull();
     expect(r.getByText(/No price for Tahin 250 g It is left out of every plan equally\. From the prices Kompas found\./)).toBeTruthy();
     expect(r.getByTestId('plan-two').props.accessibilityState).toMatchObject({ checked: true });
     await act(async () => { fireEvent.press(r.getByTestId('plan-item')); });
@@ -143,9 +162,9 @@ describe('three languages, dark', () => {
   const WORDS: Record<Lang, [string, string[]][]> = {
     en: [],
     nl: [['prices', ['Goedkoopst gevonden: Albert Heijn met de aanbieding', '25 % korting', 'bevestigd', 'Andere gevonden producten', 'alternatief?', 'Kipfilet 500 g · telt niet mee: ander formaat', '€ 4,87', 'Sluiten']],
-      ['plan', ['Plannen', 'Vergeleken met je vaste winkel, Albert Heijn', 'Twee winkels', 'Eén winkel', 'Per product goedkoopst', 'goedkoper dan je vaste winkel', 'Drie winkels.', '1 geschat', '11 van 12 producten met prijs', 'Gebruik dit plan']]],
+      ['plan', ['Plannen', 'Vergeleken met je vaste winkel, Albert Heijn', 'Twee winkels', 'Eén winkel', 'Per product goedkoopst', 'goedkoper dan je vaste winkel', '1 geschat', '11 van 12 producten met prijs', 'Gebruik dit plan']]],
     ar: [['prices', ['الأرخص مما وُجد: Albert Heijn مع العرض', 'خصم ٢٥ %', 'مؤكَّد', 'منتجات أخرى وُجدت', 'بديل؟']],
-      ['plan', ['الخطط', 'متجران', 'متجر واحد', 'ثلاثة متاجر.', 'استخدم هذه الخطة']]],
+      ['plan', ['الخطط', 'متجران', 'متجر واحد', 'استخدم هذه الخطة']]],
   };
   for (const lang of ['nl', 'ar'] as const) {
     test(`${lang}: the frame words, amounts isolated`, async () => {

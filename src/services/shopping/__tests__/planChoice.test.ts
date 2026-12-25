@@ -25,6 +25,9 @@ test.each([
 ] as [string, [string, string][], string | null][])('a plan with prices %s', (_what, rows, day) => {
   const items = rows.map(([plannedSource, plannedDay]) => ({ plannedStore: 'lidl', plannedSource, plannedDay, paidCents: null }));
   expect(oldPlanDay(items, '2026-09-23')).toBe(day);
+  expect(oldPlanDay(items, '2026-09-23', '2026-09-22')).toBe(day);
+  // the price file has nothing newer than what a check of today found; a shop that was asked earlier can be asked again
+  expect(oldPlanDay(items, '2026-09-23', '2026-09-23')).toBe(rows.some(([source]) => source === 'lidl') ? day : null);
   if (day) expect(oldPlanDay([{ ...items[0], paidCents: 100 }, ...items.slice(1)], '2026-09-23')).toBeNull(); // the shopping has begun
 });
 

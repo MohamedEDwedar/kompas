@@ -195,5 +195,7 @@ export function ItemPrices(p: Props = {}) { return <Prices {...p} frame="prices"
 export function ItemPricesEstimated(p: Props = {}) { return <Prices {...p} frame="estimated" />; }
 /** Appelsap, with a product that is perhaps the one. */
 export function ItemPricesAlternative(p: Props = {}) { return <Prices {...p} frame="alternative" />; }
+/** Appelsap again, after two answers. */
+export function ItemPricesAnswered(p: Props = {}) { return <Prices {...p} frame="answered" />; }
 /** Eieren, where the sources disagree. */
 export function ItemPricesDiffer(p: Props = {}) { return <Prices {...p} frame="differ" />; }

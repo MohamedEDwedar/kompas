@@ -137,7 +137,7 @@ function bounds(c: Case, it: Item, p: Plain, lines: StoreLine[], way: Way, by = 
 
 test('through the whole model: the best shop is the cheapest at the till and for as much, and what is named is saved, whatever Kompas did not know', () => {
   const next = random(20261225), chance = random(44);
-  const seen = { named: 0, namedOnGuess: 0, namedByWeight: 0, namedWithoutSize: 0, namedWithPiece: 0, withheld: 0, splits: 0, splitsWithGuess: 0, saves: 0, savesOnGuess: 0, savesWithWaiting: 0, thirdStops: 0, notCheaper: 0, unanswered: 0, perhaps: 0, pieces: 0, noSize: 0, cheaperPack: 0, keptSize: 0, clear: 0, trueBest: 0, trueSplit: 0, trueSaves: 0 };
+  const seen = { named: 0, namedOnGuess: 0, namedByWeight: 0, namedWithoutSize: 0, namedWithPiece: 0, withheld: 0, splits: 0, splitsWithGuess: 0, saves: 0, savesOnGuess: 0, savesWithWaiting: 0, notCheaper: 0, items: 0, itemsBySize: 0, itemsWithoutSize: 0, itemsByWeight: 0, itemsBesidePerhaps: 0, itemsWithheld: 0, clearItems: 0, unanswered: 0, perhaps: 0, pieces: 0, noSize: 0, cheaperPack: 0, keptSize: 0, clear: 0, trueBest: 0, trueSplit: 0, trueSaves: 0 };
   let namedOnOwnSize = 0; // although another shop has another size for less
   const failures = new Map<string, string[]>(); // by kind, so that one run shows them all
   for (let n = 0; n < 6000; n++) {
@@ -225,7 +225,7 @@ test('through the whole model: the best shop is the cheapest at the till and for
       } }
     for (const kind of ['one_store', 'two_stores', 'per_item'] as const) if (m.cheaper.plans[kind]) { seen.trueSaves++; claim(kind, 200, m.plans[kind].byStore, () => 'a'); }
 
-    if (!c.complete) { seen.unanswered++; if (top || m.cheaper.split || m.cheaper.third || Object.values(m.cheaper.plans).some((x) => x)) fail('named something with a question open'); }
+    if (!c.complete) { seen.unanswered++; if (top || m.cheaper.split || Object.values(m.cheaper.plans).some((x) => x) || c.items.some((it) => m.items.get(it.id)!.named)) fail('named something with a question open'); }
     const sum = (way: Way, s: string, end: 'low' | 'high') => priced.reduce((a, it) => a + all[way].get(it.id)!.get(s)![end], 0);
     /** The least a shop can ask that has nothing for an item but products nobody judged yet. */
     const waiting = (way: Way, it: Item, s: string) => Math.min(Infinity, ...c.judged.get(it.id)!.filter((j) => j.verdict === 'alternative' && j.quote.store === s && plains.get(it.id)!.counts(j.quote)).map((j) => plains.get(it.id)!.cost(j.quote, way).low));
@@ -257,41 +257,61 @@ test('through the whole model: the best shop is the cheapest at the till and for
       if (clear) { seen.clear++; if (top?.store !== clear) fail(`${clear} is the cheapest whatever is not known, and is not named`); }
     }
 
+    // S-61: the cheapest shop found for one item, by the truth and by the plain sums
+    for (const it of priced) {
+      const p = plains.get(it.id)!, x = m.items.get(it.id)!, at = x.best!.store, rows = c.judged.get(it.id)!, others = real(it.id).filter((l) => l.store !== at);
+      const rivals = c.stores.filter((s) => s !== at && (others.some((l) => l.store === s) || (!line(it.id, s) && waiting('till', it, s) < Infinity)));
+      const least = (by: typeof all, way: Way, s: string) => (line(it.id, s) ? by[way].get(it.id)!.get(s)!.low : waiting(way, it, s));
+      const round = (way: Way) => (way === 'unit' ? 4 : 1) + 1e-6;
+      if (x.named) {
+        seen.items++;
+        if (new Set(real(it.id).map((l) => l.chosen.sizeNorm)).size > 1) seen.itemsBySize++;
+        if (x.best!.chosen.sizeNorm == null) seen.itemsWithoutSize++;
+        if (byQuantity(it)) seen.itemsByWeight++;
+        if (rivals.some((s) => rows.some((j) => j.verdict === 'alternative' && j.quote.store === s && p.counts(j.quote)))) seen.itemsBesidePerhaps++;
+        if (!others.length) fail(`${at} is the cheapest found for ${it.id} beside nothing`);
+        if (x.asks.some((a) => a.quote.store === at)) fail(`${at} is the cheapest found for ${it.id} beside its own question`);
+        for (const s of rivals) {
+          const there = sells.get(`${it.id}|${s}`), mine = shownAt(it, at), short = there ? untrue(0, [there], [mine]) : 0;
+          if (short > 4) fail(`${at} is the cheapest found for ${it.id}, and ${s} is really ${short} cheaper`, other([{ it, s, asks: there! }, { it, s: at, asks: mine }]));
+          for (const way of WAYS) if (all[way].get(it.id)!.get(at)!.high > least(all, way, s) + round(way)) fail(`${at} is the cheapest found for ${it.id} at ${all[way].get(it.id)!.get(at)!.high} (${way}), ${s} ${least(all, way, s)}`);
+        }
+      } else if (c.complete && others.length) {
+        seen.itemsWithheld++;
+        // and it is not withheld without a reason
+        const strictly = Object.fromEntries(WAYS.map((w) => [w, new Map([[it.id, bounds(c, it, p, x.lines, w, -1)]])])) as typeof all;
+        if (rows.some((j) => j.verdict === 'alternative' && j.quote.store === at) || !WAYS.every((way) => rivals.every((s) => strictly[way].get(it.id)!.get(at)!.high + round(way) < least(strictly, way, s)))) continue;
+        fail(`${at} is the cheapest for ${it.id} whatever is not known, and is not named`);
+      }
+      if (x.named && WAYS.every((way) => rivals.every((s) => all[way].get(it.id)!.get(at)!.high + round(way) < least(all, way, s)))) seen.clearItems++;
+    }
+
     const buyer = (ids: Record<string, number[]>) => new Map(Object.entries(ids).flatMap(([s, its]) => its.map((id): [number, string] => [id, s])));
-    const one = buyer(m.plans.one_store.byStore), two = buyer(m.plans.two_stores.byStore), each = buyer(m.plans.per_item.byStore);
+    const one = buyer(m.plans.one_store.byStore), two = buyer(m.plans.two_stores.byStore);
     /** What the second way to buy saves on the first at the least, for the products both buy. */
     const saved = (way: Way, from: Map<number, string>, to: Map<number, string>, by = all) => priced.reduce((a, it) => { const x = from.get(it.id), y = to.get(it.id); return x === undefined || y === undefined || x === y ? a : a + by[way].get(it.id)!.get(x)!.low - by[way].get(it.id)!.get(y)!.high; }, 0);
-    /** The same on going to any `n` other shops, with what nobody judged or is "perhaps" the product; what the plan's own shops then have for less, it has too. */
-    const savedOnAny = (way: Way, to: Map<number, string>, n: 1 | 2, by = all) => Math.min(...c.stores.flatMap((x, i) => (n === 1 ? [[x]] : c.stores.slice(i + 1).map((y) => [x, y]))).map((set) => priced.reduce((a, it) => {
+    /** The same on going to any one other shop, with what nobody judged or is "perhaps" the product; what the plan's own shops then have for less, it has too. */
+    const savedOnAny = (way: Way, to: Map<number, string>, by = all) => Math.min(...c.stores.map((x) => priced.reduce((a, it) => {
       const s = to.get(it.id);
       if (s === undefined) return a;
-      return a + Math.min(...set.map((x) => {
-        if (x === s) return 0;
-        const less = (line(it.id, x) ? by[way].get(it.id)!.get(x)!.low : waiting(way, it, x)) - by[way].get(it.id)!.get(s)!.high;
-        if (less === Infinity) return less; // it has nothing for it, so nobody can buy everything there
-        const sure = line(it.id, x)?.estimated || line(it.id, s)!.estimated ? Math.min(0, less) : less;
-        return [...to.values()].includes(x) ? Math.max(0, sure) : sure;
-      }));
+      if (x === s) return a;
+      const less = (line(it.id, x) ? by[way].get(it.id)!.get(x)!.low : waiting(way, it, x)) - by[way].get(it.id)!.get(s)!.high;
+      if (less === Infinity) return less; // it has nothing for it, so nobody can buy everything there
+      const sure = line(it.id, x)?.estimated || line(it.id, s)!.estimated ? Math.min(0, less) : less;
+      return a + ([...to.values()].includes(x) ? Math.max(0, sure) : sure);
     }, 0)));
-    if (m.cheaper.split) for (const way of WAYS) if (savedOnAny(way, two, 1) < 200 - near(way)) fail(`two shops are called cheaper and save ${savedOnAny(way, two, 1)} on one (${way})`);
-    if (m.cheaper.third) for (const way of WAYS) if (savedOnAny(way, each, 2) < 200 - near(way)) fail(`a third stop is called cheaper and saves ${savedOnAny(way, each, 2)} on two (${way})`);
+    if (m.cheaper.split) for (const way of WAYS) if (savedOnAny(way, two) < 200 - near(way)) fail(`two shops are called cheaper and save ${savedOnAny(way, two)} on one (${way})`);
     if (m.cheaper.split) {
       seen.splits++;
       if (priced.some((it) => line(it.id, one.get(it.id) ?? '')?.estimated || line(it.id, two.get(it.id) ?? '')?.estimated)) seen.splitsWithGuess++;
       for (const way of WAYS) if (saved(way, one, two) < 200 - near(way)) fail(`two shops are called cheaper and save ${saved(way, one, two)} (${way})`);
     }
-    if (m.cheaper.third) {
-      seen.thirdStops++;
-      if ([...two.keys()].sort().join() !== [...each.keys()].sort().join()) fail('a third stop that buys more');
-      for (const way of WAYS) if (saved(way, two, each) < 200 - near(way)) fail(`a third stop is called cheaper and saves ${saved(way, two, each)} (${way})`);
-    }
     // and not withheld without a reason, when nothing is a guess; a product that is a cent short of a doubt counts as one here
     const strict = Object.fromEntries(WAYS.map((w) => [w, new Map(priced.map((it) => [it.id, bounds(c, it, plains.get(it.id)!, m.items.get(it.id)!.lines, w, -1)]))])) as typeof all;
     const sameItems = (x: Map<number, string>, y: Map<number, string>) => x.size === y.size && [...x.keys()].every((id) => y.has(id));
     const exact = (x: Map<number, string>, y: Map<number, string>) => sameItems(x, y) && [...x, ...y].every(([id, s]) => !line(id, s)!.estimated);
-    for (const [what, from, to, said, n] of [['two shops', one, two, m.cheaper.split, 1], ['a third stop', two, each, m.cheaper.third, 2]] as const) {
-      if (!c.complete || said || !exact(from, to)) continue;
-      if (WAYS.every((way) => Math.min(saved(way, from, to, strict), savedOnAny(way, to, n, strict)) >= 200 + 2 * near(way))) fail(`${what} save ${saved('unit', from, to, strict)} and are not called cheaper`);
+    if (c.complete && !m.cheaper.split && exact(one, two)) {
+      if (WAYS.every((way) => Math.min(saved(way, one, two, strict), savedOnAny(way, two, strict)) >= 200 + 2 * near(way))) fail(`two shops save ${saved('unit', one, two, strict)} and are not called cheaper`);
       seen.notCheaper++;
     }
     for (const kind of ['one_store', 'two_stores', 'per_item'] as const) {

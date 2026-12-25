@@ -22,11 +22,15 @@ import { itemNorm } from '@/normalise/item';
 // share one reading.
 export interface StoreLine { store: string; cents: number; chosen: Quote; state: CheckState; offerApplied: boolean; quotes: Quote[]; /** How many whole packs `cents` buys; not for goods by weight. */ packs?: number; /** A guess from the other shops' prices (engine/estimate.ts): it has no quotes, is never an item's best price, and `chosen` is a stand-in with the source 'estimate'. */ estimated?: true; /** Between which amounts the guessed price is taken to lie. */ limits?: Limits }
 /** A product that is perhaps the one on the list, for the owner to say so (S-52): it would be cheaper than its shop's price, or is all the shop has. `cents`: what it costs for the quantity on the list. */
-export interface Ask { quote: Quote; cents: number }
+export interface Ask { quote: Quote; cents: number; /** Whether "This is it" makes it the price of its shop. Not when nobody can read what is in the pack and the shop has one with a size (S-62), nor when only the price file has it and the shop's app gives a price. */ counts: boolean }
+/** A product of which the owner said whether it is the one (S-52); it stays visible, so that the answer can be changed (S-63). */
+export interface Answered { quote: Quote; cents: number; yes: boolean }
 export interface ItemPrice {
   itemId: number; lines: StoreLine[]; best: StoreLine | null; alternatives: Quote[];
   /** Of the alternatives those the owner is asked about, a few per shop. */
   asks: Ask[];
+  /** What the owner answered about, the cheapest first; not among the alternatives. */
+  answered: Answered[];
   /** The alternatives of which nobody knows yet whether they are the product. */
   undecided: ReadonlySet<Quote>;
   /** Whether `best` may be called the cheapest found: every question of the check was answered, and no cheaper product is still open. */
@@ -130,7 +134,7 @@ export function buildPriceModel(items: { id: number; qty: number; unit?: Quote['
     const priced = new Set(lines.map((l) => l.store));
     const asks = [...new Set(maybe.map((q) => q.store))].sort().flatMap((store): Ask[] => {
       const row = rows.find((r) => r.store === store), chosen = lines.find((l) => l.store === store)?.chosen;
-      const open = maybe.filter((q) => q.store === store && (!row || (!beside(q, chosen!) && cheaper(cost(q), row.cost)))).map((quote) => ({ quote, cents: cost(quote).shown }));
+      const open = maybe.filter((q) => q.store === store && (!row || (!beside(q, chosen!) && cheaper(cost(q), row.cost)))).map((quote) => ({ quote, cents: cost(quote).shown, counts: true }));
       const waits = new Set(verdicts.filter((j) => j.unjudged).map((j) => j.quote));
       const ordered = [...open.filter((a) => !waits.has(a.quote)).sort((a, b) => a.cents - b.cents), ...open.filter((a) => waits.has(a.quote))];
       const asked = new Set<string>(); // two sources can give the same product: it is one question, and one answer
@@ -176,7 +180,7 @@ export function buildPriceModel(items: { id: number; qty: number; unit?: Quote['
       store, cents: g.cents, estimated: true, limits: { low: g.low, high: g.high }, state: 'single', offerApplied: false, quotes: [],
       chosen: { store, title: wanted?.get(id)?.name ?? '', sizeNorm: null, unit: null, priceCents: g.cents, unitPriceCents: null, kind: 'file', sourceId: 'estimate', fetchedAt: best.chosen.fetchedAt },
     }))].sort(cheapestFirst);
-    out.set(id, { itemId: id, lines: all, best, alternatives, asks, undecided, named });
+    out.set(id, { itemId: id, lines: all, best, alternatives, asks, answered: [], undecided, named });
   }
   const p = plans(shown.items, usual);
 
