@@ -2,7 +2,8 @@ import { act, fireEvent, render, waitFor } from '@testing-library/react-native';
 import { makeTestDb } from '@/data/__tests__/testDb';
 import { getSetting, setSetting } from '@/data/repos/settings';
 import { settings, shareMembers } from '@/data/schema';
-import { keyState, monthKey, setKeyState } from '@/integrations/translate';
+import { translationStore } from '@/data/repos/textTranslations';
+import { keyState, monthKey, setKeyState, translateTexts } from '@/integrations/translate';
 import { log } from '@/lib/log';
 import { useOverlay } from '@/state/overlay';
 import { useSession } from '@/state/session';
@@ -225,11 +226,12 @@ test('one banner at a time: names, refused, not tested, limit, no connection', a
   await seen(-1);
 });
 
-test('S-35: a model that refuses shows with its number, and is named after its place in Answers', async () => {
+test('S-35: a model that refuses shows with its number, until it answers', async () => {
   await withKey();
+  mockKeys.set('deepseek', 'k');
   await setSetting(mockDb, 'ai.default', { providerId: 'deepseek', baseUrl: 'https://x/v1', model: 'wrong' });
-  const { modelInUse } = jest.requireActual('@/integrations/translate/polish');
-  await setSetting(mockDb, 'translate.modelRefused', { model: await modelInUse(mockDb), status: 404 });
+  const refuse = (async () => ({ ok: false, status: 404, text: async () => 'No such model: wrong' })) as unknown as typeof fetch;
+  await translateTexts(mockDb, [{ kind: 'agenda_text', raw: 'Tandarts controle', known: [] }], { store: translationStore(mockDb), target: 'en', now: new Date(), fetchImpl: refuse }); // an agenda text goes to the model only
   const r = await show();
   expect(r.getByText('Your AI model refused the last translation. Check its name under Answers.')).toBeTruthy();
   expect(r.getByText('404')).toBeTruthy();

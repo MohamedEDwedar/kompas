@@ -186,7 +186,7 @@ test('a model that reads images, or no model at all, shows no vision note', asyn
   const r = await show();
   await waitFor(() => expect(r.getByText('Nothing yet')).toBeTruthy());
   expect(r.queryByText("This model can't read receipt photos.")).toBeNull();
-  r.unmount();
+  await r.unmount(); // an unmount that is not waited for leaves the next render unfinished
   await setSetting(mockDb, 'ai.default', { providerId: 'gemini', baseUrl: 'https://generativelanguage.googleapis.com/v1beta/openai/', model: 'gemini-2.5-flash' });
   const r2 = await show();
   await waitFor(() => expect(r2.getByText('Google Gemini · gemini-2.5-flash')).toBeTruthy());
@@ -218,7 +218,7 @@ test('the vision note reads in Dutch and Arabic', async () => {
   const r = await show();
   await waitFor(() => expect(r.getByText("Dit model kan geen bonfoto's lezen.")).toBeTruthy());
   expect(r.getByText('Gebruiken')).toBeTruthy();
-  r.unmount();
+  await r.unmount(); // an unmount that is not waited for leaves the next render unfinished
   useSession.setState({ lang: 'ar' });
   const r2 = await show();
   await waitFor(() => expect(r2.getByText('لا يستطيع هذا النموذج قراءة صور الإيصالات.')).toBeTruthy());
@@ -226,8 +226,9 @@ test('the vision note reads in Dutch and Arabic', async () => {
 });
 
 describe('Translation (kompas-ui-spec.md §5.56)', () => {
+  const page = async () => { const r = await show(); await waitFor(() => expect(r.getByText('Bank and receipt texts in your language')).toBeTruthy()); return r; };
   test('the row says off without a key, on once a test worked with one, off again as received; it opens the page', async () => {
-    let r = await show();
+    let r = await page();
     expect(r.getByText('Translation')).toBeTruthy();
     expect(r.getByText('Bank and receipt texts in your language')).toBeTruthy();
     await waitFor(() => expect(r.getByText('off')).toBeTruthy());
@@ -238,18 +239,18 @@ describe('Translation (kompas-ui-spec.md §5.56)', () => {
     for (const [state, mode, said] of [['new', 'mine', 'off'], ['works', 'mine', 'on'], ['works', 'original', 'off'], ['refused', 'mine', 'off']]) {
       await setSetting(mockDb, 'translate.keyState', state);
       await setSetting(mockDb, 'translate.mode', mode);
-      r = await show();
+      r = await page();
       await waitFor(() => expect([state, mode, !!r.queryByText(said)]).toEqual([state, mode, true]));
       await r.unmount();
     }
   });
   test('the demo says on, as the prototype', async () => {
     useSession.setState({ demo: true });
-    const r = await show();
+    const r = await page();
     expect(r.getByText('on')).toBeTruthy();
   });
   test('What is sent names all three receivers and what is taken out first', async () => {
-    const r = await show();
+    const r = await page();
     expect(r.getByText('Shop and item names, cleaned-up descriptions and amounts, and the words of a doubted translation')).toBeTruthy();
     expect(r.getByText('Shop and item names, receipt photos, the mail you chose, the figures the Assistant needs, and short texts to translate')).toBeTruthy();
     expect(r.getAllByText('Google Translate')).toHaveLength(2);
