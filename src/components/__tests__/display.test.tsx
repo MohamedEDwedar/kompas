@@ -177,6 +177,8 @@ test('kv row renders the bold prefix before the key', async () => {
 test('the label of a kv row has the body line', async () => {
   const { getByText } = await render(<KvRow k="Category" v={<Chip sm label="Other" />} />);
   expect(StyleSheet.flatten(getByText('Category').props.style)).toMatchObject({ fontSize: 14, lineHeight: 24 });
+  const meta = await render(<KvRow metaLabel k="3 of 4" v={null} />);
+  expect(StyleSheet.flatten(meta.getByText('3 of 4').props.style)).toMatchObject({ fontSize: 14, lineHeight: 20 });
 });
 
 test('seen list renders a kv row per entry', async () => {
