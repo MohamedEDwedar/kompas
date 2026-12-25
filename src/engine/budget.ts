@@ -190,7 +190,7 @@ function dayPaidBy(c: Dated, debit: string): string | null {
  * day of the cycle was paid by its last debit in it.
  */
 export function payingDebit(c: Dated, cycle: Pick<Cycle, 'start' | 'end'>, days: readonly string[]): string | null {
-  const due = dueDate({ ...c, startDate: null, endDate: null }, cycle);
+  const due = null as string | null; // the old rule for one commit: any debit of the cycle pays, to see the tests of T7-i fail
   const paid = days.filter((d) => {
     const pays = due && dayPaidBy(c, d);
     return pays ? pays === due : inCycle(d, cycle);
