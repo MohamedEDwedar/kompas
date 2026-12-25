@@ -1,6 +1,7 @@
 import { sql } from 'drizzle-orm';
 import { listMessages, threadIdFor } from '@/data/repos/chat';
 import { setSetting } from '@/data/repos/settings';
+import { setAlias } from '@/data/repos/stores';
 import { goals, liabilities, commitments, shareMembers, wishlist } from '@/data/schema';
 import { textOf } from '@/integrations/model';
 import { classifierFetch, type Sent } from '@/test-utils/classifierFetch';
@@ -221,6 +222,75 @@ describe('what the model asks for', () => {
 
   test('the prompt says what a code is', async () => {
     const { db } = await household();
-    expect((await ask(db, 'hoi', () => ({ content: 'hoi' }))).system).toContain('[p-1]');
+    expect((await ask(db, 'hoi', () => ({ content: 'hoi' }))).system).toContain('[p-0]'); // a code that nobody is given (M-2)
+  });
+});
+
+// The privacy review of these codes (K-22): what it found, in the Assistant itself.
+describe('what the review found', () => {
+  test.each([['kees', 500], ['mama', 4505], ['jansen', 4503]])('%s, typed in small letters: the answer has it as it was typed, and goes out as a code with the next question (C-1)', async (name, cents) => {
+    const { db } = await household();
+    const first = await ask(db, `wat betaalde ik aan ${name}?`, (sent, round) => {
+      const code = /\[p-\d+\]/.exec(words(sent)[0])![0];
+      return round === 1 ? call('query_transactions', { ...RANGE, merchant: code }) : { content: `Aan ${code} betaalde je dit.` };
+    });
+    expect(Object.keys(merchants(first.results[0]))).toContain(String(cents));
+    expect(first.answer).toBe(`Aan ${name} betaalde je dit.`);
+    const next = await ask(db, 'en vorige maand?', () => ({ content: 'ok' }));
+    expect(textOf(next.sent.find((m) => m.role === 'assistant')!)).toMatch(/^Aan \[p-\d+\] betaalde je dit\.$/);
+    expect(next.wire).not.toMatch(new RegExp(name, 'i'));
+  });
+
+  test('the same name in the error of a tool, inside one question (C-1)', async () => {
+    const { db } = await household();
+    const r = await ask(db, 'wat als ik kees niet meer betaal?', (sent, round) => (round === 1 ? call('simulate_plan', { commitment_removals: [/\[p-\d+\]/.exec(words(sent)[0])![0]] }) : { content: 'ok' }));
+    expect(r.results[0]).toEqual({ ok: false, error: expect.stringMatching(/^unknown fixed cost \[p-\d+\];/) });
+    expect(r.wire).not.toMatch(PRIVATE);
+  });
+
+  test('a shop with something like a code in its name is shown as it is called, and found by it (I-2)', async () => {
+    const { db, bank } = await household();
+    await bank('name:PARKEERGARAGE P-1', '2026-09-18', -4518, { displayName: 'Parkeergarage P-1' });
+    let shop = '';
+    const r = await ask(db, 'parkeerde lisa ergens?', (sent, round) => {
+      if (round === 1) return call('query_transactions', RANGE);
+      if (round === 2) { shop = merchants(JSON.parse(textOf(sent[sent.length - 1])))[4518]!; return call('query_transactions', { ...RANGE, merchant: shop }); }
+      return { content: `Bij ${shop}.` };
+    });
+    expect(shop).toMatch(/^Parkeergarage \[p-\d+\]$/);
+    expect(Object.keys(merchants(r.results[1]))).toEqual(['4518']);
+    expect(r.answer).toBe('Bij Parkeergarage P-1.');
+  });
+
+  test('a payment without a key is a person\'s: its name is a code, and protects nobody (M-1)', async () => {
+    const { db } = await household();
+    await db.run(sql`update transactions set merchant_key = ''`); // "Reset shops", until the next sync
+    const r = await ask(db, 'laat Lisa Anker zien', once('query_transactions', RANGE));
+    expect(r.wire).not.toMatch(PRIVATE);
+  });
+
+  test('a model that copies the example of the prompt names nobody (M-2)', async () => {
+    const { db } = await household();
+    const r = await ask(db, 'laat zien', once('query_transactions', RANGE, () => 'Je betaalde [p-0].'));
+    expect(r.answer).toBe('Je betaalde.');
+    expect(r.system).not.toContain('[p-1]');
+  });
+
+  test('no link to a shop that has the name of a person (M-3)', async () => {
+    const { db, receipt } = await household();
+    await receipt('Lisa Anker', '2026-09-02', 700, { lines: 1 });
+    await setAlias(db, 'name:LISA ANKER', 'iban:NL01TEST0000000001', 'link', null, NOW);
+    const r = await ask(db, 'hoeveel bij Lisa Anker?', once('store_spend', { store: '[p-1]' }));
+    expect(r.results[0]).toMatchObject({ store: { name: '[p-1]' }, link: null });
+    expect(r.wire).not.toMatch(/anker/i);
+  });
+
+  test('a payee that is renamed today: the old name in an earlier answer goes out as a code (M-6)', async () => {
+    const { db } = await household();
+    const first = await ask(db, 'laat zien', once('query_transactions', RANGE, (x) => `Aan ${merchants(x)[4505]} en bij ${merchants(x)[4516]}.`));
+    expect(first.answer).toBe('Aan Mama en bij Albert Heijn.');
+    await db.run(sql`update transactions set display_name = 'Oma' where display_name = 'Mama'`);
+    const next = await ask(db, 'en nu?', () => ({ content: 'ok' }));
+    expect(textOf(next.sent.find((m) => m.role === 'assistant')!)).toMatch(/^Aan \[p-\d+\] en bij Albert Heijn\.$/);
   });
 });

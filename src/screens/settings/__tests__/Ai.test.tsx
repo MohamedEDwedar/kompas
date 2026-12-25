@@ -201,9 +201,9 @@ test('without a suggestion the note shows alone, with no button', async () => {
 });
 
 test.each([
-  ['nl', ['Twee AI-hulpen sorteren en verklaren je geld. Geen van beide ziet rekeningnummers.', 'Wat wordt verstuurd', 'Winkel- en productnamen, opgeschoonde omschrijvingen en bedragen']],
-  ['en', ['Two AI helpers sort and explain your money. Neither sees account numbers.', 'What is sent', 'Shop and item names, cleaned-up descriptions and amounts']],
-  ['ar', ['مساعدان ذكيان يفرزان أموالك ويشرحانها. لا يرى أيٌّ منهما أرقام الحسابات.', 'ما الذي يُرسل', 'أسماء المتاجر والعناصر، والأوصاف المنظفة والمبالغ']],
+  ['nl', ['Twee AI-hulpen sorteren en verklaren je geld. Geen van beide ziet rekeningnummers.', 'Wat wordt verstuurd', 'Winkel- en productnamen, opgeschoonde omschrijvingen en bedragen, en je vraag aan de assistent']],
+  ['en', ['Two AI helpers sort and explain your money. Neither sees account numbers.', 'What is sent', 'Shop and item names, cleaned-up descriptions and amounts, and your question to the Assistant']],
+  ['ar', ['مساعدان ذكيان يفرزان أموالك ويشرحانها. لا يرى أيٌّ منهما أرقام الحسابات.', 'ما الذي يُرسل', 'أسماء المتاجر والعناصر، والأوصاف المنظفة والمبالغ، وسؤالك للمساعد']],
 ] as const)('the screen reads in %s', async (lang, texts) => {
   useSession.setState({ lang, demo: true });
   const r = await show();
@@ -212,9 +212,9 @@ test.each([
 
 // K-7 and K-8: the page says what the model sees of the names of people.
 test.each([
-  ['en', 'Your AI model sees a code instead of the names of people you pay. A name you type yourself, or one inside a description, an e-mail or a receipt, can still go along.', 'Shop and item names, receipt photos, the figures the Assistant needs and the mail you chose, and with the mail check on also mail that looks important'],
-  ['nl', 'Je AI-model ziet een code in plaats van de namen van mensen die je betaalt. Een naam die je zelf typt, of die in een omschrijving, een mail of een bon staat, kan nog wel mee.', 'Winkel- en productnamen, bonfoto\'s, de cijfers die de assistent nodig heeft en de mail die je koos, en met de mailcontrole aan ook mail die belangrijk lijkt'],
-  ['ar', 'يرى نموذج الذكاء الاصطناعي الخاص بك رمزًا بدلًا من أسماء الأشخاص الذين تدفع لهم. ومع ذلك قد يُرسل اسم تكتبه بنفسك، أو اسم موجود في وصف أو بريد أو إيصال.', 'أسماء المتاجر والأصناف وصور الإيصالات والأرقام التي يحتاجها المساعد والبريد الذي اخترته، ومع تفعيل فحص البريد أيضًا البريد الذي يبدو مهمًا'],
+  ['en', 'Your AI model sees a code instead of the names of people you pay. A name you type yourself, or one inside a description, an e-mail or a receipt, can still go along, also to TypeSafe.', 'Shop and item names, receipt photos, the figures the Assistant needs and the mail you chose, and with the mail check on also mail that looks important'],
+  ['nl', 'Je AI-model ziet een code in plaats van de namen van mensen die je betaalt. Een naam die je zelf typt, of die in een omschrijving, een mail of een bon staat, kan nog wel mee, ook naar TypeSafe.', 'Winkel- en productnamen, bonfoto\'s, de cijfers die de assistent nodig heeft en de mail die je koos, en met de mailcontrole aan ook mail die belangrijk lijkt'],
+  ['ar', 'يرى نموذج الذكاء الاصطناعي الخاص بك رمزًا بدلًا من أسماء الأشخاص الذين تدفع لهم. ومع ذلك قد يُرسل اسم تكتبه بنفسك، أو اسم موجود في وصف أو بريد أو إيصال، وإلى TypeSafe كذلك.', 'أسماء المتاجر والأصناف وصور الإيصالات والأرقام التي يحتاجها المساعد والبريد الذي اخترته، ومع تفعيل فحص البريد أيضًا البريد الذي يبدو مهمًا'],
 ] as const)('what is sent, and what of the names of people (%s)', async (lang, names, mail) => {
   useSession.setState({ lang, demo: true });
   const r = await show();

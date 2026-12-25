@@ -52,3 +52,84 @@ test('codes that were never given out', () => {
   expect(codes.show('- [p-1]: € 5\n- [p-7]: € 6\n[p-8]  , [p-1].')).toBe('- Lisa Anker: € 5\n-: € 6\n, Lisa Anker.');
   expect(codes.show('Geen namen, op-1 en p1.')).toBe('Geen namen, op-1 en p1.');
 });
+
+// The privacy review of the codes (K-22, K-23). Every text on codes of its own.
+describe('what is a name here', () => {
+  const everyday = {
+    people: ['Jan de Boer', 'Mei Lin Mus', 'Ben Smit', 'Can Anker', 'Wil Bos', 'Toon Mol', 'Will Bos', 'May Mol', 'June Bos', 'Mark Smit', 'Max Mol', 'Per Bos', 'Spaarrekening', 'مايو السيد', 'Lisa Anker', 'Anne Mol', 'J. van As', 'Smit-de Wit'],
+    companies: ['Albert Heijn 1427'], words: ['Huur/Hypotheek'],
+  };
+  test.each<[text: string, own: boolean, sent: string]>([
+    // An everyday word stays one: in small letters anywhere, and at the start of the question.
+    ['wat gaf ik uit in jan?', true, 'wat gaf ik uit in jan?'],
+    ['en in mei?', true, 'en in mei?'],
+    ['Ben ik over budget?', true, 'Ben ik over budget?'],
+    ['Can I afford € 249?', true, 'Can I afford € 249?'],
+    ['ik wil dat je mijn uitgaven toont: toon max 5 per winkel', true, 'ik wil dat je mijn uitgaven toont: toon max 5 per winkel'],
+    ['will it fit in june, or may i mark it?', true, 'will it fit in june, or may i mark it?'],
+    ['Spaarrekening: hoeveel staat er op mijn spaarrekening?', true, 'Spaarrekening: hoeveel staat er op mijn spaarrekening?'],
+    ['كم أنفقت في مايو؟', true, 'كم أنفقت في مايو؟'],
+    // A month in capitals too, where the words around it say that it is one.
+    ['Uitgaven in Jan, sinds Mei en tot June', true, 'Uitgaven in Jan, sinds Mei en tot June'],
+    ['Wat was het in May 2026 en op 5 Mei?', true, 'Wat was het in May 2026 en op 5 Mei?'],
+    ['WAT GAF IK UIT IN JAN', true, 'WAT GAF IK UIT IN JAN'],
+    ['Reservering Jan 2027', false, 'Reservering Jan 2027'],
+    // Else it is somebody's name.
+    ['wat kreeg Jan in jan?', true, 'wat kreeg [p-1] in jan?'],
+    ['een cadeau voor Jan, van Mei', true, 'een cadeau voor [p-1], van [p-2]'],
+    ['hoeveel gaf ik Mark en Max?', true, 'hoeveel gaf ik [p-1] en [p-2]?'],
+    ['Les van Jan', false, 'Les van [p-1]'],
+    ['jan de boer en ben smit', true, '[p-1] en [p-2]'],
+    ['Ben Smit kreeg niets', true, '[p-1] kreeg niets'],
+    // What the review tried by hand.
+    ['LISA ANKER, Lisa’s fiets', false, '[p-1], [p-2]’s fiets'],
+    ['J. van As en Smit-de Wit', false, '[p-1] en [p-2]'],
+    ['L. Anker', false, 'L. Anker'], // K-17: only "Lisa Anker" is on the list
+    ['Albert Heijn', true, 'Albert Heijn'],
+    // Dutch adds the s without an apostrophe.
+    ['Annes verjaardag, Lisas fiets', false, '[p-1]s verjaardag, [p-2]s fiets'],
+    ['annes verjaardag', true, '[p-1]s verjaardag'],
+  ])('%s (own question: %s)', (text, own, sent) => {
+    const codes = codesFor(everyday);
+    const hidden = codes.hide(text, own);
+    expect(hidden).toBe(sent);
+    expect(codes.show(hidden).toLowerCase()).toBe(text.toLowerCase());
+  });
+
+  test('a first name that has a code counts in small letters too, wherever it comes next (C-1); an everyday word never does (K-23)', () => {
+    const codes = codesFor(everyday);
+    expect(codes.hide('unknown fixed cost lisa')).toBe('unknown fixed cost lisa'); // no code yet, and not the owner's question
+    expect(codes.hide('wat betaalde ik aan lisa en Jan in jan?', true)).toBe('wat betaalde ik aan [p-1] en [p-2] in jan?');
+    expect(codes.hide('Aan lisa betaalde je € 45, en aan Jan € 5 in jan.')).toBe('Aan [p-1] betaalde je € 45, en aan [p-2] € 5 in jan.');
+    expect(codes.hide('unknown fixed cost lisa; use a label')).toBe('unknown fixed cost [p-1]; use a label');
+    codes.hideIn({ merchant: new PersonName('Spaarrekening') });
+    expect(codes.hide('je spaarrekening')).toBe('je spaarrekening');
+  });
+
+  test('a name over two lines is one name', () => {
+    expect(codesFor(everyday).hide('Lisa Anker,\nLisa\nAnker')).toBe('[p-1],\n[p-1]');
+  });
+
+  test('a payee of one word too', () => {
+    const codes = codesFor(known);
+    expect(codes.hideIn({ merchant: new PersonName('Jansen') })).toEqual({ merchant: '[p-1]' });
+    expect(codes.hide('jansen')).toBe('[p-1]');
+  });
+});
+
+test('a shop with something like a code in its name: that has a code of its own, and is never read as somebody (I-2)', () => {
+  const codes = codesFor({ ...known, companies: [...known.companies, 'Parkeergarage P-1'] });
+  expect(codes.hide('Lisa Anker')).toBe('[p-1]');
+  const sent = codes.hideIn({ rows: [{ merchant: 'Parkeergarage P-1' }], suggestions: ['Garage [P 1]'] });
+  expect(sent).toEqual({ rows: [{ merchant: 'Parkeergarage [p-2]' }], suggestions: ['Garage [p-3]'] });
+  expect(codes.show('Je betaalde Parkeergarage [p-2] en [p-1].')).toBe('Je betaalde Parkeergarage P-1 en Lisa Anker.');
+  expect(codes.showIn({ merchant: 'Parkeergarage [p-2]' })).toEqual({ value: { merchant: 'Parkeergarage P-1' }, unknown: [] });
+});
+
+test('codes as a model may write them: an Arabic prefix joined to one, and brackets with a backslash (M-4)', () => {
+  const codes = codesFor(known);
+  codes.hide('Lisa Anker');
+  expect(codes.show('دفعت لp-1 و[p-1]')).toBe('دفعت لLisa Anker وLisa Anker');
+  expect(codes.show('Aan \\[p-1\\] en \\[p-9\\].')).toBe('Aan Lisa Anker en.');
+  expect(codes.show('op-1, Kop-1 en p-12e')).toBe('op-1, Kop-1 en p-12e');
+});
