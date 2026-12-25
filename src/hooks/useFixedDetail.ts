@@ -7,7 +7,7 @@ import { getCategorySeries } from '@/data/repos/analytics';
 import { demoAnalytics } from '@/data/demo/analytics';
 import { FIXED_DETAIL_HISTORY, FIXED_DETAIL_INITIALS } from '@/data/demo/fixedDetail';
 import { t, tr, trStored } from '@/i18n';
-import { commitmentMonthlyOnDay, dotLine, expectedOn, noLongerActiveQuestion, paidOn, setInactive } from '@/i18n/compose';
+import { commitmentMonthlyOnDay, dotLine, expectedOn, noLongerActiveQuestion, notSeenPeriods, paidOn, setInactive } from '@/i18n/compose';
 import { initials } from '@/components/Avatar';
 import { amsterdamDay, formatDay, monthName } from '@/lib/dates';
 import { dueDate, reserveOf } from '@/engine/budget';
@@ -16,7 +16,7 @@ import { contractStatus, DEFAULT_NOTICE_DAYS, healthInsuranceEnd, noticeDeadline
 import { typeLabelId } from '@/i18n/fixedTypes';
 import { useClock } from '@/lib/clock';
 import { useSession, type Lang } from '@/state/session';
-import { cadenceInMonth, costOf, type CommitmentDetail } from './useFixed';
+import { cadenceInMonth, costOf, periodsNotSeen, type CommitmentDetail } from './useFixed';
 import type { SplitCost } from '@/components/sheets/ShareSplit';
 import { qk } from './queryKeys';
 import { FORMATTED } from '@/lib/queryMeta';
@@ -47,8 +47,8 @@ export interface FixedDetailModel {
   provider: string;
   meta: string;
   amountCents: number;
-  /** This period: paid, or the day it is expected. Empty for a cost that is neither due nor paid in it: the row is not drawn. */
-  status: { text: string; tone: 'fine' };
+  /** This period: paid, that a quarterly or yearly bill has stopped, or the day it is expected. Empty for a cost that is neither due nor paid in it: the row is not drawn. */
+  status: { text: string; tone: 'fine' | 'tight' };
   categoryKey: string;
   categoryLabel: string;
   series: number[];
@@ -77,6 +77,8 @@ export interface FixedDetailInput {
   paidThisCycle: { iso: string; cents: number } | null;
   /** The day it falls due in this period, null when it does not. Not given (the demo): the next due day from today on. */
   dueThisPeriod?: string | null;
+  /** For how many periods a bill that stopped was not seen (periodsNotSeen). */
+  notSeen?: number | null;
 }
 
 export function buildFixedDetail(i: FixedDetailInput, id: number): FixedDetailModel | null {
@@ -97,6 +99,7 @@ export function buildFixedDetail(i: FixedDetailInput, id: number): FixedDetailMo
   // "betaald" reuses the same `fine` tone rather than inventing a new one (task-5-fix3.md item 5).
   const status = i.paidThisCycle
     ? { text: paidOn(formatDay(i.paidThisCycle.iso, 'en'), i.lang), tone: 'fine' as const }
+    : i.notSeen != null ? { text: notSeenPeriods(i.notSeen, i.lang), tone: 'tight' as const }
     : { text: expectedIso ? expectedOn(formatDay(expectedIso, 'en'), i.lang) : '', tone: 'fine' as const };
   const history = i.demo ? FIXED_DETAIL_HISTORY[c.id] ?? [] : []; // ponytail: no real per-commitment history query yet outside demo
   // A health insurance without an end date runs to 31 December (the suggestion is shown, not stored).
@@ -158,7 +161,7 @@ export function useFixedDetail(id: number) {
     queryKey: [qk.fixedDetail, demo, state, lang, id], meta: FORMATTED,
     queryFn: async (): Promise<FixedDetailModel | null> => {
       const db = getDb();
-      const { cycle, salaryDates } = await currentCycle(db, now, { demo });
+      const { cycle, payday, salaryDates } = await currentCycle(db, now, { demo });
       const [commitments, paidThisCycle] = await Promise.all([
         listCommitmentDetails(db),
         getCommitmentPaidThisCycle(db, id, cycle.start, cycle.end),
@@ -174,7 +177,7 @@ export function useFixedDetail(id: number) {
       // silently substituting the demo's own numbers (task-5-fix3.md item 4).
       const filledSeries = series.length ? series : demo && FIXED_DETAIL_HISTORY[id] ? demoAnalytics.fixedSeries : [];
       const cost = commitments.find((c) => c.id === id);
-      return buildFixedDetail({ now, lang, demo, state, commitments, series: filledSeries, paidThisCycle, ...(!demo && cost && { dueThisPeriod: dueDate(costOf(cost), cycle) }) }, id);
+      return buildFixedDetail({ now, lang, demo, state, commitments, series: filledSeries, paidThisCycle, ...(!demo && cost && { dueThisPeriod: dueDate(costOf(cost), cycle), notSeen: periodsNotSeen(cost, now, payday ?? 1, salaryDates) }) }, id);
     },
   });
 }
