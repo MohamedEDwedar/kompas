@@ -58,7 +58,7 @@ function company(name: string): boolean {
   return BODIES.has(words[0]) || FORMS.has(last) || DOTTED.has(last.replace(/\./g, '')) || (FORMS_OR_NAMES.has(last) && COMPANY_WORDS.has(words[words.length - 2]));
 }
 
-export interface BankRow extends Pick<typeof transactions.$inferSelect, 'descriptionRaw' | 'source' | 'counterpartyName' | 'counterpartyIban' | 'commitmentId'> {
+export interface BankRow extends Pick<typeof transactions.$inferSelect, 'descriptionRaw' | 'source' | 'counterpartyName' | 'counterpartyIban' | 'merchantKey' | 'commitmentId'> {
   /** `commitments.detected_json` of the fixed cost the row belongs to: who made that cost. */
   commitmentDetected: string | null;
 }
@@ -68,7 +68,7 @@ export interface BankRow extends Pick<typeof transactions.$inferSelect, 'descrip
  * counts as a person, and both names a row can have must say so (S-40). Every caller asks this, the step and a page alike.
  */
 export function bankItem(r: BankRow): FlowItem | null {
-  const raw = r.source === 'manual' ? '' : bankFreeText(r.descriptionRaw);
+  const raw = r.source === 'manual' || r.merchantKey === '' ? '' : bankFreeText(r.descriptionRaw); // without a merchant key it is not read yet: nobody knows whom it is with
   const names = [r.counterpartyName, rawName({ ...r, ownIbans: [] })?.replace(/ ·$/, '')].filter((n): n is string => !!n); // "Naam: X B.V. · Omschrijving: …"
   const person = REQUEST.test(r.descriptionRaw) || !names.length || !names.every(company);
   if (!raw || (person && !(r.commitmentId !== null && isOwnersPlanRow(r.commitmentDetected)))) return null;

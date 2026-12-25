@@ -9,3 +9,5 @@ export function firstStrongDir(s: string): 'ltr' | 'rtl' | null {
   }
   return null;
 }
+/** A received text (a bank's line, a print) inside a sentence or page of the app: in Arabic it is one run of its own direction, so its numbers and dots stay where they were. */
+export const asWritten = (s: string, lang: 'nl' | 'en' | 'ar'): string => (lang === 'ar' ? `\u2068${s}\u2069` : s);

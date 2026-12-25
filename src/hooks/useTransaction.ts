@@ -1,11 +1,13 @@
 import { useQuery } from '@tanstack/react-query';
-import { getDb } from '@/data/db';
+import { getDb, type Db } from '@/data/db';
 import { unlinkedCommitment } from '@/data/repos/planWrite';
 import { getTransaction, getTransactionByHash } from '@/data/repos/transactions';
 import { useClock } from '@/lib/clock';
 import { useSession, type Lang } from '@/state/session';
 import { hasEntry, t, tr } from '@/i18n';
 import { paymentMethod } from '@/normalise/merchant';
+import { bankFreeText, bankItem } from '@/services/translate/bankText';
+import { readShown, type ReadItem, type ShownText } from '@/services/translate/read';
 import type { TxRowModel } from '@/components/TransactionRow';
 import { mapTxRow } from './useTransactions';
 import { qk } from './queryKeys';
@@ -40,6 +42,10 @@ export interface TxDetailModel extends TxRowModel {
   descriptionRaw: string;
   // The fixed cost an unlinked row would return to (U2's switch, off); null for a linked row or one never unlinked.
   unlinkedCommitmentLabel?: string | null;
+  /** The free part of the bank's line in the language of the app, with what was received; null when it has none (a card payment). */
+  description?: ShownText | null;
+  /** What of it can still be translated: for the page that shows it (useTranslateMissing). */
+  missing?: ReadItem[];
 }
 
 // Route params can be a numeric id (in-app navigation) or a dedupeHash (routes.json's demo links,
@@ -48,6 +54,32 @@ export interface TxDetailModel extends TxRowModel {
 // The method in the language: the card and SEPA words through tr(); a brand (Google Pay, Tikkie) as written.
 const methodLabel = (m: string | null, lang: Lang) => (m == null ? null : hasEntry(m) ? tr(m, lang) : m);
 
+export async function loadTransactionDetail(db: Db, idOrHash: string | number, now: Date, lang: Lang): Promise<TxDetailModel | null> {
+  const asNumber = Number(idOrHash);
+  const raw = Number.isFinite(asNumber) && String(idOrHash).trim() !== ''
+    ? await getTransaction(db, asNumber)
+    : await getTransactionByHash(db, String(idOrHash));
+  if (!raw) return null;
+  const row = mapTxRow(raw, now, lang);
+  const back = raw.commitmentId == null ? await unlinkedCommitment(db, raw.id) : null;
+  const free = bankFreeText(raw.descriptionRaw);
+  const read = free ? await readShown(db, [{ key: raw.id, raw: free, item: bankItem(raw), row: { id: raw.id, descriptionRaw: raw.descriptionRaw } }], lang) : null;
+  return {
+    ...row,
+    initials: DETAIL_AVATAR_INITIALS[raw.merchantKey] ?? row.initials,
+    accountRoleLabel: t(raw.accountRole === 'savings' ? 'savings-account' : 'current-account', lang),
+    accountIbanMasked: raw.accountIbanMasked,
+    method: methodLabel(paymentMethod(raw.descriptionRaw, raw.counterpartyName), lang),
+    counterpartyName: raw.counterpartyName,
+    counterpartyIban: raw.counterpartyIban,
+    valueDate: raw.valueDate,
+    descriptionRaw: raw.descriptionRaw,
+    unlinkedCommitmentLabel: back?.label ?? null,
+    description: read?.shown[raw.id] ?? null,
+    missing: read?.missing,
+  };
+}
+
 export function useTransaction(idOrHash: string | number) {
   const now = useClock();
   const lang = useSession((s) => s.lang);
@@ -55,27 +87,6 @@ export function useTransaction(idOrHash: string | number) {
   const state = useSession((s) => s.state);
   return useQuery({
     queryKey: [qk.transaction, demo, state, lang, idOrHash], meta: FORMATTED,
-    queryFn: async (): Promise<TxDetailModel | null> => {
-      const db = getDb();
-      const asNumber = Number(idOrHash);
-      const raw = Number.isFinite(asNumber) && String(idOrHash).trim() !== ''
-        ? await getTransaction(db, asNumber)
-        : await getTransactionByHash(db, String(idOrHash));
-      if (!raw) return null;
-      const row = mapTxRow(raw, now, lang);
-      const back = raw.commitmentId == null ? await unlinkedCommitment(db, raw.id) : null;
-      return {
-        ...row,
-        initials: DETAIL_AVATAR_INITIALS[raw.merchantKey] ?? row.initials,
-        accountRoleLabel: t(raw.accountRole === 'savings' ? 'savings-account' : 'current-account', lang),
-        accountIbanMasked: raw.accountIbanMasked,
-        method: methodLabel(paymentMethod(raw.descriptionRaw, raw.counterpartyName), lang),
-        counterpartyName: raw.counterpartyName,
-        counterpartyIban: raw.counterpartyIban,
-        valueDate: raw.valueDate,
-        descriptionRaw: raw.descriptionRaw,
-        unlinkedCommitmentLabel: back?.label ?? null,
-      };
-    },
+    queryFn: () => loadTransactionDetail(getDb(), idOrHash, now, lang),
   });
 }

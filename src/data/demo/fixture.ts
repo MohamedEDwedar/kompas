@@ -270,12 +270,19 @@ export const fixture: Fixture = {
     { id: 44, receiptId: 5, name: 'Product 10', qty: 1, lineTotalCents: 300, itemKind: 'other' },
     { id: 45, receiptId: 5, name: 'Product 11', qty: 1, lineTotalCents: 212, itemKind: 'other' },
 
-    // The two bol.com order e-mails (receipts 6 and 7): lines are not classified.
-    { id: 46, receiptId: 6, name: 'Desk lamp', qty: 1, lineTotalCents: 4650 },
-    { id: 47, receiptId: 6, name: 'Batteries AA 8-pack', qty: 1, lineTotalCents: 1500 },
+    // The two bol.com order e-mails (receipts 6 and 7): lines are not classified. Those of 6 came in Dutch (textTranslations below).
+    { id: 46, receiptId: 6, name: 'Bureaulamp', qty: 1, lineTotalCents: 4650 },
+    { id: 47, receiptId: 6, name: 'Batterijen AA 8 stuks', qty: 1, lineTotalCents: 1500 },
     { id: 48, receiptId: 7, name: 'Sneakers size 43', qty: 1, lineTotalCents: 8995 },
     { id: 49, receiptId: 7, name: 'Socks 3-pack', qty: 1, lineTotalCents: 1305 },
   ],
+
+  // Received texts as Google translated them (the badge says so, so the rows are here and not left to the word list, S-45). In the Dutch app they are Dutch already.
+  textTranslations: ([
+    ['tx_text', 'Huur september', 'Rent September', 'إيجار سبتمبر'],
+    ['order_line', 'Bureaulamp', 'Desk lamp', 'مصباح مكتب'],
+    ['order_line', 'Batterijen AA 8 stuks', 'Batteries AA 8-pack', 'بطاريات AA، عبوة من 8'],
+  ] as const).flatMap(([kind, source, en, ar]) => ([['en', en], ['ar', ar]] as const).map(([lang, text]) => ({ kind, source, sourceLang: 'nl', lang, text, origin: 'machine' as const, checked: 'ok' as const, createdAt: T, updatedAt: T }))),
 
   itemKindCache: [
     { nameNorm: 'halfvolle melk', itemKind: 'staple', canonicalName: 'Halfvolle melk', updatedAt: T },

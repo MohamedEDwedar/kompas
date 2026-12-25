@@ -40,6 +40,8 @@ export interface TxDetailRaw extends TxRowRaw {
   accountName: string;
   accountRole: 'current' | 'savings';
   accountIbanMasked: string;
+  /** `commitments.detected_json` of its fixed cost: who made that cost (planWrite.ts isOwnersPlanRow). */
+  commitmentDetected: string | null;
 }
 
 const ROW_COLUMNS = {
@@ -257,6 +259,7 @@ async function selectDetail(db: Db, where: ReturnType<typeof eq>): Promise<TxDet
       valueDate: transactions.valueDate,
       counterpartyName: transactions.counterpartyName,
       counterpartyIban: transactions.counterpartyIban,
+      commitmentDetected: commitments.detectedJson,
     })
     .from(transactions)
     .leftJoin(categories, eq(transactions.categoryId, categories.id))
@@ -271,6 +274,7 @@ async function selectDetail(db: Db, where: ReturnType<typeof eq>): Promise<TxDet
     valueDate: r.valueDate,
     counterpartyName: r.counterpartyName,
     counterpartyIban: r.counterpartyIban,
+    commitmentDetected: r.commitmentDetected,
     accountName: (r.accountName as string) ?? '',
     accountRole: (r.accountRole as 'current' | 'savings') ?? 'current',
     accountIbanMasked: maskIban(r.accountIban as string | null),

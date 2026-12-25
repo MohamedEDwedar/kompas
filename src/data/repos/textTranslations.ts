@@ -31,7 +31,7 @@ export function translationStore(db: Db) {
     get: async (kind: TranslationKind, sources: string[], lang: TranslationLang) => {
       const rows = [];
       for (const part of chunks([...new Set(sources)], READ)) {
-        rows.push(...await db.select({ id: T.id, source: T.source, text: T.text, origin: T.origin, checked: T.checked, leftBy: T.leftBy, updatedAt: T.updatedAt }).from(T)
+        rows.push(...await db.select({ id: T.id, source: T.source, sourceLang: T.sourceLang, text: T.text, origin: T.origin, checked: T.checked, leftBy: T.leftBy, updatedAt: T.updatedAt }).from(T)
           .where(and(eq(T.kind, kind), inArray(T.source, part), eq(T.lang, lang))));
       }
       return new Map(rows.map(({ source, ...r }) => [source, r]));

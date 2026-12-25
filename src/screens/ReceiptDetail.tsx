@@ -1,4 +1,5 @@
 import { CATEGORY_KEY } from '@/lib/categoryKeys';
+import { useState } from 'react';
 import { useRouter } from 'expo-router';
 import { goBack } from '@/navigation/goBack';
 import { View, ScrollView } from 'react-native';
@@ -11,6 +12,8 @@ import { ListRow } from '@/components/ListRow';
 import { RowChevron } from '@/components/Icon';
 import { List } from '@/components/List';
 import { ReceiptItemRow } from '@/components/ReceiptItemRow';
+import { OriginalToggle } from '@/components/OriginalToggle';
+import { TranslatedBy } from '@/components/TranslatedBy';
 import { NotFound } from '@/components/NotFound';
 import { useTheme } from '@/lib/theme';
 import { useSession, type Lang } from '@/state/session';
@@ -23,9 +26,10 @@ import { PAYLATER_PROVIDER_LABEL } from '@/lib/paylater';
 import { Icon, ICON_SM } from '@/components/Icon';
 import { log } from '@/lib/log';
 import { useTransaction } from '@/hooks/useTransaction';
+import { useTranslateMissing } from '@/hooks/useTranslateMissing';
 import { useStoreLink } from '@/hooks/useStoreLink';
 import { Press } from '@/components/primitives/Pressable';
-import { t, tr, trName, trStored } from '@/i18n';
+import { t, tr, trStored } from '@/i18n';
 import { itemName } from '@/i18n/itemName';
 import { itemCount, itemsDisappear, linkedTo, payLaterDue, receiptDiffNote } from '@/i18n/compose';
 import { formatDay, formatDayWithWeekday, relativeDay } from '@/lib/dates';
@@ -33,6 +37,7 @@ import { useClock } from '@/lib/clock';
 import { useActionToast } from '@/hooks/useActionToast';
 import { formatCount, currentDigits } from '@/lib/money';
 import { formatNumber } from '@/lib/format';
+import { asWritten } from '@/lib/bidi';
 import { receiptSourceLabel } from '@/services/receipts/sourceLabel';
 import { groupItems } from '@/services/receipts/groupItems';
 
@@ -97,6 +102,8 @@ export function ReceiptDetail({ id }: { id: string }) {
     }
   }
   const { data: receipt } = useReceipt(Number(id));
+  useTranslateMissing(receipt?.missing);
+  const [original, setOriginal] = useState(false);
   const { data: tx } = useTransaction(receipt?.transactionId ?? 0);
   // Winkels (stores spec §3.1): the shop's name opens its store (by the bank row's key once linked, else the name).
   const storeLink = useStoreLink({ name: receipt?.merchant ?? null, key: tx?.merchantKey ?? null, hasDocs: true });
@@ -117,13 +124,26 @@ export function ReceiptDetail({ id }: { id: string }) {
   const noted = receipt.note != null;
   // An order mail's lines are not classified: no kind chip until they are (the prototype's mail frames show none).
   const mailLines = receipt.source === 'mail';
+  // A line in the language of the app, with what was printed or mailed under it (UI spec §5.56).
+  const lineName = (item: (typeof receipt.items)[number]) => itemName(item, lang, { shown: receipt.shown?.[item.id], original: receipt.asReceived || original });
+  const names = (item: (typeof receipt.items)[number]) => {
+    const n = lineName(item);
+    return { name: n.main === item.name ? asWritten(n.main, lang) : n.main, sub: n.printed === null ? undefined : asWritten(n.printed, lang) };
+  };
+  const translated = original || receipt.items.some((i) => lineName(i).printed !== null);
+  const byGoogle = !original && receipt.items.some((i) => receipt.shown?.[i.id]?.by === 'google');
   const itemSheet = (item: (typeof receipt.items)[number]) => openSheet('item-edit', demo ? { name: itemName(item, lang).main, priceCents: item.priceCents } : { itemId: item.id, receiptId: receipt.id, name: item.name, priceCents: item.priceCents, product: item.canonicalName ?? undefined, subcategoryId: item.subcategoryId ?? undefined });
 
   return (
     <View testID={noted ? 'screen-receipt-detail-note' : receipt.payLater ? 'screen-receipt-detail-paylater' : mailLines ? 'screen-receipt-detail-mail' : 'screen-receipt-detail'} style={{ flex: 1, backgroundColor: color.paper }}>
       <ScreenHeader
         back={{ label: t('back', lang), onPress: () => goBack(router, '/money/transactions') }}
-        right={<Button label={t('edit', lang)} variant="text" onPress={() => openSheet('receipt-store', demo ? {} : { receiptId: receipt.id, merchant: receipt.merchant, store: receipt.store })} />}
+        right={(
+          <>
+            {translated && <OriginalToggle on={original} onPress={() => setOriginal((v) => !v)} />}
+            <Button label={t('edit', lang)} variant="text" onPress={() => openSheet('receipt-store', demo ? {} : { receiptId: receipt.id, merchant: receipt.merchant, store: receipt.store })} />
+          </>
+        )}
       />
       <ScrollView contentContainerStyle={{ paddingHorizontal: space.screen, paddingBottom: 24 }}>
         {/* prototype/parts/3-scan-plan.html:52 `.kv` has `style="margin-top:4px"` on this first row —
@@ -202,7 +222,7 @@ export function ReceiptDetail({ id }: { id: string }) {
               {receipt.items.map((item, n) => (
                 <ReceiptItemRow
                   key={`${item.id}-${n}`}
-                  name={trName(item.name, lang)}
+                  {...names(item)}
                   qty={item.qty > 1 ? `${formatCount(item.qty, { lang })}×` : undefined}
                   kind={item.discount || (mailLines && item.kind == null) ? undefined : tr(KIND_WORD[item.kind ?? 'other'] ?? 'non-food', lang)}
                   kindKey={item.discount || (mailLines && item.kind == null) ? undefined : KIND_COLOR[item.kind ?? 'other']}
@@ -219,13 +239,11 @@ export function ReceiptDetail({ id }: { id: string }) {
             <SectionHeader title={t('items', lang)} />
             <List card>
               {groups.flatMap((g) => {
-                const n = itemName(g.item, lang);
                 // A product with a Bonus keeps its row (chip, ink); the prototype's discount row sits directly under it.
                 const row = (
                   <ReceiptItemRow
                     key={g.key}
-                    name={n.main}
-                    sub={n.printed ?? undefined}
+                    {...names(g.item)}
                     qty={qtyLabel(g.count, g.item.qty, lang)}
                     kind={g.item.discount || (mailLines && g.item.kind == null) ? undefined : tr(KIND_WORD[g.item.kind ?? 'other'] ?? 'non-food', lang)}
                     kindKey={g.item.discount || (mailLines && g.item.kind == null) ? undefined : KIND_COLOR[g.item.kind ?? 'other']}
@@ -241,6 +259,8 @@ export function ReceiptDetail({ id }: { id: string }) {
             </List>
           </>
         )}
+
+        {byGoogle && <TranslatedBy />}
 
         {/* The pay-later frame has no "+ Add item": its actions are the undo and the delete, four apart. */}
         {receipt.payLater ? (

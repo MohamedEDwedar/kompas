@@ -5,6 +5,7 @@ import { commitments, receiptItems, receipts, tasks, transactions } from '@/data
 import { incomingMode, repolishFlagged, translateConfig, translateTexts, usableKey, type FlowItem, type Target } from '@/integrations/translate';
 import { addDays, amsterdamDay } from '@/lib/dates';
 import { bankItem } from './bankText';
+import { lineItem } from './lineText';
 
 // After a sync: the texts that came in lately, in the app language. appSync starts it when the run is over and waits for
 // nothing here. Without a saved Google key it does not even read the database. It looks back `stepDays` days, the newest
@@ -55,8 +56,8 @@ interface BankRows {
 }
 /** The rows nobody has looked at yet. */
 async function bankRows(db: Db, since: string): Promise<BankRows> {
-  // A row without a merchant key is not read yet (post-processing failed): nobody knows whom it is with.
-  const rows = await db.select({ id: transactions.id, descriptionRaw: transactions.descriptionRaw, source: transactions.source, counterpartyName: transactions.counterpartyName, counterpartyIban: transactions.counterpartyIban, commitmentId: transactions.commitmentId, commitmentDetected: commitments.detectedJson })
+  // A row without a merchant key waits (bankText.ts): it is looked at once it is read.
+  const rows = await db.select({ id: transactions.id, descriptionRaw: transactions.descriptionRaw, source: transactions.source, counterpartyName: transactions.counterpartyName, counterpartyIban: transactions.counterpartyIban, merchantKey: transactions.merchantKey, commitmentId: transactions.commitmentId, commitmentDetected: commitments.detectedJson })
     .from(transactions).leftJoin(commitments, eq(commitments.id, transactions.commitmentId)).where(and(isNull(transactions.textSource), gte(transactions.bookingDate, since), ne(transactions.merchantKey, '')))
     .orderBy(desc(transactions.bookingDate), desc(transactions.id)).limit(ROWS);
   const open: BankRows['open'] = [];
@@ -69,15 +70,13 @@ async function bankRows(db: Db, since: string): Promise<BankRows> {
   return { open, sources };
 }
 
-/**
- * The lines of the receipts of these days that have no product (a product has a name in each language). Not a discount, and not
- * a receipt the owner changed: its lines may be typed. In the Dutch app only those of an order mail.
- */
+/** The lines of the receipts of these days that may be offered (lineText.ts). In the Dutch app only those of an order mail. */
 async function lines(db: Db, since: string, lang: Target): Promise<FlowItem[]> {
-  const rows = await db.select({ raw: receiptItems.name, source: receipts.source }).from(receipts).innerJoin(receiptItems, eq(receiptItems.receiptId, receipts.id))
-    .where(and(gte(receipts.purchasedAt, since), isNull(receipts.ownerEditedAt), isNull(receiptItems.productId), gte(receiptItems.lineTotalCents, 0), lang === 'nl' ? eq(receipts.source, 'mail') : undefined))
+  const rows = await db.select({ raw: receiptItems.name, source: receipts.source, productId: receiptItems.productId, totalCents: receiptItems.lineTotalCents, typed: sql<number>`exists (select 1 from receipt_items mine where mine.receipt_id = ${receipts.id} and mine.kind_source = 'manual')` })
+    .from(receipts).innerJoin(receiptItems, eq(receiptItems.receiptId, receipts.id))
+    .where(and(gte(receipts.purchasedAt, since), isNull(receipts.ownerEditedAt), isNull(receiptItems.productId), lang === 'nl' ? eq(receipts.source, 'mail') : undefined))
     .orderBy(desc(receipts.purchasedAt), receiptItems.id);
-  return rows.map(({ raw, source }): FlowItem => ({ kind: source === 'mail' ? 'order_line' : 'receipt_line', raw, known: [] }));
+  return rows.map((r) => lineItem({ ...r, typed: !!r.typed })).filter((i): i is FlowItem => !!i);
 }
 
 /** Title and summary of what a mail put in the agenda: open, and as the mail said it. A partner's item is a typed one here. */

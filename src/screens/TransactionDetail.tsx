@@ -1,5 +1,5 @@
 import { goBack } from '@/navigation/goBack';
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { useRouter } from 'expo-router';
 import { View, ScrollView } from 'react-native';
 import { ScreenHeader } from '@/components/ScreenHeader';
@@ -14,12 +14,16 @@ import { Switch } from '@/components/Switch';
 import { Button } from '@/components/Button';
 import { Icon, RowChevron } from '@/components/Icon';
 import { CopyBlock } from '@/components/CopyBlock';
+import { OriginalLine } from '@/components/OriginalLine';
+import { OriginalToggle } from '@/components/OriginalToggle';
+import { TranslatedBy } from '@/components/TranslatedBy';
 import { Press } from '@/components/primitives/Pressable';
 import { NotFound } from '@/components/NotFound';
 import { useTheme } from '@/lib/theme';
 import { useSession } from '@/state/session';
 import { useOverlay } from '@/state/overlay';
 import { useTransaction } from '@/hooks/useTransaction';
+import { useTranslateMissing } from '@/hooks/useTranslateMissing';
 import { useTxSplit } from '@/hooks/useSharingSplit';
 import { KvRow } from '@/components/KvRow';
 import { useReceipt } from '@/hooks/useReceipt';
@@ -44,6 +48,8 @@ export function TransactionDetail({ id }: { id: string }) {
   const unlinkMut = useUnlinkFromCommitment();
   const relinkMut = useRelinkToCommitment();
   const { data: tx } = useTransaction(id);
+  useTranslateMissing(tx?.missing);
+  const [original, setOriginal] = useState(false);
   useClearReview(tx);
   const { data: txSplit } = useTxSplit(tx ? Number(tx.id) : undefined, !!tx && !tx.commitmentLabel && tx.amountCents < 0);
   const { data: receipt } = useReceipt(tx?.receiptId);
@@ -78,7 +84,7 @@ export function TransactionDetail({ id }: { id: string }) {
 
   return (
     <View testID={`screen-${isCommitment ? 'tx-detail-commit' : txSplit?.split ? 'tx-detail-split' : txSplit && demo ? 'tx-detail-household' : 'tx-detail'}`} style={{ flex: 1, backgroundColor: color.paper }}>
-      <ScreenHeader back={back} />
+      <ScreenHeader back={back} right={tx.description?.original != null ? <OriginalToggle on={original} onPress={() => setOriginal((v) => !v)} /> : undefined} />
       <ScrollView contentContainerStyle={{ paddingHorizontal: space.screen, paddingBottom: 24 }}>
         {/* prototype/parts/4b-extra-screens.html:96,114 (commitment, pending) and 2-shell.html:151 (plain)
             all show the hero amount with no minus sign, even for debits — MoneyText's own "auto" default
@@ -152,6 +158,15 @@ export function TransactionDetail({ id }: { id: string }) {
               <Button label={t('link-receipt', lang)} variant="secondary" onPress={() => openSheet('link-receipt', { transactionId: tx.id, ...(tx.valueDate ? { aroundDate: tx.valueDate, aroundDay: formatDay(tx.valueDate, 'en') } : {}) })} />
             )}
           </>
+
+        {/* The free part of the bank's line in the language of the app, with the received words under it (UI spec §5.56). The whole line stays as received below. */}
+        {tx.description && (
+          <>
+            <SectionHeader title={t('description', lang)} />
+            <OriginalLine shown={tx.description} original={original} testID="tx-description" />
+            {tx.description.by === 'google' && !original && <TranslatedBy />}
+          </>
+        )}
 
         <>
           <SectionHeader title={t('bank-description', lang)} />

@@ -11,7 +11,7 @@ const KIND_KEY: Record<string, string> = { staple: CATEGORY_KEY.groceries, vers:
 
 export function ReceiptItemRow({ name, sub, qty, kind, kindKey, priceCents, discount, discountLabel, muted, onPress }: {
   name: string;
-  // The printed receipt line, small under a translated name.
+  // What was received, small under a translated name; then both wrap, so both can be read whole at any text size.
   sub?: string;
   qty?: string;
   kind?: string | null;
@@ -33,10 +33,10 @@ export function ReceiptItemRow({ name, sub, qty, kind, kindKey, priceCents, disc
     <View testID="receipt-item" style={{ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 48, paddingVertical: 6, width: '100%' }}>
       <View style={{ flex: 1, minWidth: 0 }}>
         <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 6, flexWrap: 'wrap' }}>
-          <Txt color={fg} numberOfLines={1}>{name}</Txt>
+          <Txt color={fg} numberOfLines={sub ? undefined : 1} textStyle={{ flexShrink: 1 }}>{name}</Txt>
           {discountLabel && <Txt style="meta" color={color['ink-2']}>{discountLabel}</Txt>}
         </View>
-        {sub && <Txt style="meta" color={color['ink-2']} numberOfLines={1}>{sub}</Txt>}
+        {sub && <Txt style="meta" color={color['ink-2']}>{sub}</Txt>}
         {qty && <Txt style="small" color={color['ink-2']} textStyle={{ fontSize: 14, lineHeight: 20 }}>{qty}</Txt>}
       </View>
       {/* Chip is alignSelf flex-start; the wrapper centres it like the prototype's `.item-row{align-items:center}`. */}

@@ -123,7 +123,7 @@
     },
     "receipt-detail": {
       "route": "/money/receipts/2",
-      "status": "planned",
+      "status": "done",
       "group": "Transacties",
       "label": "Receipt detail"
     },
@@ -141,7 +141,7 @@
     },
     "receipt-detail-mail": {
       "route": "/money/receipts/6",
-      "status": "planned",
+      "status": "done",
       "group": "Transacties",
       "label": "Receipt detail — order e-mail, not linked yet"
     },

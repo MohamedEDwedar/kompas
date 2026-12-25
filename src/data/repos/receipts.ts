@@ -29,6 +29,8 @@ export interface ReceiptDetail {
   source: string;
   /** Typed in by hand: a photo source with no printed total (insertManualReceipt). */
   manual: boolean;
+  /** The owner changed the receipt or a line of it since it came in: its lines may be the owner's own words. */
+  typed?: boolean;
   /** The quiet note (the lines and the total differ), or null. */
   note: CheckNote | null;
   imagePath: string | null;
@@ -42,7 +44,7 @@ export interface ReceiptDetail {
 export interface PayLaterPlan { provider: string; amountCents: number; parts: number; perPartCents: number; nextDue: string | null }
 
 export async function getReceipt(db: Db, id: number, today: string = amsterdamDay(getClock()())): Promise<ReceiptDetail | null> {
-  const rows = await db.select({ id: receipts.id, orderId: receipts.orderId, paymentMethod: receipts.paymentMethod, refundedAt: receipts.refundedAt, merchant: receipts.merchant, store: receipts.store, purchasedAt: receipts.purchasedAt, totalCents: receipts.totalCents, transactionId: receipts.transactionId, checkNote: receipts.checkNote, source: receipts.source, rawJson: receipts.rawJson, imagePath: receipts.imagePath })
+  const rows = await db.select({ id: receipts.id, orderId: receipts.orderId, paymentMethod: receipts.paymentMethod, refundedAt: receipts.refundedAt, merchant: receipts.merchant, store: receipts.store, purchasedAt: receipts.purchasedAt, totalCents: receipts.totalCents, transactionId: receipts.transactionId, checkNote: receipts.checkNote, source: receipts.source, rawJson: receipts.rawJson, imagePath: receipts.imagePath, ownerEditedAt: receipts.ownerEditedAt })
     .from(receipts).where(eq(receipts.id, id)).limit(1);
   const r = rows[0];
   if (!r) return null;
@@ -66,6 +68,7 @@ export async function getReceipt(db: Db, id: number, today: string = amsterdamDa
     note: parseCheckNote(r.checkNote),
     source: r.source,
     manual: r.source === 'photo' && r.rawJson == null,
+    typed: r.ownerEditedAt != null || items.some(({ item }) => item.kindSource === 'manual'),
     imagePath: r.imagePath,
     items: items.map(({ item: i, nameEn, nameAr }) => ({
       nameEn, nameAr,

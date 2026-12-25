@@ -40,7 +40,7 @@ export const QUERY_READS = {
   today: ['reviewFlags', 'transactions', 'receipts', 'plan', 'cycles', 'accounts', 'settings'],
   transactions: ['reviewFlags', 'transactions', 'plan', 'categories', 'accounts'],
   transactionSummary: ['reviewFlags', 'transactions'],
-  transaction: ['reviewFlags', 'transactions', 'receipts', 'plan', 'categories', 'accounts'],
+  transaction: ['reviewFlags', 'transactions', 'receipts', 'plan', 'categories', 'accounts', 'settings', 'translations'], // settings: as received or not, and the names that are held back
   merchantCount: ['transactions'],
   inbox: ['alerts'],
   inboxUnread: ['alerts'],
@@ -76,7 +76,7 @@ export const QUERY_READS = {
   receiptsList: ['receipts', 'transactions', 'settings', 'mail'],
   productPrices: ['receipts', 'transactions', 'settings', 'stores', 'categories', 'mail'],
   narration: ['cycles', 'settings'],
-  receipt: ['receipts', 'transactions', 'mail'],
+  receipt: ['receipts', 'transactions', 'mail', 'settings', 'translations'],
   unlinkedReceipts: ['receipts', 'transactions'],
   itemEdit: ['receipts'],
   categories: ['categories'],
