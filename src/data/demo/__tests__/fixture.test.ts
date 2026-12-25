@@ -178,7 +178,8 @@ test('a failing insert rolls the whole seed back', async () => {
   const clash = { ...fixture.transactions!.at(-1)!, id: 990 };
   fixture.transactions!.push(clash);
   try {
-    await expect(seedDemo(db, null)).rejects.toThrow();
+    // The code and not toThrow(): the error of better-sqlite3 12 is no real Error for Jest, which then says that nothing was thrown.
+    await expect(seedDemo(db, null)).rejects.toMatchObject({ code: 'SQLITE_CONSTRAINT_UNIQUE' });
   } finally {
     fixture.transactions!.pop();
   }

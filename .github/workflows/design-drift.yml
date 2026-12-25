@@ -67,8 +67,8 @@ jobs:
         with:
           node-version: 22
           cache: npm
-      # better-sqlite3 (devDependency) tries to build from source on the Windows runner and fails;
-      # it ships win32 prebuilds, so skip install scripts entirely — the same remedy local worktrees use.
+      # better-sqlite3 (devDependency) fetches or builds its binary in an install script. Only the tests need it, and they run in the job above,
+      # so skip install scripts entirely, as local worktrees do.
       - run: npm ci --ignore-scripts
       - run: npx playwright install chromium
       - name: Export static web build
