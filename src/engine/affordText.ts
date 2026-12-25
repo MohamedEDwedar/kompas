@@ -98,7 +98,7 @@ export function parseWhen(text: string, today: string): When {
 }
 
 // ---- A question to the Assistant -------------------------------------------------------------------------------------
-// It answers for today before the model has read the question, so a question about another day, or a shared thing, must be seen here. These two only say
+// It answers for today before the model has read the question, so a question about another day, a shared thing or more than one payment must be seen here. These only say
 // whether there is something of the kind; too often does no harm (the model then looks it up itself), too seldom starts from the wrong answer.
 
 const NUMBER = /^\d{1,2}(st|nd|rd|th|e|ste|de)?$|^\d{4}$/;
@@ -139,4 +139,20 @@ export const mentionsSharing = (question: string): boolean => {
   return /50\s*\/\s*50/.test(text) || wordsOf(text).some((w) => SHARING.has(w));
 };
 
-export const mentionsMore = (_question: string): boolean => false;
+const COUNTS = set('two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve', 'dozen', 'couple', 'few', 'several', 'times', 'twice', 'x',
+  'twee', 'drie', 'vier', 'vijf', 'zes', 'zeven', 'acht', 'negen', 'tien', 'elf', 'twaalf', 'dozijn', 'paar', 'enkele', 'keer',
+  'اثنين', 'اثنان', 'اثنتين', 'ثلاث', 'ثلاثة', 'أربع', 'أربعة', 'خمس', 'خمسة', 'ست', 'ستة', 'سبع', 'سبعة', 'ثماني', 'ثمانية', 'تسع', 'تسعة', 'عشر', 'عشرة', 'عدة', 'بضع', 'مرات', 'مرتين', 'تذكرتين');
+/** "€ 2 duizend": the amount goes on in a word. */
+const THOUSANDS = set('k', 'grand', 'mille', 'hundred', 'thousand', 'million', 'honderd', 'duizend', 'miljoen', 'مائة', 'مئة', 'ألف', 'آلاف', 'مليون');
+const EVERY = set('per', 'pp', 'pm', 'each', 'every', 'apiece', 'daily', 'weekly', 'monthly', 'quarterly', 'yearly', 'annual', 'annually', 'subscription', 'subscriptions', 'membership', 'lease', 'leasing', 'instalment', 'instalments', 'installment', 'installments',
+  'elk', 'elke', 'ieder', 'iedere', 'stuk', 'dagelijks', 'wekelijks', 'wekelijkse', 'maandelijks', 'maandelijkse', 'jaarlijks', 'jaarlijkse', 'abonnement', 'abonnementen', 'lidmaatschap', 'leasen', 'termijn', 'termijnen',
+  'كل', 'لكل', 'يوميا', 'أسبوعيا', 'شهريا', 'شهري', 'شهرية', 'سنويا', 'سنوي', 'سنوية', 'بالشهر', 'اشتراك', 'الاشتراك', 'قسط', 'أقساط', 'بالتقسيط', 'إيجار');
+const AN = set('a', 'an', 'een');
+
+/** The amount is not one single payment, or only a part of the number that was typed: a number of things, "per month", "€ 2k" (C-21). "One" and "een" say nothing. */
+export function mentionsMore(question: string): boolean {
+  const all = fold(latinDigits(question));
+  if (/\d(?!(?:st|nd|rd|th|e|ste|de|eur|euros?)(?![a-z]))[a-z]/.test(all) || /\/\s*(?:m|mo|mnd|month|maand|w|wk|week|y|yr|j|jr|year|jaar)(?![a-z])/.test(all)) return true;
+  const words = wordsOf(withoutAmounts(question));
+  return words.some((w, i) => /^\d/.test(w) || COUNTS.has(w) || THOUSANDS.has(w) || EVERY.has(w) || (UNITS.has(w) && AN.has(words[i - 1] ?? '')));
+}
