@@ -3,7 +3,7 @@
 Owner decisions, 10 Oct 2026:
 - "translate the data that comes from email, receipts and transactions into the app language if it comes in a different language, keep the original name saved, and be able to switch to the original name or original content when needed".
 - Display option **a**: the app language by default, the original small underneath on detail screens, and a toggle.
-- Engine: "use only Google Translator, then AI". No DeepL: its free tier may train on texts and forbids personal data.
+- Engine, changed by the owner on 26 Dec 2026: **the owner's own AI model translates everything; Google Translate is an optional extra that is off.** This replaces the choice of 10 Oct ("use only Google Translator, then AI") and wins over every line below that puts Google first (goals 3 and 5, D5, D6, D10). The branch still has Google first; what has to change is in `docs/superpowers/handoffs/2026-12-26-translation.md` (step 10b). No DeepL: its free tier may train on texts and forbids personal data.
 - No new built-in dictionary.
 
 This document details the summary in `2026-10-05-clarity-design.md` section 8 ("Incoming text in the app language"). It is part of the Clarity programme (C9, AI on every input) and runs after C3, as plan `2026-10-10-incoming-text-translation.md`.
