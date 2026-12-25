@@ -97,6 +97,7 @@ describe('known misses', () => {
     ['tx_text', 'cadeau voor Om en To', 'cadeau voor Om en To'],
     ['tx_text', 'huur Er', 'huur Er'],
     ['tx_text', 'huur lisa zondag', 'huur ⟦1⟧ zondag'], // a surname that is one, behind a first name
+    ['tx_text', 'sophiekosten september', 'sophiekosten september'], // a name no one told us, glued to a word of money (S-11)
     ['order_line', 'Mok Lisa', 'Mok Lisa'], // a name on a product, without a word that says so
     ['order_line', 'Cadeau voor Lisa', 'Cadeau voor Lisa'],
     ['order_line', 'Kussen "Lisa & Tom"', 'Kussen "Lisa & Tom"'],
