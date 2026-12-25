@@ -528,21 +528,23 @@ def walk(r, a):
         d.launch()
         d.wait(60, id='tab-bar')
 
-    # What only a phone shows: the longest rows of Clarity C6 at the largest text of Android's own settings.
-    big = 'Largest text: start the app at 200 %'
-    step(big, lambda: (text_size('2.0'), r.read('Left to spend'))[1], needs=(on,))
-    step('Largest text: Due', lambda: (r.tab('Plan', 'screen-plan'), follow(text='Due')(), due())[2], needs=(big,))
-    step('Largest text: Yearly and quarterly', lambda: (r.tab('Plan', 'screen-plan'), yearly(), fixed_yearly())[2], needs=(big,))
-    step('Largest text: back to the normal size', lambda: text_size('1.0'), needs=(on,))
     page('Agenda', tab('Agenda', 'screen-agenda'), read('Overdue', 'Rent', '€1,150.00', 'Tandarts — controle', 'Klarna', '€47.50', scroll=3))
     page('Shopping', tab('Shopping', 'screen-shopping'), read('3 open lists', 'Bakker en markt', '€11.80', 'Finished', 'Browse', 'Shops', scroll=6))
     # Clarity C11: a list, where the prices of its shops come from, and its prices after a check (the demo asks no shop).
+    # The demo stays in the state "prices" until the app starts again, and that is in the id of other pages: so the largest text comes after it.
     page('A list', r.top, follow(id='list-card-1'), read('0 of 12', 'Check prices', id='screen-list-detail', scroll=2))
     page('The shops of a list', follow(text='Shops'), read('Shops for this list', 'shop app signed in · offers included', 'Lidl Plus offers · prices from your own receipts', 'from your receipts only', scroll=2))
     page('Back closes the shops of the list', back_to('screen-list-detail'), lambda: d.wait(gone=True, id='sheet-panel'))
     page('Check prices', follow(text='Check prices'), read('Best plan', 'Check again', id='screen-list-detail-prices', scroll=5, shots='list-prices'))
     page('Where an item is cheapest', follow(id='item-4'), read('Edit item', scroll=2))
     page('Back returns from the item to the list, and to Shopping', back_to('screen-list-detail-prices'), lambda: d.wait(gone=True, id='sheet-panel'), back_to('screen-shopping'))
+
+    # What only a phone shows: the longest rows of Clarity C6 at the largest text of Android's own settings.
+    big = 'Largest text: start the app at 200 %'
+    step(big, lambda: (text_size('2.0'), r.read('Left to spend'))[1], needs=(on,))
+    step('Largest text: Due', lambda: (r.tab('Plan', 'screen-plan'), follow(text='Due')(), due())[2], needs=(big,))
+    step('Largest text: Yearly and quarterly', lambda: (r.tab('Plan', 'screen-plan'), yearly(), fixed_yearly())[2], needs=(big,))
+    step('Largest text: back to the normal size', lambda: text_size('1.0'), needs=(on,))
     page('Inbox with alerts', tab('Today', 'screen-today'), tap(starts='Inbox'), read('Energy ends on 1 Mar', 'bol.com receipt recorded', '€23 today', id='screen-inbox', scroll=2))
     page('Back returns from the Inbox to Today', back_to('screen-today'))
     page('Settings Sources', settings, tap(text='Sources'), read('Bank', 'Statement import', 'Shop apps', 'E-mail', 'Scan', id='screen-settings-sources', scroll=2))
@@ -588,15 +590,16 @@ def walk(r, a):
         ('Shopping', 'التسوق', 'screen-shopping', ('مفتوحة', 'Bakker en markt')),
     ):
         step(f'Arabic: {name}', lambda label=label, id=id, texts=texts: (r.tab(label, id), r.read(*texts, scroll=3))[1], needs=(ar_on,))
-    step('Arabic: the shops of a list', lambda: (r.tab('التسوق', 'screen-shopping'), r.top(), follow(id='list-card-1')(), d.wait(30, id='screen-list-detail'), follow(text=AR['shops'])(), r.read(
-        AR['shops-for-this-list'], AR['lidl-plus-offers-prices-from-your-own-receipts'], AR['from-your-receipts-only'], scroll=2))[5], needs=(ar_on,))
-    step('Arabic: Check prices', lambda: (back_to('screen-list-detail')(), d.wait(gone=True, id='sheet-panel'), follow(text=AR['check-prices'])(), r.read(
-        AR['best-plan'], AR['check-again'], id='screen-list-detail-prices', scroll=5, shots='arabic-list-prices'))[3], needs=('Arabic: the shops of a list',))
     step('Arabic: Due', lambda: (r.tab('الخطة', 'screen-plan'), follow(text=AR['due'])(), r.read(AR['due-this-period'], 'Klarna', id='screen-plan-due', scroll=3))[2], needs=(ar_on,))
     step('Arabic: Savings', lambda: (r.tab('الخطة', 'screen-plan'), follow(text=AR['savings'])(), r.read(AR['after-buffer'], AR['health'], id='screen-plan-savings', scroll=4))[2], needs=(ar_on,))
     step('Arabic: Yearly and quarterly', lambda: (r.tab('الخطة', 'screen-plan'), yearly(AR['yearly-and-quarterly']))[1], needs=(ar_on,))
     step('Arabic: What changed, and back', lambda: (r.tab('المال', 'screen-money'), follow(text='ما الذي تغيّر')(), r.read('التسريبات', id='screen-money-changed'),
                                                    r.row['shots'].append(r.shot('arabic-changed')), back_to('screen-money')())[4], needs=(ar_on,))
+    # Last: the demo stays in the state "prices" after a check, and that is in the id of other pages.
+    step('Arabic: the shops of a list', lambda: (r.tab('التسوق', 'screen-shopping'), r.top(), follow(id='list-card-1')(), d.wait(30, id='screen-list-detail'), follow(text=AR['shops'])(), r.read(
+        AR['shops-for-this-list'], AR['lidl-plus-offers-prices-from-your-own-receipts'], AR['from-your-receipts-only'], scroll=2))[5], needs=(ar_on,))
+    step('Arabic: Check prices', lambda: (back_to('screen-list-detail')(), d.wait(gone=True, id='sheet-panel'), follow(text=AR['check-prices'])(), r.read(
+        AR['best-plan'], AR['check-again'], id='screen-list-detail-prices', scroll=5, shots='arabic-list-prices'))[3], needs=('Arabic: the shops of a list',))
 
 
 def finish(r):
