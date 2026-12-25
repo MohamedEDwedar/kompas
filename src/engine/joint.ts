@@ -1,8 +1,9 @@
+import { bookedOn } from '@/lib/bankDays';
 import { addDays, daysBetween } from '@/lib/dateMath';
 import { median } from '@/lib/stats';
 import { reserveOf, type CommitmentRow } from './budget';
 import { occurrenceFrom } from './occurrence';
-import { paidWindowDays } from './paidWindow';
+import { debitPays, paidWindowDays } from './paidWindow';
 import { dueAfter, dueUpTo, putIn, usualPutDay, type Terms, type Transfer } from './putIn';
 
 // The money on a joint account, "the pot" (C8, rule 3 of the joint account; DECISIONS "a joint account"): is there enough on it until we put in again? It is nobody's Left to spend, so it has a
@@ -53,12 +54,13 @@ const LATE_DAYS = paidWindowDays('monthly'); // a transfer counts as coming for 
 const PACE_DAYS = 7; // from its seventh day on this month says how fast it goes
 const RING_DAYS = 3;
 
-/** The day on which the bank books what was due on `day`: the Monday after a Saturday or a Sunday. */
-const booked = (day: string): string => addDays(day, [1, 0, 0, 0, 0, 0, 2][new Date(day).getUTCDay()]);
 const sum = (list: readonly { cents: number }[]): number => list.reduce((a, x) => a + x.cents, 0);
 const between = <T extends { day: string }>(list: readonly T[], from: string, before: string): T[] => list.filter((x) => x.day >= from && x.day < before);
 
-/** The higher of the usual, the middle one of the last three whole months, and this month so far, without its largest payment when that is more than half a usual month: one sofa is no pace, two are. */
+/**
+ * The higher of the usual, the middle one of the last three whole months, and this month so far, without its largest payment when that is more than half a usual month: one sofa is no pace, two are. With
+ * nothing usual to go by, when it is more than half of all that went off it.
+ */
 function perDay(f: PotFacts, day: number, start: string, until: string): number | null {
   const whole = [-3, -2, -1].map((n) => dueAfter(day, start, n)).filter((s) => s >= f.from);
   const usual = whole.length ? median(whole.map((s) => { const end = dueAfter(day, s); return Math.round(sum(between(f.spent, s, end)) / daysBetween(s, end)); })) : null;
@@ -66,20 +68,20 @@ function perDay(f: PotFacts, day: number, start: string, until: string): number 
   let soFar: number | null = null;
   if (gone >= PACE_DAYS && start >= f.from) {
     const spent = between(f.spent, start, addDays(f.balance!.day, 1)).filter((x) => !x.moved), largest = Math.max(0, ...spent.map((x) => x.cents)); // taken out once is no pace; every month, and it is in the usual
-    soFar = Math.round((sum(spent) - (usual && largest > (usual * daysBetween(start, until)) / 2 ? largest : 0)) / gone);
+    soFar = Math.round((sum(spent) - (largest > (usual ? usual * daysBetween(start, until) : sum(spent)) / 2 ? largest : 0)) / gone);
   }
   return usual == null && soFar == null ? null : Math.max(0, usual ?? 0, soFar ?? 0);
 }
 
 /**
  * What is kept back of each quarterly and yearly bill: its part for every month of the pot since its last bill, but never from before the mark, for that was set aside on our own accounts, nor from
- * before the cost was in the plan (M-2). Nothing in the month in which the bill comes: it is a bill then.
+ * before the cost was in the plan (M-2). Nothing in the month in which the bill comes: it is a bill then. Nor once it is paid, a few days early (E-8).
  */
 function keptBack(f: PotFacts, day: number, start: string, until: string): Map<number, number> {
   const nth = (d: string) => { const [y, m] = dueUpTo(day, d).split('-').map(Number); return y * 12 + m; };
   return new Map(f.yearly.flatMap((c) => {
     const next = occurrenceFrom(c, start, 1), part = reserveOf(c, { start, end: addDays(until, -1) });
-    if (!next || next < until || part <= 0) return [];
+    if (!next || next < until || part <= 0 || c.debitDays?.some((d) => debitPays(d, next, c.cadence))) return [];
     const begun = [f.since, c.reserveSince ?? '', c.startDate ?? ''].reduce((a, b) => (b > a ? b : a)), last = occurrenceFrom(c, addDays(start, -1), -1);
     const months = last && last >= begun ? nth(start) - nth(last) : nth(start) - nth(begun) + 1;
     return months > 0 ? [[c.id, Math.min(c.amountCents, part * months)] as [number, number]] : [];
@@ -90,7 +92,11 @@ export function pot(f: PotFacts): Pot {
   const { today, balance } = f, ahead = addDays(today, POT_DAYS);
   const day = usualPutDay(f.people.flatMap((p) => p.transfers)) ?? f.people.find((p) => p.terms)?.terms?.amounts.at(-1)?.dueDay ?? 1;
   const start = dueUpTo(day, today), until = dueAfter(day, start);
-  const people = f.people.map((p) => ({ who: p.who, ...putIn({ payday: day, terms: p.terms, since: f.since, until: f.until, skipped: p.skipped, transfers: p.transfers }, ahead) }));
+  const people = f.people.map((p) => {
+    // The day on which somebody puts in is the one the bank shows, also my own: what I typed the other phone does not know (E-7).
+    const own = usualPutDay(p.transfers), terms = p.terms && own != null ? { amounts: p.terms.amounts.map((a) => ({ ...a, dueDay: own })) } : p.terms;
+    return { who: p.who, ...putIn({ payday: day, terms, since: f.since, until: f.until, skipped: p.skipped, transfers: p.transfers }, ahead) };
+  });
 
   const puts = people.flatMap(({ who, months, entries }) => {
     const mine = months.filter((m) => m.due >= start && (m.due < until || m.inCents > 0)).map((m) => ({ who, due: m.due, inCents: m.inCents + m.extraCents, agreedCents: m.agreedCents || null }));
@@ -126,7 +132,7 @@ export function pot(f: PotFacts): Pot {
 
   // The bell goes by what is really there. A transfer is late only when the bank has shown a later day than the one it is booked on; before that it has said nothing about it, and it counts.
   for (const b of f.bills.filter((x) => x.day >= today && x.day <= addDays(today, RING_DAYS)).sort((a, x) => a.day.localeCompare(x.day))) {
-    const there = balance.cents + sum(coming.filter((c) => c.day <= b.day && balance.day <= booked(c.day))) - sum(f.bills.filter((x) => x.day <= b.day)) - gone * Math.max(0, daysBetween(from, b.day));
+    const there = balance.cents + sum(coming.filter((c) => c.day <= b.day && balance.day <= bookedOn(c.day))) - sum(f.bills.filter((x) => x.day <= b.day)) - gone * Math.max(0, daysBetween(from, b.day));
     if (there < 0) { out.short = { day: b.day, cents: -there, bill: true }; out.rings = true; break; }
   }
   return out;

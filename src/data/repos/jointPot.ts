@@ -89,7 +89,7 @@ export async function loadJoint(db: Db, now: Date): Promise<JointPot | null> {
 
   const facts: PotFacts = {
     today, since: accounts.map((a) => a[2]).sort()[0], from: accounts.flatMap((a) => (a[3] ? [a[3]] : [])).sort()[0] ?? today, balance, bills,
-    yearly: commitments.filter((c) => c.cadence !== 'monthly'), incomes: due, spent, people: [...people.values()],
+    yearly: commitments.filter((c) => c.cadence !== 'monthly').map((c) => ({ ...c, debitDays: paid.get(c.id) })), incomes: due, spent, people: [...people.values()],
   };
   return { pot: pot(facts), balance, bills, names, salary: others.some(([id, , , , , , kind]) => kind === 'salary' || (kind == null && rows.some((x) => x[7] === id && isBusinessName(x[4] ?? '')))) };
 }
