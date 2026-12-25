@@ -12,8 +12,7 @@ import { exportChanges, exportInvite, householdCarrier, registry } from '@/shari
 import { getHousehold } from '@/sharing/repo';
 import { memberJoined } from '@/i18n/compose';
 import { t, tr } from '@/i18n';
-import { completeJoin } from './pairingFlow';
-import { invalidate } from './queryKeys';
+import { pairingDone } from './pairingFlow';
 
 /** How often an open invite looks for the other phone's join message, and a joiner for the sealed key. */
 export const POLL_MS = 2000;
@@ -38,7 +37,8 @@ export function useJoinConfirm() {
   const cancelled = useRef(false);
   const manual = !demo && !!registry.defaultCarrier()?.manual;
   const joiner = pairing?.role === 'joiner';
-  const done = useCallback(() => { usePairing.getState().set(null); router.replace('/settings/household'); }, [router]);
+  /** Back without a household more: the demo, "No", an invite that lapsed. Becoming one ends in pairingDone. */
+  const leave = useCallback(() => { usePairing.getState().set(null); router.replace('/settings/household'); }, [router]);
 
   // Nothing to confirm (the screen was opened directly): back to Sharing.
   useEffect(() => { if (!pairing) router.replace('/settings/household'); }, [pairing, router]);
@@ -72,7 +72,7 @@ export function useJoinConfirm() {
         const carrier = registry.defaultCarrier();
         if (carrier && (await finishJoin(getDb(), carrier, getClock()()))) {
           clearInterval(id);
-          await completeJoin(router, client);
+          await pairingDone('joined', router, client);
         }
       } catch (e) {
         log.warn('share: pairing wait failed', { error: e instanceof Error ? e.name : 'error' });
@@ -84,7 +84,7 @@ export function useJoinConfirm() {
   }, [demo, answered, joiner, client, router]);
 
   async function onYes() {
-    if (demo) { done(); return showToast(memberJoined('Sara', 'Thuis', lang)); }
+    if (demo) { leave(); return showToast(memberJoined('Sara', 'Thuis', lang)); }
     try {
       const db = getDb();
       if (joiner) {
@@ -95,14 +95,13 @@ export function useJoinConfirm() {
       const carrier = (await householdCarrier(db))!;
       await confirmJoin(db, pairing!.pendingId!, carrier, getClock()());
       if (carrier.manual) await exportChanges(db, getClock()()); // the welcome: the sealed key and the roster, as a file to send
-      await invalidate(client, 'sharingEdit');
-      done();
+      await pairingDone('added', router, client);
       showToast(memberJoined(pairing!.name ?? 'Member', (await getHousehold(db))?.name ?? '', lang));
     } catch (e) {
       if (e instanceof QrExpired) showToast(t('this-invite-expired', lang));
       else if (e instanceof HouseholdFull) showToast(tr('This household is full.', lang));
       else { log.warn('share: confirm failed', { error: e instanceof Error ? e.name : 'error' }); showToast(t('no-connection-try-again', lang)); }
-      if (e instanceof QrExpired || e instanceof HouseholdFull) done();
+      if (e instanceof QrExpired || e instanceof HouseholdFull) leave();
     }
   }
 
@@ -117,7 +116,7 @@ export function useJoinConfirm() {
     } catch (e) {
       log.warn('share: cancel failed', { error: e instanceof Error ? e.name : 'error' });
     }
-    done();
+    leave();
     showToast(t('pairing-cancelled', lang));
   }
 

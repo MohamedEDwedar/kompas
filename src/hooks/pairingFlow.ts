@@ -47,13 +47,15 @@ export function goScan(router: Pick<ReturnType<typeof useRouter>, 'push'>): void
   router.push('/settings/household/join');
 }
 
-/** The joiner is in: refresh the household, go to Sharing, and open the member sheet on their own row to set the name. */
-export async function completeJoin(router: Router, client?: Pick<QueryClient, 'invalidateQueries'>): Promise<void> {
+/**
+ * The one end of becoming a household, on both phones: the inviter's after "Yes, it matches" (`added`), the joiner's once the key is there (`joined`), by a scan or through a file. The
+ * household is read again and its page opens; the joiner sets their name there, because the invite carried none. A step that comes after the household is there belongs at the end of this function.
+ */
+export async function pairingDone(how: 'added' | 'joined', router: Router, client?: Pick<QueryClient, 'invalidateQueries'>): Promise<void> {
   usePairing.getState().set(null);
   if (client) await invalidate(client, 'sharingEdit');
-  const me = (await loadSharing(getDb())).members.find((m) => m.isMe);
+  const me = how === 'joined' ? (await loadSharing(getDb())).members.find((m) => m.isMe) : undefined;
   router.replace('/settings/household');
-  // The invite carried no name for this phone's owner: the member sheet is where they set it.
   if (me) useOverlay.getState().openSheet('share-member', { memberId: me.id, name: me.name, hue: me.color, me: true, seen: null });
 }
 
@@ -75,7 +77,7 @@ export function handleIncoming(r: Handled, router: Router, lang: Lang, client?: 
       router.replace('/settings/household/confirm');
       return;
     case 'joined':
-      void completeJoin(router, client);
+      void pairingDone('joined', router, client);
       return;
     case 'full':
       return showToast(tr('This household is full.', lang));
