@@ -10,7 +10,7 @@ test('only parked wishes are listed and counted, each with its decide props', ()
   ] });
   expect(m.meta).toBe('€ 120 in wensen');
   expect(m.items.map((i) => [i.id, i.status.text, i.decide])).toEqual([
-    [1, 'beslis nu', { wishId: 1, label: 'Sneakers', amountCents: 8000, categoryKey: 'kleding', createdAt: '2026-09-06T08:00:00.000Z', fitsOn: null, yourCents: null, goalId: null }],
-    [3, 'beslis over 7 dagen', { wishId: 3, label: 'Lamp', amountCents: 4000, categoryKey: null, createdAt: '2026-09-06T08:00:00.000Z', fitsOn: null, yourCents: null, goalId: null }],
+    [1, 'beslis nu', { wishId: 1, label: 'Sneakers', amountCents: 8000, categoryKey: 'kleding', createdAt: '2026-09-06T08:00:00.000Z' }],
+    [3, 'beslis over 7 dagen', { wishId: 3, label: 'Lamp', amountCents: 4000, categoryKey: null, createdAt: '2026-09-06T08:00:00.000Z' }],
   ]);
 });
