@@ -81,11 +81,18 @@ test('S6: stripPii masks the whole name and foreign or spaced IBANs', () => {
   expect(stripPii('nl91abna0417164300')).toBe('IBAN');
 });
 
+// Imported ABN AMRO statements write the name in a field of its own; a name can hold a slash.
+test.each([
+  ['/TRTP/SEPA OVERBOEKING/IBAN/NL91ABNA0417164300/BIC/ABNANL2A/NAME/L JANSEN/REMI/huur/EREF/NOTPROVIDED', '/TRTP/SEPA OVERBOEKING/IBAN/IBAN/BIC/ABNANL2A/NAME/[naam]/REMI/huur/EREF/NOTPROVIDED'],
+  ['/TRTP/SEPA OVERBOEKING/NAME/L JANSEN E/O P BAKKER/REMI/huur', '/TRTP/SEPA OVERBOEKING/NAME/[naam]/REMI/huur'],
+  ['/TRTP/SEPA OVERBOEKING/NAME/L JANSEN', '/TRTP/SEPA OVERBOEKING/NAME/[naam]'],
+])('stripPii masks the /NAME/ field: %s', (raw, masked) => { expect(stripPii(raw)).toBe(masked); });
+
 // A counterparty name leaves the phone only when it is surely a business's: it ends in a legal form. In doubt it is a person's (known problems, part two).
 test.each([
   'Klarna Bank AB', 'KLARNA BANK AB', 'Ziggo Services BV', 'Ziggo Services B.V.', 'ziggo services b.v.', 'Eneco b.v', 'Shell Nederland N.V.', 'Bakkerij Jansen V.O.F.', 'Stichting Woonzorg',
   'STICHTING WOONZORG', 'Vereniging Eigen Huis', 'Coöperatie VGZ U.A.', 'Cooperatie Rabobank', 'Riverty GmbH', 'Muster GmbH & Co. KG', 'Foo S.A.R.L.', 'Foo SARL', 'Acme Ltd',
-  'Acme Limited', 'Acme LLC', 'Acme, Inc', 'Acme PLC', 'Van Dijk C.V.', 'Voorbeeld Payments AS', 'Voorbeeld Holding SA', 'Voorbeeld Versicherung AG', 'Voorbeeld Group SE',
+  'Acme Limited', 'Acme LLC', 'Acme PLC', 'Van Dijk C.V.', 'Voorbeeld Payments AS', 'Voorbeeld Holding SA', 'Voorbeeld Versicherung AG', 'Voorbeeld Group SE',
   'Winkel Noord b.v. via Mollie', 'Winkel Noord B.V. via Stichting Mollie Payments', 'Stichting Mollie Payments inz. Winkel Noord B.V.', 'Voorbeeld Holding B.V. t/a Winkel Noord B.V.',
   // The payees of the translation's review (S-20)
   'Jansen B.V.', 'De Vries C.V.', 'Vereniging De Boog', 'Coöperatie De Hoek U.A.', 'Praktijk Jansen B.V.', 'Bakkerij Jansen VOF', 'Voorbeeld Holding B.V.',
@@ -118,9 +125,16 @@ test.each([
   'J. Bakker/As', 'J. Bakker e/o A. Jansen', 'Lisa Jansen via Tikkie', 'S. de Boer', 'Kees Bloemen', 'Belastingdienst', 'Gemeente Boxtel', 'Autobedrijf Jansen',
 ])('%s is not either', (name) => { expect(isBusinessName(name)).toBe(false); });
 
+// The privacy review's (I-1): a surname a bank writes as INC, initials behind a comma, and a person beside the company or the body.
+test.each([
+  'MUSTAFA INC', 'Mustafa Inc', 'Mustafa Inc.', 'Jansen, B.V.', 'JANSEN, B.V.', 'Jansen, N.V', 'Jansen , C.V.',
+  'Stichting De Hoek t.a.v. Lisa Jansen', 'Stichting De Hoek tav Lisa Jansen', 'STICHTING DE HOEK T.A.V. L JANSEN', 'Vereniging De Boog penningmeester S. de Boer', 'Vereniging De Boog p/a S. de Boer',
+  'J. Jansen - Bakkerij De Hoek B.V.', 'J. Jansen – Bakkerij De Hoek B.V.', 'Kees Voorbeeld (Voorbeeld Advies B.V.)', 'Kees Voorbeeld(Voorbeeld Advies B.V.)', 'J. Jansen p/a De Hoek B.V.',
+])('%s is a person, or names one', (name) => { expect(isBusinessName(name)).toBe(false); });
+
 // Real companies that are withheld since then: the price of the doubt. Their form is a name too, or it does not stand at the end.
 test.each([
-  'Allianz SE', 'Zalando SE', 'Nestlé SA', 'Siemens AG', 'Norwegian AS', 'Spotify AB', 'Wolt Oy', 'Pleo ApS', 'VOF De Hoek', 'N.V. Nederlandse Spoorwegen', 'Shell Nederland B.V. Rotterdam', 'Nederlandse Vereniging van Huiseigenaren',
+  'Allianz SE', 'Acme, Inc', 'KPN - Zakelijk B.V.', 'Voorbeeld (Nederland) B.V.', 'Voorbeeld Advies, B.V.', 'Zalando SE', 'Nestlé SA', 'Siemens AG', 'Norwegian AS', 'Spotify AB', 'Wolt Oy', 'Pleo ApS', 'VOF De Hoek', 'N.V. Nederlandse Spoorwegen', 'Shell Nederland B.V. Rotterdam', 'Nederlandse Vereniging van Huiseigenaren',
 ])('%s is withheld with them', (name) => { expect(isBusinessName(name)).toBe(false); });
 
 // Only the bank's own words say that a payment is a direct debit, never what the owner or a friend typed.
@@ -128,6 +142,9 @@ test.each([
   ['SEPA Incasso algemeen doorlopend   Incassant: NL12ZZZ1   Naam: Ziggo Services BV   Machtiging: 1', true], ['SEPA Incasso Naam: Netflix International B.V. Omschrijving: Netflix Monthly', true],
   ['/TRTP/SEPA Incasso algemeen doorlopend/CSID/NL1/NAME/Vattenfall/REMI/x', true], ['SEPA INCASSO ALGEMEEN · /TRTP/SEPA INCASSO ALGEMEEN DOORLOPEND/NAME/X', true], ['Incasso · Naam: Odido Omschrijving: factuur', true],
   ['Naam: Odido Omschrijving: factuur Incassant ID: NL34ZZZ111111111111', true], ['/EREF/1/CSID/NL12ZZZ000000000000/NAME/Vattenfall', true],
+  ['INC · Factuur 123 mei', true], // ASN Bank's own column
+  // A file without labels starts with what somebody typed.
+  ['Incasso huur oktober', false], ['incasso', false], ['Incasso "Factuur 123"', false],
   ['SEPA Overboeking   Naam: Q. Zwartkruis   Omschrijving: incasso huur', false], ['/TRTP/iDEAL/NAME/Kees Voorbeeld via Tikkie/REMI/incasso', false], ['SEPA Overboeking Naam: K Omschrijving: Incassant: ja', false],
   ['BEA, Betaalpas   INCASSO CAFE,PAS1   NR:1, 01.01.26/10:00', false], ['', false],
 ])('%s: a direct debit is %s', (description, is) => { expect(isDirectDebit(description)).toBe(is); });
