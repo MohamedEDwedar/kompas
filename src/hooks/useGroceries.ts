@@ -4,6 +4,7 @@ import { getDb } from '@/data/db';
 import { analyticsFor, getBasket, getGroceries } from '@/data/repos/analytics';
 import { currentCycle } from '@/data/repos/engineInputs';
 import { listBudgetsWithSpend, type BudgetWithSpend } from '@/data/repos/budgets';
+import { sharesAnything } from '@/data/repos/myShare';
 import { demoAnalytics } from '@/data/demo/analytics';
 import { t, tr, trStored } from '@/i18n';
 import { cycleRange } from '@/i18n/compose';
@@ -38,6 +39,8 @@ export interface GroceriesModel {
   basket: typeof demoAnalytics.basket;
   /** Deferred item 6: how many staples the basket prices (the demo's 30). */
   basketStaples?: number;
+  /** Something is shared with the household: the total counts your share, the rows what things cost. */
+  shares?: boolean;
 }
 
 export interface GroceriesInput {
@@ -83,7 +86,7 @@ export function useGroceries() {
       const { cycle, payday: stored, salaryDates } = await currentCycle(db, now, { demo });
       const input = demo ? undefined : await analyticsInput(client, db, cycle, { demo, state, payday: stored, salaryDates });
       const [{ subcats, withoutReceipt }, budgets, basket] = await Promise.all([getGroceries(db, cycle, demo, input), listBudgetsWithSpend(db, cycle.start, cycle.end), getBasket(db, now, demo)]);
-      return { ...buildGroceries({ now, lang, cycle, budgets, analytics: { ...analyticsFor(demo), subcats, withoutReceipt, basket: basket.rows } }), basketStaples: basket.staples };
+      return { ...buildGroceries({ now, lang, cycle, budgets, analytics: { ...analyticsFor(demo), subcats, withoutReceipt, basket: basket.rows } }), basketStaples: basket.staples, shares: demo ? state === 'shared' : await sharesAnything(db) };
     },
   });
 }

@@ -9,6 +9,7 @@ import { List } from '@/components/List';
 import { LeakRow } from '@/components/LeakRow';
 import { RankedRow } from '@/components/RankedRow';
 import { Narration } from '@/components/Narration';
+import { ShareNote } from '@/components/ShareNote';
 import { Txt } from '@/components/primitives/Txt';
 import { useTheme } from '@/lib/theme';
 import { goBack } from '@/navigation/goBack';
@@ -70,6 +71,7 @@ export function MoneyChanged() {
         <EmptyState icon="trend" text={t('nothing-changed-this-period', lang)} paddingTop={72} action={{ label: t('to-transactions', lang), onPress: () => go('/money/transactions') }} />
       ) : model ? (
         <>
+          {model.shares && <ShareNote centred text={t('categories-count-your-share-shops-and-products-s', lang)} />}
           {model.leaks.length > 0 && (
             <>
               <SectionHeader title={t('leaks', lang)} />

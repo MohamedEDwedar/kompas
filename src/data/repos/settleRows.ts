@@ -147,7 +147,8 @@ type Found = [kind: PlanKind, id: number, label: string, cents: number, cadence:
 /** The rows of the plan of these kinds that are a payment between members, as one JSON value: a scalar column that can ride on a statement a reader already runs. Null without a household. */
 function plannedJson(kinds: readonly PlanKind[], alsoKept = false): SQL {
   const [me, member] = [sql`(select my_member_id from share_household limit 1)`, sql`substr(x.key, ${PAYER.length + 1})`];
-  const kept = (kind: PlanKind) => (alsoKept ? sql`1` : sql`not exists (select 1 from settings z where z.key = ${`${KEEP}${kind}:`} || i.merchant_key)`);
+  // The main income is the plan: whoever lives on what a member sends is not asked, and it is never taken out of Left to spend (as with the credits, ASKED).
+  const kept = (kind: PlanKind) => sql`${alsoKept ? sql`1` : sql`not exists (select 1 from settings z where z.key = ${`${KEEP}${kind}:`} || i.merchant_key)`} and ${kind === 'income' ? sql`i.is_primary = 0` : sql`1`}`;
   const known = (kind: PlanKind, table: SQL) => sql`select ${kind} as kind, i.id as id, i.label as label, i.amount_cents as cents, i.cadence as cadence, ${member} as member, m.name as name, null as payee from settings x, json_each(x.value) j
       join ${table} i on i.merchant_key = 'iban:' || json_extract(j.value, '$.iban') join share_members m on m.id = ${member} where ${under('x', PAYER)} and i.active = 1 and ${kept(kind)}`;
   const fits = (kind: PlanKind, table: SQL, link: SQL, mine: SQL, other: SQL, cents: SQL, before: number, after: number) => sql`select ${kind}, i.id, i.label, i.amount_cents, i.cadence, ${other}, m.name, t.counterparty_name
@@ -164,10 +165,9 @@ function plannedJson(kinds: readonly PlanKind[], alsoKept = false): SQL {
 
 /**
  * The incomes that the app can tell to be a member's payment and that the owner has not answered about yet: they are not counted on (G-4). Left to spend would be too
- * high by them, every month; what is really income is back in it after "Keep". For loadCycleInputs and loadCycleInputsMany, read by plannedIds.
+ * high by them, every month; what is really income is back in it after "Keep". For loadCycleInputs and loadCycleInputsMany, read by parsePlanned.
  */
 export const MEMBERS_INCOME: SQL = plannedJson(['income']);
-export const plannedIds = (json: unknown): Set<number> => new Set(parsePlanned(json).map((p) => p.id));
 
 /**
  * The ones the app can tell: from or to an account that the owner confirmed as a member's, or a row of the plan that fits a settle-up which still looks for its bank
@@ -182,7 +182,8 @@ export async function paysMember(db: Db, commitmentId: number): Promise<boolean>
   const [r] = (await db.values<[unknown]>(sql`select ${plannedJson(['commitment'], true)}`)) as unknown as [unknown][];
   return parsePlanned(r?.[0]).some((p) => p.id === commitmentId);
 }
-function parsePlanned(json: unknown): PlannedPayment[] {
+/** The payments in a value of plannedJson. */
+export function parsePlanned(json: unknown): PlannedPayment[] {
   const out: PlannedPayment[] = [];
   for (const [kind, id, label, cents, cadence, memberId, name, payee] of typeof json === 'string' ? (JSON.parse(json) as Found[]) : []) {
     if (isBusinessName(payee ?? '')) continue;

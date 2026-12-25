@@ -752,6 +752,25 @@ export const youOweAmount = (name: string, amount: string, lang?: Lang) => tr(`Y
 export const sharedWithShare = (name: string, others: number, amount: string, lang?: Lang) =>
   tr(others > 1 ? `shared with ${others} members, your share ${amount}` : `shared with ${kept(name)}, your share ${amount}`, lang);
 
+// Settling up with a member (Clarity C8, kompas-ui-spec.md §5.56). `amount` is sourceCents(), `day` formatDay(iso, 'en').
+/** Whose payment a credit is. Two names when it can be from either. */
+export const isThisFrom = (name: string, or?: string, lang?: Lang) => tr(or ? `Is this from ${kept(name)} or ${kept(or)}?` : `Is this from ${kept(name)}?`, lang);
+export const notFromMember = (name: string, lang?: Lang) => tr(`Not from ${kept(name)}`, lang);
+/** Another amount than was owed came in. */
+export const cameInOwed = (amount: string, name: string, owed: string, lang?: Lang) => tr(`${amount} came in, ${kept(name)} owed ${owed}`, lang);
+export const recordedAsSettled = (amount: string, name: string, lang?: Lang) => tr(`${amount} from ${kept(name)} recorded as settled`, lang);
+export const settledUpWith = (name: string, lang?: Lang) => tr(`Settled up with ${kept(name)}`, lang);
+export const markSettledUpWith = (name: string, lang?: Lang) => tr(`Mark as settled up with ${kept(name)}`, lang);
+/** A payment between members that is in the plan: as income here, as a fixed cost on the payer's phone. */
+export const inPlanAs = (kind: 'income' | 'commitment', o: { amount: string; name: string; monthly: boolean }, lang?: Lang) => {
+  const amount = `${o.amount}${o.monthly ? ' a month' : ''}`;
+  return tr(kind === 'income' ? `${amount} from ${kept(o.name)} is in your plan as income` : `${amount} to ${kept(o.name)} is in your plan as a fixed cost`, lang);
+};
+export const countsTwice = (name: string, lang?: Lang) => tr(`It also settles up with ${kept(name)}, so it counts twice.`, lang);
+export const notCountedFrom = (name: string, lang?: Lang) => tr(`From ${kept(name)}, not counted until you choose`, lang);
+/** What of your payments the others have (Money's explanation). */
+export const paidForMember = (name: string, lang?: Lang) => tr(`Paid for ${kept(name)}`, lang);
+
 // Settings → Sources and the hub's Sources row (prototype/parts/areas/settings-screens.html); each has a patterns.json rule.
 export const connectedCount = (n: number, lang?: Lang) => tr(`${n} connected`, lang);
 export const photoReceiptsThisPeriod = (n: number, lang?: Lang) => tr(`${n} ${plural(n, 'receipt', 'receipts')} this period`, lang);

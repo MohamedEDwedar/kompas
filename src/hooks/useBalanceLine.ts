@@ -39,10 +39,11 @@ export function thenBalance(v: { rows: readonly { name: string; cents: number }[
   return open.length ? open.map((r) => (r.cents > 0 ? thenOwesYou : thenYouOwe)(trStored(r.name, lang), sourceCents(Math.abs(r.cents)), lang)).join('\n') : t('then-you-re-even', lang);
 }
 
-export function useBalanceLine(): { line: BalanceLineModel | null; noHousehold: boolean } {
+export function useBalanceLine(): { line: BalanceLineModel | null; others: { name: string; hue: string }[]; noHousehold: boolean } {
   const lang = useSession((s) => s.lang);
   const demo = useSession((s) => s.demo);
   const state = useSession((s) => s.state);
   const { data } = useBalance();
-  return { line: balanceLineModel(data, lang), noHousehold: demo ? state === 'setup' : data === null }; // the demo's first run comes before its household
+  const others = (data?.members ?? []).filter((m) => m.id !== data!.me && !m.removedAt).map((m) => ({ name: m.name, hue: m.color }));
+  return { line: balanceLineModel(data, lang), others, noHousehold: demo ? state === 'setup' : data === null }; // the demo's first run comes before its household
 }

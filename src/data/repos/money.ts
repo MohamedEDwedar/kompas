@@ -121,7 +121,9 @@ export interface MoneyPart { key: string; label: string; fixed: boolean; cents: 
  * The period's figures and what Out is made of, in one statement, for the explain sheet. The parts follow the same
  * fixed / variable rule as `moneyTotals`, so each sums to its figure. Biggest first; `label` is the stored category name.
  */
-export async function explainFigures(db: Db, p: ResolvedPeriod, scope: Scope = 'all'): Promise<{ figures: MoneyFigures; parts: MoneyPart[] }> {
+/** `shares`: Out counts only your share of something in it. `forOthersCents`: what of the period's payments the other members have (never settled up here: that takes nothing off what was paid). */
+export interface ExplainFigures { figures: MoneyFigures; parts: MoneyPart[]; shares: boolean; forOthersCents: number }
+export async function explainFigures(db: Db, p: ResolvedPeriod, scope: Scope = 'all'): Promise<ExplainFigures> {
   const rows = (await db.values<[string | null, string, number, number, number, number]>(sql`select coalesce(k.key, ${CATEGORY_KEY.other}), coalesce(k.name, 'Overig'), ${FIXED},
       ${sumIf(COUNTED, sql`-t.amount_cents`)}, ${sumIf(IN, sql`t.amount_cents`)}, ${sumIf(SAVED, sql`-t.amount_cents`)}
     from transactions t left join categories k on k.id = t.category_id
@@ -139,7 +141,7 @@ export async function explainFigures(db: Db, p: ResolvedPeriod, scope: Scope = '
   const parts = all.filter((r) => r.cents !== 0).sort((a, b) => b.cents - a.cents || a.label.localeCompare(b.label));
   const total = (at: 4 | 5) => rows.reduce((a, r) => a + Number(r[at]), 0);
   const out = (fixed: boolean) => parts.reduce((a, r) => a + (r.fixed === fixed ? r.cents : 0), 0);
-  return { figures: figuresOf([total(4) + sumOf(list, 'in'), out(true), out(false), total(5)]), parts };
+  return { figures: figuresOf([total(4) + sumOf(list, 'in'), out(true), out(false), total(5)]), parts, shares: list.some((x) => x.scope === 'shared'), forOthersCents: 0 - sumOf(list.filter((x) => x.forOthers)) };
 }
 
 /** The bank's earliest booking date, null without one: how far back the period picker may step. A pay-later order's own row is no history. */

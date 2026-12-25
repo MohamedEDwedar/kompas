@@ -8,7 +8,7 @@ export type ExplainKind = 'left' | 'in' | 'out' | 'spent' | 'kept' | 'due' | 'ou
 /** The kinds a builder of the registry makes; 'left' comes from Today's own terms. */
 export type BuiltExplainKind = Exclude<ExplainKind, 'left'>;
 /** What `openSheet('explain', …)` takes. */
-export type ExplainSheetProps = { kind?: ExplainKind; sel?: PeriodSel; scope?: Scope };
+export type ExplainSheetProps = { kind?: ExplainKind; sel?: PeriodSel; scope?: Scope; /** The demo's frame of a payment that waits for an answer, over any page. */ asked?: boolean };
 export type ExplainLink = { route: string } | { sheet: string; props?: Record<string, unknown> }; // a SheetId (the engine does not import the overlay store)
 export interface ExplainPart { label: string; cents: number; link?: ExplainLink }
 export interface ExplainLine {
@@ -22,6 +22,8 @@ export interface ExplainLine {
   parts?: ExplainPart[];
   /** Quiet lines under the line, all drawn (Today's instalments). */
   details?: string[];
+  /** Drawn like the parts, but in no figure: what waits for the owner's answer (G-4). */
+  aside?: ExplainPart[];
 }
 export interface ExplainModel {
   title: string;
@@ -31,8 +33,10 @@ export interface ExplainModel {
   total?: { label: string; cents: number };
   /** A quiet row after the total, not part of the sum. */
   foot?: { label: string; cents: number };
-  /** A sentence under the list. */
-  note?: string;
+  /** A quiet row after the foot that opens its page, not part of the sum either: what you paid for the other members. */
+  beside?: ExplainPart;
+  /** One sentence under the list, or more. */
+  note?: string | string[];
 }
 
 export const EXPLAIN_PARTS_SHOWN = 4;

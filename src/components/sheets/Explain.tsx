@@ -4,6 +4,8 @@ import { useOverlay, type SheetId } from '@/state/overlay';
 import { useSession } from '@/state/session';
 import { leftModel, useExplain } from '@/hooks/useExplain';
 import { useToday } from '@/hooks/useToday';
+import { whoPays } from '@/hooks/plannedLine';
+import { DEMO_ASKED } from '@/data/demo/household';
 import { logicalParent } from '@/navigation/goBack';
 import type { BuiltExplainKind, ExplainLink, ExplainModel, ExplainSheetProps } from '@/engine/explain';
 
@@ -12,13 +14,15 @@ export function Explain() {
   const sheet = useOverlay((s) => s.sheet);
   const props = (sheet?.props ?? {}) as ExplainSheetProps;
   const kind = props.kind ?? 'left';
-  return kind === 'left' ? <Left /> : <Figures kind={kind} props={props} />;
+  return kind === 'left' ? <Left asked={props.asked} /> : <Figures kind={kind} props={props} />;
 }
 
-function Left() {
+function Left({ asked }: { asked?: boolean }) {
   const lang = useSession((s) => s.lang);
+  const demo = useSession((s) => s.demo);
   const { data } = useToday();
-  return <Host model={data?.explain ? leftModel(data.explain, lang) : null} />;
+  const terms = data?.explain;
+  return <Host model={terms ? leftModel(demo && asked ? { ...terms, asked: [{ name: whoPays(DEMO_ASKED), cents: DEMO_ASKED.amountCents }] } : terms, lang) : null} />;
 }
 
 function Figures({ kind, props }: { kind: BuiltExplainKind; props: ExplainSheetProps }) {

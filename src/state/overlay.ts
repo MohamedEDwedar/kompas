@@ -50,6 +50,8 @@ const FRAME_STATES: Record<string, { id: SheetId; props: Record<string, unknown>
   'agenda-item-edit': { id: 'agenda-item', props: { id: 2 } },
   // The income sheet on a yearly income whose month nobody knows (Clarity C6).
   'income-nomonth': { id: 'income', props: { edit: { id: 2, label: 'Holiday allowance', amountCents: 196000, cadence: 'yearly', dayOfMonth: null, month: null, isPrimary: false } } },
+  // Today's explanation while a member's payment waits for an answer (Clarity C8).
+  'explain-question': { id: 'explain', props: { kind: 'left', asked: true } },
   'explain-money': { id: 'explain', props: { kind: 'kept' } },
   'explain-due': { id: 'explain', props: { kind: 'due' } },
   'explain-outstanding': { id: 'explain', props: { kind: 'outstanding' } },

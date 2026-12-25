@@ -1,4 +1,4 @@
-import { eq, and, inArray, isNull, ne, sql } from 'drizzle-orm';
+import { eq, and, asc, inArray, isNull, ne, sql } from 'drizzle-orm';
 import { randomBytes } from '@noble/hashes/utils.js';
 import type { Db } from '@/data/db';
 import { alerts, goals, purchases, receipts, shareFields, shareHousehold, shareSettlements, shareSplits, shareMembers, shareLinks, shoppingItems, shoppingLists, tasks, wishlist } from '@/data/schema';
@@ -18,6 +18,13 @@ export const randomHex = (n: number): string => Array.from(randomBytes(n), (b) =
 
 export async function getHousehold(db: Db): Promise<HouseholdRow | null> {
   return (await db.select().from(shareHousehold).limit(1))[0] ?? null;
+}
+
+/** The names of the other members who are in the household now, in the order they joined. */
+export async function otherNames(db: Db): Promise<string[]> {
+  const me = (await getHousehold(db))?.myMemberId;
+  const rows = await db.select({ id: shareMembers.id, name: shareMembers.name }).from(shareMembers).where(isNull(shareMembers.removedAt)).orderBy(asc(shareMembers.joinedAt), asc(shareMembers.id));
+  return rows.flatMap((m) => (m.id === me ? [] : [m.name]));
 }
 
 export async function createHouseholdRow(db: Db, h: { name: string; myMemberId: string; now: Date; id?: string; keyGen?: number }): Promise<HouseholdRow> {

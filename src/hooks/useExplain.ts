@@ -2,24 +2,25 @@ import { useQuery } from '@tanstack/react-query';
 import { getDb } from '@/data/db';
 import { demoDueItems } from '@/data/demo/due';
 import { DEMO_HEALTH } from '@/data/demo/explain';
-import { demoFigures, demoParts } from '@/data/demo/money';
+import { demoExplain } from '@/data/demo/money';
 import { currentHealth } from '@/data/repos/analytics';
 import { currentCycle } from '@/data/repos/engineInputs';
 import { listLiabilities } from '@/data/repos/liabilities';
-import { explainFigures, type MoneyFigures, type MoneyPart } from '@/data/repos/money';
+import { explainFigures, type ExplainFigures } from '@/data/repos/money';
 import { loadDue } from '@/data/repos/payments';
 import type { DueItem } from '@/engine/due';
 import type { BuiltExplainKind, ExplainLine, ExplainModel, ExplainSheetProps } from '@/engine/explain';
 import { discretionaryOf } from '@/engine/health';
 import { resolvePeriod, THIS_PERIOD, type PeriodSel, type PeriodWindow, type ResolvedPeriod } from '@/engine/period';
 import { t, tr, trStored } from '@/i18n';
-import { perDayDays } from '@/i18n/compose';
+import { notCountedFrom, paidForMember, perDayDays } from '@/i18n/compose';
 import { useClock } from '@/lib/clock';
 import { amsterdamDay, formatDay } from '@/lib/dates';
 import { sourceNumber } from '@/lib/format';
 import { formatCents } from '@/lib/money';
 import { FORMATTED } from '@/lib/queryMeta';
 import { paymentRoute } from '@/navigation/paymentRoute';
+import { otherNames } from '@/sharing/repo';
 import type { Scope } from '@/sharing/scope';
 import { useSession, type Lang } from '@/state/session';
 import { nextInstalmentOf } from './useLiabilities';
@@ -31,9 +32,12 @@ export type { BuiltExplainKind, ExplainKind, ExplainSheetProps } from '@/engine/
 
 export type ExplainBuilder = (o: { sel: PeriodSel; now: Date; lang: Lang; demo: boolean; props: Record<string, unknown> }) => Promise<ExplainModel | null>;
 
-function moneyModel(kind: BuiltExplainKind, n: MoneyFigures, parts: MoneyPart[], p: ResolvedPeriod, lang: Lang): ExplainModel {
+/** `others`: the names of the other members, when Out counts your share of something. */
+function moneyModel(kind: BuiltExplainKind, { figures: n, parts, shares, forOthersCents }: ExplainFigures, others: readonly string[], p: ResolvedPeriod, lang: Lang): ExplainModel {
   const head = { title: t('how-is-this-calculated', lang), period: periodLabel(p.window, lang, p.sel) };
-  const note = t('transfers-between-your-own-accounts-are-not-coun', lang);
+  const transfers = t('transfers-between-your-own-accounts-are-not-coun', lang);
+  const note = shares ? [t('out-counts-only-your-share', lang), transfers] : transfers;
+  const beside = forOthersCents > 0 && { beside: { label: paidForMember(others.length === 1 ? others[0] : tr('the others', lang), lang), cents: forOthersCents, link: { route: '/plan/shared' } } };
   const partsOf = (fixed: boolean) => parts.filter((x) => x.fixed === fixed).map((x) => ({ label: trStored(x.label, lang), cents: x.cents, link: { route: `/money/category/${x.key}` } }));
   const inLine: ExplainLine = { id: 'in', label: t('in', lang), cents: n.inCents, sign: '+', link: { route: '/money/transactions' } };
   // Under Out the two lines add up to it; under Kept they are taken off In.
@@ -42,16 +46,16 @@ function moneyModel(kind: BuiltExplainKind, n: MoneyFigures, parts: MoneyPart[],
     { id: 'variable', label: t('variable-spending', lang), cents: n.outVariableCents, sign, parts: partsOf(false), link: { route: '/money' } },
   ];
   if (kind === 'in') return { ...head, lines: [inLine], total: { label: t('in', lang), cents: n.inCents } };
-  if (kind === 'kept') return { ...head, lines: [inLine, ...outLines('−')], total: { label: t('kept', lang), cents: n.keptCents }, foot: { label: t('saved-to-your-own-savings', lang), cents: n.savedCents }, note };
-  return { ...head, lines: outLines('+'), total: { label: t('out', lang), cents: n.outCents }, note };
+  if (kind === 'kept') return { ...head, lines: [inLine, ...outLines('−')], total: { label: t('kept', lang), cents: n.keptCents }, foot: { label: t('saved-to-your-own-savings', lang), cents: n.savedCents }, ...beside, note };
+  return { ...head, lines: outLines('+'), total: { label: t('out', lang), cents: n.outCents }, ...beside, note };
 }
 
 const money = (kind: BuiltExplainKind): ExplainBuilder => async ({ sel, now, lang, demo, props }) => {
-  if (demo) return moneyModel(kind, demoFigures, demoParts, resolvePeriod(sel, { payday: 24, today: amsterdamDay(now), firstBooking: null }), lang);
+  if (demo) return moneyModel(kind, demoExplain, ['Sara'], resolvePeriod(sel, { payday: 24, today: amsterdamDay(now), firstBooking: null }), lang);
   const db = getDb();
   const p = resolvePeriod(sel, await cycleEnv(db, now));
-  const { figures, parts } = await explainFigures(db, p, (props.scope as Scope | undefined) ?? 'all');
-  return moneyModel(kind, figures, parts, p, lang);
+  const f = await explainFigures(db, p, (props.scope as Scope | undefined) ?? 'all');
+  return moneyModel(kind, f, f.forOthersCents > 0 ? await otherNames(db) : [], p, lang);
 };
 
 // The period Plan's explanations are about: the one Today's hero counts to payday, not one the picker chose.
@@ -146,7 +150,8 @@ export function leftModel(e: NonNullable<TodayModel['explain']>, lang: Lang): Ex
   return {
     title: t('how-is-this-calculated', lang),
     lines: [
-      line('income', 'income-this-period', e.incomeCents, { sheet: 'income' }),
+      // A member's payment that is in the plan as income waits for the owner's answer: named here, in no figure.
+      { ...line('income', 'income-this-period', e.incomeCents, { sheet: 'income' }), ...(e.asked?.length && { aside: e.asked.map((a) => ({ label: notCountedFrom(a.name, lang), cents: a.cents, link: { route: '/plan/shared' } })) }) },
       { ...line('fixed', 'fixed-costs-3', e.fixedCents, { route: '/plan/fixed' }), ...costs(e.fixedParts) },
       { ...line('provisions', 'yearly-fixed-costs-2', e.provisionsCents, { route: '/plan/fixed?filter=yearly' }), ...costs(e.yearlyParts) },
       line('savings', 'savings-buffer', e.savingsCents, { route: '/plan/savings' }),

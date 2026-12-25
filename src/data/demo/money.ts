@@ -1,4 +1,4 @@
-import type { CategoryRow, MoneyFigures, MoneyPart, MoneyTotals } from '../repos/money';
+import type { CategoryRow, ExplainFigures, MoneyFigures, MoneyPart, MoneyTotals } from '../repos/money';
 import type { ReceiptListRow } from '../repos/receipts';
 import { RECEIPT_KINDS_LEAK } from '../repos/leaks';
 import { RECEIPT_KINDS_ID, type LeakInput } from '@/engine/leaks';
@@ -25,6 +25,9 @@ export const demoParts: MoneyPart[] = [
   part(CATEGORY_KEY.coffee, 'Koffie & snacks', false, 3100),
   part(CATEGORY_KEY.other, 'Overig', false, 2270),
 ];
+
+/** The explanation of the household's Money: Out is your share, and € 620,66 of what you paid is Sara's. */
+export const demoExplain: ExplainFigures = { figures: demoFigures, parts: demoParts, shares: true, forOthersCents: 62066 };
 
 // The frames' Money pages (prototype/parts/7b-extra-js.html: MONEY_*). One period, 24 Aug – 23 Sep; the picker goes back
 // eleven more. The demo household is what shows the Mine / Shared / All chips.

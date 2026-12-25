@@ -28,6 +28,9 @@ import { analyticsFor, getBalance7 } from '@/data/repos/analytics';
 import { listOpenPurchaseParts } from '@/data/repos/liabilities';
 import { DEMO_FIXED_VIEW, DEMO_LEFT_PARTS, DEMO_SET_ASIDE_CENTS } from '@/data/demo/shared';
 import { DEMO_INSTALMENTS, TODAY_LIABILITY_PARTS } from '@/data/demo/liabilities';
+import { DEMO_ASKED } from '@/data/demo/household';
+import type { PlannedPayment } from '@/data/repos/settleRows';
+import { plannedLine, whoPays } from './plannedLine';
 import { qk } from './queryKeys';
 import { lastUpdateLine } from './lastUpdate';
 import { bankStatus, todayStatus, type SourceStatus } from '@/services/status/sourceStatus';
@@ -114,6 +117,8 @@ export interface TodayModel {
     // The costs behind `fixedCents` and `provisionsCents`, the largest first, none of 0. They add up to the two.
     fixedParts?: LeftPart[];
     yearlyParts?: LeftPart[];
+    /** Members' payments that are in the plan as income and wait for the owner's answer: in none of these figures (G-4). */
+    asked?: { name: string; cents: number }[];
   } | null;
   latest: TxRowModel[];
   sync: { state: 'ok' | 'syncing' | 'stale' | 'error' | 'never'; text: string };
@@ -133,6 +138,8 @@ export interface TodayInput {
   // cycle-window queries); null exactly when payday is.
   cycle: Cycle | null;
   incomeCents: number;
+  /** Members' payments that are in the plan as income and not counted before the owner has answered. */
+  asked?: PlannedPayment[];
   variableSpentCents?: number; // the engine's, outside demo; absent: the budgets' sum (the demo's own literal)
   fixed: FixedDueAndPaid;
   // The engine's fixed terms, or the demo's own. `fixed` stays the Fixed costs tile's (what falls due this period, a yearly bill in full).
@@ -234,6 +241,10 @@ function consentBanner(lang: Lang, s: SourceStatus | null | undefined): BannerMo
   return [];
 }
 
+/** "€ 500 a month from Sara is in your plan as income": it opens Plan → Shared, where the two answers are. One at a time. */
+const askedBanner = (lang: Lang, asked: readonly PlannedPayment[] = []): BannerModel[] =>
+  asked.slice(0, 1).map((p) => ({ tone: 'brand', title: plannedLine(p, lang), sub: t('not-in-left-to-spend-until-you-choose', lang), route: '/plan/shared', action: t('choose', lang) }));
+
 // Banner copy per demo state (task-6-brief.md Step 3), then the data-driven first-run/no-payday banners
 // (Phase 1 Task 8 Step 3): import while there are no transactions, payday until it's set, confirm only
 // while fixed costs wait for confirmation, bank until a connection exists.
@@ -241,7 +252,7 @@ function buildBanners(
   state: string | null,
   cycle: Cycle | null,
   lang: Lang,
-  data: { setup: boolean; noPayday: boolean; payday: number | null; backup?: TodayInput['backup']; demo?: boolean; paydayDetected?: TodayInput['paydayDetected']; saveNudge?: TodayInput['saveNudge']; bank?: TodayInput['bank'] },
+  data: { setup: boolean; noPayday: boolean; payday: number | null; backup?: TodayInput['backup']; demo?: boolean; paydayDetected?: TodayInput['paydayDetected']; saveNudge?: TodayInput['saveNudge']; bank?: TodayInput['bank']; asked?: TodayInput['asked'] },
 ): BannerModel[] {
   // The first run shows the setup checklist instead of banners (§5.1).
   if (state === 'setup') return [];
@@ -270,7 +281,7 @@ function buildBanners(
   if (data.noPayday) return [...consent, paydayBanner(lang), ...backupBanner(lang, data.backup)];
   const line = !data.demo && data.paydayDetected ? [paydayLineBanner(lang, data.paydayDetected)] : [];
   const nudge = !data.demo && data.saveNudge ? [saveBanner(lang, data.saveNudge, cycle)] : [];
-  return [...consent, ...line, ...nudge, ...backupBanner(lang, data.backup)];
+  return [...consent, ...askedBanner(lang, data.asked), ...line, ...nudge, ...backupBanner(lang, data.backup)];
 }
 
 // The costs behind one term: the largest first (Sheet/Explain draws four), without the ones that add nothing.
@@ -318,6 +329,7 @@ export function buildToday(input: TodayInput): TodayModel {
       perDayCents,
       days: cycle.left,
       ...(input.leftTerms && { fixedParts: input.leftTerms.fixedParts, yearlyParts: input.leftTerms.yearlyParts }),
+      ...(input.asked?.length && { asked: input.asked.map((p) => ({ name: whoPays(p), cents: p.amountCents })) }),
     };
   }
 
@@ -365,7 +377,7 @@ export function buildToday(input: TodayInput): TodayModel {
     explain,
     latest: input.latest.map((r) => mapTxRow(r, now, lang)),
     sync: buildSync(input.lastSyncAt, now, lang, state),
-    banners: buildBanners(state, cycle, lang, { setup, noPayday, payday, backup: input.backup, demo: input.demo, paydayDetected: input.paydayDetected, saveNudge: input.saveNudge, bank: input.bank }),
+    banners: buildBanners(state, cycle, lang, { setup, noPayday, payday, backup: input.backup, demo: input.demo, paydayDetected: input.paydayDetected, saveNudge: input.saveNudge, bank: input.bank, asked: input.asked }),
     showReview: state === 'payday',
     setupChecklist: setup ? buildSetupChecklist(state === 'setup' ? { ...input, payday: input.payday ?? 24, backup: null, bankConnected: null } : input, lang) : null,
     paydayBanner: noPayday,
@@ -398,8 +410,8 @@ export async function loadToday(db: Db, o: { now: Date; lang: Lang; demo: boolea
   const cycle = payday != null ? cycleFor(payday, now, dates) : null;
   const inputs = cycle ? await loadCycleInputs(db, cycle) : null;
   const q = !demo && inputs ? cycleQuantities(inputs) : null;
-  // The two consent frames are the data Today with a banner, so they keep its instalment.
-  const demoInstalments = demo && (state == null || state === 'outstanding-unknown' || state === 'consent-soon' || state === 'consent-expired') ? DEMO_INSTALMENTS : [];
+  // The two consent frames and those of a household are the data Today with a banner or a line, so they keep its instalment.
+  const demoInstalments = demo && (state == null || state === 'outstanding-unknown' || state === 'consent-soon' || state === 'consent-expired' || state.startsWith('shared')) ? DEMO_INSTALMENTS : [];
 
   const [accounts, budgets, counts, latest, liabilityParts, connections] = await Promise.all([
     listAccounts(db),
@@ -453,6 +465,7 @@ export async function loadToday(db: Db, o: { now: Date; lang: Lang; demo: boolea
     payday,
     cycle,
     incomeCents,
+    asked: demo ? (state === 'sharedQuestion' ? [DEMO_ASKED] : []) : inputs?.asked,
     variableSpentCents: q?.variableSpentCents,
     // Demo: the prototype's Today (and its unknown-balance frame) subtract the Klarna instalment; the other overlays keep their own figures.
     instalmentsDueCents: q ? q.instalmentsDueCents : demoInstalments.reduce((a, i) => a + i.amountCents, 0),

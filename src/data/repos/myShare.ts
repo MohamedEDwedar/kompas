@@ -167,6 +167,9 @@ function ofPurchase(rows: readonly MyEntry[], me: string, goneOn: (id: string) =
   return out;
 }
 
+/** The bank rows in a value of `shareDeltasJson` that are settle-ups (the value as its JSON, or as the text of it). */
+export const settledRows = (json: unknown): Set<number> => new Set(json == null ? [] : arr((typeof json === 'string' ? (JSON.parse(json) as Raw) : (json as Raw)).settled).map((r) => r.id));
+
 /** The corrections in a value of `shareDeltasJson`: what I paid, then what the others paid, then the settle-ups. `today`: a refund whose credit is still waited for is not in it. */
 export function parseShareDeltas(json: unknown, today: string = amsterdamDay(getClock()())): ShareDelta[] {
   if (typeof json !== 'string') return [];
@@ -253,6 +256,12 @@ export function parseSharedOrders(json: unknown): SharedOrder[] {
     o.changes.push({ day, ...(e.counted && { counted: e.counted }), amountCents: e.total, othersCents: othersPart(sharesOfPresent(shares, me, (id) => bought > (left.get(id) ?? '9999-12-31')), me) });
   }
   return [...orders.values()].map(({ bought: _b, ...o }) => o);
+}
+
+/** Whether anything is or was shared in this household: then the categories count your share, and the pages that show both say so (G-5). */
+export async function sharesAnything(db: Db): Promise<boolean> {
+  const [r] = (await db.values<[number]>(sql`select exists (select 1 from share_splits)`)) as unknown as [number][];
+  return !!r?.[0];
 }
 
 /** What to add to "spent" in [from, to], both days in it. One statement. */

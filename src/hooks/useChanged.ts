@@ -4,6 +4,7 @@ import { demoCategories, demoLeaks, demoPeriodEnv, demoProducts, demoShops } fro
 import { analyticsFor } from '@/data/repos/analytics';
 import { categoryRows, namesOf } from '@/data/repos/categories';
 import { leakInputs } from '@/data/repos/leaks';
+import { sharesAnything } from '@/data/repos/myShare';
 import { categoryTotals, type CategoryRow } from '@/data/repos/money';
 import { buildChanged, type ChangedRow } from '@/engine/changed';
 import { ranked, type Riser } from '@/engine/itemAnalytics';
@@ -46,7 +47,10 @@ export interface ChangedViewRow extends Omit<ChangedRow, 'meta'> {
 export interface ChangedModel {
   /** The period these rows are of: its name, and whether it is the current payday period (the summary is about that one). */
   period: { label: string; current: boolean };
-  compareNote: string | null; leaks: ChangedViewRow[]; rising: ChangedViewRow[]; compare: ChangedViewRow[]; leaksRule: string }
+  compareNote: string | null; leaks: ChangedViewRow[]; rising: ChangedViewRow[]; compare: ChangedViewRow[]; leaksRule: string;
+  /** Something is shared with the household: the categories count your share. */
+  shares?: boolean;
+}
 
 export interface ChangedInput {
   lang: Lang; p: ResolvedPeriod;
@@ -56,6 +60,7 @@ export interface ChangedInput {
   /** Times bought this period, by product key. */
   buys: Record<string, number>;
   opensCategory?: string[];
+  shares?: boolean;
 }
 
 export function buildChangedModel(i: ChangedInput): ChangedModel {
@@ -90,14 +95,15 @@ export function buildChangedModel(i: ChangedInput): ChangedModel {
     leaks: page.leaks.map(view).map((r) => (i.p.sel.kind === 'range' ? { ...r, series: [] } : r)),
     rising: i.p.compares ? page.rising.map(view) : [], compare: i.p.compares ? page.compare.map(view) : [],
     leaksRule: leaksRule(MIN_LEAK_VISITS, SMALL_TREAT_CENTS, MIN_HABIT_VISITS, i.lang),
+    shares: i.shares ?? false,
   };
 }
 
-function demoChanged(lang: Lang, p: ResolvedPeriod, empty: boolean): ChangedModel {
-  if (empty) return buildChangedModel({ lang, p, leaks: [], shops: [], categories: [], products: [], names: {}, buys: {} });
+function demoChanged(lang: Lang, p: ResolvedPeriod, state: string | null): ChangedModel {
+  if (state === 'empty') return buildChangedModel({ lang, p, leaks: [], shops: [], categories: [], products: [], names: {}, buys: {} });
   const products = demoProducts();
   return buildChangedModel({
-    lang, p, leaks: demoLeaks, shops: demoShops, categories: demoCategories,
+    shares: state === 'shared', lang, p, leaks: demoLeaks, shops: demoShops, categories: demoCategories,
     products: products.map((x) => ({ key: x.key, label: x.label, categoryKey: x.categoryKey, nameEn: x.nameEn, nameAr: x.nameAr, cents: x.totalCents, prevCents: x.totalCents - x.deltaPrevCents, deltaCents: x.deltaPrevCents })),
     names: Object.fromEntries(demoCategories.map((c) => [c.key, c.label])),
     buys: Object.fromEntries(products.map((x) => [x.key, x.count])),
@@ -116,7 +122,7 @@ export function useChanged() {
   return useQuery({
     queryKey: [qk.changed, demo, state, lang, sel, amsterdamDay(now)], meta: FORMATTED, placeholderData: keepPreviousData,
     queryFn: async (): Promise<ChangedModel> => {
-      if (demo) return demoChanged(lang, resolvePeriod(sel, demoPeriodEnv(now)), state === 'empty');
+      if (demo) return demoChanged(lang, resolvePeriod(sel, demoPeriodEnv(now)), state);
       const db = getDb();
       const env = await periodEnv(db, now);
       const p = resolvePeriod(sel, env);
@@ -132,7 +138,7 @@ export function useChanged() {
       const shopNames = new Map(shops.map((s) => [s.key, s.name]));
       const colors = analyticsFor(false).leaksColors;
       return buildChangedModel({
-        lang, p, shops, categories, names, buys,
+        shares: await sharesAnything(db), lang, p, shops, categories, names, buys,
         leaks: rankLeaks(leaks).map((l, n) => {
           const colorKey = colors[n % colors.length];
           if (l.kind === 'receipt-kinds') return { ...l, colorKey };

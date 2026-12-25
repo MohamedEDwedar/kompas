@@ -10,7 +10,7 @@ import { commitmentOf, FIXED_COST_COLUMNS, VARIABLE_SPEND, type FixedCostRow } f
 import { loadInstalmentFacts } from './liabilities';
 import { onFirstBudget } from './budgets';
 import { budgetShare, categoryShare, parseShareDeltas, shareDeltasJson, shareTerms, within, withOthers, type ShareDelta } from './myShare';
-import { MEMBERS_INCOME, plannedIds } from './settleRows';
+import { MEMBERS_INCOME, parsePlanned } from './settleRows';
 import { OWN_WISH } from './wishlist';
 import { instalmentsDue } from '@/engine/outstanding';
 import { applyShares, parseSplitData, settledToPayer, SPLIT_JSON } from '@/sharing/yourShare';
@@ -53,7 +53,7 @@ export async function loadCycleInputsMany(db: Db, cycles: Cycle[]): Promise<Cycl
   const [balance, provisions, savings, liabilities] = globals.slice(0, 4).map((v) => (v == null ? null : Number(v)));
   const sp = parseSplitData(globals[4]); // ruling 12: the splits ride on this row, no further statement; so do the corrections of the shared purchases
   const deltas = parseShareDeltas(globals[5]);
-  const asked = plannedIds(globals[6]);
+  const asked = new Set(parsePlanned(globals[6]).map((p) => p.id));
 
   const sums = new Map<number, [number, number, number]>();
   for (const [idx, received, variable, atm] of await perChunk(cycles, async (cs, o) => rowsOf<[number, number, number, number]>(await db.values(sql`${periods(cs, o)}

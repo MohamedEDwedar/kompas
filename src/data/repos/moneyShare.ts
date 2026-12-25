@@ -8,7 +8,7 @@ import { addDays, amsterdamDay } from '@/lib/dateMath';
 import { countsOn, lateBills, occurrencesOf, parseSplitData, SPLIT_JSON, type SplitLine } from '@/sharing/yourShare';
 import type { Scope } from '@/sharing/scope';
 import type { Db } from '../db';
-import { arr, parseShareDeltas, parseSharedOrders, SHARED_ORDERS, shareDeltasJson, within } from './myShare';
+import { arr, parseShareDeltas, parseSharedOrders, settledRows, SHARED_ORDERS, shareDeltasJson, within } from './myShare';
 
 // Money at your share (C8, ruling P-3): the bank's rows count in full, as before, and these corrections come on top, in the same category, so By category
 // still sums to Out. They are the corrections of the shared purchases and the settle-ups (myShare.ts), with two things that have no bank row of their own there:
@@ -25,6 +25,8 @@ export interface MoneyShare {
   cents: number;
   /** The scope that lists the bank row it belongs to, so that Mine and Shared add up to All. */
   scope: 'mine' | 'shared';
+  /** It takes the others' part off what I paid ("Paid for Sara"): below zero, above it for money that came back. */
+  forOthers?: true;
 }
 export interface MoneyShares { list: MoneyShare[]; categories: ReadonlyMap<string, { label: string; kind: string }> }
 
@@ -64,7 +66,7 @@ function ofCosts(d: Raw, today: string): MoneyShare[] {
     const debit = paid.get(`${line.shareId}|${due}`);
     if (!debit) return []; // not paid yet, or not by this account: nothing left it
     const others = Math.min(amountCents - mine, debit.cents);
-    return others ? [{ day: debit.day, categoryKey: debit.cat ?? CATEGORY_KEY.other, part: 'fixed', cents: -others, scope: shared(debit.cost, debit.day) ? 'shared' : 'mine' }] : [];
+    return others ? [{ day: debit.day, categoryKey: debit.cat ?? CATEGORY_KEY.other, part: 'fixed', cents: -others, scope: shared(debit.cost, debit.day) ? 'shared' : 'mine', forOthers: true }] : [];
   });
 }
 
@@ -72,14 +74,17 @@ export function parseMoneyShares(json: unknown, today: string = amsterdamDay(get
   if (typeof json !== 'string') return { list: [], categories: new Map() };
   const d = JSON.parse(json) as Raw;
   const categories = new Map(arr(d.categories).map((c) => [c.key, { label: c.label, kind: c.kind }]));
-  const purchases = parseShareDeltas(textOf(d.purchases), today)
-    .flatMap((x): MoneyShare[] => (x.money ? [{ day: x.day, categoryKey: x.categoryKey || CATEGORY_KEY.other, part: x.money, cents: x.money === 'in' ? -x.cents : x.cents, scope: x.scope }] : []));
+  const settled = settledRows(d.purchases);
+  const purchases = parseShareDeltas(textOf(d.purchases), today).flatMap((x): MoneyShare[] => (x.money ? [{
+    day: x.day, categoryKey: x.categoryKey || CATEGORY_KEY.other, part: x.money, cents: x.money === 'in' ? -x.cents : x.cents, scope: x.scope,
+    ...(x.transactionId != null && !settled.has(x.transactionId) && { forOthers: true as const }),
+  }] : []));
   // The provider's debits are filed under Outstanding, whatever was bought.
   const part = categories.get(CATEGORY_KEY.outstanding)?.kind === 'variable' ? 'variable' : 'fixed';
   const orders = parseSharedOrders(textOf(d.orders)).filter((o) => !o.banked).flatMap((o) => {
     const parts = yourParts(o.parts, o.changes).map((p) => ({ merchant: '', ...p })).sort((a, b) => a.due.localeCompare(b.due));
     const open = openParts({ amountCents: o.amountCents, remainingCents: o.remainingCents, parts });
-    return parts.flatMap((p, i): MoneyShare[] => (p.amountCents !== p.bankCents && p.due <= today && open[i].amountCents === 0 ? [{ day: p.due, categoryKey: CATEGORY_KEY.outstanding, part, cents: p.amountCents - p.bankCents, scope: 'shared' }] : []));
+    return parts.flatMap((p, i): MoneyShare[] => (p.amountCents !== p.bankCents && p.due <= today && open[i].amountCents === 0 ? [{ day: p.due, categoryKey: CATEGORY_KEY.outstanding, part, cents: p.amountCents - p.bankCents, scope: 'shared', forOthers: true }] : []));
   });
   return { list: within([...purchases, ...orders, ...ofCosts(d, today)], { start: d.from, end: d.to }), categories };
 }

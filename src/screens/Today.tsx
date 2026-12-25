@@ -3,6 +3,7 @@ import { useState, type ReactNode } from 'react';
 import { openBankApp } from '@/integrations/banks/launcher';
 import { SetupChecklist, SetupHero } from '@/components/SetupChecklist';
 import { ShareOffer } from '@/components/ShareOffer';
+import { BalanceLine } from '@/components/BalanceLine';
 import { Txt } from '@/components/primitives/Txt';
 import { Press } from '@/components/primitives/Pressable';
 import { log } from '@/lib/log';
@@ -61,6 +62,8 @@ import {
 const SKY_PAD = { default: 44, beforeHeader: 12 } as const;
 const SKY_FALLBACK = 214;
 
+/** A demo state as its frame writes it: `sharedOwe` is `today-shared-owe`. */
+const kebab = (state: string) => state.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`);
 const whole = (cents: number, lang: Lang) => formatCents(cents, { lang, whole: true });
 function pairs<T>(xs: T[]): T[][] {
   const rows: T[][] = [];
@@ -87,7 +90,7 @@ export function Today() {
   const writeSetting = useSettingWrite();
   const reconnect = useReconnect();
   const comingUp = useComingUp();
-  const { noHousehold } = useBalanceLine();
+  const { noHousehold, line, others } = useBalanceLine();
   const [heroBottom, setHeroBottom] = useState<number | null>(null);
 
   if (!model) return null;
@@ -98,6 +101,8 @@ export function Today() {
   const isNegative = model.hero?.negative ?? false;
   const isData = !isSetup && !isNoPayday && !isPayday && !isNegative;
   const cycle = isSetup || isNoPayday ? null : model.cycle;
+  // Who owes whom, on every Today with a figure. The demo's frames of a household are its `shared` states; the others are Today without one.
+  const balanceLine = !isSetup && !isNoPayday && (!demo || state?.startsWith('shared')) ? line : null;
 
   // Coming up: a payment opens its own page, an appointment or a to-do its sheet.
   function openNext(r: ComingUpRow) {
@@ -157,12 +162,12 @@ export function Today() {
   );
   const checklist = isSetup ? model.setupChecklist : null;
   // Under the hero: the checklist, the afford button or a figure row (all cards on the sky edge), or only the Budgets header (payday).
-  const cardUnderHero = !!checklist || isData || ((isNegative || isNoPayday) && !!model.balance);
+  const cardUnderHero = !!checklist || isData || !!balanceLine || ((isNegative || isNoPayday) && !!model.balance);
   const skyHeight = heroBottom === null ? SKY_FALLBACK : heroBottom + (cardUnderHero ? SKY_PAD.default : SKY_PAD.beforeHeader);
 
   return (
     <TabScreen
-      testID={state ? `screen-today-${state}` : 'screen-today'}
+      testID={state ? `screen-today-${kebab(state)}` : 'screen-today'}
       title={t('today', lang)}
       onRefresh={demo ? undefined : () => { void pull(); }}
       refreshing={syncing}
@@ -200,6 +205,9 @@ export function Today() {
           <Button label={t('can-i-afford-it', lang)} variant="secondary" icon="scale" onPress={() => openSheet('check')} />
         </View>
       )}
+
+      {/* The household's lines: who owes whom, and under it the place for what the joint account says (the C8 joint account design). */}
+      {balanceLine && <BalanceLine line={balanceLine} others={others} onPress={() => router.push('/plan/shared')} />}
 
       {isData && model.balance && <DataFigures model={model} nextLine={nextLine} now={now} />}
 
