@@ -32,6 +32,8 @@ export const CALENDAR = set(
   'januari january februari february feb maart march mrt apr mei juni juli july jul aug augustus september sept sep oktober october okt oct november nov december dec',
   'maandag dinsdag woensdag donderdag vrijdag zaterdag zondag monday tuesday wednesday thursday friday saturday sunday',
 );
+/** The months that are first names. */
+export const MONTH_NAMES_TOO = set('jan mar may jun june april august');
 
 /** In front of a street of two words, in small letters too: "oude gracht 12". */
 export const STREET_WORDS = set('oude nieuwe grote kleine lange korte hoge lage eerste tweede derde noorder zuider ooster wester noord zuid oost west sint st prins prinses koning koningin burgemeester burg');
