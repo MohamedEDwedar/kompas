@@ -2,7 +2,7 @@ import { eq } from 'drizzle-orm';
 import type { Db } from '@/data/db';
 import { deleteCommitment, deleteIncomeSource } from '@/data/repos/planWrite';
 import { forgetPayer, keepPlanned, knownPayers, listSettleCredits, paidPairs, paymentsInPlan, receivedPairs, refuseSettleRow, setSettleRow, type PlannedPayment, type SettlePair } from '@/data/repos/settleRows';
-import { endExpiredSplits, followCategories, insertSettlement } from '@/data/repos/split';
+import { endExpiredSplits, followPayments, insertSettlement } from '@/data/repos/split';
 import { shareMembers, shareSettlements } from '@/data/schema';
 import { addDays, amsterdamDay } from '@/lib/dateMath';
 import { MATCH_WINDOW_DAYS } from '@/match/receipt';
@@ -23,11 +23,10 @@ const RECORDS_BY_ITSELF = false;
  * After a sync, an import and an opened file: finds the credit of each settle-up received here, records what came in from a known account, and
  * finds my own debit of each settle-up I paid. A shared cost of mine that has run out stops being shared. Idempotent. One select without a household.
  */
-export const settleStep = (db: Db, now: Date, byItself = RECORDS_BY_ITSELF): Promise<{ linked: number; /** Shared costs that ran out. */ ended?: number }> => withShareLock(async () => {
+export const settleStep = (db: Db, now: Date, byItself = RECORDS_BY_ITSELF): Promise<{ linked: number; /** Splits that ended: of a cost that ran out, or a payment's own when its cost has one. */ ended?: number }> => withShareLock(async () => {
   const h = await getHousehold(db);
   if (!h) return { linked: 0 };
-  const ended = await endExpiredSplits(db, now);
-  await followCategories(db, now); // what the app filed since: counted as waiting, not only found when a file is made
+  const ended = (await followPayments(db, now)) + (await endExpiredSplits(db, now)); // what the app filed or linked since: counted as waiting, not only found when a file is made
   let linked = await matchReceived(db, h.myMemberId);
   while (byItself && (await recordKnown(db, now))) linked++; // one at a time: with three members a payment can move what another one owes
   return { linked: linked + (await matchPaid(db, h.myMemberId)), ...(ended && { ended }) };

@@ -1,6 +1,6 @@
-import { and, asc, eq, inArray, isNotNull, isNull, sql, type SQL } from 'drizzle-orm';
+import { and, asc, eq, inArray, isNotNull, isNull, lt, sql, type SQL } from 'drizzle-orm';
 import type { Db } from '../db';
-import { categories, commitments, incomeSources, shareFields, shareMembers, shareOutbox, shareSettlements, shareSplits } from '../schema';
+import { categories, commitments, incomeSources, shareFields, shareMembers, shareOutbox, shareSettlements, shareSplits, transactions } from '../schema';
 import { getPurchaseByReceipt, getPurchaseByTransaction } from './purchases';
 import { allowSettleRow, confirmPayer, freeSettleCredit, setSettleRow } from './settleRows';
 import { knownMemberIds, validatedSplit, validDay, viewOf } from '@/sharing/adapters/split';
@@ -13,9 +13,9 @@ import { emitBatch, recordLocalChange } from '@/sharing/record';
 import { getHousehold, linkFor } from '@/sharing/repo';
 import { withShareLock } from '@/sharing/sync';
 import { addDays, amsterdamDay } from '@/lib/dateMath';
-import { dueDate } from '@/engine/budget';
+import { dueDate, type CommitmentRow } from '@/engine/budget';
 import { occurrencesBetween } from '@/engine/occurrence';
-import { debitPays, paidWindowDays } from '@/engine/paidWindow';
+import { debitOfBill, debitPays, paidWindowDays } from '@/engine/paidWindow';
 import { behind, inRatio, othersPart, sumSplits, type SplitSum } from '@/engine/split';
 import { incomeMonthlyCents } from '@/engine/income';
 import type { Cycle } from '@/engine/cycle';
@@ -61,8 +61,11 @@ export function hasPastOccurrence(row: Pick<Row, 'since' | 'until' | 'cadence' |
   if (!row.since || !row.cadence || !behind(row.since, today)) return false; // the same rule as the balance (engine/split behind)
   const last = row.until && row.until < today ? addDays(row.until, -1) : addDays(today, -1);
   if (last < row.since) return false;
-  return dueDate({ id: 0, label: '', amountCents: 0, cadence: row.cadence, dueDay: row.dueDay, dueMonth: row.dueMonth, categoryKey: '' }, { start: row.since, end: last } as Cycle) != null;
+  return dueDate(billOf(row), { start: row.since, end: last } as Cycle) != null;
 }
+
+/** What a window says of its bills, for the engine: their days only. */
+const billOf = (w: Pick<Row, 'cadence' | 'dueDay' | 'dueMonth'>): CommitmentRow => ({ id: 0, label: '', amountCents: 0, cadence: w.cadence!, dueDay: w.dueDay, dueMonth: w.dueMonth, categoryKey: '' });
 
 const MONEY = ['amountCents', 'payerId', 'mode', 'percentsJson', 'sharesJson', 'cadence', 'dueDay', 'dueMonth'] as const;
 const moneyChanged = (a: Row, b: Partial<Pick<Row, (typeof MONEY)[number]>>) => MONEY.some((k) => k in b && JSON.stringify(a[k] ?? null) !== JSON.stringify(b[k] ?? null));
@@ -258,6 +261,33 @@ export async function endDoubleSplits(db: Db, transactionId: number, now: Date):
 }
 
 /**
+ * One payment has one split (G-1): a payment that was shared by itself, and that pays a bill of a cost that is shared too, belongs to that bill. Its own split ends;
+ * the cost's stays, because a window cannot leave one bill out. In whatever order they came together: the cost shared after its payment, or the payment linked to the
+ * cost later. The payment of a cost that nobody shares, or of a bill outside the cost's window, keeps its own. For a caller that holds the lock. One statement when there is none.
+ */
+export async function endPaymentsOfCosts(db: Db, now: Date): Promise<number> {
+  type Paid = [purchaseId: number, transactionId: number, commitmentId: number, day: string];
+  const rows = (await db.values<Paid>(sql`select p.id, t.id, t.commitment_id, t.booking_date from ${SHARED_NOW} x join purchases p on p.id = x.pid join transactions t on t.id = ${BANK_ROW}
+    where p.origin = 'own' and t.commitment_id in (select s.attached_id from share_splits s where s.kind = 'commitment' and s.attached_id is not null and s.payer_id = (select my_member_id from share_household limit 1)) order by p.id`)) as unknown as Paid[];
+  let ended = 0;
+  for (const [purchaseId, transactionId, commitmentId, day] of rows) {
+    const windows = await db.select().from(shareSplits).where(and(eq(shareSplits.kind, 'commitment'), eq(shareSplits.attachedId, Number(commitmentId))));
+    const debits = (await db.select({ id: transactions.id, day: transactions.bookingDate, cents: transactions.amountCents }).from(transactions)
+      .where(and(eq(transactions.commitmentId, Number(commitmentId)), lt(transactions.amountCents, 0))).orderBy(asc(transactions.bookingDate), asc(transactions.id))).map((t) => ({ ...t, cents: -t.cents }));
+    const paysOne = windows.some((w) => {
+      if (!w.since || !w.cadence) return false;
+      const cadence = w.cadence, around = paidWindowDays(cadence);
+      return occurrencesBetween(billOf(w), addDays(day, -around), addDays(day, around))
+        .some((due) => due >= w.since! && (!w.until || due < w.until) && debitOfBill(debits, { due, cents: w.amountCents, cadence })?.id === Number(transactionId));
+    });
+    if (!paysOne) continue;
+    await stopPurchase(db, Number(purchaseId), now);
+    ended++;
+  }
+  return ended;
+}
+
+/**
  * The others get the category a shared payment has now (R-2): the owner or the app filed it again, or it had none when it was shared. Looked up before
  * anything is sent, so no writer of categories needs to know of sharing. Not one that counts as no spending, and nothing of a purchase that is shared no
  * longer or Private. One statement when nothing changed.
@@ -271,6 +301,13 @@ export async function followCategories(db: Db, now: Date): Promise<number> {
     if (p) await describePurchase(db, p, { categoryKey }, now);
   }
   return rows.length;
+}
+
+/** What became of the shared payments since: before anything is sent, so the others never get what is out of date. How many no longer have a split of their own. */
+export async function followPayments(db: Db, now: Date): Promise<number> {
+  const ended = await endPaymentsOfCosts(db, now);
+  await followCategories(db, now);
+  return ended;
 }
 
 /**

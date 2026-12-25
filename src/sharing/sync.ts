@@ -2,7 +2,7 @@ import { eq, sql } from 'drizzle-orm';
 import type { Db } from '@/data/db';
 import { goals, purchases, receipts, shareHousehold, shareOutbox, shareSettlements, shareSplits, shoppingItems, shoppingLists, tasks, wishlist } from '@/data/schema';
 import { getSetting, setSetting } from '@/data/repos/settings';
-import { followCategories } from '@/data/repos/split';
+import { followPayments } from '@/data/repos/split';
 import { log } from '@/lib/log';
 import config from '../../config/sharing.json';
 import { type ShareArea } from './adapters';
@@ -157,7 +157,7 @@ async function syncOnce(db: Db, carrier: Carrier | null, now: Date): Promise<Sha
     const collected = await collectKeys(db, carrier);
     if (collected !== null && !complete) complete = await receive(db, carrier, h, now, out, await loadKeys(db)); // files that waited for the new key
     const now2 = (await getHousehold(db)) ?? h;
-    await followCategories(db, now);
+    await followPayments(db, now);
     await backfillStep(db, now, Math.ceil(config.limits.maxRecordsPerSync / 10));
     await send(db, carrier, now2, now, out);
     // This phone rotated the key (the generation rose without a key message for it): the snapshot under the new key goes up now, so a member invited next is not left with an empty household.

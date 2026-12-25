@@ -2,7 +2,7 @@ import { eq, sql } from 'drizzle-orm';
 import type { Db } from '@/data/db';
 import { getRules } from '@/data/repos/rules';
 import { ensurePurchaseForReceipt, ensurePurchaseForTransaction, getPurchaseByReceipt, getPurchaseByTransaction, payableCents, paymentLabel } from '@/data/repos/purchases';
-import { liveOf, loadPurchaseSplit, removeSplit, setSplitNow } from '@/data/repos/split';
+import { endPaymentsOfCosts, liveOf, loadPurchaseSplit, removeSplit, setSplitNow } from '@/data/repos/split';
 import { categories, commitments, purchases, receipts, shareMembers, shoppingItems, shoppingLists, transactions } from '@/data/schema';
 import { estimateOf } from '@/engine/fixedContract';
 import { shareOf } from '@/engine/split';
@@ -110,16 +110,17 @@ export interface ShareOptions {
 
 /**
  * Turns the switch on or off. On twice is on once: the split the owner chose stays. Off: a payment that the others have seen goes back to its payer from
- * today, a fixed cost ends today, a list becomes Private and the others keep what they have. Throws for what canShare refuses.
+ * today, a fixed cost ends today, a list becomes Private and the others keep what they have. Throws for what canShare refuses. True when it had been shared
+ * twice, as a cost and as its payment, and counts once now: the page says so.
  */
-export const setShared = (db: Db, t: ShareTarget, on: boolean, o: ShareOptions, now: Date): Promise<void> => withShareLock(async () => {
+export const setShared = (db: Db, t: ShareTarget, on: boolean, o: ShareOptions, now: Date): Promise<boolean> => withShareLock(async () => {
   const h = await getHousehold(db);
   if (o.payerId != null && o.payerId !== h?.myMemberId) throw new Error('share: payer');
-  if ((await isShared(db, t)) === on) return;
-  if (!on) return stop(db, t, now);
+  if ((await isShared(db, t)) === on) return false;
+  if (!on) { await stop(db, t, now); return false; }
   const may = await canShare(db, t);
   if (may !== true || !h) throw new Error(`share: ${may}`);
-  if (t.kind === 'list') return shareList(db, t.id, now);
+  if (t.kind === 'list') { await shareList(db, t.id, now); return false; }
 
   const who = await members(db);
   const ids = who.map((m) => m.id);
@@ -131,7 +132,7 @@ export const setShared = (db: Db, t: ShareTarget, on: boolean, o: ShareOptions, 
       kind: 'commitment', attachedId: t.id, label: c.c.label, amountCents: c.c.amountCents, payerId: h.myMemberId, mode: split.mode, percents: split.mode === 'custom' ? split.percents : null,
       since: amsterdamDay(now), cadence: c.c.cadence, dueDay: c.c.dueDay, dueMonth: c.c.dueMonth, categoryKey: c.categoryKey,
     }, now);
-    return;
+    return (await endPaymentsOfCosts(db, now)) > 0; // the payment of this bill can have been shared by itself (G-1)
   }
   const p = await purchaseOf(db, t, now);
   const split = await choose(p.categoryKey);
@@ -140,6 +141,7 @@ export const setShared = (db: Db, t: ShareTarget, on: boolean, o: ShareOptions, 
     kind: 'purchase', attachedId: p.id, label: p.label, amountCents: p.cents, payerId: h.myMemberId, mode: fellBack ? 'equal' : split.mode, percents: split.mode === 'custom' ? split.percents : null,
     shares: Object.fromEntries(shares), purchaseShareId: randomHex(16), since: p.day, categoryKey: p.categoryKey,
   }, now);
+  return false;
 });
 
 async function stop(db: Db, t: ShareTarget, now: Date): Promise<void> {

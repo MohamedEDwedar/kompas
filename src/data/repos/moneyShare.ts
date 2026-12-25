@@ -1,10 +1,11 @@
 import { sql, type SQL } from 'drizzle-orm';
 import { openParts } from '@/engine/agendaPayments';
 import { yourParts } from '@/engine/outstanding';
-import { debitPays, paidWindowDays } from '@/engine/paidWindow';
+import type { CommitmentRow } from '@/engine/budget';
+import { debitOfBill, paidWindowDays } from '@/engine/paidWindow';
 import { CATEGORY_KEY } from '@/lib/categoryKeys';
 import { getClock } from '@/lib/clock';
-import { addDays, amsterdamDay, daysBetween } from '@/lib/dateMath';
+import { addDays, amsterdamDay } from '@/lib/dateMath';
 import { occurrencesOf, parseSplitData, SPLIT_JSON, type SplitLine } from '@/sharing/yourShare';
 import type { Scope } from '@/sharing/scope';
 import { arr, parseShareDeltas, parseSharedOrders, SHARED_ORDERS, shareDeltasJson, within } from './myShare';
@@ -50,8 +51,7 @@ function ofCosts(d: Raw, today: string): MoneyShare[] {
   return occurrencesOf(sp.lines, sp.members, sp.me, today, { start: addDays(d.from, -AROUND), end: addDays(d.to, AROUND) }).sort((a, b) => a.due.localeCompare(b.due)).flatMap(({ line, due, amountCents, shares }): MoneyShare[] => {
     const mine = shares[sp.me] ?? 0;
     if (line.payerId !== sp.me) return mine ? [{ day: due, categoryKey: line.categoryKey, part: 'fixed', cents: mine, scope: 'shared' }] : [];
-    const near = free.filter((x) => x.cost === line.attachedId && debitPays(x.day, due, line.cadence as Parameters<typeof debitPays>[2]))
-      .sort((a, b) => Math.abs(daysBetween(a.day, due)) - Math.abs(daysBetween(b.day, due)))[0];
+    const near = debitOfBill(free.filter((x) => x.cost === line.attachedId), { due, cents: amountCents, cadence: line.cadence as CommitmentRow['cadence'] });
     if (!near) return []; // not paid yet, or not by this account: nothing left it
     free.splice(free.indexOf(near), 1);
     const others = Math.min(amountCents - mine, near.cents);
