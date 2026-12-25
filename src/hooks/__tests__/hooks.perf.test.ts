@@ -376,6 +376,25 @@ test('useDue: nine statements; loadAgenda: eleven', async () => {
   expect(agenda.stmts).toBeLessThanOrEqual(11);
 });
 
+// Incoming text: the titles of mails in the language of the app cost two statements for the whole list, however many there are.
+test('useAgenda with two hundred items of mail: two statements more, inside the budget', async () => {
+  useSession.setState({ lang: 'en', demo: false, state: null, demoKnown: true });
+  const read = async () => { const [q] = await queriesOf(() => H.useAgenda('all')); return within(BUDGET.screenMs, () => timeFn('useAgenda (mail)', () => q.queryFn!(ctx(q, undefined)))); };
+  const before = await read();
+  const words = ['Ouderavond', 'Controle', 'Keuring', 'Gesprek', 'Bijeenkomst'];
+  const add = raw.prepare("insert into tasks (source, sender, confidence, created_at, kind, title, source_ref) values ('mail', 'info@school.nl', 1, ?, 'action', ?, ?)");
+  for (let i = 0; i < 200; i++) add.run(NOW.toISOString(), `${words[i % 5]} groep ${i} op school`, `perf-${i}`);
+  try {
+    const t = await read();
+    record('useAgenda (200 of mail)', 'en', t, BUDGET.screenMs, { budgetStmts: BUDGET.screenStmts });
+    expect(t.stmts - before.stmts).toBeLessThanOrEqual(2);
+    expect(t.stmts).toBeLessThanOrEqual(BUDGET.screenStmts);
+    expect(t.cost).toBeLessThanOrEqual(BUDGET.screenMs * SCALE * t.load);
+  } finally {
+    raw.prepare("delete from tasks where source_ref like 'perf-%'").run();
+  }
+});
+
 // Settings → Sharing reads a household, its members, the switches, the outbox, two counts and the problems: eight statements however large the data.
 test('useSharing (a household of two, changes waiting)', async () => {
   await createHouseholdRow(seed.db, { name: 'Thuis', myMemberId: 'me', now: NOW });

@@ -42,11 +42,22 @@ test('the button says what a tap does', async () => {
   expect(r.getByText('Translated')).toBeTruthy();
 });
 test('Google’s badge has its own size, a white one on dark, and a name a screen reader says in the language', async () => {
-  const r = await render(<TranslatedBy />);
+  const r = await render(<TranslatedBy by="google" />);
   const light = r.getByTestId('translated-by').props;
   expect([light.accessibilityLabel, light.style]).toEqual(['Translated by Google', expect.objectContaining({ width: 122, height: 16 })]);
   useSession.setState({ lang: 'nl', theme: 'dark' });
-  const dark = (await render(<TranslatedBy />)).getByTestId('translated-by').props;
+  const dark = (await render(<TranslatedBy by="google" />)).getByTestId('translated-by').props;
   expect(dark.accessibilityLabel).toBe('Vertaald door Google');
   expect(dark.source).not.toEqual(light.source);
+});
+test('what the owner’s own model translated says so in words, without Google’s badge', async () => {
+  for (const [lang, said] of [['en', 'Translated by your AI model'], ['nl', 'Vertaald door je AI-model'], ['ar', undefined]] as const) {
+    useSession.setState({ lang });
+    const r = await render(<TranslatedBy by="model" />);
+    const at = r.getByTestId('translated-by');
+    if (said) expect(at.props.children).toBe(said);
+    expect(at.props.source).toBeUndefined();
+    await r.unmount();
+  }
+  useSession.setState({ lang: 'en' });
 });

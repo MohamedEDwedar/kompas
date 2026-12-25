@@ -23,7 +23,7 @@ test('what is missing is asked for once per list, and the pages read again when 
   mockRequest.mockResolvedValue(1);
   const { rerender, roots } = await use(missing);
   expect(mockRequest.mock.calls).toEqual([['the-db', missing, { lang: 'en', now: expect.any(Date) }]]);
-  expect(roots()).toEqual(['transaction', 'receipt', 'translationSettings']);
+  expect(roots()).toEqual(['transaction', 'agenda', 'agendaPast', 'receipt', 'translationSettings']);
   await rerender({ m: missing });
   expect(mockRequest).toHaveBeenCalledTimes(1);
 });

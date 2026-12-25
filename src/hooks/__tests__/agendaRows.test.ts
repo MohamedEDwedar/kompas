@@ -1,8 +1,8 @@
 import { buildAgenda, type AgendaPayment, type AgendaTask } from '@/engine/agenda';
-import { DEMO_AGENDA, DEMO_AGENDA_DAY } from '@/data/demo/agenda';
+import { DEMO_AGENDA, DEMO_AGENDA_DAY, demoTexts } from '@/data/demo/agenda';
 import { amsterdamDay } from '@/lib/dates';
 import { paymentRoute } from '@/navigation/paymentRoute';
-import { buildAgendaSections, pastRowOf } from '../agendaRows';
+import { buildAgendaSections, pastRowOf, shownTask } from '../agendaRows';
 
 const today = '2026-10-05';
 const now = new Date('2026-10-05T08:00:00Z');
@@ -65,7 +65,7 @@ test('an appointment already past is greyed; Past names the day of an appointmen
   const [s] = sections([T({ id: 1, source: 'mail', sender: 'praktijk@tandarts.nl', startsAt: '2026-10-03T09:00', status: 'done' })]);
   expect(s.title).toBe('Sat 3 Oct');
   expect(s.rows[0]).toMatchObject({ tone: 'past', alert: null, done: true });
-  const [appt, todo, typed] = DEMO_AGENDA(null).past.map((k) => pastRowOf(k, 'en'));
+  const [appt, todo, typed] = DEMO_AGENDA(null).past.map((k) => pastRowOf(shownTask(k, demoTexts(k, 'en')), 'en'));
   expect(appt).toMatchObject({ title: 'Parent-teacher meeting', sub: '10 Sep 19:00 · E-mail · School', tick: false, tone: 'past' });
   expect(todo).toMatchObject({ sub: 'E-mail · Utrecht', tick: true, done: true });
   expect(typed.sub).toBe('Added by hand');
@@ -73,7 +73,7 @@ test('an appointment already past is greyed; Past names the day of an appointmen
 
 test('the demo Agenda produces the prototype frame, in English and Dutch', () => {
   const d = DEMO_AGENDA(null);
-  const build = (lang: 'en' | 'nl') => buildAgendaSections(buildAgenda({ today: DEMO_AGENDA_DAY, tasks: d.tasks, payments: d.payments, filter: 'all' }), { lang, today: DEMO_AGENDA_DAY, now });
+  const build = (lang: 'en' | 'nl') => buildAgendaSections(buildAgenda({ today: DEMO_AGENDA_DAY, tasks: d.tasks.map((k) => shownTask(k, demoTexts(k, lang))), payments: d.payments, filter: 'all' }), { lang, today: DEMO_AGENDA_DAY, now });
   const en = build('en');
   expect(en.map((x) => x.title)).toEqual(['Overdue', 'Today', 'Tomorrow', 'Thu 8 Oct', 'Mon 12 Oct', 'No date']);
   expect(en.map((x) => x.rows.map((r) => [r.title, r.sub, r.alert, r.chips.join(',')]))).toEqual([
@@ -104,7 +104,7 @@ test('payment rows open their page; a shared (negative id) fixed cost opens Shar
 // The same demo frame in the other two languages: the text the NL and AR frames show (the dictionaries of prototype/parts/10-extra-i18n.html).
 const frame = (lang: 'nl' | 'ar') => {
   const d = DEMO_AGENDA(null);
-  return buildAgendaSections(buildAgenda({ today: DEMO_AGENDA_DAY, tasks: d.tasks, payments: d.payments, filter: 'all' }), { lang, today: DEMO_AGENDA_DAY, now })
+  return buildAgendaSections(buildAgenda({ today: DEMO_AGENDA_DAY, tasks: d.tasks.map((k) => shownTask(k, demoTexts(k, lang))), payments: d.payments, filter: 'all' }), { lang, today: DEMO_AGENDA_DAY, now })
     .map((x) => [x.title, x.rows.map((r) => [r.title, r.sub, r.alert, r.chips.join(','), r.amount])]);
 };
 

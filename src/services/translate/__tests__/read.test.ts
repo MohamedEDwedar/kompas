@@ -74,13 +74,13 @@ test('in Arabic a value that comes back keeps its own direction', async () => {
   const { db } = await world(stored({ lang: 'ar', text: 'إيجار ⟦1⟧' }));
   expect((await readShown(db, [bank(RAW)], 'ar')).shown[1]).toEqual({ text: 'إيجار \u206812-09-2026\u2069', original: RAW, by: 'google' });
 });
-test('three statements for thirty texts of one kind; none for no text', async () => {
+test('two statements for thirty texts of one kind; none for no text', async () => {
   const { raw, db } = await world(stored());
   const spy = jest.spyOn(raw, 'prepare');
   const r = await readShown(db, Array.from({ length: 30 }, (_v, i) => bank(i ? `Contributie sport ${'abcdefghijklmnopqrstuvwxyzäöüéè'[i]}` : RAW, [], i)), 'en');
-  expect([Object.keys(r.shown).length, r.shown[0].text, spy.mock.calls.length]).toEqual([30, 'Rent for September 12-09-2026', 3]);
+  expect([Object.keys(r.shown).length, r.shown[0].text, spy.mock.calls.length]).toEqual([30, 'Rent for September 12-09-2026', 2]);
   await readShown(db, [], 'en');
-  expect(spy.mock.calls).toHaveLength(3);
+  expect(spy.mock.calls).toHaveLength(2);
 });
 test('a text whose numbers only are written in another way is one text: no second line, nobody named', async () => {
   const { db } = await world();

@@ -491,3 +491,40 @@ test('an item that is still being read closes nothing', async () => {
   await renderSheet(<AgendaDetail id={7} />);
   expect(useOverlay.getState()).toMatchObject({ sheet: { id: 'agenda-detail' }, toast: null });
 });
+
+// Incoming text (kompas-ui-spec.md §5.56): the title and the line of a mail in the language of the app, each with what was received under it.
+describe('AgendaDetail of a translated mail', () => {
+  const texts = { title: { text: 'Dentist: check-up', original: 'Tandarts — controle', by: 'model' as const }, summary: { text: 'Bring your care pass.', original: 'Neem je zorgpas mee.', by: 'model' as const } };
+  const item = (o: object = {}) => ({ ...mail({ title: 'Tandarts — controle', summary: 'Neem je zorgpas mee.', notes: null }), texts, ...o });
+
+  test('both lines, whose work it is, and a button that shows only what was received', async () => {
+    mockItem.mockReturnValue(item());
+    const r = await renderSheet(<AgendaDetail id={7} />);
+    for (const s of ['Dentist: check-up', 'Tandarts — controle', 'Bring your care pass.', 'Neem je zorgpas mee.', 'Translated by your AI model']) expect(r.getByText(s)).toBeTruthy();
+    expect(r.getByText('Tandarts — controle').props.accessibilityLabel).toBe('As received: Tandarts — controle');
+    await fireEvent.press(r.getByText('Original'));
+    for (const s of ['Tandarts — controle', 'Neem je zorgpas mee.']) expect(r.getAllByText(s)).toHaveLength(1);
+    for (const s of ['Dentist: check-up', 'Bring your care pass.', 'Translated by your AI model']) expect(r.queryByText(s)).toBeNull();
+    await fireEvent.press(r.getByText('Translated'));
+    expect(r.getByText('Dentist: check-up')).toBeTruthy();
+  });
+  test('the owner’s notes are no received text: they stand as they are, and the mail’s line is not under them', async () => {
+    mockItem.mockReturnValue(item({ notes: 'Afspraak verzet' }));
+    const r = await renderSheet(<AgendaDetail id={7} />);
+    expect(r.getByText('Afspraak verzet')).toBeTruthy();
+    expect(r.queryByText('Bring your care pass.')).toBeNull();
+  });
+  test('without a translation the text stands there once, without a button', async () => {
+    const same = (text: string) => ({ text, original: null, by: null });
+    mockItem.mockReturnValue(item({ texts: { title: same('Tandarts — controle'), summary: same('Neem je zorgpas mee.') } }));
+    const r = await renderSheet(<AgendaDetail id={7} />);
+    expect(r.getAllByText('Tandarts — controle')).toHaveLength(1);
+    for (const s of ['Original', 'Translated by your AI model']) expect(r.queryByText(s)).toBeNull();
+  });
+  test('the edit sheet starts from the received title, never from the shown one', async () => {
+    mockItem.mockReturnValue(item());
+    const r = await renderSheet(<AgendaItem id={7} />);
+    expect(r.getByDisplayValue('Tandarts — controle')).toBeTruthy();
+    expect(r.queryByDisplayValue('Dentist: check-up')).toBeNull();
+  });
+});

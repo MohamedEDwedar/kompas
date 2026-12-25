@@ -6,10 +6,13 @@ import { deleteTask } from '@/data/repos/tasks';
 import { tasks } from '@/data/schema';
 import { useSession } from '@/state/session';
 import type { Db } from '@/data/db';
-import { useAgenda, useAgendaItem, useAgendaPast } from '../useAgenda';
+import { translationStore } from '@/data/repos/textTranslations';
+import { useAgenda, useAgendaItem, useAgendaPast, useComingUp } from '../useAgenda';
 
 let mockDb: Db;
 jest.mock('@/data/db', () => ({ getDb: () => mockDb }));
+let mockClock: (() => Date) | null = null;
+jest.mock('@/lib/clock', () => { const real = jest.requireActual('@/lib/clock'); return { ...real, useClock: () => (mockClock ? mockClock() : real.useClock()) }; });
 
 const wrapper = ({ children }: { children: ReactNode }) =>
   createElement(QueryClientProvider, { client: new QueryClient({ defaultOptions: { queries: { retry: 0, gcTime: Infinity } } }) }, children);
@@ -85,11 +88,14 @@ test('useAgendaItem reads one task fresh; the demo has item 2 and no item for a 
   await waitFor(() => expect(mail.result.current).toBeDefined());
   expect(mail.result.current).toMatchObject({ summary: 'One line.', notes: null });
   useSession.setState({ demo: true });
-  expect((await renderHook(() => useAgendaItem(2), { wrapper })).result.current).toMatchObject({ title: 'Tandarts — controle', notes: 'Halfjaarlijkse controle; neem je zorgpas mee.' }); // the note both sheets' frames show
+  expect((await renderHook(() => useAgendaItem(2), { wrapper })).result.current).toMatchObject({ title: 'Tandarts — controle', notes: 'Halfjaarlijkse controle; neem je zorgpas mee.', texts: { title: { text: 'Dentist: check-up', original: 'Tandarts — controle', by: 'model' }, summary: { text: 'Half-yearly check-up; bring your care pass.', original: 'Halfjaarlijkse controle; neem je zorgpas mee.', by: 'model' } } }); // both sheets' frames
   expect((await renderHook(() => useAgendaItem(undefined), { wrapper })).result.current).toBeUndefined();
 });
 
+// The model is rebuilt once a minute (the markers say "5 min"), so a render on the other side of a minute gives a new object: the clock stands still here.
 test('two renders with no data change return the same sections object', async () => {
+  const now = new Date();
+  mockClock = () => new Date(now);
   await mockDb.insert(tasks).values({ ...base, kind: 'action', title: 'Undated' });
   const client = new QueryClient({ defaultOptions: { queries: { retry: 0, gcTime: Infinity } } });
   const stable = ({ children }: { children: ReactNode }) => createElement(QueryClientProvider, { client }, children);
@@ -98,6 +104,7 @@ test('two renders with no data change return the same sections object', async ()
   const first = result.current;
   await rerender({});
   expect(result.current).toBe(first);
+  mockClock = null;
 });
 
 test('useAgendaItem says null for an item that is gone: no row, or the empty row a deleted mail item leaves', async () => {
@@ -107,4 +114,40 @@ test('useAgendaItem says null for an item that is gone: no row, or the empty row
   await deleteTask(mockDb, 1, new Date('2026-10-05T10:00:00Z'));
   const left = await renderHook(() => useAgendaItem(1), { wrapper });
   await waitFor(() => expect(left.result.current).toBeNull());
+});
+
+describe('a received text in the Agenda', () => {
+  const mail = { source: 'mail', sender: 'info@school.nl', confidence: 1, createdAt: '2026-09-01T00:00:00Z' } as const;
+  const ai = (source: string, text: string, lang: 'en' | 'ar') => ({ kind: 'agenda_text' as const, source, sourceLang: null, lang, text, origin: 'ai' as const, checked: 'ok' as const, leftBy: null });
+  const titles = (d: ReturnType<typeof useAgenda>) => d!.sections.flatMap((s) => s.rows.map((r) => r.title));
+  const TITLE = 'Ouderavond over de schoolreis';
+  beforeEach(async () => {
+    await translationStore(mockDb).add([ai(TITLE, 'Parents’ evening on the school trip', 'en'), ai(TITLE, 'أمسية الأهل عن الرحلة', 'ar'), ai('Neem een pen mee.', 'Bring a pen.', 'en')], new Date('2026-10-01T10:00:00Z'));
+  });
+
+  test('the list, Today’s Coming up and Past show the title in the language of the app; a change of language reads again', async () => {
+    await mockDb.insert(tasks).values([
+      { ...mail, kind: 'appointment', title: TITLE, startsAt: '2031-01-01T10:00' },
+      { ...mail, kind: 'action', title: TITLE, status: 'done', doneAt: '2026-09-20T10:00:00Z' },
+    ]);
+    const { result } = await renderHook(() => ({ all: useAgenda('all'), next: useComingUp(), past: useAgendaPast(true).data }), { wrapper });
+    await waitFor(() => expect(result.current.all && result.current.past).toBeDefined());
+    expect([titles(result.current.all), result.current.next.map((n) => n.title), result.current.past!.map((p) => p.title)]).toEqual([['Parents’ evening on the school trip'], ['Parents’ evening on the school trip'], ['Parents’ evening on the school trip']]);
+    await act(async () => { useSession.setState({ lang: 'ar' }); });
+    await waitFor(() => expect(titles(result.current.all)).toEqual(['أمسية الأهل عن الرحلة']));
+  });
+  test('a finished translation is drawn as it is: a Dutch word in it is no word to translate; a typed title keeps the word list', async () => {
+    await translationStore(mockDb).add([ai('Lijstje voor de markt', 'List: Boodschappen', 'en')], new Date('2026-10-01T10:00:00Z'));
+    await mockDb.insert(tasks).values([{ ...mail, kind: 'action', title: 'Lijstje voor de markt' }, { ...base, kind: 'action', title: 'Boodschappen' }]);
+    const { result } = await renderHook(() => useAgenda('all'), { wrapper });
+    await waitFor(() => expect(result.current).toBeDefined());
+    expect(titles(result.current).sort()).toEqual(['Groceries', 'List: Boodschappen']);
+  });
+  test('the page knows what has no translation yet; an item keeps its received title beside what it shows', async () => {
+    await mockDb.insert(tasks).values([{ ...mail, kind: 'action', title: 'Gymspullen meegeven' }, { ...mail, kind: 'action', title: TITLE, summary: 'Neem een pen mee.' }]);
+    const { result } = await renderHook(() => ({ all: useAgenda('all'), item: useAgendaItem(2) }), { wrapper });
+    await waitFor(() => expect(result.current.all && result.current.item).toBeDefined());
+    expect(result.current.all!.missing!.map((m) => m.raw)).toEqual(['Gymspullen meegeven']);
+    expect(result.current.item).toMatchObject({ title: TITLE, summary: 'Neem een pen mee.', missing: [], texts: { title: { text: 'Parents’ evening on the school trip', original: TITLE, by: 'model' }, summary: { text: 'Bring a pen.', original: 'Neem een pen mee.', by: 'model' } } });
+  });
 });
