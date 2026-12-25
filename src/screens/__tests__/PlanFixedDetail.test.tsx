@@ -224,7 +224,8 @@ test('due or paid in this period, and seen at the bank: the status, History and 
 test("another member's yearly cost opens no sheet: it is not on this phone to edit, so a missing month is a dash", async () => {
   useSession.setState({ lang: 'en' });
   useOverlay.setState({ sheet: null, dialog: null, toast: null });
-  mockUseFixedDetail.mockReturnValue({ data: { ...HOLIDAY, meta: 'yearly', yearly: { dueMonth: null, reserveCents: 10000, calculated: true } } });
+  const theirs = { payer: 'Sara', yourShareCents: 60000, ratio: '50 / 50', others: [{ name: 'Sara', hue: 'vers' }] };
+  mockUseFixedDetail.mockReturnValue({ data: { ...HOLIDAY, theirs, meta: 'yearly', yearly: { dueMonth: null, reserveCents: 10000, calculated: true } } });
   const { getByText, queryByText } = await render(<PlanFixedDetail id={-2} />);
   await fireEvent.press(getByText('Set aside per month'));
   expect(useOverlay.getState().sheet).toBeNull();

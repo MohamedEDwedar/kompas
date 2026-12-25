@@ -53,6 +53,7 @@ jest.mock('@/hooks/useListDetail', () => ({
     toggle: mockNoop, remove: mockNoop, setAlways: mockNoop, acceptSuggestion: mockNoop, skipSuggestion: mockNoop, finish: mockNoop, reuse: mockNoop,
   }),
 }));
+jest.mock('@/hooks/useSharedSwitch', () => ({ useSharedSwitch: () => ({ data: null, toggle: mockNoop, changeSplit: undefined }) })); // no household
 // Check prices: no prices cached, no check running (the rows are what is measured).
 const mockPrices = { model: null, check: null, choose: mockNoop, unchoose: mockNoop };
 const mockCheck = { start: () => undefined, progress: [], step: { done: 0, total: 0 }, running: false, failed: [], skipped: 0, error: null };
