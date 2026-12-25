@@ -323,12 +323,13 @@ function shortOn(v: AffordReady, m: MoneyAhead, day: string, fullCents: number, 
 
 // Every period spends all it has left, so it is not the thing that makes a later one short: a bill is, for which too little was put aside. The income of this
 // period that is not in yet is taken as in: it is no news about a later one.
-function laterShort(v: AffordReady, m: MoneyAhead, cents: number, fullCents: number): Shortage | null {
+// `yourCents`: what of the thing is gone in a period after its own, for by then the others have paid their part.
+function laterShort(v: AffordReady, m: MoneyAhead, cents: number, yourCents: number): Shortage | null {
   const until = addDays(v.today, DUE_DAYS);
   for (const p of v.periods) {
     if (p.start <= v.today || p.start === v.target.start || p.start > until) continue;
     const spends = v.periods.filter((q) => q.start <= p.start).map((period) => ({ period, cents: period.start === v.target.start ? cents : 0 }));
-    const short = shortOn(v, m, p.start, p.start > v.target.start ? fullCents : 0, spends, v.incomePendingCents);
+    const short = shortOn(v, m, p.start, p.start > v.target.start ? yourCents : 0, spends, v.incomePendingCents);
     if (short && short.day <= until) return short;
   }
   return null;
@@ -357,7 +358,7 @@ export function affordAnswer(v: AffordReady, r: AffordRequest): AffordResult | n
   });
 
   if (waits(v.target, v.day)) return result('notYet', 'income_not_in');
-  if (half.budgetFits && !short) return result('yes', 'fits', { laterShort: m && laterShort(v, m, cents, fullCents) });
+  if (half.budgetFits && !short) return result('yes', 'fits', { laterShort: m && laterShort(v, m, cents, yourCents) });
   const reason = half.budgetFits ? 'short' : half.because;
   const next = v.later.find((p) => budgetFits(p) && !shortage(p, p.start));
   if (next) return result('notYet', reason, { fitsOn: next.start });
