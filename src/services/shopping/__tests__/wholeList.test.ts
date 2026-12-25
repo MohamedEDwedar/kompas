@@ -277,6 +277,8 @@ describe('what Kompas does not know keeps a shop from being the best', () => {
 describe('the pack a shop is priced on (S-39)', () => {
   const kg = (store: string, cents: number, size: number, over: Partial<Quote> = {}) => at(store, cents, { sizeNorm: size, unit: 'kg', ...over });
   const cheese = (...more: Judged[]) => [[kg('a', 400, 0.5), kg('b', 449, 0.5), ...more]];
+  /** The owner's choice: the usual size, the size in the words on the list, a product chosen by hand. */
+  const choices: Options[] = [{ wanted: { 1: { name: 'kaas', unit: 'kg', sizeNorm: 0.5 } } }, { wanted: { 1: { name: 'Kaas 500 g', unit: null, sizeNorm: null } } }, { byHand: [1] }];
   test('is its own right pack that is cheaper at the till and for as much, in the line, the total and the plan', () => {
     const m = model(cheese(kg('b', 350, 0.45))); // 3,89 for as much
     expect([costs(m), best(m), m.totals.map((t) => [t.store, t.totalCents]), m.plans.one_store.totalCents]).toEqual([{ a: 400, b: 350 }, 'b', [['b', 350], ['a', 400]], 350]);
@@ -302,9 +304,30 @@ describe('the pack a shop is priced on (S-39)', () => {
   test('the usual size, the size in the words on the list and a product chosen by hand keep the size: only packs of that size compete', () => {
     const rows = cheese(kg('b', 350, 0.45), kg('b', 479, 0.5, { offer: parseOffer('10% korting', null, null) }));
     expect(costs(model(rows))).toEqual({ a: 400, b: 350 });
-    for (const o of [{ wanted: { 1: { name: 'kaas', unit: 'kg', sizeNorm: 0.5 } } }, { wanted: { 1: { name: 'Kaas 500 g', unit: null, sizeNorm: null } } }, { byHand: [1] }] as Options[]) {
-      expect([costs(model(rows, o)), best(model(rows, o))]).toEqual([{ a: 400, b: 431 }, null]); // b has it for 3,50, though not the usual pack
-    }
+    for (const o of choices) expect([costs(model(rows, o)), best(model(rows, o))]).toEqual([{ a: 400, b: 431 }, 'a']);
+  });
+  // The list answers "where is what I buy cheapest". Beside 500 g for 4,00 at a and for 4,49 at b, b has:
+  test.each([
+    ['450 g for 3,50, the right product: its price without a choice (S-39)', kg('b', 350, 0.45), 'b', 'a'],
+    ['450 g for 3,50 that nobody judged', { ...kg('b', 350, 0.45), verdict: 'alternative', unjudged: true }, null, 'a'],
+    ['450 g for 3,50 that only the price file has', kg('b', 350, 0.45, { kind: 'file', sourceId: 'checkjebon', title: 'y' }), null, 'a'],
+    ['500 g for 3,50 that nobody judged', { ...kg('b', 350, 0.5), verdict: 'alternative', unjudged: true }, null, null],
+    ['500 g for 3,50 that only the price file has', kg('b', 350, 0.5, { kind: 'file', sourceId: 'checkjebon', title: 'y' }), null, null],
+    ['a pack for 3,50 of a size nobody knows', sizeless('b', 350), null, null],
+  ] as [string, Judged, string | null, string | null][])('where the owner\'s choice fixes the size, another size is no doubt (S-42): %s', (_what, pack, without, withChoice) => {
+    expect([best(model(cheese(pack))), ...choices.map((o) => best(model(cheese(pack), o)))]).toEqual([without, withChoice, withChoice, withChoice]);
+  });
+  test('a shop that has not the usual size: a pack nearer to it can become the price, so it is a doubt; one further away is none', () => {
+    const b = (cents: number, size: number) => best(model([[kg('a', 400, 0.5), kg('b', 420, 0.45), { ...kg('b', cents, size), verdict: 'alternative', unjudged: true }]], choices[0]));
+    expect([b(390, 0.5), b(300, 0.4)]).toEqual([null, 'a']);
+  });
+  test('a shop without any price for it may still have it in another size', () => {
+    const waits: Judged = { ...kg('b', 350, 0.45), verdict: 'alternative', unjudged: true };
+    expect(best(model([[kg('a', 400, 0.5), kg('c', 449, 0.5), waits]], choices[0]))).toBeNull();
+  });
+  test('what a plan saves on the usual shop is counted on the owner\'s pack too', () => {
+    const coffee = [[kg('a', 799, 0.5), kg('a', 499, 0.45), kg('b', 549, 0.5)], [at('a', 1000), at('b', 1000)]];
+    expect(model(coffee, { ...choices[0], usual: 'a' }).plans.one_store).toMatchObject({ savingCents: 250, byStore: { b: [1, 2] } });
   });
   test('the shop\'s own app goes before the price file: a cheaper pack that only the file has is a doubt, an older price of the same pack is none', () => {
     const file = (cents: number, size: number, title: string) => kg('b', cents, size, { kind: 'file', sourceId: 'checkjebon', title });
@@ -436,8 +459,9 @@ describe('a price that has passed its age is not guessed again (S-24)', () => {
   });
 });
 
-test('a product the owner chose by hand keeps its size; one that Kompas linked by itself does not (S-39)', async () => {
-  for (const [source, lidl] of [['manual', 449], ['ai', 350]] as const) {
+test('a product the owner chose by hand keeps its size, and another size is no doubt; one that Kompas linked by itself is no choice (S-39, S-42)', async () => {
+  // Lidl's 450 g for 3,50, judged to be the product or not judged yet
+  for (const [source, known, lidl, shop] of [['manual', true, 449, 'ah'], ['ai', true, 350, 'lidl'], ['manual', false, 449, 'ah'], ['ai', false, 449, null]] as const) {
     const { db } = makeTestDb();
     await seedTaxonomy(db);
     const [sub] = await db.select({ id: subcategories.id }).from(subcategories).limit(1);
@@ -446,11 +470,11 @@ test('a product the owner chose by hand keeps its size; one that Kompas linked b
     const id = await createList(db, { name: 'Weekly', rhythm: 'week', startsOn: '2026-10-05', endsOn: '2026-10-11', stores: ['ah', 'lidl'] }, NOW);
     const item = await addItem(db, { listId: id, text: 'kaas', productId, origin: 'typed' }, NOW);
     for (const [store, priceCents, sizeNorm] of [['ah', 400, 0.5], ['lidl', 449, 0.5], ['lidl', 350, 0.45]] as const) {
-      await saveVerdicts(db, [{ ...right('kaas', store), unit: 'kg', sizeNorm }]);
+      if (known || sizeNorm === 0.5) await saveVerdicts(db, [{ ...right('kaas', store), unit: 'kg', sizeNorm }]);
       await saveQuotes(db, [{ queryNorm: 'kaas', storeKey: store, sourceId: store, kind: 'app', title: 'kaas', unit: 'kg', sizeNorm, priceCents, unitPriceCents: null, offerJson: null, url: null, fetchedAt: TODAY, cachedAt: TODAY }]);
     }
-    const read = async (whole: boolean) => costs((await listPriceModel(db, (await getList(db, id))!, NOW, async () => null, { whole, outcome: { complete: true, failed: {} } })).model!, item);
-    expect([source, await read(true), await read(false)]).toEqual([source, { ah: 400, lidl }, { ah: 400, lidl: 449 }]);
+    const read = async (whole: boolean) => (await listPriceModel(db, (await getList(db, id))!, NOW, async () => null, { whole, outcome: { complete: true, failed: {} } })).model!;
+    expect([source, known, costs(await read(true), item), best(await read(true)), costs(await read(false), item)]).toEqual([source, known, { ah: 400, lidl }, shop, { ah: 400, lidl: 449 }]);
   }
 });
 

@@ -150,9 +150,8 @@ const ordinary = (w: World, judged: Map<number, Judged[]>): Map<number, Judged[]
   const { sizeNorm, unit } = w.real(id, 'lidl');
   return [id, rows.map((j): Judged => ((j.verdict === 'use' || j.unjudged) && noSize(j.quote, unit) ? { ...j, quote: { ...j.quote, sizeNorm, unit } } : j))];
 }));
-/** Each shop with one pack per product, the one it is priced on, so that no other pack of it is a doubt. `usual`, a change that is not built either: only for the products whose usual size is known. */
-const onePack = (w: World, m: PriceModel, judged: Map<number, Judged[]>, usual: boolean): Map<number, Judged[]> => new Map([...judged].map(([id, rows]): [number, Judged[]] => {
-  if (usual && w.wanted.get(id)!.sizeNorm == null) return [id, rows];
+/** Each shop with one pack per product, the one it is priced on, so that no other pack of it is a doubt. */
+const onePack = (m: PriceModel, judged: Map<number, Judged[]>): Map<number, Judged[]> => new Map([...judged].map(([id, rows]): [number, Judged[]] => {
   const kept = new Map(m.items.get(id)!.lines.filter((l) => !l.estimated).map((l) => [l.store, l.chosen]));
   return [id, rows.map((j): Judged => (j.verdict === 'use' && kept.has(j.quote.store) && kept.get(j.quote.store) !== j.quote ? { ...j, verdict: 'drop' } : j))];
 }));
@@ -168,7 +167,7 @@ test('how often an ordinary list of 12 products at three shops gets a best shop,
   const next = random(20261004);
   const { db } = makeTestDb();
   const none = () => Object.fromEntries(CAUSES.map((c) => [c, 0])) as Record<Cause, number>;
-  const count = [1, 2, 3].map(() => ({ badge: 0, split: 0, saves: 0, whole: [0, 0, 0, 0], questions: 0, two: 0, again: 0, open: 0, wrong: 0, options: [0, 1, 2].map(() => ({ badge: 0, wrong: 0 })) }));
+  const count = [1, 2, 3].map(() => ({ badge: 0, split: 0, saves: 0, whole: [0, 0, 0, 0], questions: 0, two: 0, again: 0, open: 0, wrong: 0, ordinary: { badge: 0, wrong: 0 } }));
   const rest = { lists: 0, all: 0, alone: none(), without: none(), two: 0, till: 0, unit: 0, packs: 0 }; // the lists without a best shop after the third check
   const lacks = Object.fromEntries(STORES.map((s) => [s, none()])) as Record<string, Record<Cause, number>>;
   for (let n = 0; n < LISTS; n++) {
@@ -183,12 +182,12 @@ test('how often an ordinary list of 12 products at three shops gets a best shop,
       if (m.plans.one_store.savingCents! > 0) c.saves++;
       c.whole[m.totals.filter((t) => t.missing === 0).length]++;
       if (best(price(w, new Map([...judged].map(([id, rows]) => [id, rows.filter((j) => j.quote.store !== 'lidl')]))))) c.two++;
-      const usual = onePack(w, m, judged, true), size = price(w, ordinary(w, judged));
-      ([[size, judged], [price(w, usual), usual], [price(w, ordinary(w, usual)), usual]] as const).forEach(([x, by], i) => { if (best(x)) { c.options[i].badge++; if (worth(w, x, by) === 'wrong') c.options[i].wrong++; } });
+      const size = price(w, ordinary(w, judged));
+      if (best(size)) { c.ordinary.badge++; if (worth(w, size, judged) === 'wrong') c.ordinary.wrong++; }
       if (check === 2) for (const s of STORES) for (const i of w.items) if (!m.items.get(i.id)!.lines.some((l) => l.store === s)) lacks[s][whyNot(judged.get(i.id)!.filter((j) => j.quote.store === s))]++;
       if (best(m)) { c.badge++; c[worth(w, m, judged)]++; } else if (check === 2) {
         rest.lists++;
-        if (m.totals.filter((t) => t.missing === 0).length > 1) { rest.two++; if (best(tillOnly(w, m))) rest.till++; if (best(price(w, ordinary(w, onePack(w, m, judged, false))))) rest.unit++; if (best(size)) rest.packs++; }
+        if (m.totals.filter((t) => t.missing === 0).length > 1) { rest.two++; if (best(tillOnly(w, m))) rest.till++; if (best(price(w, ordinary(w, onePack(m, judged))))) rest.unit++; if (best(size)) rest.packs++; }
         if (best(withKnown(w, m, judged, new Set(CAUSES)))) rest.all++;
         for (const x of CAUSES) {
           if (best(withKnown(w, m, judged, new Set([x])))) rest.alone[x]++;
@@ -202,7 +201,7 @@ test('how often an ordinary list of 12 products at three shops gets a best shop,
     `S-38 after ${n + 1} check${n ? 's' : ''}: badge ${share(c.badge)} %, split ${share(c.split)} %, "saves" ${share(c.saves)} %, ${Math.round(c.questions / LISTS)} questions; without Lidl on the list badge ${share(c.two)} %`,
     `S-38   shops with the whole list: none ${share(c.whole[0])} %, one ${share(c.whole[1])} %, two ${share(c.whole[2])} %, three ${share(c.whole[3])} %`,
     `S-38   ${c.badge} badges; with everything known about the shops compared ${c.again} are named again, ${c.open} are the cheapest but not named, ${c.wrong} are not the cheapest`,
-    `S-38   not built: ${['a product without a size taken as the ordinary pack', 'no doubt about another size when the usual one is known', 'both'].map((x, i) => `${x}: badge ${share(c.options[i].badge)} %, ${c.options[i].wrong} of ${c.options[i].badge} not the cheapest`).join('; ')}`,
+    `S-38   not built: a product without a size taken as the ordinary pack: badge ${share(c.ordinary.badge)} %, ${c.ordinary.wrong} of ${c.ordinary.badge} not the cheapest`,
   ]), `S-38 ${rest.lists} lists without one after three checks, ${rest.all} of them would have one if everything were known; [if only this were known / if only this were not]:`,
   ...CAUSES.map((x) => `S-38   ${UNKNOWN[x]}: ${rest.alone[x]} / ${rest.without[x]}`),
   `S-38 ${rest.two} of them have two shops with the whole list: a best by the till alone ${rest.till}, for as much too (S-18) ${rest.unit}, with the shops' other packs that are cheaper both ways (S-27) ${rest.packs}, with sizes that are not known (S-35) 0`,
