@@ -185,7 +185,7 @@ test('through the whole model: the best shop is the cheapest at the till and for
       for (const s of c.stores) if (s !== top.store) {
         const there = priced.map((it) => sells.get(`${it.id}|${s}`));
         if (there.some((x) => x == null)) continue; // it does not sell the whole list
-        const short = untrue(0, there as Cost[], priced.map((it) => shownAt(it, top.store))).both;
+        const short = untrue(0, there as Cost[], priced.map((it) => shownAt(it, top.store)));
         if (short > slack) fail(`${top.store} is called the best, and ${s} is really ${short} cheaper at the till and for as much`);
       }
     }
@@ -194,7 +194,7 @@ test('through the whole model: the best shop is the cheapest at the till and for
       const rows = Object.entries(ids).flatMap(([s, its]) => its.map((id) => ({ it: c.items[id - 1], s }))).filter(({ it, s }) => from(it.id) !== s);
       const plan = rows.map(({ it, s }) => shownAt(it, s));
       const base = rows.map(({ it }, n) => sells.get(`${it.id}|${from(it.id)}`) ?? c.stores.map((s) => sells.get(`${it.id}|${s}`)).filter((x) => x != null).sort((a, b) => a.much - b.much).find((x) => x.much < plan[n].much && x.till < plan[n].till) ?? plan[n]);
-      const short = untrue(cents, base, plan).both;
+      const short = untrue(cents, base, plan);
       if (short > slack) fail(`${what} is said to save ${cents}, and that is ${short} too much`);
     };
     if (m.splitSavingCents != null) { seen.trueSplit++; const one = new Map(Object.entries(m.plans.one_store.byStore).flatMap(([s, its]) => its.map((id): [number, string] => [id, s]))); claim('going to two shops', m.splitSavingCents, m.plans.two_stores.byStore, (id) => one.get(id)); }

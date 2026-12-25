@@ -34,11 +34,5 @@ export function take<T>(packs: Pack<T>[], base: number, own: number | null, anyS
 }
 
 const sum = (costs: Cost[], way: keyof Cost) => costs.reduce((a, c) => a + c[way], 0);
-/**
- * "Buying `plan` saves `cents` on buying `base`" (0: it costs no more). By how many cents that is not true: `both` at the till and for as much
- * at once, `one` in the worse of the two. At or below 0 it is true.
- */
-export function untrue(cents: number, base: Cost[], plan: Cost[]): { both: number; one: number } {
-  const short = (['till', 'much'] as const).map((way) => cents - (sum(base, way) - sum(plan, way)));
-  return { both: Math.min(...short), one: Math.max(...short) };
-}
+/** "Buying `plan` saves `cents` on buying `base`" (0: it costs no more). By how many cents that is not true, at the till and for as much at once; at or below 0 it is true at one of them. */
+export const untrue = (cents: number, base: Cost[], plan: Cost[]): number => Math.min(...(['till', 'much'] as const).map((way) => cents - (sum(base, way) - sum(plan, way))));
