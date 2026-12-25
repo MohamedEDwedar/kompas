@@ -6,8 +6,8 @@ import { affordHome, type AffordHome } from '@/test-utils/affordHome';
 import { evaluateAlerts } from '@/services/alerts/evaluateAlerts';
 
 // The reminder of a wish saved from "Can I afford it?" (Clarity C7, P-8): on the day it fits, moved when that day moves, at most once a period, and it claims
-// nothing. Payday 24, salary 3.000, rent 1.000 on the 1st, 1.000 spent on 5 October: on the 14th 1.000 is left for 10 days, 1.200 is there. A sofa of 700 would
-// leave 300 where 333,35 must stay; from 24 October there are 2.000 for 31 days, and it fits.
+// nothing. Payday 24, salary 3.000, rent 1.000 on the 1st, 1.000 spent on 5 October: on the 14th 1.000 is left for 10 days, 1.200 is there. A sofa of 900 would
+// leave 100 where 333,35 must stay, and on the 18th still 200; from 24 October there are 2.000 for 31 days, and it fits.
 const now = (day: string, time = '12:00') => new Date(`${day}T${time}:00+0${day < '2026-10-25' ? 2 : 1}:00`);
 const TODAY = '2026-10-14';
 async function home(balance = 120000) {
@@ -17,7 +17,7 @@ async function home(balance = 120000) {
   await h.groceries('2026-10-05', 100000);
   return h;
 }
-const sofa = (h: AffordHome, o: Partial<Parameters<typeof addWish>[1]> = {}) => addWish(h.db, { label: 'Bank', amountCents: 70000, fitsOn: '2026-10-24', ...o }, now(TODAY, '09:00'));
+const sofa = (h: AffordHome, o: Partial<Parameters<typeof addWish>[1]> = {}) => addWish(h.db, { label: 'Bank', amountCents: 90000, fitsOn: '2026-10-24', ...o }, now(TODAY, '09:00'));
 /** The alert step of a sync; what stands for the wishes after it: the day of each reminder. */
 async function sync(h: AffordHome, day: string, time?: string) {
   await h.fresh(day);
@@ -33,11 +33,11 @@ test('it stands on the day it fits, and stays there while nothing changes', asyn
   expect(await sync(h, '2026-10-16')).toEqual(['2026-10-24T18:00:00']);
   expect(await days(h)).toEqual({ fitsOn: '2026-10-24', decideAfter: '2026-10-24' });
   const [a] = await h.db.select().from(alerts).where(eq(alerts.kind, 'wish_decide'));
-  expect(JSON.parse(a.payloadJson)).toEqual({ label: 'Bank', amountCents: 70000, route: '/plan/wishlist' }); // no answer in it: it would be of another day
+  expect(JSON.parse(a.payloadJson)).toEqual({ label: 'Bank', amountCents: 90000, route: '/plan/wishlist' }); // no answer in it: it would be of another day
 });
 
 test('a tax of 1.500 in the next period: it fits a period later, and the reminder goes along; back again without it', async () => {
-  // 24 October: 3.000 - 1.000 - 1.500 = 500. 24 November: 2.000. The account: 200 + 3.000 - 2.500 - 500 = 200, + 3.000 - 1.000 - 700 - 1.300 = 200.
+  // 24 October: 3.000 - 1.000 - 1.500 = 500. 24 November: 2.000. The account: 200 + 3.000 - 2.500 - 500 = 200, + 3.000 - 1.000 - 900 - 1.100 = 200.
   const h = await home();
   await sofa(h);
   await sync(h, TODAY);
@@ -53,7 +53,7 @@ describe('it fits before its day', () => {
     const h = await home(220000);
     await sofa(h);
     await sync(h, TODAY, '10:00');
-    await h.db.delete(transactions).where(eq(transactions.bookingDate, '2026-10-05')); // the 1.000 came back: 2.000 left, 1.300 stays
+    await h.db.delete(transactions).where(eq(transactions.bookingDate, '2026-10-05')); // the 1.000 came back: 2.000 left, 1.100 stays
     return h;
   };
   test('at noon: this evening', async () => {
@@ -148,11 +148,11 @@ describe('days that are not the app\'s', () => {
   });
 });
 
-test('your part of a shared thing: half of 1.400 in the budget, all of it on the account', async () => {
-  // On 24 October 700 of the 2.000 is yours. The account pays all of it, and your partner's 700 comes later: 200 + 3.000 - 1.400 - 1.000 - 1.300 = -500; with 1.700 there it is 0.
-  const day = async (balance: number) => { const h = await home(balance); await sofa(h, { amountCents: 140000, yourCents: 70000 }); await sync(h, TODAY); return h; };
-  expect(await sync(await day(170000), '2026-10-16')).toEqual(['2026-10-24T18:00:00']);
-  expect(await sync(await day(169999), '2026-10-16')).toEqual([]);
+test('your part of a shared thing: half of 1.800 in the budget, all of it on the account', async () => {
+  // On 24 October 900 of the 2.000 is yours. The account pays all of it, and your partner's 900 comes later: 200 + 3.000 - 1.800 - 1.000 - 1.100 = -700; with 1.900 there it is 0.
+  const day = async (balance: number) => { const h = await home(balance); await sofa(h, { amountCents: 180000, yourCents: 90000 }); await sync(h, TODAY); return h; };
+  expect(await sync(await day(190000), '2026-10-16')).toEqual(['2026-10-24T18:00:00']);
+  expect(await sync(await day(189999), '2026-10-16')).toEqual([]);
 });
 
 test('a wish that is no longer waiting keeps no reminder, also when your partner closed it', async () => {
