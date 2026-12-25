@@ -5,12 +5,11 @@ import { CATEGORY_KEY } from '@/lib/categoryKeys';
 import { amsterdamWindow } from '@/lib/dateMath';
 import { scopeSql, type Scope } from '@/sharing/scope';
 import type { Db } from '../db';
-import { SAVED } from './engineInputs';
+import { SAVED, SAVINGS_IBAN } from './engineInputs';
 
 // Money's In / Out / Kept (spec section 5, ruling in docs/superpowers/plans/2026-10-05-clarity-C5-money-outputs.md): what
 // came into and left the account, never counting transfers between own accounts or money moved to own savings. One
 // statement reads the period and the window it is compared with.
-const SAVINGS_IBAN = sql`(select iban from accounts where role = 'savings' and iban is not null)`;
 // A pay-later order's own row (`recordPurchase`, `bookReceiptSpend`: the only writers of source 'manual') says what was
 // bought; it never left the account. Its instalments are the bank's debits, in `openstaand`.
 const BANKED = sql`t.source <> 'manual'`;

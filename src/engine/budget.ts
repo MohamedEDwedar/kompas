@@ -260,7 +260,9 @@ export function cycleQuantities(i: CycleInputs): CycleQuantities {
   // is over, or the owner typed 0) counts in full instead, else it would be in no term at all. A bill also counts, in its own
   // period, for what its reserves do not cover, in its first year or with less typed than its share: else Left to spend offers money that a known bill needs.
   let unreservedCents = 0;
-  const fixedForLeft = due.flatMap(({ c }) => {
+  // A monthly bill that falls due twice comes off once: a period holds two when its salary came early, and the first one was in the period before until that day, whose
+  // money is still on the account (K-9). It is to be paid all the same, so everything else counts both.
+  const fixedForLeft = due.filter((x, n) => due.findIndex((y) => y.c === x.c) === n).flatMap(({ c }) => {
     if (c.cadence === 'monthly' || reserveOf(c, i.cycle) === 0) return [{ id: c.id, label: c.label, amountCents: c.amountCents }];
     const amountCents = unreservedOf(c, i.cycle);
     unreservedCents += amountCents;
