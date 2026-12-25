@@ -6,7 +6,7 @@ import { incomeSources, transactions } from '../schema';
 import { cycleFor, type Cycle } from '@/engine/cycle';
 import { getSetting } from './settings';
 import { cycleQuantities, reserveOf, type CommitmentRow, type CycleInputs } from '@/engine/budget';
-import { certainOf, estimateOf } from '@/engine/fixedContract';
+import { certainOf, ESTIMATE_KEY, estimateOf } from '@/engine/fixedContract';
 import type { PlanInputs } from '@/engine/plan';
 import { receiptKindTotals } from './leaks';
 import { loadInstalmentFacts } from './liabilities';
@@ -48,7 +48,7 @@ export type FixedCostRow = [id: number, label: string, amountCents: number, cade
 /** One such row as the engine's fixed cost. */
 export function commitmentOf(row: readonly [...FixedCostRow, ...unknown[]]): CommitmentRow {
   const [id, label, amountCents, cadence, dueDay, dueMonth, categoryKey, startDate, endDate, noticeDays, reserveCents, detected, merchantKey] = row;
-  return { id, label, amountCents, cadence, dueDay, dueMonth, categoryKey, startDate, endDate, noticeDays, reserveCents, certain: certainOf(detected, { startDate, endDate }), estimate: estimateOf(merchantKey, detected) };
+  return { id, label, amountCents, cadence, dueDay, dueMonth, categoryKey, startDate, endDate, noticeDays, reserveCents, certain: certainOf(detected, { startDate, endDate }), estimate: estimateOf(merchantKey, detected), matchable: merchantKey != null && !ESTIMATE_KEY.test(merchantKey) };
 }
 
 const inCycle = (c: Cycle) => and(gte(transactions.bookingDate, c.start), lte(transactions.bookingDate, c.end));

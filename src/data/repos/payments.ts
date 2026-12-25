@@ -1,39 +1,61 @@
+import { and, gte, isNotNull, lt } from 'drizzle-orm';
 import type { Db } from '../db';
+import { transactions } from '../schema';
 import { calendarReminders } from './agenda';
 import { currentCycle, loadCycleInputs } from './engineInputs';
 import { loadInstalmentFacts } from './liabilities';
 import type { AgendaPayment } from '@/engine/agenda';
-import { commitmentPayments, liabilityPayments, reminderPayments } from '@/engine/agendaPayments';
+import { commitmentPayments, debitPays, liabilityPayments, PAID_WINDOW_DAYS, reminderPayments } from '@/engine/agendaPayments';
 import { cycleQuantities, type CycleInputs, type CycleQuantities } from '@/engine/budget';
 import type { Cycle } from '@/engine/cycle';
 import { DUE_DAYS, dueList, type DueItem } from '@/engine/due';
+import { occurrencesBetween } from '@/engine/occurrence';
 import { addDays, amsterdamDay } from '@/lib/dateMath';
 
 /**
- * The coming payments of `days` from `now`, the one source of the Agenda and of Plan → Due, so the two show the same ones.
- * The fixed costs are the cycle engine's own inputs: a shared one shows your share and one already paid this period is left out.
+ * The booking days of each fixed cost's linked debits that can pay a day from a week ago on (a bill of the last week that is still
+ * open, and everything ahead).
  */
-export async function loadPayments(db: Db, now: Date, days: number): Promise<{ today: string; cycle: Cycle; salaryDates: string[]; inputs: CycleInputs; payments: AgendaPayment[] }> {
+async function linkedDebitDays(db: Db, today: string): Promise<Map<number, string[]>> {
+  const rows = await db.select({ id: transactions.commitmentId, day: transactions.bookingDate }).from(transactions)
+    .where(and(isNotNull(transactions.commitmentId), gte(transactions.bookingDate, addDays(today, -2 * PAID_WINDOW_DAYS)), lt(transactions.amountCents, 0)));
+  const days = new Map<number, string[]>();
+  for (const r of rows) {
+    const have = days.get(r.id!);
+    if (have) have.push(r.day);
+    else days.set(r.id!, [r.day]);
+  }
+  return days;
+}
+
+/**
+ * The coming payments of `days` from `now`, the one source of the Agenda and of Plan → Due, so the two show the same ones.
+ * The fixed costs are the cycle engine's own inputs: a shared one shows your share. A day a debit has paid already is left out.
+ */
+export async function loadPayments(db: Db, now: Date, days: number): Promise<{ today: string; cycle: Cycle; salaryDates: string[]; inputs: CycleInputs; debitDays: Map<number, string[]>; payments: AgendaPayment[] }> {
   const today = amsterdamDay(now);
   const to = addDays(today, days);
   const { cycle, salaryDates } = await currentCycle(db, now);
-  const [inputs, facts, reminders] = await Promise.all([loadCycleInputs(db, cycle), loadInstalmentFacts(db), calendarReminders(db)]);
+  const [inputs, facts, reminders, debitDays] = await Promise.all([loadCycleInputs(db, cycle), loadInstalmentFacts(db), calendarReminders(db), linkedDebitDays(db, today)]);
   const payments = [
-    ...commitmentPayments({ commitments: inputs.commitments, paidIds: new Set(inputs.paidCommitmentIds), cycle, today, to }),
+    ...commitmentPayments({ commitments: inputs.commitments, paidIds: new Set(inputs.paidCommitmentIds), debitDays, cycle, today, to }),
     ...liabilityPayments(facts, today, to),
     ...reminderPayments(reminders, today, to),
   ];
-  return { today, cycle, salaryDates, inputs, payments };
+  return { today, cycle, salaryDates, inputs, debitDays, payments };
 }
 
 /** Plan → Due: loadPayments' list with what is left after each row, from the balance and the period's daily allowance. */
 export async function loadDue(db: Db, now: Date, days = DUE_DAYS): Promise<{ items: DueItem[]; cycle: Cycle; q: CycleQuantities; balanceNowCents: number | null }> {
-  const { today, cycle, salaryDates, inputs, payments } = await loadPayments(db, now, days);
+  const { today, cycle, salaryDates, inputs, debitDays, payments } = await loadPayments(db, now, days);
   const q = cycleQuantities(inputs);
   // A period that starts on a real salary date: that salary (up to 3 days early) is in the balance, its payday adds nothing.
   const main = salaryDates.includes(cycle.start) ? inputs.incomes.find((i) => i.isPrimary) : undefined;
+  // The last week's bills with no debit yet, of the costs the bank can match: still in the balance. After a week the app asks about them.
+  const openCents = inputs.commitments.filter((c) => c.matchable).reduce((sum, c) => sum + c.amountCents * occurrencesBetween(c, addDays(today, -PAID_WINDOW_DAYS), addDays(today, -1))
+    .filter((due) => !debitDays.get(c.id)?.some((d) => debitPays(d, due))).length, 0);
   const items = dueList({
-    payments, today, days, incomes: inputs.incomes, balanceNowCents: inputs.balanceNowCents, perDayCents: q.perDayCents,
+    payments, today, days, incomes: inputs.incomes, balanceNowCents: inputs.balanceNowCents, perDayCents: q.perDayCents, openCents,
     received: main && { incomeId: main.id, until: addDays(cycle.start, 3) },
   });
   return { items, cycle, q, balanceNowCents: inputs.balanceNowCents };

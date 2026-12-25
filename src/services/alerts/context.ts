@@ -14,6 +14,7 @@ import { cycleLeaks, RECEIPT_KINDS_LEAK } from '@/data/repos/leaks';
 import { cycleFor, cycleForDay } from '@/engine/cycle';
 import { commitmentRisks, cycleQuantities, projection } from '@/engine/budget';
 import { occurrenceFrom } from '@/engine/occurrence';
+import { debitPays, PAID_WINDOW_DAYS } from '@/engine/agendaPayments';
 import { addDays, consentDay, daysBetween, monthlyOn } from '@/lib/dateMath';
 import { DEFAULT_NOTICE_DAYS, healthInsuranceEnd, notesOf } from '@/engine/fixedContract';
 import { amsterdamDay } from '@/lib/dates';
@@ -25,7 +26,6 @@ import { MAX_TIMES, NO_DUE_DAY_LOOKBACK, riseWindow, type LinkedDebit, type Reco
 
 export const MISSING_AFTER_DAYS = 5; // a fixed cost not seen five days after its due day is "missing" (C10 spec §9)
 const medianOrNull = (xs: number[]) => (xs.length ? median(xs) : null);
-const PAID_WINDOW_DAYS = 7;
 const RISE_MAX_AGE_DAYS = 31; // a first import carries months of history: only a recent debit says the price rose
 /** A linked debit booked on or after this day, however late, shows the cost is alive for the occurrence due on `due`. */
 export const aliveSince = (due: string) => addDays(due, -PAID_WINDOW_DAYS);
@@ -117,7 +117,7 @@ export async function buildAlertContext(db: Db, now: Date, extras: { newTransact
   const debits = (await db.select({ id: transactions.id, commitmentId: transactions.commitmentId, d: transactions.bookingDate, amount: transactions.amountCents }).from(transactions)
     .where(and(gte(transactions.bookingDate, addDays(today, -(RISE_MAX_AGE_DAYS + NO_DUE_DAY_LOOKBACK + 1))), isNotNull(transactions.commitmentId), lt(transactions.amountCents, 0))))
     .map((x) => ({ id: x.id, commitmentId: x.commitmentId!, d: x.d, cents: -x.amount }));
-  const paidNear = (id: number, d: string) => debits.some((x) => x.commitmentId === id && Math.abs(daysBetween(x.d, d)) <= PAID_WINDOW_DAYS);
+  const paidNear = (id: number, d: string) => debits.some((x) => x.commitmentId === id && debitPays(x.d, d));
   // An estimate (a converted provision or a seeded yearly cost, until the owner edits it) is set aside for, never a bill to pay (Clarity C6, P-1).
   const bills = inputs.commitments.filter((c) => !c.estimate);
   const commitmentRows = bills.flatMap((c) => {
