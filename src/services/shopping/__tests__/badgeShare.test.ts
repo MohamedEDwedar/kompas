@@ -157,12 +157,15 @@ function withKnown(w: World, m: PriceModel, judged: Map<number, Judged[]>, known
 /** How much of the world a claim is held against, each with the ones before it. The first is up to the rules, the third to P-16 (the second is known, S-41); the others are what Kompas cannot know. */
 const AGAINST = ['the products judged right', 'a size in another unit, and the size most people buy where the owner has none', 'packs of any size for an item in kilos or litres (P-16)', 'what a guess or a receipt stands for', 'products the classifier did not take for it', 'the ordinary product where the search did not give it'];
 const ALL = AGAINST.length - 1;
+/** The size an item's packs are held against. Without a usual one nobody knows which is wanted: then the middle one of what is right, or in the world the one most people buy. */
+function sizeOf(w: World, judged: Map<number, Judged[]>, id: number, against: number): number {
+  const measure = w.real(id, 'ah').unit;
+  const sizes = judged.get(id)!.filter((j) => j.verdict === 'use' && j.quote.unit === measure && j.quote.sizeNorm != null).map((j) => j.quote.sizeNorm!).sort((a, b) => a - b);
+  return w.wanted.get(id)!.sizeNorm ?? (against < 1 ? sizes[Math.floor(sizes.length / 2)] : undefined) ?? w.base.get(id)!;
+}
 /** What the shopper really takes for an item at a shop; null when the shop does not sell it. */
 function really(w: World, m: PriceModel, judged: Map<number, Judged[]>, id: number, store: string, against: number): Pack<Quote> | null {
-  const it = w.items[id - 1], usual = w.wanted.get(id)!.sizeNorm, measure = w.real(id, 'ah').unit;
-  // which size is wanted is not known without a usual one: then the middle one of what is right
-  const sizes = judged.get(id)!.filter((j) => j.verdict === 'use' && j.quote.unit === measure && j.quote.sizeNorm != null).map((j) => j.quote.sizeNorm!).sort((a, b) => a - b);
-  const near = usual ?? (against < 1 ? sizes[Math.floor(sizes.length / 2)] : undefined) ?? w.base.get(id)!;
+  const it = w.items[id - 1], usual = w.wanted.get(id)!.sizeNorm, measure = w.real(id, 'ah').unit, near = sizeOf(w, judged, id, against);
   const line = m.items.get(id)!.lines.find((l) => l.store === store), stands = line?.estimated || line?.chosen.kind === 'receipt';
   const costs = (q: Quote): Pack<Quote> => { const size = w.inside.get(q)?.sizeNorm ?? w.base.get(id)!; return { of: q, size, cost: costOfPack(q, size, it, near, DAY) }; };
   if (against < 3 && line && stands) return line.estimated ? { of: line.chosen, size: near, cost: { till: line.cents, much: line.cents } } : costs(line.chosen);
@@ -176,7 +179,7 @@ interface Claim { what: 'badge' | 'split' | 'saves'; /** By how many cents it is
 function claims(w: World, m: PriceModel, judged: Map<number, Judged[]>, against = ALL): Claim[] {
   const line = (id: number, s: string) => m.items.get(id)!.lines.find((l) => l.store === s);
   /** What the model says to buy, at what it really costs; for a guess what the shop asks for the ordinary product. */
-  const shown = (id: number, s: string): Cost => { const l = line(id, s)!; if (l.estimated && against < 3) return { till: l.cents, much: l.cents }; const q = l.estimated ? w.real(id, s) : l.chosen; return costOfPack(q, w.inside.get(q)?.sizeNorm ?? w.base.get(id)!, w.items[id - 1], w.wanted.get(id)!.sizeNorm ?? w.base.get(id)!, DAY); };
+  const shown = (id: number, s: string): Cost => { const l = line(id, s)!; if (l.estimated && against < 3) return { till: l.cents, much: l.cents }; const q = l.estimated ? w.real(id, s) : l.chosen; return costOfPack(q, w.inside.get(q)?.sizeNorm ?? w.base.get(id)!, w.items[id - 1], sizeOf(w, judged, id, against), DAY); };
   const euro = (c: Cost) => `${(c.till / 100).toFixed(2)}/${(c.much / 100).toFixed(2)}`;
   const claim = (what: Claim['what'], cents: number, rows: { id: number; to: string; from: string }[]): Claim => {
     const pairs = rows.map(({ id, to, from }) => {
