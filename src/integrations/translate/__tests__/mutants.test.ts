@@ -35,7 +35,7 @@ const never = (code: string, name: string) => {
   const flags = /, '([gimy]*)'\);$|\/([gimy]*);$/.exec(l);
   return code.replace(l, () => `${/^export/.exec(l) ? 'export ' : ''}const ${name} = /(?!)/${flags?.[1] ?? flags?.[2] ?? ''};`);
 };
-const constants = (code: string) => [...code.matchAll(/^(?:export )?const ([A-Z_]+) = (?:new RegExp\(|\/)/gm)].map((m) => m[1]).filter((n) => !['WORD', 'INVISIBLE', 'NAME_WORD', 'LETTER_OR_DIGIT', 'TOUCHING', 'MIXED', 'LEAD', 'ARABIC_NAME', 'PLACEHOLDER'].includes(n));
+const constants = (code: string) => [...code.matchAll(/^(?:export )?const ([A-Z_]+) = (?:new RegExp\(|\/)/gm)].map((m) => m[1]).filter((n) => !['WORD', 'INVISIBLE', 'NAME_WORD', 'LETTER_OR_DIGIT', 'TOUCHING', 'MIXED', 'LEAD', 'ARABIC_NAME', 'PLACEHOLDER', 'LABEL'].includes(n));
 
 test('every rule is noticed by some text', () => {
   const mutants: { name: string; file: File; code: string; kinds: Kind[] }[] = [];
