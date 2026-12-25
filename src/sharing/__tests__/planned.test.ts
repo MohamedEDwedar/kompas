@@ -13,6 +13,7 @@ import { CATEGORY_KEY } from '@/lib/categoryKeys';
 import { detectRecurringCandidates } from '@/services/sync/steps/detectRecurring';
 import { loadBalance } from '../settle';
 import { keepInPlan, settlesUp, settleStep } from '../settleUp';
+import { canShare, setShared } from '../shareTarget';
 import { bankRow, on, syncBoth, twoPhones, type Phone } from '../testHelpers';
 
 jest.mock('@/integrations/secrets/registry', () => { const m = (() => ({
@@ -165,6 +166,18 @@ describe('what Sara\'s phone made of the same money', () => {
     await detect(t.b, '2026-10-20');
     expect(await t.b.db.select().from(commitments)).toEqual([]);
     expect([await balance(t.a, '2026-10-04'), await balance(t.b, '2026-10-04')]).toEqual([0, 0]);
+  });
+
+  // I-6: a payment between members settles what one owes: shared as a cost, she would be owed a part of what she owed.
+  test('its Shared switch is not there, also after "Keep"', async () => {
+    const t = await hers();
+    await confirm(t, '2026-10-04');
+    await sync(t, '2026-10-04');
+    const cost = { kind: 'commitment' as const, id: t.transfer };
+    expect(await on(t.b, () => canShare(t.b.db, cost))).toBe('settle-up');
+    await expect(on(t.b, () => setShared(t.b.db, cost, true, {}, at('2026-10-04')))).rejects.toThrow('settle-up');
+    await on(t.b, () => keepInPlan(t.b.db, cost));
+    expect(await on(t.b, () => canShare(t.b.db, cost))).toBe('settle-up');
   });
 
   test('a firm that debits that amount on that day is not her payment to me; what she keeps is not asked again', async () => {

@@ -33,7 +33,8 @@ jest.mock('expo-document-picker', () => ({ getDocumentAsync: jest.fn() }));
 const NOW = new Date('2026-10-04T10:00:00.000Z');
 jest.mock('@/lib/clock', () => {
   const actual = jest.requireActual('@/lib/clock');
-  return { ...actual, useClock: () => (jest.requireActual('@/state/session').useSession.getState().demo ? actual.demoClock() : new Date('2026-10-04T10:00:00.000Z')) };
+  const now = () => (jest.requireActual('@/state/session').useSession.getState().demo ? actual.demoClock() : new Date('2026-10-04T10:00:00.000Z'));
+  return { ...actual, useClock: now, getClock: () => now };
 });
 
 let client: QueryClient;

@@ -170,6 +170,26 @@ describe('it is paid after all', () => {
     expect((await inbox(t.a))[1][3]).toBe(false);
   });
 
+  // I-5: paid from an account that Kompas does not know. The bank cannot tell this from a contract that is over; the owner can, and says so with the switch.
+  test('shared again by its own switch, without a debit: from the day it ended, divided as it was, and the app ends it no more', async () => {
+    const t = await contract({ endDate: '2026-10-31', paid: ['2026-10-01'], seen: '2027-02-20' });
+    expect(await run(t, '2026-12-09')).toEqual(['2026-11-01']);
+    await on(t.a, () => setShared(t.a.db, { kind: 'commitment', id: t.id }, true, {}, at('2026-12-10')));
+    expect(await there(t, '2026-12-10')).toEqual(['2026-11-01', null]);
+    expect((await t.b.db.select().from(shareSplits))[1]).toMatchObject({ since: '2026-11-01', mode: 'custom', percentsJson: JSON.stringify({ [t.A]: 70, [t.B]: 30 }) });
+    expect([await balance(t.a, '2026-12-10'), await balance(t.b, '2026-12-10')]).toEqual([3 * HERS, -3 * HERS]); // October, November and December
+    expect(await run(t, '2027-02-09')).toEqual(['2026-11-01', null]);
+    expect((await inbox(t.a)).map((r) => r[0])).toEqual(['share_ended']);
+  });
+
+  test('the owner may divide it anew then', async () => {
+    const t = await contract({ endDate: '2026-10-31', paid: ['2026-10-01'], seen: '2027-02-20' });
+    await run(t, '2026-12-09');
+    await on(t.a, () => setShared(t.a.db, { kind: 'commitment', id: t.id }, true, { split: { mode: 'equal' } }, at('2026-12-10')));
+    await there(t, '2026-12-10');
+    expect(await balance(t.b, '2026-12-10')).toBe(-HERS - 2 * (BILL / 2));
+  });
+
   test('a policy that was renewed and debited late: from its bill of May', async () => {
     const t = await contract({ endDate: '2026-12-31', paid: ['2026-05-01'], seen: '2027-05-30', yearly: true });
     expect(await run(t, '2027-05-16')).toEqual([]);

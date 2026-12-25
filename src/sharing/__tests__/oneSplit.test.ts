@@ -111,6 +111,94 @@ test('"Part of fixed cost" off, the payment shared, and on again', async () => {
   await halved(t, 6000, '2026-10-05');
 });
 
+// I-3: one rule for the debit of a bill, late and near ones too.
+describe('which payment is the bill\'s', () => {
+  test('nine days late: the rent of 990 is paid once and halved once, on every page', async () => {
+    const t = await twoPhones();
+    const c = await cost(t, { label: 'Rent', amountCents: 99000, dueDay: 26, key: housing });
+    await share(t, bill(c), '2026-09-25');
+    const id = await debit(t, '2026-10-05', 99000, { category: housing });
+    await share(t, tx(id), '2026-10-05');
+    await link(t, id, c);
+    await step(t, '2026-10-06');
+    expect(await shared(t, tx(id))).toBe(false);
+    await halved(t, 99000, '2026-10-06');
+  });
+
+  test('15 to the same firm on the due day itself, the 60 a day before: the 60 is the bill, and the 15 keeps its own split', async () => {
+    const t = await twoPhones();
+    const c = await cost(t);
+    const id = await debit(t, '2026-10-03', 6000), extra = await debit(t, '2026-10-04', 1500);
+    for (const x of [id, extra]) { await share(t, tx(x), '2026-10-04'); await link(t, x, c); }
+    await share(t, bill(c), '2026-10-04');
+    expect([await shared(t, tx(id)), await shared(t, tx(extra))]).toEqual([false, true]);
+    await sync(t, '2026-10-05');
+    expect(await owed(t, '2026-10-05')).toEqual([3750, -3750]);
+    expect([await out(t.a), await out(t.b)]).toEqual([3750, 3750]);
+  });
+});
+
+// I-4: the switch of a cost on and off again leaves the payment as it was before the two taps.
+describe('the cost is shared no longer: its payment has its own split again', () => {
+  const stop = (t: Two, c: number, d: string) => on(t.a, () => setShared(t.a.db, bill(c), false, {}, at(d)));
+
+  test.each([['before Sara\'s phone knew of it', false], ['after it did', true]])('on and off on the same day, %s: divided as the payment was, not as the cost', async (_when, seen) => {
+    const t = await twoPhones();
+    const id = await debit(t, '2026-10-04', 6000);
+    await on(t.a, () => setShared(t.a.db, tx(id), true, { split: { mode: 'custom', percents: { [t.A]: 75, [t.B]: 25 } } }, at('2026-10-04')));
+    if (seen) await sync(t, '2026-10-04');
+    const c = await cost(t);
+    await link(t, id, c);
+    await share(t, bill(c), '2026-10-04');
+    expect(await shared(t, tx(id))).toBe(false);
+    if (seen) await sync(t, '2026-10-04');
+    await stop(t, c, '2026-10-04');
+    expect([await shared(t, tx(id)), await shared(t, bill(c))]).toEqual([true, false]);
+    await sync(t, '2026-10-05');
+    expect(await owed(t, '2026-10-05')).toEqual([1500, -1500]);
+    expect([await left(t.a), await left(t.b)]).toEqual([-4500, -1500]);
+    await share(t, bill(c), '2026-10-05'); // and once more: the cost starts after its bill now, so the payment keeps its split
+    await sync(t, '2026-10-05');
+    expect(await owed(t, '2026-10-06')).toEqual([1500, -1500]);
+  });
+
+  test('the rent is paid on the 31st for the 1st, and sharing stops on the 1st: Sara owes her half of that payment', async () => {
+    const t = await twoPhones();
+    const id = await debit(t, '2026-10-31', 99000, { category: housing });
+    await share(t, tx(id), '2026-10-31');
+    const c = await cost(t, { label: 'Rent', amountCents: 99000, dueDay: 1, key: housing });
+    await link(t, id, c);
+    await share(t, bill(c), '2026-10-31');
+    await sync(t, '2026-10-31');
+    await stop(t, c, '2026-11-01');
+    await sync(t, '2026-11-02');
+    expect(await owed(t, '2026-11-02')).toEqual([49500, -49500]);
+  });
+
+  test('a bill that fell due while the cost was shared stays the cost\'s', async () => {
+    const t = await twoPhones();
+    const id = await debit(t, '2026-10-04', 6000);
+    await share(t, tx(id), '2026-10-04');
+    const c = await cost(t);
+    await link(t, id, c);
+    await share(t, bill(c), '2026-10-04');
+    await stop(t, c, '2026-10-06');
+    expect(await shared(t, tx(id))).toBe(false);
+    await halved(t, 6000, '2026-10-06');
+  });
+
+  test('a payment that never had a split of its own gets none', async () => {
+    const t = await twoPhones();
+    const c = await cost(t);
+    const id = await debit(t, '2026-10-04', 6000, { commitmentId: c });
+    await share(t, bill(c), '2026-10-04');
+    await stop(t, c, '2026-10-04');
+    expect(await shared(t, tx(id))).toBe(false);
+    await sync(t, '2026-10-05');
+    expect(await owed(t, '2026-10-05')).toEqual([0, 0]);
+  });
+});
+
 describe('what keeps its own split', () => {
   test('the payment of a cost that nobody shares (case 17)', async () => {
     const t = await twoPhones();
