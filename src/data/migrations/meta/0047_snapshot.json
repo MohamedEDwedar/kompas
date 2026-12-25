@@ -1,7 +1,7 @@
 {
   "version": "6",
   "dialect": "sqlite",
-  "id": "e2212d3f-f850-4d9b-887c-6a92d1150876",
+  "id": "f087dea2-ac1e-49e7-ba9a-3fff4dc7b8f7",
   "prevId": "4bb7135d-8cb3-4c67-bdb0-5ba7d68da2d1",
   "tables": {
     "accounts": {
@@ -96,6 +96,13 @@
         },
         "joint_since": {
           "name": "joint_since",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "joint_until": {
+          "name": "joint_until",
           "type": "text",
           "primaryKey": false,
           "notNull": false,
