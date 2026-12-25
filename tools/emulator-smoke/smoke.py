@@ -576,7 +576,7 @@ def walk(r, a):
     fixed_yearly = read('€165 per month set aside', 'Holiday', 'yearly, July', '€1,200.00', '€100 per month set aside', id='screen-plan-fixed-yearly', scroll=3, shots='yearly-scroll')
     page('Due', follow(text='Due'), due)
     page('Back returns from Due to Plan', back_to('screen-plan'))
-    page('Wishes', follow(text='Wishes'), read('€384 in wishes', 'Sneakers', 'Fits now', 'Headphones', 'Fits on 24 Oct', 'Can I afford it?', id='screen-plan-wishlist'))
+    page('Wishes', follow(text='Wishes'), read('shared with', 'Sara', 'Sneakers', 'Fits now', 'Headphones', 'Fits on 24 Oct', 'Can I afford it?', id='screen-plan-wishlist'))
     page('Back returns from Wishes to Plan', back_to('screen-plan'))
     page('Savings', follow(text='Savings'), read('Buffer', '€960', 'After buffer', 'New laptop', 'Health', 'Savings rate', 'Discretionary', id='screen-plan-savings', scroll=5, shots='savings-scroll'))
     page('Back returns from Savings to Plan', back_to('screen-plan'))
@@ -593,7 +593,7 @@ def walk(r, a):
     # What only a phone shows: the longest rows of Clarity C6 at the largest text of Android's own settings.
     big = 'Largest text: start the app at 200 %'
     step(big, lambda: (text_size('2.0'), r.read('Left to spend'))[1], needs=(on,))
-    step('Largest text: Can I afford it?', lambda: (r.tab('Today', 'screen-today'), afford_sheet()(), answer(), back_to('screen-today')())[2], needs=(big,))
+    step('Largest text: Can I afford it?', lambda: (r.tab('Today', 'screen-today'), afford_sheet()(), r.row['shots'].append(r.shot('large-afford')), answer(), back_to('screen-today')())[3], needs=(big,))
     step('Largest text: Wishes and a wish', lambda: (r.tab('Plan', 'screen-plan'), follow(text='Wishes')(), r.read('Sneakers', 'Fits now', id='screen-plan-wishlist', scroll=3), follow(text='Sneakers')(),
                                                     r.read('Yes, you can.', 'Bought', 'Let it go', '7 more days', scroll=3, shots='large-wish'), back_to('screen-plan-wishlist')())[2], needs=(big,))
     step('Largest text: Due', lambda: (r.tab('Plan', 'screen-plan'), follow(text='Due')(), due())[2], needs=(big,))
@@ -635,7 +635,7 @@ def walk(r, a):
     step(ar_big, lambda: (text_size('2.0'), mirrored())[1], needs=(ar,))
     # With an amount that no answer can say yes to, so that every kind of line is there to be looked at.
     step('Arabic, largest text: Can I afford it?', lambda: (r.tab('اليوم', 'screen-today'), afford_sheet(AR['can-i-afford-it'])(), d.type('5000', desc=AR['how-much']), r.read(
-        AR['what-is-it'], AR['how-much'], AR['no-not-now'], AR['close'], scroll=5, shots='arabic-large-afford'), back_to('screen-today')())[3], needs=(ar_big,))
+        AR['what-is-it'], AR['how-much'], AR['no-not-now'], AR['close'], scroll=5), r.row['shots'].append(r.shot('arabic-large-afford')), d.tap(text=AR['close']), d.wait(gone=True, id='sheet-panel'))[3], needs=(ar_big,))
     step('Arabic, largest text: Due', lambda: (r.tab('الخطة', 'screen-plan'), follow(text=AR['due'])(), r.read(AR['due'], 'Klarna', 'Smoke rent', id='screen-plan-due', scroll=5, shots='arabic-large-due'))[2], needs=(ar_big,))
     step('Arabic, largest text: Yearly and quarterly', lambda: (r.tab('الخطة', 'screen-plan'), yearly(AR['yearly-and-quarterly']), r.read(
         'Smoke holiday', 'Smoke insurance', 'Smoke water', scroll=5, shots='arabic-large-yearly'))[2], needs=(ar_big,))
