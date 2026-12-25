@@ -66,3 +66,25 @@ test('a shop visited around the same day each month is never a fixed cost', () =
   const k = 'name:LIDL';
   expect(detectRecurring([tx(k, '2026-05-02', -80.2), tx(k, '2026-06-01', -45.1), tx(k, '2026-07-03', -104.7), tx(k, '2026-08-02', -63.2), tx(k, '2026-09-01', -86.8)], now)).toEqual([]);
 });
+
+// Booked on both sides of a month's end: the days 30, 31, 1 and 2 are neighbours, not a day in the middle of the month.
+describe('the usual day around the end of a month', () => {
+  const booked = (dates: string[], cents = -100000) => detectRecurring(dates.map((bookingDate) => ({ merchantKey: cents < 0 ? 'name:RENT' : 'iban:NL01WERK', displayName: 'x', bookingDate, amountCents: cents, categoryId: null })), now)[0];
+  test('a cost due on the last day, booked on the next working day', () => {
+    expect(booked(['2026-02-02', '2026-03-02', '2026-03-31', '2026-04-30'])).toMatchObject({ cadence: 'monthly', typicalDay: 1 });
+    expect(booked(['2026-03-02', '2026-06-01', '2026-08-31', '2026-11-30'])).toMatchObject({ cadence: 'quarterly', typicalDay: 1 });
+  });
+  test('a yearly cost keeps the day of its month', () => {
+    expect(booked(['2023-03-01', '2024-02-29', '2025-02-28', '2026-03-02'])).toMatchObject({ cadence: 'yearly', typicalMonth: 3, typicalDay: 2 });
+    expect(booked(['2022-03-02', '2023-03-01', '2024-02-29', '2025-02-28'])).toMatchObject({ cadence: 'yearly', typicalMonth: 2, typicalDay: 29 });
+  });
+  test('a salary paid on the 1st or on the working day before: the payday is the 1st', () => {
+    expect(booked(['2026-10-01', '2026-10-30', '2026-12-01', '2026-12-31'], 300000)).toMatchObject({ role: 'primary-income', typicalDay: 1 });
+  });
+  test('any other days: their median, as before', () => {
+    expect(booked(['2026-01-14', '2026-02-16', '2026-03-16', '2026-04-14']).typicalDay).toBe(15);
+    expect(booked(['2026-01-26', '2026-02-25', '2026-03-25', '2026-04-27']).typicalDay).toBe(26);
+    expect(booked(['2026-01-02', '2026-02-02', '2026-03-03', '2026-04-01']).typicalDay).toBe(2);
+    expect(booked(['2026-01-30', '2026-02-27', '2026-03-31', '2026-04-30']).typicalDay).toBe(30);
+  });
+});
