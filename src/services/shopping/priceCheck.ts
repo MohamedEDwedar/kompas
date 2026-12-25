@@ -62,7 +62,7 @@ export async function runPriceCheck(db: Db, listId: number, deps: PriceCheckDeps
   const stores = listPriceStores(list.storeKeys);
   const progress: CheckProgress = [];
   const emit = () => deps.onProgress?.(progress.map((p) => ({ ...p })));
-  let budget = config.limits.maxRequestsPerCheck; // real requests only: a file source reads a local index
+  let budget = config.limits.maxRequestsPerCheck; // real requests only: the price file and the receipts are on the phone
   const sourcesOf = (store: string) => (deps.sources ? deps.sources.filter((s) => s.stores.includes(store)) : sourcesFor(store));
   const left = new Map(ordered.map((i) => [i.id, stores.reduce((n, store) => n + sourcesOf(store).length, 0)]));
   let finished = 0;
@@ -96,7 +96,7 @@ export async function runPriceCheck(db: Db, listId: number, deps: PriceCheckDeps
       if ((empty.get(key) ?? 0) > deps.now.getTime()) return; // asked within the TTL and nothing was found
       let ask = pending.get(key); // the same words at the same store and source (two items, two checks) are asked once
       if (!ask) {
-        if (source.kind !== 'file') { // a file source makes no request: it spends nothing
+        if (source.kind === 'app') { // the price file and the owner's receipts are read on the phone: they spend nothing
           if (budget <= 0 || storeBudget <= 0) { result.skipped++; return; }
           budget--; storeBudget--; result.requests++;
         }

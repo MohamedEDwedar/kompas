@@ -11,6 +11,7 @@ import type { SubPart } from './ListItemRow';
 import type { PriceKind } from '@/engine/priceTypes';
 import { useTheme } from '@/lib/theme';
 import { storeColorKey } from '@/services/shopping/storeName';
+import { SOURCE } from '@/services/shopping/priceText';
 
 // prototype `.row.two[data-component=PriceLine]` (Sheet/ItemPrices): a store's badge and name, its sources, chips and the
 // words under them (l3), and the price. `faded`: a product found that is not counted. The words come made by the sheet.
@@ -33,7 +34,7 @@ export const PriceLine = Object.assign(function PriceLine({ v }: { v: PriceLineV
         </View>
         {(v.sources?.length || v.chips?.length || v.note) ? (
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 8, rowGap: 2, marginTop: 2 }}>
-            {v.sources?.length ? <View style={{ flexDirection: 'row', gap: 4 }}>{v.sources.map((x) => <View key={x.kind} accessible accessibilityRole="image" accessibilityLabel={x.label}><Icon name={x.kind === 'app' ? 'store' : 'file'} size={14} color={color['ink-3']} /></View>)}</View> : null}
+            {v.sources?.length ? <View style={{ flexDirection: 'row', gap: 4 }}>{v.sources.map((x) => <View key={x.kind} accessible accessibilityRole="image" accessibilityLabel={x.label}><Icon name={SOURCE[x.kind].icon} size={14} color={color['ink-3']} /></View>)}</View> : null}
             {v.chips?.map(chip)}
             {v.note ? <Txt style="meta" color={color['ink-2']}>{v.note}</Txt> : null}
           </View>

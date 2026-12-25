@@ -14,6 +14,7 @@ import { SharedMarker } from './SharedMarker';
 import type { MarkerView } from '@/sharing/markerView';
 import type { PriceKind } from '@/engine/priceTypes';
 import { useTheme } from '@/lib/theme';
+import { SOURCE } from '@/services/shopping/priceText';
 
 // prototype `.row.two[data-component=ListItemRow]`: a round tickbox in the item's department colour (a ticked row is struck
 // through), the name with its chips (always, quantity), a second line of parts, and the amount. The row's own words come made
@@ -32,7 +33,7 @@ function Part({ p }: { p: SubPart }) {
   if (typeof p === 'string') return <Txt style="meta" color={color['ink-2']}>{p}</Txt>;
   if ('money' in p) return <Txt style="meta" numeric color={color['ink-2']}>{p.money}</Txt>;
   if ('store' in p) return <><StoreDot name={p.store} /><DataText style="meta" color={color['ink-2']}>{p.label}</DataText></>;
-  if ('sources' in p) return <View style={{ flexDirection: 'row', gap: 4 }}>{p.sources.map((x) => <View key={x.kind} accessible accessibilityRole="image" accessibilityLabel={x.label}><Icon name={x.kind === 'app' ? 'store' : 'file'} size={14} color={color['ink-3']} /></View>)}</View>;
+  if ('sources' in p) return <View style={{ flexDirection: 'row', gap: 4 }}>{p.sources.map((x) => <View key={x.kind} accessible accessibilityRole="image" accessibilityLabel={x.label}><Icon name={SOURCE[x.kind].icon} size={14} color={color['ink-3']} /></View>)}</View>;
   if ('marker' in p) return <SharedMarker m={p.marker} />;
   if ('spin' in p) return <ActivityIndicator size="small" color={color.brand} style={{ width: 16, height: 16 }} />;
   return <Chip sm ci={!!p.icon} icon={p.icon} brand={p.tone === 'brand'} variant={p.tone === 'review' ? 'review' : 'default'} label={p.chip} />;

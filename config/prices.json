@@ -1,7 +1,7 @@
 {
-  "limits": { "maxRequestsPerCheck": 60, "quoteTtlHours": 6, "fileTtlHours": 24, "fileRetryMinutes": 60, "fileMaxAgeDays": 14 },
+  "limits": { "maxRequestsPerCheck": 60, "quoteTtlHours": 6, "fileTtlHours": 24, "fileRetryMinutes": 60, "fileMaxAgeDays": 14, "receiptMaxAgeDays": 90 },
   "coupons": { "lidl-plus": { "label": "Lidl Plus coupon", "activate": "Activate it in the Lidl Plus app" } },
-  "sources": [{ "id": "ah" }, { "id": "lidl" }, { "id": "jumbo" }, { "id": "checkjebon" }],
+  "sources": [{ "id": "ah" }, { "id": "lidl" }, { "id": "jumbo" }, { "id": "checkjebon" }, { "id": "receipts" }],
   "checkjebon": {
     "url": "https://raw.githubusercontent.com/supermarkt/checkjebon/main/data/supermarkets.json",
     "datesUrl": "https://api.github.com/repos/supermarkt/checkjebon/commits?path=data/supermarkets.json&per_page=1",

@@ -9,6 +9,7 @@ import { priceOn, storeName, timesPerPeriod } from '@/i18n/compose';
 import { itemName } from '@/i18n/itemName';
 import { CATEGORY_KEY } from '@/lib/categoryKeys';
 import { useClock } from '@/lib/clock';
+import { addDays } from '@/lib/dateMath';
 import { amsterdamDay, rawDayMonth, rawMonthYear } from '@/lib/dates';
 import { FORMATTED } from '@/lib/queryMeta';
 import { lineShops } from '@/services/stores/lineShops';
@@ -16,6 +17,7 @@ import { useSession, type Lang } from '@/state/session';
 import { periodAnalytics } from './analyticsInput';
 import { qk } from './queryKeys';
 import { cycleEnv } from './useResolvedPeriod';
+import config from '../../config/prices.json';
 
 type Unit = 'kg' | 'l' | 'pc';
 const UNIT_ID: Record<Unit, string> = { kg: 'per-kg', l: 'per-litre', pc: 'per-piece' };
@@ -44,9 +46,10 @@ export interface ProductModel { title: string; categoryKey: string | null; categ
 
 interface ShopInput { key: string; name: string; unit: Unit | null; latestUnitCents: number; latestDate: string; fromDate: string; fromCents: number; points: number[] }
 
-function buildShops(shops: ShopInput[], mainUnit: Unit | null, cheapest: string | null, lang: Lang): ProductShop[] {
-  // "Cheapest now" says something only when another shop sells it by the same unit.
-  const compared = shops.filter((s) => s.unit === mainUnit).length > 1;
+/** `oldest`: the first day (yyyy-MM-dd) of which a price still counts as one of now. */
+function buildShops(shops: ShopInput[], mainUnit: Unit | null, cheapest: string | null, lang: Lang, oldest = ''): ProductShop[] {
+  // "Cheapest now" says something only when another shop sells it by the same unit, at a price of now.
+  const compared = shops.filter((s) => s.unit === mainUnit && s.latestDate >= oldest).length > 1;
   return shops.map((s, n) => {
     const name = trName(s.name, lang);
     return {
@@ -112,7 +115,8 @@ export function useProductPrices(productKey: string) {
       const shopped = await lineShops(db, found.lines);
       // The cached input is shared with other screens: the shops' identities go into a copy.
       const byLine = new Map(found.lines.map((l, n) => [l, shopped.lines[n]]));
-      const prices = productPrices({ ...input, items: input.items.map((l) => byLine.get(l) ?? l) }, productKey);
+      const oldest = addDays(amsterdamDay(now), -config.limits.receiptMaxAgeDays); // as long as a receipt's price counts on a shopping list
+      const prices = productPrices({ ...input, items: input.items.map((l) => byLine.get(l) ?? l) }, productKey, oldest);
       const { latest } = found;
       // Nothing bought in these periods: the key still says what the product is.
       const split = splitKey(productKey, categories);
@@ -130,7 +134,7 @@ export function useProductPrices(productKey: string) {
         title: itemName({ name, canonicalName: name, nameEn: prices.nameEn, nameAr: prices.nameAr }, lang).main,
         categoryKey: category,
         categoryLabel: category ? trStored(categories[category] ?? category, lang) : null,
-        shops: buildShops(shops, prices.unit, prices.cheapest, lang),
+        shops: buildShops(shops, prices.unit, prices.cheapest, lang, oldest),
         boughtLabel: prices.buysPerCycle > 0 ? timesPerPeriod(prices.buysPerCycle, lang) : null,
       };
     },

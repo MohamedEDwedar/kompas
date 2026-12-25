@@ -133,12 +133,13 @@ lines.
 Price checks for the shopping list. Code: `src/integrations/prices/`; config: `config/prices.json`.
 
 - **Interface** (`types.ts`, provider-neutral): a `PriceSource` has an `id`, a `kind` (`app` for a store app, `file` for a
-  published price file), the `stores` it covers and `search(query, store, deps)` returning `Quote[]` (price in cents,
+  published price file, `receipt` for the owner's own receipts), the `stores` it covers and `search(query, store, deps)` returning `Quote[]` (price in cents,
   normalised size and unit price, optional `Offer`, `sourceId`, `fetchedAt`).
 - **Registry** (`registry.ts`): `priceSources()` (config order, `enabled !== false`), `sourcesFor(store)`,
   `priceStoreOf(name)` (receipt-descriptor chains first, then `chains` in config for stores without a receipt adapter) and
   `priceStoreLabel(id)`. A `sources` id with no adapter in `providers/index.ts` throws at load.
-- **Config**: `limits` (`maxRequestsPerCheck`, `quoteTtlHours`, `fileTtlHours`), `sources`, `checkjebon.url`, `chains`.
+- **Config**: `limits` (`maxRequestsPerCheck`, `quoteTtlHours`, `fileTtlHours`, `fileRetryMinutes`, `fileMaxAgeDays`,
+  `receiptMaxAgeDays`), `sources`, `checkjebon` (`url`, `datesUrl`, `shops`), `chains`.
 - **Failure kinds**: `PriceSourceUnavailable` (down, blocked, timeout, 5xx: the source is named as failed),
   `PriceNotLoggedIn` (an app source without a session: no quotes, not an error), `PriceTooOld` (`days`: the source's prices for
   this shop stopped changing too long ago: no quotes, not an error, one log line), `PriceRateLimited` (`retryAfterMs`).
@@ -191,6 +192,22 @@ Per-store notes follow. AH, Lidl and Jumbo were recorded live on 4 Oct 2026 and 
   of the shops that count has a readable row (a changed format) counts as malformed and never replaces a good copy; a single shop
   without a readable row keeps the rows and the day it had. The file failing alone is not "No connection" (`usePriceCheck.ts`),
   and a shop is named as failed for it only when it is left without a price.
+
+### The owner's receipts
+
+- **What** (`providers/receipts/`, `paidLines` in `src/data/repos/products.ts`): what was last paid for the product at a shop, on any
+  receipt (the shop's app, a photo, a mail), is a price of that shop: one pack (line total ÷ quantity), before the discount, dated by
+  the receipt. The line is found by the product of the list item, or by its printed name when the item has no product. A refund, a
+  free line and a line without a quantity are no price. A weighed line (a quantity that is no whole number) is a price per kilo.
+- **Age**: at most `limits.receiptMaxAgeDays` (90) days, the 90th included. The same limit decides which shops compete for "Cheapest
+  now" on a product's page (`/money/product/[key]`): older prices stay on the page with their day.
+- **Counts only where the shop has no counted price of its own** (`buildPriceModel`): it never replaces or contradicts a shop's current
+  price and is then not shown either. It is the only price for Plus, Dirk, Hoogvliet, DekaMarkt, Vomar, Aldi and the others without an
+  app or rows in the price file, and for what Lidl does not have on offer.
+- **Privacy**: it reads the database and makes no request. A receipt line is never sent to the classifier and gets no row in
+  `price_verdicts` (`equivalence.ts`): it is the list's own product. When the usual size is known its size has to fit within 2 %;
+  another or an unknown size is shown as "not counted". "Reset receipts" and "Reset mail" also delete the lines kept as prices.
+- **Shown** with the receipt icon ("Your receipts") and its day, on the list, in a plan and in the price sheet.
 
 ### Albert Heijn (prices)
 
@@ -266,7 +283,8 @@ Per-store notes follow. AH, Lidl and Jumbo were recorded live on 4 Oct 2026 and 
 - **Offers** (`src/engine/offers.ts`): kinds `percent`, `x_for_y`, `nth_half`, `n_plus_m`, `fixed_price`, and `unknown` (shown, never
   counted). An offer never raises a price; one that ends before the shopping day is ignored; `nth_half` rounds the discount down.
 - **Cross-check** (`src/engine/crossCheck.ts`): two different sources within 1 cent are "confirmed"; otherwise the app source beats the
-  file, then the newest fetch wins, and the item shows "prices differ" with every source listed.
+  file, then the newest fetch wins, and the item shows "prices differ" with every source listed. A receipt is never compared: it stands
+  in only where the shop has no other counted price.
 - **Plans** (`src/engine/plans.ts`): cheapest per product, best single store, best two stores, each with its saving against the usual
   store; items with no counted price are excluded from every total equally.
 - **Not built**: store websites and AI web search as sources (cut, see `docs/DECISIONS.md` 2026-10-04).

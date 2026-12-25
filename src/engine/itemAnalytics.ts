@@ -330,10 +330,10 @@ function mainUnit(rows: Row[]): Unit | null {
  * One product's price in each shop it was bought in; `productKey` is a bare name (every category) or "name:category".
  * A price is per kilo, litre or piece when the lines say so, else what one line costs, and only lines above 0 count (a
  * return or a free line is no price). A shop is priced in the product's main unit if it sells by it, else in its own.
- * `cheapest` is among the shops priced in the main unit, however old their `latestDate`. `store` is the receipt's
- * merchant text as written.
+ * `cheapest` is among the shops priced in the main unit whose `latestDate` is on or after `oldest` (yyyy-MM-dd): an older price is
+ * shown, and is no price of now. `store` is the receipt's merchant text as written.
  */
-export function productPrices(i: AnalyticsInput, productKey: string, _oldest = ''): ProductPrices {
+export function productPrices(i: AnalyticsInput, productKey: string, oldest = ''): ProductPrices {
   const rows = rowsOf(i, 'product', null).filter((r) => names(productKey, r.label, r.categoryKey));
   const paid = rows.filter((r) => r.cents > 0 && r.store);
   const unit = mainUnit(paid);
@@ -359,7 +359,7 @@ export function productPrices(i: AnalyticsInput, productKey: string, _oldest = '
     return { store, unit: own, latestUnitCents: price(last), latestDate, buys: new Set(mine.map((r) => r.receiptId)).size, series: [...cycles].sort(([a], [b]) => a - b).map(([cycleIdx, rs]) => ({ cycleIdx, unitCents: price(rs) })) };
   }).sort((a, b) => b.buys - a.buys || a.store.localeCompare(b.store));
   let cheapest: ShopPrice | null = null;
-  for (const s of shops) if (s.unit === unit && (!cheapest || s.latestUnitCents! < cheapest.latestUnitCents!)) cheapest = s;
+  for (const s of shops) if (s.unit === unit && s.latestDate >= oldest && (!cheapest || s.latestUnitCents! < cheapest.latestUnitCents!)) cheapest = s;
   return {
     unit, shops, cheapest: cheapest?.store ?? null, buysPerCycle: patterns(i, 'product', productKey, i.current).buysPerCycle,
     nameEn: rows.find((r) => r.nameEn)?.nameEn ?? null, nameAr: rows.find((r) => r.nameAr)?.nameAr ?? null,

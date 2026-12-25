@@ -8,13 +8,19 @@ import type { Quote } from '@/engine/priceTypes';
 import { EQUIVALENCE_VERSION, MAX_EQUIVALENCE_PAIRS, PRODUCT_EQUIVALENCE_TASK, equivalenceQuestion } from './shoppingQuestions';
 
 // Is what a shop sells the product on the list? Exact name and size need no question; the rest go to the classifier
-// (names and sizes only), banded: act -> use, ask -> alternative, else drop. Without a classifier only the exact match counts.
+// (names and sizes only), banded: act -> use, ask -> alternative, else drop. Without a classifier only the exact match counts,
+// and the owner's own receipts, which are never asked about.
 
 export interface Wanted { name: string; unit: 'kg' | 'l' | 'pc' | null; sizeNorm: number | null }
 export type Judged = { quote: Quote; verdict: 'use' | 'alternative' | 'drop'; yes: number | null };
 
 export const exact = (w: Wanted, q: Quote) => itemNorm(w.name) === itemNorm(q.title) && w.unit === q.unit && w.sizeNorm === q.sizeNorm;
-const ruled = (quote: Quote, w: Wanted): Judged => ({ quote, verdict: exact(w, quote) ? 'use' : 'drop', yes: null });
+/** A receipt line was found by the list's own product or name, so it is that product. Its size still has to fit (within 2 %) when the usual one is known. */
+const paid = (w: Wanted, q: Quote): Judged['verdict'] =>
+  w.sizeNorm == null || (q.unit === w.unit && q.sizeNorm != null && Math.abs(q.sizeNorm - w.sizeNorm) <= w.sizeNorm * 0.02) ? 'use' : 'alternative';
+/** What needs no question, or null. A receipt line never gets one: its text does not leave the phone, and no verdict is kept for it. */
+const settled = (w: Wanted, q: Quote): Judged['verdict'] | null => (q.kind === 'receipt' ? paid(w, q) : exact(w, q) ? 'use' : null);
+const ruled = (quote: Quote, w: Wanted): Judged => ({ quote, verdict: settled(w, quote) ?? 'drop', yes: null });
 
 /** The one shape of a verdict's key (the table's primary key): '' and -1 stand for a missing unit and size. */
 const verdictKey = (v: { wantedNorm: string; store: string; titleNorm: string; unit: string | null; sizeNorm: number | null }) => `${v.wantedNorm}|${v.store}|${v.titleNorm}|${v.unit ?? ''}|${v.sizeNorm ?? -1}`;
@@ -27,13 +33,13 @@ async function known(db: Db, wanted: Map<number, Wanted>, found: Map<number, Quo
   return new Map(rows.filter((r) => r.promptVersion === EQUIVALENCE_VERSION).map((r) => [verdictKey(r), r.verdict]));
 }
 
-/** What a list's cached quotes count as, with no question asked: an exact product counts, a pair judged before keeps its verdict, the rest is an alternative. */
+/** What a list's cached quotes count as, with no question asked: an exact product and a receipt line of the right size count, a pair judged before keeps its verdict, the rest is an alternative. */
 export async function readVerdicts(db: Db, wanted: Map<number, Wanted>, found: Map<number, Quote[]>): Promise<Map<number, Judged[]>> {
   const kept = await known(db, wanted, found);
   const out = new Map<number, Judged[]>();
   for (const [id, quotes] of found) {
     const w = wanted.get(id);
-    if (w) out.set(id, quotes.map((quote) => ({ quote, verdict: exact(w, quote) ? 'use' : kept.get(keyOf(w, quote)) ?? 'alternative', yes: null })));
+    if (w) out.set(id, quotes.map((quote) => ({ quote, verdict: settled(w, quote) ?? kept.get(keyOf(w, quote)) ?? 'alternative', yes: null })));
   }
   return out;
 }
@@ -48,9 +54,9 @@ export async function judgeEquivalence(db: Db, wanted: Map<number, Wanted>, foun
   for (const [id, quotes] of found) {
     const w = wanted.get(id);
     if (!w) continue;
-    const list: Judged[] = quotes.map((q) => { const v = kept.get(keyOf(w, q)); return v && !exact(w, q) ? { quote: q, verdict: v, yes: null } : ruled(q, w); });
+    const list: Judged[] = quotes.map((q) => { const v = kept.get(keyOf(w, q)); return v && settled(w, q) == null ? { quote: q, verdict: v, yes: null } : ruled(q, w); });
     out.set(id, list);
-    quotes.forEach((q, at) => { if (!exact(w, q) && !kept.has(keyOf(w, q))) asked.push({ w, quote: q, slot: list, at, nth: nth(id, q) }); });
+    quotes.forEach((q, at) => { if (settled(w, q) == null && !kept.has(keyOf(w, q))) asked.push({ w, quote: q, slot: list, at, nth: nth(id, q) }); });
   }
   // The first quote of every product, shop and source, then every second one, and so on: asked product by product, a list of 12 had its
   // questions used up by the first three or four products, and the rest had no counted price. The surplus keeps its rule verdict.
