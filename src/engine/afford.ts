@@ -131,12 +131,13 @@ export interface SharedCosts { commitments: CommitmentRow[]; others: ReadonlyMap
 export const EARLY_DAYS = 10;
 
 /**
- * What a period usually has for daily life: Left to spend and what is spent, and the part of a quarterly or yearly bill that was not set aside for it, or all of it.
- * Only this period has that to pay. Counted as usual, half of a little would be enough to stay, and a yes would leave a few euros a day (C-30).
+ * What a period usually has for daily life: Left to spend and what is spent, what it pays for orders of before (C-37), and the part of a quarterly or yearly bill that
+ * was not set aside for it, or all of it. Only this period has those to pay. Counted as usual, half of a little would be enough to stay, and a yes would leave a few
+ * euros a day (C-30).
  */
 function usually(q: CycleQuantities, commitments: readonly CommitmentRow[]): { safeCents: number; variableSpentCents: number } {
   const monthly = new Set(commitments.flatMap((c) => (c.cadence === 'monthly' ? [c.id] : [])));
-  return { safeCents: q.safeCents + q.fixedForLeft.reduce((sum, x) => (monthly.has(x.id) ? sum : sum + x.amountCents), 0), variableSpentCents: q.variableSpentCents };
+  return { safeCents: q.safeCents + q.instalmentsDueCents + q.fixedForLeft.reduce((sum, x) => (monthly.has(x.id) ? sum : sum + x.amountCents), 0), variableSpentCents: q.variableSpentCents };
 }
 
 /** A period as the budget sees it, from the terms of Left to spend. A later one has all its days left. */
