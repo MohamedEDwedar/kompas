@@ -8,7 +8,7 @@ import { amsterdamDay } from '@/lib/dates';
 import { debtMethods } from '@/lib/paylater';
 import { addDays, daysBetween } from '@/lib/dateMath';
 import { checkKindOf, parseCheckNote, sumNote, type CheckNote } from '@/match/receiptValidate';
-import { paidItemCents } from './paid';
+import { cancelledOrder, paidItemCents } from './paid';
 import { likeEscape } from './transactions';
 import { SHARED_TX, type Scope } from '@/sharing/scope';
 import { nameNorm } from '@/normalise/item';
@@ -92,7 +92,7 @@ const waitsForDebit = and(isNull(receipts.transactionId), isNull(receipts.refund
 /** When the mail came in that said this order was cancelled. As long as it is there, only that struck the order: no money came back for it. */
 const cancelledKey = (id: number) => `receipt.cancelled.${id}`;
 /** Struck by a cancellation only: a debit, a newer mail or its refund can still be about it. */
-export const struckByCancellation = and(isNotNull(receipts.refundedAt), sql`exists (select 1 from settings where key = 'receipt.cancelled.' || ${receipts.id})`);
+export const struckByCancellation = and(isNotNull(receipts.refundedAt), cancelledOrder(receipts.id));
 
 /**
  * Strikes a mail order that was cancelled before it was charged; `at`: when the mail that says so came in. False, and nothing changes, when
