@@ -650,7 +650,7 @@ def walk(r, a):
     page('Settings Sources', settings, tap(text='Sources'), read('Bank', 'Statement import', 'Shop apps', 'E-mail', 'Scan', id='screen-settings-sources', scroll=2))
     page('Settings Banks', tap(text='Bank'), read('ABN AMRO', 'connected', 'bunq', 'expires in 3 days', 'Imported statements', 'Add bank', id='screen-settings-banks'))
     page('Back returns from Banks step by step to Today', back_to('screen-settings-sources'), back_to('screen-settings'), back_to('screen-today'))
-    sent = 'the-assistant-sends-the-names-of-people-you-pay-'  # below the fold of its frame, so no comparison of pictures sees it
+    sent = 'your-ai-model-sees-a-code-instead-of-the-names-o'  # below the fold of its frame, so no comparison of pictures sees it
     page('Settings Assistant says what is sent', settings, follow(text='Assistant'), read('What is sent', EN[sent], id='screen-settings-ai', scroll=4, shots='what-is-sent'))
     page('Back returns from the Assistant to Today', back_to('screen-settings'), back_to('screen-today'))
 
