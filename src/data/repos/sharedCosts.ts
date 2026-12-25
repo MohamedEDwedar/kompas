@@ -5,6 +5,7 @@ import { occurrencesBetween } from '@/engine/occurrence';
 import { billOpens, paidWindowDays } from '@/engine/paidWindow';
 import { renormalise } from '@/engine/split';
 import { addDays, amsterdamDay } from '@/lib/dateMath';
+import { noDebtRule } from '@/sharing/debt';
 import type { DefaultSplit } from '@/sharing/defaults';
 import { getHousehold } from '@/sharing/repo';
 import { withShareLock } from '@/sharing/sync';
@@ -67,9 +68,10 @@ export async function followEndedCosts(db: Db, now: Date): Promise<number> {
   const marks = (await db.values<Marked>(sql`select m.cost, m.value, c.label, c.active, exists (select 1 from share_splits s where s.kind = 'commitment' and s.attached_id = m.cost and s.until is null),
       (select json_group_array(t.booking_date) from transactions t where t.commitment_id = m.cost and t.amount_cents < 0)
     from (select cast(substr(key, ${ENDED.length + 1}) as integer) as cost, value from settings where key >= ${ENDED} and key < ${ENDED.slice(0, -1) + '/'}) m left join commitments c on c.id = m.cost`)) as unknown as Marked[];
+  const noDebt = await noDebtRule(db);
   let changed = 0;
   for (const [cost, value, label, active, live, debits] of marks) {
-    if (live || !active) { await deleteSetting(db, `${ENDED}${cost}`); continue; }
+    if (live || !active || noDebt({ commitmentId: Number(cost) })) { await deleteSetting(db, `${ENDED}${cost}`); continue; }
     const { until } = JSON.parse(value) as EndedCost;
     const [c] = await db.select({ cadence: commitments.cadence, dueDay: commitments.dueDay, dueMonth: commitments.dueMonth }).from(commitments).where(eq(commitments.id, Number(cost)));
     const days = paidWindowDays(c.cadence), day = (JSON.parse(debits) as string[]).filter((d) => d >= addDays(until, -days)).sort()[0];

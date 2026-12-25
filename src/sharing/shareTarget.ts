@@ -11,6 +11,7 @@ import { renormalise, shareOf } from '@/engine/split';
 import { CATEGORY_KEY } from '@/lib/categoryKeys';
 import { amsterdamDay } from '@/lib/dateMath';
 import { storeKeyForName } from '@/normalise/merchant';
+import { noDebtRule, type NoDebt } from './debt';
 import { defaultFor, getShareDefaults, type DefaultSplit } from './defaults';
 import { recordLocalChanges } from './record';
 import { getHousehold, randomHex, setPrivate, sharedTypes, shareListsOneByOne, takeRemovedItems } from './repo';
@@ -22,7 +23,7 @@ import { withShareLock } from './sync';
 
 export type ShareTarget = { kind: 'transaction' | 'receipt' | 'commitment' | 'list'; id: number };
 /** Why something cannot be shared; the switch is not shown then. */
-export type NotShareable =
+export type NotShareable = NoDebt
   | 'nobody' | 'gone' | 'no-amount' | 'credit' | 'fixed-cost' | 'own-transfer' | 'savings' | 'cash' | 'instalment' | 'settle-up' | 'estimate' | 'private' | 'refunded';
 
 /** The members now, in the order they joined, with their income for splitting. */
@@ -46,12 +47,13 @@ export async function canShare(db: Db, t: ShareTarget): Promise<true | NotSharea
   if (await isShared(db, t)) return true;
   if (!(await getHousehold(db)) || (await members(db)).length < 2) return 'nobody';
   if (t.kind === 'list') return (await db.select({ id: shoppingLists.id }).from(shoppingLists).where(eq(shoppingLists.id, t.id))).length ? true : 'gone';
-  if (t.kind === 'commitment') return canShareCost(db, t.id);
-  if (t.kind === 'transaction') return canSharePayment(db, t.id);
+  const noDebt = await noDebtRule(db);
+  if (t.kind === 'commitment') return noDebt({ commitmentId: t.id }) ?? canShareCost(db, t.id);
+  if (t.kind === 'transaction') return noDebt({ transactionId: t.id }) ?? canSharePayment(db, t.id);
   const [r] = await db.select({ tx: receipts.transactionId, cents: receipts.totalCents, refunded: receipts.refundedAt, private: receipts.private }).from(receipts).where(eq(receipts.id, t.id));
   if (!r) return 'gone';
   if (r.private) return 'private';
-  if (r.tx != null) return canSharePayment(db, r.tx);
+  if (r.tx != null) return noDebt({ transactionId: r.tx }) ?? canSharePayment(db, r.tx);
   return r.refunded ? 'refunded' : r.cents > 0 ? true : 'no-amount';
 }
 
@@ -129,7 +131,7 @@ export const setShared = (db: Db, t: ShareTarget, on: boolean, o: ShareOptions, 
   const ids = who.map((m) => m.id);
   const choose = async (categoryKey: string | null): Promise<DefaultSplit> => o.split ?? defaultFor(await getShareDefaults(db), categoryKey, ids) ?? { mode: 'equal' };
   if (t.kind === 'commitment') {
-    if (!(await switchedOnAgain(db, t.id, o.split, now))) {
+    if (!(await switchedOnAgain(db, t.id, o.split, now))) { // what a joint account pays does not come here: canShare says so
       const [c] = await db.select({ c: commitments, categoryKey: categories.key }).from(commitments).innerJoin(categories, eq(categories.id, commitments.categoryId)).where(eq(commitments.id, t.id));
       const split = await choose(c.categoryKey);
       await setSplitNow(db, {
@@ -160,8 +162,9 @@ async function stop(db: Db, t: ShareTarget, now: Date): Promise<void> {
   if (split?.shareId) await removeSplit(db, split.shareId, now);
   if (t.kind !== 'commitment') return;
   // A payment that was shared by itself before its bill took it over is so again: else nobody would owe any of it, and it could not be shared either (I-4).
-  const h = await getHousehold(db), who = await members(db), ids = who.map((m) => m.id);
-  for (const x of h && who.length > 1 ? await takeBackPayments(db, t.id) : []) {
+  const h = await getHousehold(db), who = await members(db), ids = who.map((m) => m.id), noDebt = await noDebtRule(db);
+  for (const x of h && who.length > 1 && !noDebt({ commitmentId: t.id }) ? await takeBackPayments(db, t.id) : []) {
+    if (noDebt({ transactionId: x.transactionId })) continue;
     const again = await purchaseOf(db, { kind: 'transaction', id: x.transactionId }, now);
     if (again.cents > 0) await sharePayment(db, again, x.mode === 'custom' && x.percents ? { mode: 'custom', percents: renormalise(x.percents, ids) } : { mode: x.mode === 'custom' ? 'equal' : x.mode }, h!.myMemberId, who, now);
   }

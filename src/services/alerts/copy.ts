@@ -135,8 +135,11 @@ export function alertCopy(kind: AlertKind, p: AlertPayload, lang: Lang): AlertCo
     case 'wish_match_question':
       return { title: c.paymentIsYourWish(str(p.payee), str(p.wish), lang), body: t('if-so-the-wish-is-marked-as-bought', lang), ...none };
     // Household sharing: a shared cost whose contract is over (src/data/repos/sharedCosts.ts).
-    case 'share_ended':
-      return { title: c.noLongerShared(str(p.label), lang), body: t(p.cadence === 'monthly' ? 'it-was-not-paid-for-two-months' : 'it-was-not-paid-when-it-was-due', lang), ...none };
+    case 'share_ended': {
+      // Why it ended: `reason` is a NoDebt of sharing/debt.ts (what a joint account pays is nobody's); without one its bills came and were not paid.
+      const why = p.reason === 'joint' ? tr('Paid from the joint account', lang) : t(p.cadence === 'monthly' ? 'it-was-not-paid-for-two-months' : 'it-was-not-paid-when-it-was-due', lang);
+      return { title: c.noLongerShared(str(p.label), lang), body: why, ...none };
+    }
     case 'share_again_question':
       return { title: c.paidAgain(str(p.label), dayNl(p.day), lang), body: t('share-it-again-from-that-bill-on', lang), ...none };
     case 'share_end_question':

@@ -8,6 +8,7 @@ import { cycleFor, type Cycle } from '@/engine/cycle';
 import { addDays, amsterdamDay } from '@/lib/dateMath';
 import { listSettlements, listSplits } from '@/data/repos/split';
 import { occurrencesOf, shareInfos, type SplitLine } from './yourShare';
+import { noDebtRule } from './debt';
 import { getHousehold } from './repo';
 
 // Household sharing S2 (ruling 8): who owes whom is computed on read from the splits and the settle-ups; nothing is stored per occurrence.
@@ -173,7 +174,8 @@ export async function loadBalance(db: Db, now: Date): Promise<BalanceView | null
   const v = buildBalance(i);
   const owed = v.rows.filter((r) => r.cents > 0);
   if (owed.length) {
-    const credits = await listSettleCredits(db, addDays(i.today, -LOOK_BACK_DAYS), i.today);
+    const noDebt = await noDebtRule(db);
+    const credits = (await listSettleCredits(db, addDays(i.today, -LOOK_BACK_DAYS), i.today)).filter((c) => !noDebt({ transactionId: c.id }));
     v.proposals.push(...proposeCredits(owed, credits, credits.some((c) => c.payers.length) ? await knownPayers(db) : undefined));
   }
   return v;
