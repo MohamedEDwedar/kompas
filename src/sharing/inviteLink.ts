@@ -5,7 +5,10 @@ const LINK = 'kompas://join?p=';
 const MAX = 2048;
 
 const b64url = (s: string): string => btoa(String.fromCharCode(...new TextEncoder().encode(s))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
-const unb64url = (s: string): string => new TextDecoder().decode(Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0)));
+// With its padding again: an engine may refuse base64 without it.
+const unb64url = (s: string): string => new TextDecoder().decode(Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/') + '='.repeat((4 - (s.length % 4)) % 4)), (c) => c.charCodeAt(0)));
+/** Exactly the form inviteCode writes: Date.parse alone also takes other notations, and text behind one. */
+const isIso = (v: string): boolean => { const t = Date.parse(v); return !Number.isNaN(t) && new Date(t).toISOString() === v; };
 const bytesIn = (v: unknown): number => { try { return typeof v === 'string' ? atob(v).length : 0; } catch { return 0; } };
 
 /** The four fields of an invite and no other, as inviteCode writes them; null when `json` is none. Whether it is still valid is joinFromQr's to say. */
@@ -13,7 +16,7 @@ function payloadIn(json: string): string | null {
   try {
     const { householdId, inviterPublicKey, nonce, expiresAt } = (JSON.parse(json) ?? {}) as Record<string, unknown>;
     const ok = typeof householdId === 'string' && /^[0-9a-f]{32}$/.test(householdId) && bytesIn(inviterPublicKey) === 32 && bytesIn(nonce) === 16
-      && typeof expiresAt === 'string' && !Number.isNaN(Date.parse(expiresAt));
+      && typeof expiresAt === 'string' && isIso(expiresAt);
     return ok ? JSON.stringify({ householdId, inviterPublicKey, nonce, expiresAt }) : null;
   } catch { return null; }
 }

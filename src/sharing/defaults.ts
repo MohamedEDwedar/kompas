@@ -34,11 +34,15 @@ export async function setShareDefault(db: Db, categoryKey: string, split: Defaul
 
 /**
  * What the sheet opens with for a category, given who is in the household now (`memberIds`, me included): its default, else half. Percentages of a
- * member who left go to the others in their ratio; a member who joined has none until the owner gives them some. Null with nobody to share with.
+ * member who left go to the others in their ratio; a member who joined has none until the owner gives them some. When that leaves everything with one
+ * member it is half again: the default was made for others. Null with nobody to share with.
  */
 export function defaultFor(defaults: Readonly<Record<string, DefaultSplit>>, categoryKey: string | null, memberIds: readonly string[]): DefaultSplit | null {
   if (memberIds.length < 2) return null;
   const d = categoryKey == null ? undefined : defaults[categoryKey];
   if (!d) return { mode: 'equal' };
-  return d.mode === 'custom' ? { mode: 'custom', percents: renormalise(d.percents, memberIds) } : d;
+  if (d.mode !== 'custom') return d;
+  const percents = renormalise(d.percents, memberIds);
+  const somebodyLeft = Object.keys(d.percents).some((id) => !memberIds.includes(id));
+  return somebodyLeft && Object.values(percents).filter((p) => p > 0).length < 2 ? { mode: 'equal' } : { mode: 'custom', percents };
 }
