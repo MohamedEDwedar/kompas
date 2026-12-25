@@ -30,11 +30,12 @@ export function shopTotals(items: PlanItem[]): ShopTotal[] {
 const shopOf = (p: Plan) => new Map(Object.entries(p.byStore).flatMap(([s, ids]) => ids.map((id): [number, string] => [id, s])));
 
 /**
- * What a plan surely saves on buying the same at `shops` alone, each product where it is cheapest of them. A product nobody judged yet, or that is
- * perhaps the one, counts there (S-49): then those shops may have everything after all. Infinity when they are known to lack something of it.
+ * What going to a plan's shops surely saves on going to `shops` instead, each product bought where it is cheapest of them. A product nobody judged
+ * yet, or that is perhaps the one, counts there (S-49): then those shops may have everything after all. What a shop of the plan itself then has for
+ * less, the plan has too. Infinity when they are known to lack something of it.
  */
 export function savingOnShops(items: PlanItem[], plan: Plan, shops: readonly string[]): number {
-  const at = shopOf(plan);
+  const at = shopOf(plan), own = new Set(at.values());
   let cents = 0;
   for (const it of items) {
     const mine = at.get(it.itemId);
@@ -43,7 +44,9 @@ export function savingOnShops(items: PlanItem[], plan: Plan, shops: readonly str
     const there = shops.flatMap((s) => {
       if (s === mine) return [0]; // the same product at the same price
       const low = it.perStore.has(s) ? it.limits?.get(s)?.low ?? it.perStore.get(s)! : it.perhaps?.get(s);
-      return low === undefined ? [] : [guess || it.estimated?.has(s) ? Math.min(0, low - price) : low - price];
+      if (low === undefined) return [];
+      const saved = guess || it.estimated?.has(s) ? Math.min(0, low - price) : low - price;
+      return [own.has(s) ? Math.max(0, saved) : saved];
     });
     if (!there.length) return Infinity;
     cents += Math.min(...there);
