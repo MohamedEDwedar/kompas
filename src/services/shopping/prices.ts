@@ -24,7 +24,9 @@ import { itemNorm } from '@/normalise/item';
 export interface StoreLine { store: string; cents: number; chosen: Quote; state: CheckState; offerApplied: boolean; quotes: Quote[]; /** How many whole packs `cents` buys, in the whole-list form; not for goods by weight. */ packs?: number; /** A guess from the other shops' prices (engine/estimate.ts): it has no quotes, is never an item's best price, and `chosen` is a stand-in with the source 'estimate'. */ estimated?: true; /** Between which amounts the guessed price is taken to lie. */ limits?: Limits }
 export interface ItemPrice { itemId: number; lines: StoreLine[]; best: StoreLine | null; alternatives: Quote[] }
 /** `totals`: the whole list per shop, empty in the form without guesses (SHOW_WHOLE_LIST). `splitSavingCents`: what the best two shops save, null when it is not worth naming. `thirdStopCents`: what the cheapest shop per product saves on those two. */
-export interface PriceModel { items: Map<number, ItemPrice>; plans: Record<PlanKind, Plan>; usual: string | null; pricedAt: string | null; totals: ShopTotal[]; splitSavingCents: number | null; thirdStopCents: number; savings: Savings }
+export interface PriceModel { items: Map<number, ItemPrice>; plans: Record<PlanKind, Plan>; usual: string | null; pricedAt: string | null; totals: ShopTotal[]; splitSavingCents: number | null; thirdStopCents: number; savings: Savings; cheaper: Cheaper }
+export interface Cheaper { split: boolean; third: boolean; plans: Record<PlanKind, boolean> }
+const NOTHING: Cheaper = { split: false, third: false, plans: { one_store: false, two_stores: false, per_item: false } };
 /** What may be said of the savings (S-46, S-51): null is nothing. */
 export interface Savings { split: Saving; third: Saving; plans: Record<PlanKind, Saving> }
 const NO_SAVINGS: Savings = { split: null, third: null, plans: { one_store: null, two_stores: null, per_item: null } };
@@ -170,7 +172,7 @@ export function buildPriceModel(items: { id: number; qty: number; unit?: Quote['
     out.set(id, { itemId: id, lines: all, best, alternatives });
   }
   const p = plans(planItems, usual, whole);
-  if (!shown) return { items: out, plans: p, usual, pricedAt, totals: [], splitSavingCents: null, thirdStopCents: p.two_stores.totalCents - p.per_item.totalCents, savings: NO_SAVINGS };
+  if (!shown) return { items: out, plans: p, usual, pricedAt, totals: [], splitSavingCents: null, thirdStopCents: p.two_stores.totalCents - p.per_item.totalCents, savings: NO_SAVINGS, cheaper: NOTHING };
 
   // The totals are those on the shelf. What is named has to hold at the till and for as much too, and a saving is the least of the three (S-25).
   const ways = [shown.items, countedAs('packs').items, countedAs('perUnit').items];
@@ -194,7 +196,7 @@ export function buildPriceModel(items: { id: number; qty: number; unit?: Quote['
   };
   const each = (kind: PlanKind) => about(named[kind].savingCents, null, named[kind]);
   return {
-    items: out, usual, pricedAt, plans: named, splitSavingCents, thirdStopCents,
+    items: out, usual, pricedAt, plans: named, splitSavingCents, thirdStopCents, cheaper: NOTHING,
     totals: totals.map((t) => ({ ...t, best: t.best && sure })),
     savings: o.complete === false ? NO_SAVINGS : { split: about(splitSavingCents, p.one_store, p.two_stores), third: about(thirdStopCents, p.two_stores, p.per_item), plans: { one_store: each('one_store'), two_stores: each('two_stores'), per_item: each('per_item') } },
   };

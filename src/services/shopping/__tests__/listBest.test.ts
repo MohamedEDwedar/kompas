@@ -83,16 +83,16 @@ describe('the list and the Shopping page follow the same kept outcome, also afte
     await refreshListBest(f.db, f.id, NOW, { complete: false, failed: { lidl: [f.ids.ei] } });
     const m = await model(f);
     expect(m.items.get(f.ids.ei)!.lines.map((l) => l.store)).toEqual(['ah']);
-    expect([m.totals.map((t) => t.best), m.splitSavingCents, await f.shown()]).toEqual([[false, false], null, null]);
+    expect([m.totals.map((t) => t.best), m.cheaper.split, await f.shown()]).toEqual([[false, false], false, null]);
     await refreshListBest(f.db, f.id, NOW); // the next check got its answer
     expect((await model(f)).items.get(f.ids.ei)!.lines.map((l) => l.store).sort()).toEqual(['ah', 'lidl']);
   });
   test('a list that was changed since names nothing either, until it is checked again', async () => {
     const f = await listOf([['melk', 'ah', 300], ['melk', 'lidl', 500], ['brood', 'ah', 500], ['brood', 'lidl', 280]]);
     await refreshListBest(f.db, f.id, NOW);
-    expect([await f.said(later(0, 5)), (await model(f)).splitSavingCents]).toEqual([{ store: 'lidl', cents: 780 }, 200]);
+    expect([await f.said(later(0, 5)), (await model(f)).cheaper.split]).toEqual([{ store: 'lidl', cents: 780 }, true]);
     await updateItem(f.db, f.ids.melk, { qty: 3 }, NOW);
-    expect([await f.said(later(0, 5)), (await model(f)).splitSavingCents]).toEqual([null, null]);
+    expect([await f.said(later(0, 5)), (await model(f)).cheaper.split]).toEqual([null, false]);
   });
   test('when another list\'s check brought a price that turns it round, the list no longer says it', async () => {
     const f = await listOf();

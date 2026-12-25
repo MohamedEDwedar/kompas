@@ -13,7 +13,7 @@ export const plansCoincide = (m: PriceModel): boolean => sameAs('two_stores', 'o
 export function worthSplitting(m: PriceModel): boolean {
   const { one_store: one, two_stores: two } = m.plans;
   const real = (p: Plan) => p.priced - p.notHere.length - p.estimatedItems;
-  return m.splitSavingCents != null || real(two) > real(one);
+  return m.cheaper.split || real(two) > real(one);
 }
 
 /**
@@ -23,6 +23,6 @@ export function worthSplitting(m: PriceModel): boolean {
 export function defaultPlan(m: PriceModel, chosen: string | null | undefined): PlanKind {
   if (chosen === 'one_store' || chosen === 'per_item' || chosen === 'two_stores') return chosen;
   if (sameAs('two_stores', 'one_store', m)) return 'one_store';
-  if (!m.totals.length || m.splitSavingCents != null) return 'two_stores';
+  if (!m.totals.length || m.cheaper.split) return 'two_stores';
   return m.totals.some((t) => t.best) || !worthSplitting(m) ? 'one_store' : 'two_stores';
 }
