@@ -119,8 +119,11 @@ export interface AffordFacts {
   sharedIn: ((cycle: Cycle) => SharedCosts) | null; // null: no fixed cost is shared
   credits: readonly { incomeId: number; day: string }[]; // the incomes that came, from EARLY_DAYS before this period on: a credit of at least half its amount. The employer can pay other things too (C-22)
 }
-/** `name`: the bank's, when it is `connected`, for that is what is connected again. `balanceDay`: the day of its balance, or up to which a statement without one ran. */
-export interface AffordAccount { name: string; connected: boolean; hasBalance: boolean; balanceDay: string | null }
+/**
+ * `name`: the bank's, when it is `connected`, for that is what is connected again. `balanceDay`: the day of its balance, or up to which a statement without one ran.
+ * `lastRow`: the day of the newest row of the bank. Both null: the app knows nothing of it (P-4).
+ */
+export interface AffordAccount { name: string; connected: boolean; hasBalance: boolean; balanceDay: string | null; lastRow: string | null }
 /** The fixed costs of one period, with the shares that hold in it. `others`, by the id of a cost that this member pays: the part of it that is not theirs. */
 export interface SharedCosts { commitments: CommitmentRow[]; others: ReadonlyMap<number, number> }
 /** An income booked this many days before its day is that day's: before Christmas a salary comes about a week early. An income of the month before is further away. */
@@ -172,10 +175,11 @@ export function affordView(f: AffordFacts, on: string | null): AffordView {
   const [y, m, d] = today.split('-').map(Number);
   if (on != null && on > monthlyOn(y, m + 12, d)) return { ready: false, missing: 'date' };
   const day = on != null && on > today ? on : today;
-  const known = f.accounts.flatMap((a) => (a.balanceDay == null ? [] : [{ ...a, day: a.balanceDay }])).sort((a, b) => (a.day < b.day ? -1 : a.day > b.day ? 1 : 0));
+  // Without the day of a balance that of the newest row stands in for it (C-31).
+  const known = f.accounts.flatMap((a) => { const day = a.hasBalance && a.balanceDay != null ? a.balanceDay : later(a.balanceDay, a.lastRow); return day == null ? [] : [{ ...a, day }]; }).sort((a, b) => (a.day < b.day ? -1 : a.day > b.day ? 1 : 0));
   const tooOld = known.filter((a) => a.day < addDays(today, -BALANCE_MAX_DAYS));
   if (tooOld.length) return { ready: false, missing: 'balance', balanceAsOf: tooOld[0].day, account: tooOld[0].name, connected: tooOld[0].connected, old: tooOld.length, total: f.accounts.length };
-  const oldest = known[0]?.day ?? null;
+  const oldest = known.find((a) => a.hasBalance)?.day ?? null; // of the balances
 
   // This period, those up to the one that holds the day, LATER_PERIODS more, and at least what a saving plan may run through (C-1).
   const cycles = [cycle];
@@ -253,6 +257,9 @@ export function affordView(f: AffordFacts, on: string | null): AffordView {
     ],
   };
 }
+
+/** The later of two days; one that is not known does not count. */
+const later = (a: string | null, b: string | null): string | null => (a == null || (b != null && b > a) ? b : a);
 
 /** An amount that a period pays from its own amount per day. */
 interface Spend { period: AffordPeriod; cents: number }
