@@ -127,7 +127,9 @@ export async function threePhones() {
   await pairInto(t.a, c, t.carrier, new Date(EARLY.getTime() + 120_000), []);
   c.memberId = (await on(c, () => getHousehold(c.db)))!.myMemberId;
   await seedPhone(c);
-  return { ...t, c, C: c.memberId, phones: [t.a, t.b, c] as const };
+  const phones = [t.a, t.b, c] as const;
+  await syncAll(phones, t.carrier, new Date(EARLY.getTime() + 180_000)); // Sara's phone hears of Cas
+  return { ...t, c, C: c.memberId, phones };
 }
 
 /** Everyone writes, then everyone has what the others wrote. */

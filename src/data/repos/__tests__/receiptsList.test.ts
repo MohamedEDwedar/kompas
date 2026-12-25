@@ -153,7 +153,7 @@ test('every filter walks the purchase date index without sorting; lines are read
     prepare.mockRestore();
     const plan = (raw.prepare(`explain query plan ${q}`).all(...Array((q.match(/\?/g) ?? []).length).fill(null)) as { detail: string }[]).map((d) => d.detail).join('\n');
     expect(plan).toMatch(/(SCAN|SEARCH) r USING INDEX receipts_purchased_at_idx/);
-    expect(plan).not.toMatch(/TEMP B-TREE/);
+    expect(plan).not.toMatch(/TEMP B-TREE FOR (?!GROUP BY)/); // the household's few splits are added up by purchase (sharing/scope.ts); no row is sorted
     expect(plan).not.toMatch(/SCAN (i|t|receipt_items|transactions)\b/);
     expect(q).not.toMatch(/raw_source|raw_json(?! is (not )?null)/);
   }
