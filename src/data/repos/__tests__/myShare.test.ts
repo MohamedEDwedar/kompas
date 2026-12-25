@@ -459,7 +459,7 @@ describe('three phones together, over random purchases, refunds, changes and set
   }
   /** What left the account: the bank's rows (an order paid later never did, its parts do). */
   const left = async (p: Phone) => Number(((await p.db.values<[number]>(sql`select coalesce(-sum(amount_cents), 0) from transactions where source <> 'manual'`)) as unknown as [number][])[0][0]);
-  const PERIODS = [['2026-09-24', '2026-10-23'], ['2026-10-24', '2026-11-23']] as const;
+  const PERIODS: readonly (readonly [string, string])[] = [['2026-09-24', '2026-10-23'], ['2026-10-24', '2026-11-23']];
 
   test.each([1, 2, 3, 4, 5])('seed %s', async (seed) => {
     const r = random(seed);
