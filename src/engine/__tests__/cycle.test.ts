@@ -1,3 +1,4 @@
+import { addDays, monthlyOn } from '@/lib/dateMath';
 import { cycleFor, cycleContaining, periodRange } from '../cycle';
 
 test('13 Sep with payday 24 → 24 Aug–23 Sep, 31 days, 21 elapsed, 11 left', () => {
@@ -62,7 +63,7 @@ test('mid-cycle payday change recomputes from the new day', () => {
 test('cycleContaining gives the cycle around a past date', () => {
   expect(cycleContaining(24, '2026-07-02')).toMatchObject({ start: '2026-06-24', end: '2026-07-23' });
 });
-
+
 // Transactions' Period chip: each choice's days; without a payday the periods are calendar months.
 test('periodRange: this and last period follow the payday, the rest the calendar', () => {
   const now = new Date('2026-09-13T12:00:00+02:00');
@@ -85,4 +86,35 @@ test('periodRange: this and last follow the salary dates; three months clamps th
 
 test('a named month is its calendar days', () => {
   expect(periodRange('month:2026-06', 24, new Date('2026-10-03T12:00:00'))).toEqual({ from: '2026-06-01', to: '2026-06-30' });
+});
+
+// A payday on day 1 to 3 whose salary comes in the month before: the period is the payday's, whatever month it started in.
+describe('a payday on day 1 to 3, paid early', () => {
+  const salary = ['2026-10-30', '2026-10-01', '2026-09-01']; // 1 Nov 2026 is a Sunday
+  test.each([
+    ['2026-10-29', '2026-10-01', '2026-10-29', 29, 29, 1],
+    ['2026-10-30', '2026-10-30', '2026-11-30', 32, 1, 32],
+    ['2026-10-31', '2026-10-30', '2026-11-30', 32, 2, 31],
+    ['2026-11-01', '2026-10-30', '2026-11-30', 32, 3, 30],
+    ['2026-11-20', '2026-10-30', '2026-11-30', 32, 22, 11],
+    ['2026-11-30', '2026-10-30', '2026-11-30', 32, 32, 1],
+    ['2026-12-01', '2026-12-01', '2026-12-31', 31, 1, 31],
+  ])('%s is in %s to %s', (day, start, end, days, elapsed, left) => {
+    expect(cycleContaining(1, day, salary)).toMatchObject({ start, end, days, elapsed, left });
+  });
+
+  test('every day is in one period, and the periods join up: any payday, salaries up to 3 days early, two years', () => {
+    const wrong: string[] = [];
+    for (let payday = 1; payday <= 31; payday++) {
+      const early = Array.from({ length: 27 }, (_, m) => addDays(monthlyOn(2026, m, payday), -((m * 7 + payday) % 4))).reverse();
+      let before = cycleContaining(payday, '2026-01-31', early);
+      for (let day = '2026-02-01'; day < '2028-02-01'; day = addDays(day, 1)) {
+        const c = cycleContaining(payday, day, early);
+        const joined = c.start === before.start ? c.end === before.end : c.start === day && before.end === addDays(day, -1);
+        if (!(joined && c.start <= day && day <= c.end && c.days >= 25 && c.days <= 35 && c.elapsed + c.left === c.days + 1)) wrong.push(`${payday}: ${day} in ${c.start} to ${c.end}`);
+        before = c;
+      }
+    }
+    expect(wrong.slice(0, 5)).toEqual([]);
+  });
 });
