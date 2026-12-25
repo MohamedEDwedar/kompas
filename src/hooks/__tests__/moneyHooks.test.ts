@@ -4,7 +4,8 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { seedMoney } from '@/data/__tests__/moneyFixture';
 import { makeTestDb } from '@/data/__tests__/testDb';
 import { setSetting } from '@/data/repos/settings';
-import { accounts, commitments } from '@/data/schema';
+import { seedDemo } from '@/data/demo/seed';
+import { accounts, budgets, commitments } from '@/data/schema';
 import { seedTaxonomy } from '@/data/seed';
 import { cashLog, merchantAliases, receiptItems, receipts, shareSplits, transactions } from '@/data/schema';
 import { usePeriod } from '@/state/period';
@@ -623,6 +624,30 @@ describe('a category page', () => {
     await tx('2026-09-09', 8000, 'name:zalando', { category: 'terugbetaling' });
     const r = await loaded(() => useCategory('terugbetaling'));
     expect(r.result.current.data).toMatchObject({ label: 'Refund', spentCents: -8000, limitCents: null, series: [] });
+  });
+
+  // Clarity C6, Task 12b point 1: with a budget the page shows the budget's own spend, which counts cash and orders in full; Money shows what left the account.
+  test('a budget that is not its Money row says so, an equal one does not, nor does a category without a budget', async () => {
+    const { db, cat } = await mixed();
+    for (const key of ['uiteten', 'boodschappen', 'kleding']) await db.insert(budgets).values({ categoryId: cat[key], limitCents: 20000, createdAt: 't' });
+    const money = Object.fromEntries((await rows(db)).map((c) => [c.key, c.cents]));
+    const seen = new Set<boolean>();
+    for (const key of ['uiteten', 'boodschappen', 'kleding']) {
+      const data = (await loaded(() => useCategory(key))).result.current.data!;
+      expect([key, !!data.differs]).toEqual([key, data.spentCents !== (money[key] ?? 0)]);
+      seen.add(!!data.differs);
+    }
+    expect([...seen].sort()).toEqual([false, true]); // both cases are in this ledger: cash for eating out, nothing special about clothing
+    expect((await loaded(() => useCategory('wonen'))).result.current.data!.differs).toBeFalsy();
+  });
+
+  test('in demo only the frame of it says so', async () => {
+    mockDb = makeTestDb().db;
+    await seedDemo(mockDb as Parameters<typeof seedDemo>[0], null);
+    useSession.setState({ demo: true });
+    expect((await loaded(() => useCategory('boodschappen'))).result.current.data!.differs).toBeFalsy();
+    useSession.setState({ demo: true, state: 'differs' });
+    expect((await loaded(() => useCategory('boodschappen'))).result.current.data).toMatchObject({ spentCents: 31200, differs: true });
   });
 
   test('in demo it shows the figure of the Money frame', async () => {

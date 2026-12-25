@@ -8,9 +8,10 @@ import { upsertAccount } from '@/data/repos/import';
 import { addLiability, addLiabilityPurchase, listLiabilities } from '@/data/repos/liabilities';
 import { loadDue } from '@/data/repos/payments';
 import { setSetting } from '@/data/repos/settings';
-import { accounts, budgets, categories, commitments, goals, incomeSources, receipts, shareHousehold, shareMembers, shareSplits, transactions } from '@/data/schema';
+import { accounts, budgets, categories, commitments, cycles, goals, incomeSources, receipts, shareHousehold, shareMembers, shareSplits, transactions } from '@/data/schema';
 import { seedTaxonomy } from '@/data/seed';
 import { cycleQuantities } from '@/engine/budget';
+import type { CycleSummary } from '@/engine/cycleClose';
 import { visibleParts, type ExplainLine, type ExplainModel } from '@/engine/explain';
 import { THIS_PERIOD } from '@/engine/period';
 import { refundPayLater } from '@/integrations/liabilities/bnplCommon';
@@ -240,7 +241,7 @@ test("Health: the amounts behind the card's four figures, after the income they 
   // The card's last point and the sheet say the same.
   const cards = (await getHealthSeries(s.db, false, (await currentCycle(s.db, NOW)).cycle)).map((c) => tr(c.value, 'en'));
   expect(cards).toEqual(['8 %', '0.9 mo', '31 %', '3 %']);
-  expect(m.lines.slice(1).map((l) => l.details)).toEqual([['8 % of income received'], ['0.9 months of fixed costs'], ['31 % of income received'], ['3 % of income received']]);
+  expect(m.lines.slice(1).map((l) => l.details)).toEqual([['8 % of income received'], ['0.9 months of usual costs', 'Fixed costs · €1,027.00', 'Usual variable spending · €0.00'], ['31 % of income received'], ['3 % of income received']]);
 });
 
 test('Health with no income and no closed period: the lines stand, the shares of nothing are 0 %', async () => {
@@ -249,7 +250,22 @@ test('Health with no income and no closed period: the lines stand, the shares of
   await s.cost('Huur', 100000, 24);
   const m = await build('health');
   expect(m.lines.map((l) => l.cents)).toEqual([0, 0, 96000, 100000, 0]);
-  expect(m.lines.slice(1).map((l) => l.details)).toEqual([['0 % of income received'], ['1.0 months of fixed costs'], ['0 % of income received'], ['0 % of income received']]);
+  expect(m.lines.slice(1).map((l) => l.details)).toEqual([['0 % of income received'], ['1.0 months of usual costs', 'Fixed costs · €1,000.00', 'Usual variable spending · €0.00'], ['0 % of income received'], ['0 % of income received']]);
+});
+
+test('the Buffer is measured against the fixed costs and the usual variable spending of the last closed periods, and the sheet names both', async () => {
+  const s = await start();
+  await s.income();
+  await s.buffer();
+  await s.cost('Huur', 100000, 24);
+  for (const [i, spentCents] of [40000, 60000, 50000].entries()) {
+    const summary = { variable: { spentCents, byCategory: [] } } as unknown as CycleSummary; // what the reader takes from a closed period
+    await s.db.insert(cycles).values({ startDate: `2026-0${5 + i}-24`, endDate: `2026-0${6 + i}-23`, expectedIncomeCents: 330000, closed: 1, summaryJson: JSON.stringify(summary) });
+  }
+  const m = await build('health');
+  expect(line(m, 'buffer')).toMatchObject({ cents: 96000, details: ['0.6 months of usual costs', 'Fixed costs · €1,000.00', 'Usual variable spending · €500.00'] }); // 960 / 1.500
+  expect(line(await build('health', { lang: 'nl' }), 'buffer').details).toEqual(['0,6 maanden gewone kosten', 'Vaste lasten · € 1.000,00', 'Gewone variabele uitgaven · € 500,00']);
+  expect(line(await build('health', { lang: 'ar' }), 'buffer').details!.join()).not.toMatch(/[a-z]/i);
 });
 
 // ---- the demo: each sheet shows its frame's figures ----
@@ -285,9 +301,11 @@ test('demo Due, Outstanding and Health', async () => {
   const health = await demoBuild('health');
   expect(health.period).toBe('24 Aug – 23 Sep');
   expect(health.lines.map((l) => [l.label, l.cents, l.details?.[0]])).toEqual([
-    ['Income received', 330000, undefined], ['Moved to savings', 25000, '8 % of income received'], ['Buffer', 96000, '0.4 months of fixed costs'],
+    ['Income received', 330000, undefined], ['Moved to savings', 25000, '8 % of income received'], ['Buffer', 96000, '0.4 months of usual costs'],
     ['Fixed costs', 183000, '55 % of income received'], ['Discretionary', 28970, '9 % of income received'],
   ]);
+  // 960 over 1.830 and 570 is 0,4: both parts are named (ruling T8-a).
+  expect(line(health, 'buffer').details).toEqual(['0.4 months of usual costs', 'Fixed costs · €1,830.00', 'Usual variable spending · €570.00']);
 });
 
 test('each new sheet reads within the statement budget, and refreshes with what it reads', async () => {

@@ -27,11 +27,12 @@ test('payday_save: 08:00 on payday when it is within 7 days', () => {
   const d = rules.payday_save(base({ goal: { label: 'Buffer', monthlyCents: 25000, accountId: 2, transferredSincePaydayCents: 0 }, cycle: { start: '2026-08-24', end: '2026-09-23', days: 31, elapsed: 21, left: 11, nextPayday: '2026-09-24' } }));
   expect(d).toEqual([]); // 11 days away
   const d2 = rules.payday_save(base({ now: new Date('2026-09-20T12:00:00+02:00'), today: '2026-09-20', goal: { label: 'Buffer', monthlyCents: 25000, accountId: 2, transferredSincePaydayCents: 0 } }));
-  expect(d2[0]).toMatchObject({ scheduleAt: '2026-09-24T08:00:00', payload: { saveCents: 25000 } });
+  expect(d2[0]).toMatchObject({ scheduleAt: '2026-09-24T08:00:00', route: '/plan/savings', payload: { saveCents: 25000 } });
 });
 test('savings_not_moved: 3 days after payday with nothing transferred', () => {
   const ctx = base({ now: new Date('2026-08-27T12:00:00+02:00'), today: '2026-08-27', goal: { label: 'Buffer', monthlyCents: 25000, accountId: 2, transferredSincePaydayCents: 0 } });
   expect(rules.savings_not_moved(ctx)[0]?.dedupeKey).toBe('savings_not_moved:2026-08-24');
+  expect(rules.savings_not_moved(ctx)[0]?.route).toBe('/plan/savings');
   expect(rules.savings_not_moved({ ...ctx, goal: { ...ctx.goal!, transferredSincePaydayCents: 25000 } })).toEqual([]);
 });
 test('income_missing: day 3 of the cycle without the primary credit', () => {

@@ -34,6 +34,8 @@ export interface CategoryModel {
   medianCents: number | null;
   referenceCents: number | null;
   stores: typeof demoAnalytics.stores;
+  /** Its budget's spend is not its Money row: the page says why (Screen/InsightsCategory-Differs). */
+  differs?: boolean;
 }
 
 export interface CategoryInput {

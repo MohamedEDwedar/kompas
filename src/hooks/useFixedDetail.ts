@@ -54,8 +54,12 @@ export interface FixedDetailModel {
   contract: FixedDetailContract | null;
   // Household sharing S2: null when there is nobody to share with; `shared` is set once the cost is split.
   household: null | { shared: { shareId: string; yourShareCents: number; ratio: string; others: { name: string; hue: string }[] } | null; cost: SplitCost | null };
+  /** Only a quarterly or yearly cost. `dueMonth` null: not known. `calculated`: what is set aside is its share of the amount, not a figure the owner typed. */
+  yearly?: { dueMonth: string | null; reserveCents: number; calculated: boolean };
+  /** Only a quarterly or yearly cost: whether the bank has shown a payment of it (else there is no History and no Seen). */
+  bankSeen?: boolean;
   // The "Bewerken" sheet's props (CandidateEdit; Dutch-source name/category, it tr()s them itself).
-  candidate: { name: string; amountCents: number; cadence: 'monthly' | 'quarterly' | 'yearly'; day: number; month: number | null; categoryLabel: string; categoryKey: string; seen: { date: string; cents: number }[]; type: FixedType | null; provider: string | null; startDate: string | null; endDate: string | null; noticeDays: number | null; notes: string | null };
+  candidate: { name: string; amountCents: number; cadence: 'monthly' | 'quarterly' | 'yearly'; day: number; month: number | null; categoryLabel: string; categoryKey: string; seen: { date: string; cents: number }[]; type: FixedType | null; provider: string | null; startDate: string | null; endDate: string | null; noticeDays: number | null; notes: string | null; reserveCents?: number | null };
 }
 
 export interface FixedDetailInput {
@@ -68,6 +72,8 @@ export interface FixedDetailInput {
   // The real "did this land in the current cycle" check (task-5-fix2.md fix #6) — computed by the hook
   // via getCommitmentPaidThisCycle, real for demo and non-demo alike.
   paidThisCycle: { iso: string; cents: number } | null;
+  /** The day it falls due in this period, null when it does not. Not given (the demo): the next due day from today on. */
+  dueThisPeriod?: string | null;
 }
 
 export function buildFixedDetail(i: FixedDetailInput, id: number): FixedDetailModel | null {

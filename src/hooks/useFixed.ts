@@ -42,6 +42,9 @@ export interface FixedModel {
   groups: FixedGroup[];
   /** The "With an end date" list: nearest notice deadline first. */
   ending: FixedRow[];
+  /** The "Yearly and quarterly" list: every cost that is not monthly, the next due month first, with what is set aside for it. */
+  yearly: FixedRow[];
+  yearlySummary: string;
 }
 
 // The repo's own row shape (task-5-fix1.md ruling R1) — reused as-is by both the hook and the test
@@ -186,7 +189,7 @@ export function buildFixed(i: FixedInput): FixedModel {
   const other = visible.filter((c) => !GROUP_ORDER.includes(c.categoryKey));
   if (other.length) groups.push({ categoryKey: OTHER_GROUP, title: t('other-fixed-costs', i.lang), rows: other.map(rowOf) });
 
-  return { summary, groups, ending: (i.ending ?? []).map((c) => endingRow(c, i)) };
+  return { summary, groups, ending: (i.ending ?? []).map((c) => endingRow(c, i)), yearly: [], yearlySummary: '' };
 }
 
 export function useFixed() {

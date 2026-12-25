@@ -30,6 +30,8 @@ export interface IncomeSourceModel {
   amountCents: number;
   amountMuted: boolean;
   primary: boolean;
+  /** A yearly income whose month is not known: it counts in no period until the owner picks one. */
+  monthUnknown?: boolean;
   // What the Income sheet edits (Phase 2).
   edit?: IncomeEditRow;
 }

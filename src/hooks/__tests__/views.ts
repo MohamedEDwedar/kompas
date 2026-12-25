@@ -124,6 +124,8 @@ export function fixtureViews(f: Fixture) {
         notes: c.notes ?? null,
         amountUnknown: !!c.amountUnknown,
         ...(c.dueMonth != null && { dueMonth: c.dueMonth }),
+        ...(c.reserveCents != null && { reserveCents: c.reserveCents }),
+        ...(estimateOf(c.merchantKey ?? null, c.detectedJson ?? null) && { estimate: true as const }),
       };
     });
 

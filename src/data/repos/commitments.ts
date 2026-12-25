@@ -55,8 +55,12 @@ export interface CommitmentDetailRow {
   amountUnknown: boolean;
   /** The end date is the 31 December a health insurance without one runs to (not stored). */
   endSuggested?: true;
-  /** Only for a quarterly or yearly cost. */
+  /** Only for a quarterly or yearly cost whose month is known. */
   dueMonth?: number;
+  /** The owner's own amount set aside per month (0 counts); absent: derived from the amount (engine/budget.ts reserveOf). */
+  reserveCents?: number;
+  /** A converted or seeded yearly cost the owner has not edited: set aside for, never a bill, and not shared. */
+  estimate?: true;
   /** True when this phone is in a household with someone else to share with (the "Mark as shared" entry shows). */
   householdOn?: true;
   /** Set when the cost is shared with the household; amountCents stays the full amount. */

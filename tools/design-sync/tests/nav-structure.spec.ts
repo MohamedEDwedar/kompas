@@ -35,7 +35,7 @@ test('the side menu lists each unique link once, groups always open', async ({ p
   for (const g of ['money', 'plan', 'shopping', 'settings']) await expect(page.getByTestId(`drawer-group-${g}`)).toBeVisible();
   const rows: [string, string][] = [
     ['transactions', 'Transactions'], ['changed', 'What changed'],
-    ['income', 'Income'], ['fixed', 'Fixed costs'], ['outstanding', 'Outstanding'], ['budgets', 'Budgets'], ['goals', 'Savings'], ['shared', 'Shared'], ['wishlist', 'Wishes'],
+    ['income', 'Income'], ['fixed', 'Fixed costs'], ['outstanding', 'Outstanding'], ['budgets', 'Budgets'], ['savings', 'Savings'], ['shared', 'Shared'], ['wishlist', 'Wishes'],
     ['products', 'Products'], ['shops', 'Shops'], ['sources', 'Sources'], ['household', 'Household'],
   ];
   await expect(page.locator('[data-testid^=drawer-row-]')).toHaveCount(rows.length);

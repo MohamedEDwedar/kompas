@@ -12,6 +12,12 @@ describe('redirectSystemPath', () => {
     expect(go('kompas://todo?state=empty')).toBe('/agenda?filter=todos&state=empty');
     expect(go('kompas:///todo')).toBe('/agenda?filter=todos');
   });
+  it('sends the pages Savings and Fixed costs replaced to the right one (Clarity C6)', () => {
+    expect(go('kompas://plan/goals')).toBe('/plan/savings');
+    expect(go('kompas:///plan/health?state=nopayday')).toBe('/plan/savings?state=nopayday');
+    expect(go('kompas://plan/provisions')).toBe('/plan/fixed?filter=yearly');
+    expect(go('/plan/provisions?filter=ending&demo=1')).toBe('/plan/fixed?filter=yearly&demo=1');
+  });
   it('leaves a new path unchanged', () => {
     expect(go('/agenda?state=empty')).toBe('/agenda?state=empty');
     expect(go('kompas://agenda')).toBe('kompas://agenda');
