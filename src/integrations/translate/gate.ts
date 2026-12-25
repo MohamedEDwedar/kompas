@@ -38,6 +38,8 @@ export interface Sent<T> {
   answers: (T | null)[];
   /** The places of the texts that were not sent, because of what is in them. */
   withheld: number[];
+  /** The places of the texts whose request to the model failed: nobody knows what it would have said. */
+  failed?: number[];
 }
 export interface SendOpts { target: Target; now: Date; fetchImpl?: typeof fetch }
 /** Google's translation as a masked text; `text` is null when a placeholder was lost or a number was made up. */
@@ -118,3 +120,6 @@ export async function testKey(db: Db, opts: { fetchImpl?: typeof fetch; now?: Da
   }
   return results === 'bad-reply' ? 'network' : results;
 }
+
+/** Texts in order, as many per request as Google takes. */
+export const packed = <T extends Outgoing>(texts: readonly T[]): T[][] => [[...texts]];

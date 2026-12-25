@@ -11,7 +11,7 @@ jest.mock('@/integrations/llm/secrets', () => ({
   getApiKey: async (id: string) => mockKeys.get(id) ?? null,
   setApiKey: async (id: string, key: string | null) => { if (key) mockKeys.set(id, key); else mockKeys.delete(id); },
 }));
-import { send, type Outgoing } from '../gate';
+import { packed, send, type Outgoing } from '../gate';
 import { keyRefused, setKeyRefused } from '../keys';
 import { prepare, toWire } from '../mask';
 import { addChars, charsThisMonth } from '../usage';
@@ -232,4 +232,19 @@ test('M10: when the counter cannot be written, the answer that was paid for is k
   const r = await send(db, 'google', [text('Huur september')], { target: 'en', now: NOW, fetchImpl: p.f });
   expect([r.stop, r.answers]).toEqual([null, [{ text: 'Rent September', detected: 'nl' }]]);
   expect(log.entries().some((e) => e.msg === 'translate.count failed')).toBe(true);
+});
+
+test('a request to the model that fails is told from an answer nobody can use', async () => {
+  const db = await ready();
+  const items = [text('Huur september S. de Boer'), text('Huur september'), text('huur oktober')];
+  const o = (f: typeof fetch) => ({ target: 'en' as const, now: NOW, fetchImpl: f });
+  expect(await send(db, 'model', items, o(peers({ model: () => 'garbage' }).f))).toEqual({ stop: null, withheld: [0], answers: [null, null, null], failed: [1, 2] });
+  expect((await send(db, 'model', items, o(peers({ model: () => [{ id: 1, text: 'Rent 950' }] }).f))).failed).toBeUndefined();
+});
+test('packed: the texts as the requests Google accepts', () => {
+  const texts = Array.from({ length: 130 }, (_v, i) => text(`Huur ${'september '.repeat(i < 100 ? 1 : 20).trim()}`));
+  const parts = packed(texts);
+  expect(parts.flat()).toEqual(texts);
+  expect(parts[0]).toHaveLength(100);
+  for (const part of parts) expect(part.reduce((n, t) => n + toWire(t.source).length, 0)).toBeLessThanOrEqual(5000);
 });
