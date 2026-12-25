@@ -5,7 +5,7 @@ import { saveCommitment } from '@/data/repos/planWrite';
 import { ensurePurchaseForTransaction } from '@/data/repos/purchases';
 import { listSettlements, listSplits, recordSettlement, setSplit } from '@/data/repos/split';
 import { purchases, shareOutbox, shareSplits, transactions } from '@/data/schema';
-import { loadTxSplit } from '@/hooks/useSharingSplit';
+import { loadSharedSwitch } from '@/hooks/useSharedSwitch';
 import { addMember, createHouseholdRow } from '@/sharing/repo';
 import { loadBalance } from '@/sharing/settle';
 import { settleStep } from '@/sharing/settleUp';
@@ -99,7 +99,7 @@ describe('"Reset transactions" and the rows a purchase and a settle-up stand for
     const [after] = await ids(t.db, -10000);
     expect(after).not.toBe(before);
     expect(await rowOf(t.db, purchase)).toBe(after);
-    expect((await loadTxSplit(t.db, after))!.split).toEqual({ ratio: '50 / 50', yourShareCents: 5000, owes: [{ name: 'Sara', cents: 5000 }] });
+    expect(await loadSharedSwitch(t.db, { kind: 'transaction', id: after })).toMatchObject({ on: true, share: { cents: 5000, ratio: '50 / 50' } });
     expect(await settleStep(t.db, NOW)).toEqual({ linked: 1 });
     expect((await listSettlements(t.db)).map((s) => s.transactionId)).toEqual(await ids(t.db, 5000));
     expect(await saraOwes(t.db)).toBe(0); // no second debt, no second settle-up
@@ -113,8 +113,8 @@ describe('"Reset transactions" and the rows a purchase and a settle-up stand for
     await t.sync([SHOP, SHOP], []);
     const [one, two] = await ids(t.db, -10000);
     expect(await rowOf(t.db, purchase)).toBe(one);
-    expect((await loadTxSplit(t.db, one))!.split).not.toBeNull();
-    expect((await loadTxSplit(t.db, two))!.split).toBeNull();
+    expect(await loadSharedSwitch(t.db, { kind: 'transaction', id: one })).toMatchObject({ on: true });
+    expect(await loadSharedSwitch(t.db, { kind: 'transaction', id: two })).toMatchObject({ on: false });
     expect(await saraOwes(t.db)).toBe(5000); // and nobody is led to share it a second time
   });
 

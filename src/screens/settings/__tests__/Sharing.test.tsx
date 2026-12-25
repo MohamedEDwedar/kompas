@@ -11,7 +11,9 @@ import { color } from '@theme';
 import { addMember, createHouseholdRow, getHousehold, sharedTypes, setSharedType } from '@/sharing/repo';
 import { noteProblem } from '@/sharing/problems';
 import { registry } from '@/sharing/carriers/registry';
+import { createList } from '@/data/repos/shopping';
 import { setSplit } from '@/data/repos/split';
+import { setShared } from '@/sharing/shareTarget';
 import { settleQueries } from '@/test-utils/query';
 import { Sharing } from '../Sharing';
 
@@ -94,6 +96,22 @@ test('a household: its card, the members with last seen, the switches (default o
   expect(useOverlay.getState().sheet).toMatchObject({ id: 'share-member', props: { memberId: 'sara', name: 'Sara', me: false, seen: '2 min ago' } });
   await fireEvent.press(r.getByText('Add a member'));
   expect(mockPush).toHaveBeenCalledWith('/settings/household/invite');
+  await fireEvent.press(r.getByText('Default share'));
+  expect(mockPush).toHaveBeenLastCalledWith('/settings/household/defaults');
+});
+
+test('lists that are shared one at a time: Settings says how many, not "on" (E-8)', async () => {
+  await household();
+  const list = (name: string) => createList(mockDb, { name, rhythm: 'week', startsOn: '2026-09-28', endsOn: '2026-10-04', stores: ['ah'] }, NOW);
+  const [a, b] = [await list('Week'), await list('Party')];
+  await setShared(mockDb, { kind: 'list', id: a }, true, {}, NOW);
+  let r = await renderScreen();
+  expect(r.getByText('One list is shared')).toBeTruthy();
+  await r.unmount();
+  await setShared(mockDb, { kind: 'list', id: b }, true, {}, NOW);
+  client.clear();
+  r = await renderScreen();
+  expect(r.getByText('2 lists are shared')).toBeTruthy();
 });
 
 test('Leave household asks first, and only the dialog\'s Leave leaves', async () => {

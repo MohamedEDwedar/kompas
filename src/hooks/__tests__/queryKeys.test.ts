@@ -91,7 +91,7 @@ test('the sharing screens: sharing reads sharing + settings; a sync that moved s
   expect(QUERY_READS.sharing).toEqual(['sharing', 'settings', 'outbox']);
   expect(WRITE_AREAS.sharingEdit).toEqual(['sharing', 'settings']);
   expect(syncAreas({ ...noChanges(), share: true })).toEqual(['sharing']);
-  expect(rootsReading(['sharing']).sort()).toEqual(['agenda', 'due', 'explain', 'goals', 'health', 'liabilities','listDetail', 'marker', 'money', 'moneyProducts', 'moneyShops', 'period', 'settingsSnapshot', 'shareSplitSetup', 'sharing', 'sharingSplit', 'store', 'wishlist']); // the hub's Sharing row counts the members; the screens with markers follow the switches
+  expect(rootsReading(['sharing']).sort()).toEqual(['agenda', 'due', 'explain', 'goals', 'health', 'liabilities','listDetail', 'marker', 'money', 'moneyProducts', 'moneyShops', 'period', 'settingsSnapshot', 'shareDefaults', 'shareSplitSetup', 'sharedSwitch', 'sharing', 'sharingSplit', 'store', 'wishlist']); // the hub's Sharing row counts the members; the screens with markers follow the switches
 });
 
 // Sharing S2: a split or a settle-up refreshes plan, sharing (and the bank rows for a settle); never today, plan or fixed gain 'sharing'.

@@ -332,8 +332,7 @@ test('listCommitmentDetails (real db) and fixtureViews (test fixture) produce th
   const { db } = makeTestDb();
   await seedDemo(db, null);
   const rows = await listCommitmentDetails(db);
-  expect(rows.every((r) => r.householdOn)).toBe(true); // the demo's household (Mohamed and Sara)
-  const fromDb = rows.map(({ householdOn: _on, ...r }) => r); // not part of the fixture view: only the real hook reads it
+  const fromDb = rows;
   const fromFixture = fixtureViews(fixture).commitments;
   expect(fromDb).toEqual(fromFixture);
 

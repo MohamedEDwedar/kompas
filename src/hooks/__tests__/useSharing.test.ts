@@ -31,7 +31,7 @@ const outbox = (entity: { type: string; shareId: string }, field: string, i: num
   mockDb.insert(shareOutbox).values({ id: `r${i}`, record: JSON.stringify({ id: `r${i}`, entity, field }), createdAt: 'x' });
 
 test('without a household: nothing, every switch off', async () => {
-  expect(await loadSharing(mockDb)).toEqual({ household: null, members: [], types: { list: false, wish: false, purchase: false, goal: false, task: false }, waiting: 0, counts: { list: 0, wish: 0 }, problems: { file: false, carrier: null } });
+  expect(await loadSharing(mockDb)).toEqual({ household: null, members: [], types: { list: false, wish: false, purchase: false, goal: false, task: false }, waiting: 0, counts: { list: 0, wish: 0, one: null }, problems: { file: false, carrier: null } });
 });
 
 test('a household: its name, the active members in join order with who is me, and the carrier defaulting to the file', async () => {

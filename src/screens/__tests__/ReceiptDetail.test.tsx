@@ -15,6 +15,7 @@ jest.mock('@/hooks/useTransaction', () => ({ useTransaction: jest.fn() }));
 // Winkels Task 7: the shop's name opens its store.
 const mockUseStoreLink = jest.fn((_o: unknown) => '/shopping/shops/lidl' as string | null);
 jest.mock('@/hooks/useStoreLink', () => ({ useStoreLink: (o: unknown) => mockUseStoreLink(o) }));
+jest.mock('@/components/SharedSwitchRow', () => ({ SharedSwitchRow: (p: { target: { kind: string; id: number }; label: string }) => require('react').createElement(require('react-native').Text, { testID: 'shared-switch' }, `${p.target.kind} ${p.target.id} ${p.label}`) }));
 const mockUseReceipt = useReceipt as unknown as jest.Mock;
 const mockUseTransaction = useTransaction as unknown as jest.Mock;
 const mockDelete = jest.fn(async (_id: number) => undefined);
@@ -320,4 +321,9 @@ test('a pay-later-30 order shows its amount, not "1 ×"', async () => {
   const { getAllByText, queryByText } = await render(<ReceiptDetail id="4" />);
   expect(getAllByText('€103.00').length).toBeGreaterThan(0);
   expect(queryByText(/^1 ×/)).toBeNull();
+});
+
+test('a receipt has the one Shared switch, called by its shop', async () => {
+  const r = await renderScreen();
+  expect(r.getByTestId('shared-switch').children).toEqual(['receipt 2 Albert Heijn']);
 });

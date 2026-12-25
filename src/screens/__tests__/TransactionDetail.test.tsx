@@ -20,8 +20,7 @@ jest.mock('@/hooks/useClearReview', () => ({ useClearReview: jest.fn() }));
 let mockStoreLink: string | null = '/shopping/shops/albert%20heijn';
 const mockUseStoreLink = jest.fn((_o: unknown) => mockStoreLink);
 jest.mock('@/hooks/useStoreLink', () => ({ useStoreLink: (o: unknown) => mockUseStoreLink(o) }));
-let mockTxSplit: unknown = null;
-jest.mock('@/hooks/useSharingSplit', () => ({ useTxSplit: () => ({ data: mockTxSplit }) }));
+jest.mock('@/components/SharedSwitchRow', () => ({ SharedSwitchRow: (p: { target: { kind: string; id: number }; label: string }) => require('react').createElement(require('react-native').Text, { testID: 'shared-switch' }, `${p.target.kind} ${p.target.id} ${p.label}`) }));
 const mockCandidate = jest.fn(async (_v: unknown) => 1);
 const mockUnlink = jest.fn(async (_id: number) => undefined);
 const mockRelink = jest.fn(async (_id: number) => undefined);
@@ -36,7 +35,7 @@ const mockUseMerchantCount = useMerchantCount as unknown as jest.Mock;
 
 // showToast's 2500ms auto-hide would otherwise leave a real timer running past the test (same reasoning
 // as src/components/sheets/__tests__/sheets.test.tsx).
-beforeEach(() => { jest.useFakeTimers(); mockTxSplit = null; });
+beforeEach(() => { jest.useFakeTimers(); });
 afterEach(() => jest.useRealTimers());
 
 function base(overrides: Partial<TxDetailModel> = {}): TxDetailModel {
@@ -132,21 +131,11 @@ test('Winkels: a payee that is not a store is plain text', async () => {
   expect(r.queryByRole('link')).toBeNull();
 });
 
-test('household on, not split yet: one entry opens the purchase split sheet with the purchase', async () => {
-  mockTxSplit = { purchase: { attachedId: 5, label: 'Albert Heijn', amountCents: 6742, day: '2026-09-12', purchaseShareId: 'd'.repeat(32) }, split: null };
+test('a debit has the one Shared switch, for this payment; a credit has none', async () => {
   const r = await renderScreen(base());
-  await fireEvent.press(r.getByText('Split with the household'));
-  expect(useOverlay.getState().sheet).toMatchObject({ id: 'share-split-purchase', props: { purchase: { attachedId: 5 } } });
-});
-
-test('split: the card shows the ratio, your share and what the other member owes', async () => {
-  mockTxSplit = { purchase: { attachedId: 5, label: 'Albert Heijn', amountCents: 6742, day: '2026-09-12', purchaseShareId: 'd'.repeat(32) }, split: { ratio: '50 / 50', yourShareCents: 3371, owes: [{ name: 'Sara', cents: 3371 }] } };
-  const r = await renderScreen(base());
-  expect(r.getByTestId('screen-tx-detail-split')).toBeTruthy();
-  expect(r.getByText('50 / 50')).toBeTruthy();
-  expect(r.getByText('Your share')).toBeTruthy();
-  expect(r.getByText('⁨Sara⁩ owes you')).toBeTruthy();
-  expect(r.queryByText('Split with the household')).toBeTruthy(); // the card's own title, not an entry button
+  expect(r.getByTestId('shared-switch').children).toEqual(['transaction 101 Albert Heijn']);
+  await r.unmount();
+  expect((await renderScreen(base({ amountCents: 5000 }))).queryByTestId('shared-switch')).toBeNull();
 });
 
 // U2: outside demo the two links make a candidate for Plan > To confirm and the switch unlinks the row.

@@ -13,18 +13,16 @@ test('a shared row keeps the whole bill and carries your share and who it is sha
   expect(buildFixed({ now: NOW, lang: 'en', demo: true, payday: 24, commitments: [rent], due }).groups[0].rows[0].share).toBeUndefined();
 });
 
-test('the detail shows the Household section on a phone with a household, with the sheet\'s cost; a member\'s synthetic cost has none to split', () => {
+test('a cost that another member pays is known as theirs, with your part of it; one of your own has the Shared switch instead', () => {
   const base = { now: NOW, lang: 'en' as const, demo: false, series: [], paidThisCycle: null };
-  expect(buildFixedDetail({ ...base, commitments: [rent] }, 1)!.household).toBeNull();
-  expect(buildFixedDetail({ ...base, commitments: [{ ...rent, householdOn: true }] }, 1)!.household).toEqual({ shared: null, cost: expect.objectContaining({ attachedId: 1, amountCents: 115000, cadence: 'monthly', dueDay: 24, categoryKey: 'wonen' }) });
-  const shared = buildFixedDetail({ ...base, commitments: [{ ...rent, share }] }, 1)!.household!;
-  expect(shared.shared).toEqual({ shareId: 's', yourShareCents: 57500, ratio: '50 / 50', others: [{ name: 'Sara', hue: 'vers' }] });
-  expect(shared.cost!.current).toEqual({ mode: 'equal', percents: undefined, since: '2026-08-01' });
-  expect(buildFixedDetail({ ...base, commitments: [{ ...rent, id: -1, share }] }, -1)!.household!.cost).toBeNull();
+  expect(buildFixedDetail({ ...base, commitments: [{ ...rent, share }] }, 1)!.theirs).toBeUndefined();
+  const theirs = buildFixedDetail({ ...base, commitments: [{ ...rent, id: -1, share: { ...share, payerId: 'sa' } }] }, -1)!.theirs;
+  expect(theirs).toEqual({ payer: 'Sara', yourShareCents: 57500, ratio: '50 / 50', others: [{ name: 'Sara', hue: 'vers' }] });
+  expect(buildFixedDetail({ ...base, commitments: [{ ...rent, id: -1, share: { ...share, payerId: 'gone' } }] }, -1)!.theirs!.payer).toBeNull();
 });
 
-test('in the demo the section shows only in its own frames', () => {
-  const base = { now: NOW, lang: 'en' as const, demo: true, series: [], paidThisCycle: null, commitments: [{ ...rent, householdOn: true as const }] };
-  expect(buildFixedDetail(base, 1)!.household).toBeNull();
-  expect(buildFixedDetail({ ...base, state: 'household' }, 1)!.household).not.toBeNull();
+test('in the demo it is a frame of its own', () => {
+  const base = { now: NOW, lang: 'en' as const, demo: true, series: [], paidThisCycle: null, commitments: [rent] };
+  expect(buildFixedDetail(base, 1)!.theirs).toBeUndefined();
+  expect(buildFixedDetail({ ...base, state: 'theirs' }, 1)!.theirs).toMatchObject({ payer: 'Sara', yourShareCents: 57500 });
 });
