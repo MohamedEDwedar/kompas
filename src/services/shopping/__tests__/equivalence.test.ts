@@ -115,6 +115,22 @@ test('12 products in 3 shops with 10 quotes per source: after one check every pr
   expect(ids.every((id) => r.get(id)![0].verdict === 'use' && r.get(id)![9].verdict === 'drop')).toBe(true);
 });
 
+// Clarity C11 (S-36): questions about what is dearer than a product already judged right, or of a size that is not compared, change nothing.
+test('the questions that can change something are asked first', async () => {
+  const d = db();
+  const right = quote('AH Halfvolle melk');
+  await judgeEquivalence(d, wanted1, new Map([[1, [right]]]), { fetch: classifierFetch(() => ({ yes: 0.95 }), []) });
+  const some = (n: number, title: string, over: Partial<Quote> = {}) => Array.from({ length: n }, (_, i) => ({ ...quote(`${title} ${i}`), ...over }));
+  const offer: Quote['offer'] = { kind: 'percent', percent: 50, validFrom: null, validUntil: null, text: '50% korting' };
+  const found = new Map([[1, [right, ...some(60, 'dearer', { priceCents: 149 }), ...some(60, 'bigger', { sizeNorm: 3 }), ...some(30, 'in pieces', { unit: 'pc', sizeNorm: 6 }),
+    ...some(30, 'cheaper', { priceCents: 119 }), ...some(20, 'offer', { priceCents: 149, offer }), ...some(15, 'half', { sizeNorm: 0.5, priceCents: 200 }), ...some(15, 'lidl', { store: 'lidl', sourceId: 'lidl', priceCents: 300 })]]]);
+  const sent: Sent[] = [];
+  await judgeEquivalence(d, wanted1, found, { fetch: classifierFetch(() => ({ yes: 0.1 }), sent) });
+  const asked = sent.flatMap((s) => Object.values(s.state as Record<string, { found: { title: string } }>).map((x) => x.found.title));
+  expect(asked).toHaveLength(MAX_EQUIVALENCE_PAIRS); // as many as before
+  expect(asked.filter((x) => /^(cheaper|offer|half|lidl)/.test(x))).toHaveLength(80); // all of them, though they came last
+});
+
 test('a batch over the provider batch budget is split into several requests', async () => {
   const long = 'x'.repeat(1000);
   const f = new Map([[1, Array.from({ length: MAX_EQUIVALENCE_PAIRS }, (_, i) => quote(`Melk ${i} ${long}`))]]);

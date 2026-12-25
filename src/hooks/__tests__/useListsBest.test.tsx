@@ -3,8 +3,9 @@ import { renderHook, waitFor } from '@testing-library/react-native';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { makeTestDb } from '@/data/__tests__/testDb';
 import type { Db } from '@/data/db';
-import { addItem, createList, saveQuotes } from '@/data/repos/shopping';
+import { addItem, createList, saveQuotes, saveVerdicts } from '@/data/repos/shopping';
 import { refreshListBest } from '@/services/shopping/listBest';
+import { EQUIVALENCE_VERSION } from '@/services/shopping/shoppingQuestions';
 import { useSession } from '@/state/session';
 import { useLists } from '../useLists';
 
@@ -21,7 +22,9 @@ test('the best shop goes from a page that is still open when its prices are six 
   const list = await createList(db, { name: 'Weekly', rhythm: 'week', startsOn: '2026-10-05', endsOn: '2026-10-11', stores: ['ah', 'lidl'] }, mockNow);
   await addItem(db, { listId: list, text: 'melk', productId: null, origin: 'typed' }, mockNow);
   const at = mockNow.toISOString();
-  await saveQuotes(db, [['ah', 120], ['lidl', 100]].map(([storeKey, priceCents]) => ({ queryNorm: 'melk', storeKey: String(storeKey), sourceId: String(storeKey), kind: 'app' as const, title: 'melk', sizeNorm: null, unit: null, priceCents: Number(priceCents), unitPriceCents: null, offerJson: null, url: null, fetchedAt: at, cachedAt: at })));
+  const size = { sizeNorm: 1, unit: 'pc' as const };
+  await saveVerdicts(db, ['ah', 'lidl'].map((store) => ({ wantedNorm: 'melk', store, titleNorm: 'melk', ...size, verdict: 'use' as const, yes: 0.95, promptVersion: EQUIVALENCE_VERSION, judgedAt: at })));
+  await saveQuotes(db, [['ah', 120], ['lidl', 100]].map(([storeKey, priceCents]) => ({ queryNorm: 'melk', storeKey: String(storeKey), sourceId: String(storeKey), kind: 'app' as const, title: 'melk', ...size, priceCents: Number(priceCents), unitPriceCents: null, offerJson: null, url: null, fetchedAt: at, cachedAt: at })));
   await refreshListBest(db, list, mockNow);
   const client = new QueryClient({ defaultOptions: { queries: { retry: 0, gcTime: Infinity, staleTime: Infinity } } });
   const wrapper = ({ children }: { children: ReactNode }) => <QueryClientProvider client={client}>{children}</QueryClientProvider>;

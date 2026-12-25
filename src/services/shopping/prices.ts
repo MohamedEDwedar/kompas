@@ -23,7 +23,7 @@ import { itemNorm } from '@/normalise/item';
 export interface StoreLine { store: string; cents: number; chosen: Quote; state: CheckState; offerApplied: boolean; quotes: Quote[]; /** How many whole packs `cents` buys, in the whole-list form; not for goods by weight. */ packs?: number; /** A guess from the other shops' prices (engine/estimate.ts): it has no quotes, is never an item's best price, and `chosen` is a stand-in with the source 'estimate'. */ estimated?: true; /** Between which amounts the guessed price is taken to lie. */ limits?: Limits }
 export interface ItemPrice { itemId: number; lines: StoreLine[]; best: StoreLine | null; alternatives: Quote[] }
 /** `totals`: the whole list per shop, empty in the form without guesses (SHOW_WHOLE_LIST). `splitSavingCents`: what the best two shops save, null when it is not worth naming. */
-export interface PriceModel { items: Map<number, ItemPrice>; plans: Record<PlanKind, Plan>; usual: string | null; pricedAt: string | null; totals: ShopTotal[]; splitSavingCents: number | null }
+export interface PriceModel { items: Map<number, ItemPrice>; plans: Record<PlanKind, Plan>; usual: string | null; pricedAt: string | null; totals: ShopTotal[]; splitSavingCents: number | null; thirdStopCents: number }
 
 /**
  * Whether the screens get the whole-list form of the model: guesses for what a shop lacks, totals per shop, and only packs of about one
@@ -185,7 +185,7 @@ export function buildPriceModel(items: { id: number; qty: number; unit?: Quote['
     out.set(id, { itemId: id, lines: all, best, alternatives });
   }
   const p = plans(planItems, usual, whole);
-  if (!shown) return { items: out, plans: p, usual, pricedAt, totals: [], splitSavingCents: null };
+  if (!shown) return { items: out, plans: p, usual, pricedAt, totals: [], splitSavingCents: null, thirdStopCents: 0 };
 
   // The amounts are those on the shelf; what is named has to hold at the till and per unit too.
   const others = o.complete === false ? [] : [countedAs('packs').items, countedAs('perUnit').items];
@@ -196,6 +196,7 @@ export function buildPriceModel(items: { id: number; qty: number; unit?: Quote['
     items: out, plans: p, usual, pricedAt,
     totals: totals.map((t) => ({ ...t, best: t.best && t.store === best })),
     splitSavingCents: others.length > 0 && others.every((its) => splitSaving(its, p) != null) ? splitSaving(shown.items, p) : null,
+    thirdStopCents: 0,
   };
 }
 

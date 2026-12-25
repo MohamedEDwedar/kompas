@@ -157,6 +157,14 @@ describe('what two shops really save', () => {
     const items = list({ a: 400, b: 300, c: 450 }, { a: 400, b: 300, c: 450 }, { a: 400, b: 300, c: 450 }, { a: 200, b: { guess: 229, low: 200, high: 450 }, c: 450 });
     expect(plans(items, 'a').one_store).toMatchObject({ totalCents: 1129, estimatedItems: 1, savingCents: 50 }); // 14,00 against 13,50
   });
+  test('it is counted from the least the usual shop can ask (S-34)', () => {
+    const coffee = (a: Price) => plans(list({ a, b: 549 }, { a: 1000, b: 1000 }), 'a').one_store.savingCents;
+    expect([coffee(799), coffee({ real: 799, low: 499 })]).toEqual([250, -50]);
+    // the usual shop is not known to have it: nothing saved where it is cheapest, a loss elsewhere, and a loss too when the usual shop may ask less
+    const only = (usual: Record<string, Price>) => plans(list({ b: 300, c: 280, ...usual }, { a: 1000, b: 900, c: 1000 }, { a: 1000, b: 900, c: 1000 }, { a: 1000, b: 900, c: 1000 }), 'a').one_store;
+    expect(only({})).toMatchObject({ savingCents: 280, byStore: { b: [1, 2, 3, 4] } });
+    expect(only({ a: { guess: 290, low: 200, high: 290 } }).savingCents).toBe(200);
+  });
   test('two shops that have more, or other, products than one shop has: there is no saving to name', () => {
     expect(split(list({ a: 1000, b: 500 }, { a: 1000 }, { b: 1000 }))).toBeNull();
     expect(split(list({ a: 300, b: 300 }, { a: 300, b: 300 }))).toBeNull(); // one shop has it all for the same
@@ -241,9 +249,16 @@ test('whatever the missing prices turn out to be within their limits, the best s
       for (const kind of ['one_store', 'two_stores', 'per_item'] as const) {
         const plan = p[kind];
         if (plan.estimatedItems > 0 && plan.savingCents! > 0) savesOnGuess++;
-        // against the shelf prices of the usual shop, or the lowest there is
-        const real = (i: PlanItem) => (i.perStore.has('a') && !i.estimated!.has('a') ? i.perStore.get('a')! : Math.min(...[...i.perStore].filter(([s]) => !i.estimated!.has(s)).map(([, c]) => c)));
-        const saves = [...buyers(plan)].reduce((a, [id, s]) => { const i = items[id - 1]; return a + real(i) - (i.estimated!.has(s) ? cost(s, i, 1) : i.perStore.get(s)!); }, 0);
+        // against the least the usual shop can ask; what it is not known to have would be bought where it is cheapest, or there after all
+        const saves = [...buyers(plan)].reduce((a, [id, s]) => {
+          const i = items[id - 1];
+          if (s === 'a') return a;
+          const pays = cost(s, i, 1), usual = i.perStore.has('a') ? cost('a', i, 0) : Infinity;
+          if (i.perStore.has('a') && !i.estimated!.has('a')) return a + usual - pays;
+          const real = [...i.perStore.keys()].filter((x) => !i.estimated!.has(x));
+          const cheapest = real.includes(s) && real.every((x) => i.perStore.get(x)! >= i.perStore.get(s)!);
+          return a + Math.min(usual - pays, cheapest ? 0 : Math.min(...real.map((x) => cost(x, i, 0))) - pays);
+        }, 0);
         if (saves < plan.savingCents!) throw new Error(`list ${n}: ${kind} saves ${saves}, named is ${plan.savingCents}`);
       }
     }

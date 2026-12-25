@@ -9,7 +9,11 @@ test.each([
   ['12 x 0,33 l', 3.96, 'l'], ['12x100 ml', 1.2, 'l'], ['6 x 1.5 L', 9, 'l'], ['4 x 90 g', 0.36, 'kg'], ['2 x 100 g', 0.2, 'kg'], ['4 x 2.4 liter', 9.6, 'l'], ['8 x 0,25 l', 2, 'l'], ['430 gram.', 0.43, 'kg'],
   ['75 centiliter', 0.75, 'l'], ['500 mililiters', 0.5, 'l'], ['2 liters', 2, 'l'], ['400 grm', 0.4, 'kg'], // spellings of the public price file
 ])('parseSize %s', (text, size, unit) => expect(parseSize(text)).toEqual({ sizeNorm: size, unit }));
-test.each(['Tros', '24 wasbeurten', '', null, undefined])('parseSize %s has no size', (t) => expect(parseSize(t as string)).toEqual({ sizeNorm: null, unit: null }));
+// Clarity C11 (S-33): what is counted is read as pieces, or 8 rolls and 16 rolls have the same unknown size.
+test.each([
+  ['8 rollen', 8], ['1 rol', 1], ['24 wasbeurten', 24], ['1 wasbeurt', 1], ['30 tabletten', 30], ['36 capsules', 36], ['20 zakjes', 20], ['12 plakjes', 12], ['10 plakken', 10], ['40 pads', 40], ['12 cups', 12], ['64 doekjes', 64], ['4 x 20 zakjes', 80],
+])('parseSize %s: pieces', (text, size) => expect(parseSize(text)).toEqual({ sizeNorm: size, unit: 'pc' }));
+test.each(['Tros', '4 porties', '', null, undefined])('parseSize %s has no size', (t) => expect(parseSize(t as string)).toEqual({ sizeNorm: null, unit: null }));
 
 test('productSize: a multipack in the title beats the single unit in the subtitle; otherwise the subtitle, then the title tail', () => {
   expect(productSize('Campina Langlekker Halfvolle Melk Multipack Mini\'s 6 x 200 ml', '200 ml')).toEqual({ sizeNorm: 1.2, unit: 'l' });
@@ -19,6 +23,8 @@ test('productSize: a multipack in the title beats the single unit in the subtitl
   expect(productSize('Campina Langlekker halfvolle melk 12 x  1 L', '12 x 1 liter')).toEqual({ sizeNorm: 12, unit: 'l' });
   expect(productSize('Jumbo Dole Bananen 5 Stuks', '')).toEqual({ sizeNorm: 5, unit: 'pc' });
   expect(productSize('Jumbo Fruit Pakket', '')).toEqual({ sizeNorm: null, unit: null });
+  expect(productSize('Page Toiletpapier Original 8 Rollen', '')).toEqual({ sizeNorm: 8, unit: 'pc' });
+  expect(productSize('Robijn Wasmiddel Color 24 wasbeurten', '')).toEqual({ sizeNorm: 24, unit: 'pc' });
 });
 
 // A date with no year: the end is the year nearest today, the start the latest year not after the end.

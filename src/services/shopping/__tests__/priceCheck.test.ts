@@ -259,4 +259,41 @@ describe('a question that failed', () => {
     const { r, ids } = await run([src('ah', []), slow], 20);
     expect([r.unanswered, r.failed.map((f) => f.store)]).toEqual([{ jumbo: ids }, ['jumbo']]);
   });
+  // S-31: the question whose time was up stayed among the open ones, and every later check of that product waited for it.
+  test('the next check asks again what never got an answer', async () => {
+    const { db } = makeTestDb();
+    const { listId, ids } = await listWith(db, texts, ['ah', 'jumbo']);
+    const calls: string[] = [];
+    const slow = fakeSource({ id: 'jumbo-app', stores: ['jumbo'], search: (q) => { calls.push(q.text); return calls.length <= 4 ? Promise.reject(new PriceSourceUnavailable('network')) : calls.length === 5 ? new Promise(() => {}) : Promise.resolve([fakeQuote('jumbo', q.text)]); } });
+    const check = () => runPriceCheck(db, listId, { fetch: fetchStub, now: NOW, sources: [src('ah', []), slow], retryMs: 20 });
+    expect((await check()).unanswered).toEqual({ jumbo: ids });
+    const next = await check();
+    expect([next.unanswered, next.failed, ids.every((id) => next.quotes.get(id)!.some((q) => q.store === 'jumbo'))]).toEqual([{}, [], true]);
+  });
+  test('an answer that comes after its time leaves the question alone that a later check has open', async () => {
+    const { db } = makeTestDb();
+    const { listId, ids } = await listWith(db, ['milk'], ['jumbo']);
+    const calls: { yes: (q: ReturnType<typeof fakeQuote>[]) => void; no: (e: Error) => void }[] = [];
+    const gate = fakeSource({ id: 'jumbo-app', stores: ['jumbo'], search: () => new Promise((yes, no) => { calls.push({ yes, no }); if (calls.length === 1) no(new PriceSourceUnavailable('network')); }) });
+    const check = () => runPriceCheck(db, listId, { fetch: fetchStub, now: NOW, sources: [gate], retryMs: 20 });
+    const pause = () => new Promise((r) => setTimeout(r, 10));
+    await check(); // the second call is left without an answer
+    const second = check();
+    for (let n = 0; n < 50 && calls.length < 3; n++) await pause();
+    expect(calls).toHaveLength(3);
+    calls[1].no(new PriceSourceUnavailable('network')); // now it fails after all
+    await pause();
+    const third = check(); // at the same time: the same question is asked once
+    await pause();
+    calls.slice(2).forEach((c) => c.yes([fakeQuote('jumbo', 'milk')]));
+    for (const r of [await second, await third]) expect(r.quotes.get(ids[0])).toHaveLength(1);
+    expect(calls).toHaveLength(3);
+  });
+  test('what a shop that fails was asked earlier today is still handed on, to be judged', async () => {
+    const { db } = makeTestDb();
+    const { listId, ids } = await listWith(db, texts, ['jumbo']);
+    await saveQuotes(db, texts.slice(6).map((text) => ({ queryNorm: text, storeKey: 'jumbo', sourceId: 'jumbo-app', kind: 'app' as const, title: text, sizeNorm: null, unit: null, priceCents: 100, unitPriceCents: null, offerJson: null, url: null, fetchedAt: NOW.toISOString(), cachedAt: NOW.toISOString() })));
+    const r = await runPriceCheck(db, listId, { fetch: fetchStub, now: NOW, sources: [jumbo([], () => false)] });
+    expect([[...r.quotes.keys()].sort((a, b) => a - b), r.unanswered]).toEqual([ids.slice(6), { jumbo: ids.slice(0, 6) }]);
+  });
 });

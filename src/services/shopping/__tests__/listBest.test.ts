@@ -2,7 +2,7 @@ import { and, eq } from 'drizzle-orm';
 import { makeTestDb } from '@/data/__tests__/testDb';
 import type { Db } from '@/data/db';
 import { deleteReceipt, insertReceipt } from '@/data/repos/receipts';
-import { addItem, closeList, createList, deleteList, getList, listItems, readListChecks, removeItem, saveQuotes, setListCheck, setPlannedDays, updateItem, updateList, type ListCheck } from '@/data/repos/shopping';
+import { addItem, closeList, createList, deleteList, getList, listItems, readListChecks, removeItem, saveQuotes, saveVerdicts, setListCheck, setPlannedDays, updateItem, updateList, type ListCheck } from '@/data/repos/shopping';
 import { priceQuotes, settings, shoppingItems } from '@/data/schema';
 import type { Offer } from '@/engine/priceTypes';
 import { loadOpenLists } from '@/hooks/useLists';
@@ -10,6 +10,7 @@ import { itemNorm } from '@/normalise/item';
 import { bindLink } from '@/sharing/repo';
 import { listAdapter } from '@/sharing/adapters/list';
 import { refreshListBest } from '../listBest';
+import { EQUIVALENCE_VERSION } from '../shoppingQuestions';
 import { listPriceModel } from '../prices';
 
 // Clarity C11 step 5: the best shop of a list, kept after a check for the Shopping page, which works out no price itself. What it shows must
@@ -17,10 +18,15 @@ import { listPriceModel } from '../prices';
 const NOW = new Date('2026-10-05T10:00:00Z');
 const later = (h: number, m = 0) => new Date(NOW.getTime() + (h * 60 + m) * 60_000);
 type Price = [text: string, store: string, cents: number, o?: { offer?: Offer; askedAt?: Date }];
-const keep = (db: Db, prices: Price[]) => saveQuotes(db, prices.map(([text, storeKey, priceCents, o]) => ({
-  queryNorm: itemNorm(text), storeKey, sourceId: storeKey, kind: 'app' as const, title: text, sizeNorm: null, unit: null, priceCents, unitPriceCents: null,
-  offerJson: o?.offer ? JSON.stringify(o.offer) : null, url: null, fetchedAt: (o?.askedAt ?? NOW).toISOString(), cachedAt: (o?.askedAt ?? NOW).toISOString(),
-})));
+/** Prices of one piece each, judged before to be the product. */
+async function keep(db: Db, prices: Price[]): Promise<void> {
+  const size = { sizeNorm: 1, unit: 'pc' as const };
+  await saveVerdicts(db, prices.map(([text, store]) => ({ wantedNorm: itemNorm(text), store, titleNorm: itemNorm(text), ...size, verdict: 'use' as const, yes: 0.95, promptVersion: EQUIVALENCE_VERSION, judgedAt: NOW.toISOString() })));
+  await saveQuotes(db, prices.map(([text, storeKey, priceCents, o]) => ({
+    queryNorm: itemNorm(text), storeKey, sourceId: storeKey, kind: 'app' as const, title: text, ...size, priceCents, unitPriceCents: null,
+    offerJson: o?.offer ? JSON.stringify(o.offer) : null, url: null, fetchedAt: (o?.askedAt ?? NOW).toISOString(), cachedAt: (o?.askedAt ?? NOW).toISOString(),
+  })));
+}
 // milk and bread: Albert Heijn 3,00, Lidl 2,80
 const PRICES: Price[] = [['melk', 'ah', 100], ['melk', 'lidl', 120], ['brood', 'ah', 200], ['brood', 'lidl', 160]];
 async function listOf(prices: Price[] = PRICES, o: { shoppingDay?: string; stores?: string[] } = {}) {

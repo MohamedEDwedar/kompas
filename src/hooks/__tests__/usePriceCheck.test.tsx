@@ -3,9 +3,13 @@ import { act, renderHook, waitFor } from '@testing-library/react-native';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { makeTestDb } from '@/data/__tests__/testDb';
 import type { Db } from '@/data/db';
-import { addItem, createList, getList, listItems, readListChecks, setListCheck, setPlanned, type ListCheck } from '@/data/repos/shopping';
+import { addItem, createList, getList, listItems, readListChecks, removeItem, saveVerdicts, setListCheck, setPlanned, updateItem, updateList, type ListCheck } from '@/data/repos/shopping';
 import { PriceSourceUnavailable } from '@/integrations/prices/types';
 import { fakeQuote, fakeSource } from '@/integrations/prices/testing';
+import { itemNorm } from '@/normalise/item';
+import { loadOpenLists } from '../useLists';
+import { listPriceModel } from '@/services/shopping/prices';
+import { EQUIVALENCE_VERSION } from '@/services/shopping/shoppingQuestions';
 import { useSession } from '@/state/session';
 import { forgetChecks, useListPrices, usePriceCheck } from '../usePriceCheck';
 
@@ -182,12 +186,19 @@ describe('the price file fails for every shop', () => {
   });
 });
 
+const GOODS = ['Melk', 'Brood', 'Kaas', 'Boter', 'Thee', 'Eieren'];
+/** A shop that has everything but the tahini, one piece for `cents`; each judged before to be the product. */
+async function shopAt(db: Db, store: string, cents: number, hold?: Promise<void>, calls: string[] = []) {
+  const size = { sizeNorm: 1, unit: 'pc' as const };
+  await saveVerdicts(db, GOODS.map((x) => ({ wantedNorm: itemNorm(x), store, titleNorm: itemNorm(x), ...size, verdict: 'use' as const, yes: 0.95, promptVersion: EQUIVALENCE_VERSION, judgedAt: NOW.toISOString() })));
+  return fakeSource({ id: `${store}-app`, stores: [store], search: async (q) => { calls.push(q.text); await hold; return q.text === 'Tahin' ? [] : [fakeQuote(store, q.text, { ...size, priceCents: cents, sourceId: `${store}-app` })]; } });
+}
+
 // Clarity C11 step 5: a finished check keeps the list's best shop for the Shopping page, and has it read again.
 test('a check keeps the best shop of the whole list; one that left products out keeps none', async () => {
   const { db, list } = await fixture();
-  const shop = (store: string, cents: number) => fakeSource({ id: `${store}-app`, stores: [store], search: async (q) => (q.text === 'Tahin' ? [] : [fakeQuote(store, q.text, { priceCents: cents, sourceId: `${store}-app` })]) });
   const refreshed = jest.spyOn(QueryClient.prototype, 'invalidateQueries');
-  const r = await mount(list, [], undefined, [shop('ah', 100), shop('lidl', 90)]);
+  const r = await mount(list, [], undefined, [await shopAt(db, 'ah', 100), await shopAt(db, 'lidl', 90)]);
   await act(async () => { r.result.current.check.start(); });
   await waitFor(() => expect(r.result.current.check.running).toBe(false));
   expect((await readListChecks(db, [list])).get(list)).toMatchObject({ complete: true, best: { store: 'lidl', cents: 270, estimated: false } });
@@ -208,11 +219,46 @@ test('a check keeps the best shop of the whole list; one that left products out 
 
 test('a shop that does not answer, twice: no best shop is kept, although the others are complete', async () => {
   const { db, list, ids } = await fixture();
-  const shop = (store: string, cents: number) => fakeSource({ id: `${store}-app`, stores: [store], search: async (q) => [fakeQuote(store, q.text, { priceCents: cents, sourceId: `${store}-app` })] });
-  const r = await mount(list, [], undefined, [shop('ah', 100), shop('lidl', 90), fakeSource({ id: 'jumbo-app', stores: ['jumbo'], search: async () => { throw new PriceSourceUnavailable('HTTP 403'); } })]);
+  const r = await mount(list, [], undefined, [await shopAt(db, 'ah', 100), await shopAt(db, 'lidl', 90), fakeSource({ id: 'jumbo-app', stores: ['jumbo'], search: async () => { throw new PriceSourceUnavailable('HTTP 403'); } })]);
   await act(async () => { r.result.current.check.start(); });
   await waitFor(() => expect(r.result.current.check.running).toBe(false));
   expect((await readListChecks(db, [list])).get(list)).toMatchObject({ complete: false, failed: { jumbo: ids }, best: null });
+});
+
+// S-30: the shops are asked about the list as it was when the check began. What came in since was asked nowhere.
+describe('a list that changes while its prices are checked', () => {
+  type Edit = [what: string, edit: (db: Db, list: number, ids: number[]) => Promise<unknown>, undo?: (db: Db, list: number, ids: number[]) => Promise<unknown>];
+  const edits: Edit[] = [
+    ['nothing', async () => undefined],
+    ['a shop switched on', (db, l) => updateList(db, l, { stores: ['ah', 'lidl', 'jumbo'] }, NOW), (db, l) => updateList(db, l, { stores: ['ah', 'lidl'] }, NOW)],
+    ['a product a partner adds', (db, l) => addItem(db, { listId: l, text: 'Eieren', productId: null, origin: 'typed' }, NOW), async (db, l) => removeItem(db, (await listItems(db, l)).find((i) => i.text === 'Eieren')!.id, NOW)],
+    ['another quantity', (db, _l, ids) => updateItem(db, ids[0], { qty: 3 }, NOW), (db, _l, ids) => updateItem(db, ids[0], { qty: 1 }, NOW)],
+    ['another shopping day', (db, l) => updateList(db, l, { shoppingDay: '2026-09-26' }, NOW), (db, l) => updateList(db, l, { shoppingDay: '2026-09-25' }, NOW)],
+  ];
+  test.each(edits)('%s', async (what, edit, undo) => {
+    const { db, list, ids } = await fixture(GOODS.slice(0, 5)); // and the tahini: with another product still five of seven have a price
+    await updateList(db, list, { stores: ['ah', 'lidl'] }, NOW);
+    const gate = holdSources();
+    const calls: string[] = [];
+    const r = await mount(list, [], undefined, [await shopAt(db, 'ah', 100, gate.open, calls), await shopAt(db, 'lidl', 90, gate.open)]);
+    const named = async () => {
+      const m = (await listPriceModel(db, (await getList(db, list))!, NOW, async () => null, { whole: true })).model!;
+      return [m.totals.find((x) => x.best)?.store ?? null, (await loadOpenLists(db, NOW)).find((l) => l.id === list)!.best?.store ?? null];
+    };
+    await act(async () => { r.result.current.check.start(); });
+    await waitFor(() => expect(calls.length).toBeGreaterThan(0));
+    await edit(db, list, ids);
+    await act(async () => { gate.release(); });
+    await waitFor(() => expect(r.result.current.check.running).toBe(false));
+    const none = [null, null], lidl = ['lidl', 'lidl'];
+    expect([what, await named()]).toEqual([what, undo ? none : lidl]);
+    if (!undo) return;
+    await undo(db, list, ids); // back to the list that was asked about: its outcome was worked out for the other one
+    expect(await named()).toEqual(none);
+    await act(async () => { r.result.current.check.start(); });
+    await waitFor(() => expect(r.result.current.check.running).toBe(false));
+    expect(await named()).toEqual(lidl);
+  });
 });
 
 test('when the outcome cannot be kept, the older one goes too', async () => {
