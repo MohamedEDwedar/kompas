@@ -1,6 +1,7 @@
-// The household frames' made-up data (prototype/parts/4d-shopping-sharing-screens.html Screen/PlanWishlist-Shared, PlanGoals-Shared,
+// The household frames' made-up data (prototype/parts/4d-shopping-sharing-screens.html Screen/PlanWishlist-Shared, PlanSavings-Shared,
 // Todo-Shared; the list's markers are in listDetail.ts): Sara and Mohamed, shown only on the `?state=shared` routes so the plain demo
 // frames stay as they are. The times are strings as the frames show them.
+import type { GoalRow } from '@/data/repos/goals';
 import type { GoalsModel } from '@/hooks/useGoals';
 import type { WishlistModel } from '@/hooks/useWishlist';
 import type { TaskSource } from '@/hooks/useTasks';
@@ -38,6 +39,12 @@ export function demoSharedGoals(lang: Lang): GoalsModel {
     afterBuffer: [{ id: 2, label: trStored('New laptop', lang), sub: afterBufferNote(eur(140000), lang), valueCents: 0, marker: mv(MOHAMED, 'added', '3 Sep') }],
   };
 }
+
+/** Screen/PlanSavings-Empty: a payday and goals, but no booking yet. The database of that state has no goals: the empty Plan hub reads the same one. */
+export const DEMO_GOALS: GoalRow[] = fixture.goals!.map((g) => ({
+  id: g.id!, label: g.label, targetCents: g.targetCents, monthlyContributionCents: g.monthlyContributionCents, deadline: null, savingsAccountShort: 'spaar',
+  manualBalanceCents: g.manualBalanceCents ?? 0, savedCents: g.manualBalanceCents ?? 0, isBuffer: !!g.isBuffer,
+}));
 
 /** Screen/StoreDetail-Shared: two purchases Sara shared for the demo's Albert Heijn. */
 export function demoStoreHousehold(lang: Lang) {

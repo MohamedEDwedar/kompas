@@ -2,7 +2,6 @@ import { buildPlanHub } from '../usePlan';
 import { buildFixed } from '../useFixed';
 import { buildFixedDetail } from '../useFixedDetail';
 import { buildBudgets } from '../useBudgets';
-import { buildProvisions } from '../useProvisions';
 import { buildGoals } from '../useGoals';
 import { buildIncome } from '../useIncome';
 import { buildLiabilities } from '../useLiabilities';
@@ -82,30 +81,6 @@ test('budgets table, every row in the prototype BUDGETS order', () => {
   const ar = buildBudgets({ ...fixtureViews(fixture), now: DEMO_NOW, lang: 'ar' });
   expect(ar.total).toBe(arText('⁦١٬١٢٠ يورو⁩ في الفترة · ٢٤ أغسطس – ٢٣ سبتمبر'));
   expect(ar.rows.map((r) => r.label)).toEqual(['البقالة', 'الأكل خارج المنزل', 'التوصيل', 'القهوة والوجبات الخفيفة', 'المواصلات', 'الملابس', 'أخرى']);
-});
-test('provisions month strip and rows (prototype/parts/3-scan-plan.html:141,146-149)', () => {
-  const v = fixtureViews(fixture);
-  const m = buildProvisions({ now: DEMO_NOW, lang: 'nl', demo: true, provisionsCents: v.provisionsCents, provisions: v.provisions, calendarEvents: v.calendarEvents });
-  expect(m.meta).toBe('€ 165 per maand opzij');
-  expect(m.months.filter((mo) => mo.on).map((mo) => mo.label)).toEqual(['jan', 'mrt', 'apr', 'mei', 'jul', 'nov', 'dec']);
-  expect(m.rows.map((r) => r.label)).toEqual(['Vakantie', 'Eigen risico', 'APK & onderhoud', 'Vakantiegeld']);
-  expect(m.rows.map((r) => r.meta)).toEqual(['juli · € 1.200 per jaar', 'januari · € 385 per jaar', 'april · € 400 per jaar', 'mei · inkomen']);
-  expect(m.rows.map((r) => r.amountText)).toEqual(['€ 100 /mnd', '€ 32 /mnd', '€ 33 /mnd', '+ € 1.960']);
-  expect(m.rows.map((r) => r.coveredLabel)).toEqual(['gedekt', 'gedekt', 'niet gedekt', null]);
-  // review fix (2026-09-23): `covered` is the raw boolean the chip's status colour reads — the screen
-  // must not re-derive it by string-comparing coveredLabel against a translated "niet gedekt".
-  expect(m.rows.map((r) => r.covered)).toEqual([true, true, false, null]);
-  // task-7-brief.md: id (provision id for cost rows, calendar event id for the income row) — the
-  // screen's own pressable/non-pressable split (3-scan-plan.html:146-149) keys off this.
-  expect(m.rows.map((r) => r.id)).toEqual([1, 2, 3, 4]);
-  // R3 fix #2: at least one localised-content assertion per builder.
-  const en = buildProvisions({ now: DEMO_NOW, lang: 'en', demo: true, provisionsCents: v.provisionsCents, provisions: v.provisions, calendarEvents: v.calendarEvents });
-  expect(en.rows.map((r) => r.meta)).toEqual(['July · €1,200 per year', 'January · €385 per year', 'April · €400 per year', 'May · income']);
-  expect(en.rows.map((r) => r.coveredLabel)).toEqual(['covered', 'covered', 'not covered', null]);
-  // task-5-fix3.md item 1.
-  const ar = buildProvisions({ now: DEMO_NOW, lang: 'ar', demo: true, provisionsCents: v.provisionsCents, provisions: v.provisions, calendarEvents: v.calendarEvents });
-  expect(ar.rows.map((r) => r.meta)).toEqual([arText('يوليو · ⁦١٬٢٠٠ يورو⁩ في السنة'), arText('يناير · ⁦٣٨٥ يورو⁩ في السنة'), arText('أبريل · ⁦٤٠٠ يورو⁩ في السنة'), 'مايو · دخل']);
-  expect(ar.rows.map((r) => r.coveredLabel)).toEqual(['مغطّى', 'مغطّى', 'غير مغطّى', null]);
 });
 // Clarity C6: the demo's three yearly costs are fixed costs it sets money aside for.
 test('the demo\'s yearly costs are not in the hub\'s 1.830 and 14 items, and Holiday has a page of its own', () => {

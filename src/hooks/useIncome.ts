@@ -66,10 +66,11 @@ export function buildIncome(i: IncomeInput): IncomeModel {
         ? monthlyOnDay(s.dayOfMonth, i.lang)
         : s.month != null
           ? yearlyInMonth(MONTH_NAMES[s.month - 1], i.lang)
-          : '',
+          : s.cadence === 'yearly' ? t('yearly-2', i.lang) : '',
       amountCents: s.amountCents,
       amountMuted: !established,
       primary: s.isPrimary,
+      ...(s.cadence === 'yearly' && s.month == null && { monthUnknown: true }),
       edit: { id: s.id, label: s.label, amountCents: s.amountCents, cadence: s.cadence, anchorDate: s.anchorDate, dayOfMonth: s.dayOfMonth, month: s.month, isPrimary: s.isPrimary },
     };
   });

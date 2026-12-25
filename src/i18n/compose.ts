@@ -429,22 +429,14 @@ export const perMonthOnTrack = (amount: string, lang?: Lang) => tr(`${amount} pe
 export const outstandingAtProvider = (amount: string, n: number, nextDayLabel: string, lang?: Lang) =>
   tr(`${amount} at ${n} ${plural(n, 'provider', 'providers')} · next instalment ${nextDayLabel}`, lang);
 export const incomeMonthlyOnDay = (amount: string, day: number, lang?: Lang) => tr(`${amount} per month · payday the ${ordinal(day)}`, lang);
-// PlanIncome's per-source subtitle for a yearly source ("yearly, May"). monthLabel is the English month name (MONTH_NAMES in src/lib/dates.ts).
+// The line of a yearly income or fixed cost ("yearly, May"). monthLabel is the English month name (MONTH_NAMES in src/lib/dates.ts).
 export const yearlyInMonth = (monthLabel: string, lang?: Lang) => tr(`yearly, ${monthLabel}`, lang);
 
-// PlanGoals' Buffer kv ("€ 960" + "of € 3.000 · 32 %", two separate DOM nodes — task-5-fix1.md minors)
+// Savings' Buffer kv ("€ 960" + "of € 3.000 · 32 %", two separate DOM nodes — task-5-fix1.md minors)
 // and a parked goal's "after buffer" sub-label (shown while its own monthly contribution is 0, waiting for
 // the buffer to fill first).
 export const ofTargetPct = (targetAmount: string, pct: number, lang?: Lang) => tr(`of ${targetAmount} · ${pct} %`, lang);
 export const afterBufferNote = (amount: string, lang?: Lang) => tr(`${amount} · after buffer`, lang);
-
-// PlanProvisions' real (non-demo) cost-row text — the demo's own 3 rows use a literal dictionary id per
-// row (src/data/demo/provisions.ts) instead, since no formula reproduces those three exactly (task-5-
-// fix1.md ruling R4). A real provision translates fully for any month/amount: the prototype has an
-// anchored rule for each shape (9-i18n.html / 8-ar.html, "per year" and "/mo") and a dictionary entry
-// for every full month name (10-extra-i18n.html). monthLabel is the English month name.
-export const provisionAnnual = (monthLabel: string, amount: string, lang?: Lang) => tr(`${monthLabel} · ${amount} per year`, lang);
-export const perMonthSetAside = (amount: string, lang?: Lang) => tr(`${amount} /mo`, lang);
 
 // PlanFixed's own summary line ("€ 1.830 per month · paid € 680 this period, € 1.150 to go") — the
 // demo's own literal has a dictionary id (task-5-fix1.md), real (non-demo) totals compose through here
@@ -576,7 +568,6 @@ export const contractEndsOn = (kind: string, label: string, day: string, lang?: 
 export const noticeUntilCompare = (day: string, lang?: Lang) => tr(`Notice period until ${day}. Compare providers.`, lang);
 export const liabilityOn = (label: string, amount: string, day: string, lang?: Lang) => named(`NAME ${amount} on ${day}`, label, lang);
 export const balanceShortForInstalment = (lang?: Lang) => tr('Your balance after fixed costs does not cover this instalment.', lang);
-export const upcomingNotCovered = (label: string, days: number, lang?: Lang) => named(`NAME in ${days} days, not covered`, label, lang);
 export const amountExpected = (amount: string, lang?: Lang) => tr(`${amount} expected.`, lang);
 export const bankExpiresIn = (days: number, lang?: Lang) => tr(days <= 0 ? 'Bank connection ends today' : days === 1 ? 'Bank connection expires in 1 day' : `Bank connection expires in ${days} days`, lang);
 export const sourceFailing = (source: string, lang?: Lang) => named('NAME is not fetching receipts', source, lang);

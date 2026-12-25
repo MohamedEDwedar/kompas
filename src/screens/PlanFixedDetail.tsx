@@ -114,13 +114,16 @@ export function PlanFixedDetail({ id }: { id: number }) {
     );
   }
 
-  // "Bewerken": outside demo the sheet edits this commitment; the demo keeps the prototype's Disney+ sheet.
+  // "Bewerken": outside demo the sheet edits this commitment; the demo keeps the prototype's Disney+ sheet. A cost another member shared has no commitment here to edit.
+  const edit = id < 0 ? undefined : () => openSheet('candidate', demo ? undefined : { ...model.candidate, id });
+  const yearly = model.yearly;
+  const seen = model.bankSeen !== false; // a quarterly or yearly cost the bank has never shown has no History and no Seen
+  const frame = demoState || (demo ? (yearly ? (yearly.dueMonth ? '-yearly' : '-nomonth') : model.contract ? '-contract' : '') : '');
   return (
-    <View testID={`screen-plan-fixed-detail${demoState || (demo && model.contract ? '-contract' : '')}`} style={{ flex: 1, backgroundColor: color.paper }}>
+    <View testID={`screen-plan-fixed-detail${frame}`} style={{ flex: 1, backgroundColor: color.paper }}>
       <ScreenHeader
         back={{ label: t('fixed-costs', lang), onPress: () => goBack(router, '/plan/fixed') }}
-        // A cost another member shared has no commitment here to edit.
-        right={id < 0 ? undefined : <Button label={t('edit', lang)} variant="text" onPress={() => openSheet('candidate', demo ? undefined : { ...model.candidate, id })} />}
+        right={edit && <Button label={t('edit', lang)} variant="text" onPress={edit} />}
       />
       <ScrollView contentContainerStyle={{ paddingHorizontal: space.screen, paddingBottom: 24 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 4 }}>
@@ -133,7 +136,13 @@ export function PlanFixedDetail({ id }: { id: number }) {
 
         <Card padded={false} style={{ marginTop: 16, paddingVertical: 12, paddingHorizontal: 16 }}>
           <KvRow k={t('amount', lang)} v={<MoneyText cents={model.amountCents} size="m" />} />
-          <KvRow k={t('this-period', lang)} v={<Chip label={model.status.text} variant="status" status={model.status.tone} sm />} />
+          {yearly && (
+            <KvRow k={t('due-month', lang)} v={yearly.dueMonth != null ? <Txt style="meta">{yearly.dueMonth}</Txt>
+              : edit ? <Button label={t('month-unknown-edit', lang)} variant="text" padding={0} height={24} onPress={edit} /> : <Txt style="meta">—</Txt>} />
+          )}
+          {yearly && <KvRow k={t('set-aside-per-month', lang)} v={<MoneyText cents={yearly.reserveCents} size="m" />} onPress={edit} />}
+          {yearly?.calculated && <Txt style="meta" color={color['ink-2']} textStyle={{ marginBottom: 8 }}>{t('calculated-automatically-adjust-if-you-like', lang)}</Txt>}
+          {model.status.text !== '' && <KvRow k={t('this-period', lang)} v={<Chip label={model.status.text} variant="status" status={model.status.tone} sm />} />}
           <KvRow k={t('category', lang)} v={<Chip label={model.categoryLabel} variant="category" categoryKey={model.categoryKey} sm />} />
         </Card>
 
@@ -156,13 +165,13 @@ export function PlanFixedDetail({ id }: { id: number }) {
           </>
         )}
 
-        <SectionHeader title={t('history', lang)} />
-        <Card padded={false} style={{ paddingVertical: 14, paddingHorizontal: 16 }}>
+        {seen && <SectionHeader title={t('history', lang)} />}
+        {seen && <Card padded={false} style={{ paddingVertical: 14, paddingHorizontal: 16 }}>
           {/* prototype/parts/7b-extra-js.html:39 spark(..., 340, 60, 'var(--cat-wonen)') — 340 is also
               the real content width here (412 screen − 2×20 space.screen − 2×16 card padding). */}
           <Sparkline points={model.series} width={340} height={60} color={categoryColor(model.categoryKey)} />
           <Txt style="meta" color={color['ink-2']} textStyle={{ marginTop: 8 }}>{model.seriesCaption}</Txt>
-        </Card>
+        </Card>}
 
         <SectionHeader title={t('contract', lang)} />
         {/* prototype: ContractSection — the optional contract facts; a fixed cost with none offers to add them. */}
@@ -177,12 +186,12 @@ export function PlanFixedDetail({ id }: { id: number }) {
           </Card>
         ) : (
           <List card>
-            <ListRow two tile={{ icon: 'file', color: categoryColor('contracten') }} title={t('add-contract-details', lang)} sub={t('type-provider-end-date-notice', lang)} chevron onPress={() => openSheet('candidate', demo ? undefined : { ...model.candidate, id })} />
+            <ListRow two tile={{ icon: 'file', color: categoryColor('contracten') }} title={t('add-contract-details', lang)} sub={t('type-provider-end-date-notice', lang)} chevron={!!edit} onPress={edit} />
           </List>
         )}
 
-        <SectionHeader title={t('seen', lang)} />
-        <SeenList rows={model.history.map((h) => ({ date: h.date, cents: h.amountCents }))} />
+        {seen && <SectionHeader title={t('seen', lang)} />}
+        {seen && <SeenList rows={model.history.map((h) => ({ date: h.date, cents: h.amountCents }))} />}
 
         {id > 0 && <Button
           label={t('no-longer-active', lang)}

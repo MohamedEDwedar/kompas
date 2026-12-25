@@ -7,13 +7,11 @@ import { listUnlinkedReceipts } from '../receipts';
 import { listBudgetsWithSpend } from '../budgets';
 import { fixedDueAndPaid, fixedFound, getCommitmentPaidThisCycle, listCommitmentDetails, listCommitments } from '../commitments';
 import { listLiabilityPurchases } from '../liabilities';
-import { listCalendarEvents, listProvisions } from '../provisions';
 import { buildFixed } from '@/hooks/useFixed';
 import { buildFixedDetail } from '@/hooks/useFixedDetail';
 import { buildBudgets } from '@/hooks/useBudgets';
 import { buildPlanHub } from '@/hooks/usePlan';
-import { buildProvisions } from '@/hooks/useProvisions';
-import { fixedSummary, perPeriod, perPeriodRange, provisionAnnual } from '@/i18n/compose';
+import { fixedSummary, perPeriod, perPeriodRange } from '@/i18n/compose';
 import { formatCents } from '@/lib/money';
 import { fixtureViews } from '@/hooks/__tests__/views';
 import { fixture } from '../../demo/fixture';
@@ -407,23 +405,6 @@ test('demo: false exercises every non-demo branch end to end (repos through buil
     budgetsTotalCents,
   });
   expect(hub.rows.find((r) => r.key === 'budgets')!.value).toBe(perPeriod(formatCents(budgetsTotalCents, { lang: 'nl', whole: true }), 'nl'));
-
-  // buildProvisions: cost-row meta/amountText are composed from the real row, not the PROVISION_TEXT_IDS
-  // literal; the income row's meta falls back to the generic "<month> · inkomen" shape. The demo keeps its yearly costs as
-  // fixed costs (Clarity C6), so the screen's provisions are made from them here.
-  const yearly = await db.select().from(fixedCosts).where(eq(fixedCosts.cadence, 'yearly'));
-  await db.insert(provisionsTable).values(yearly.map((c) => ({ label: c.label, annualAmountCents: c.amountCents, monthlySetAsideCents: c.reserveCents!, nextDue: `2027-${String(c.dueMonth).padStart(2, '0')}-01`, categoryId: c.categoryId, active: 1 })));
-  const provisions = await listProvisions(db);
-  const calendarEvents = await listCalendarEvents(db);
-  const provisionsCents = provisions.reduce((a, p) => a + p.monthlySetAsideCents, 0);
-  const provisionsModel = buildProvisions({ now: DEMO_NOW, lang: 'nl', demo: false, provisionsCents, provisions, calendarEvents });
-  const vakantie = provisions.find((p) => p.label === 'Vakantie')!;
-  const [, nextMonth] = vakantie.nextDue!.split('-').map(Number);
-  const monthsFull = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
-  expect(provisionsModel.rows[0].meta).toBe(provisionAnnual(monthsFull[nextMonth - 1], formatCents(vakantie.annualAmountCents, { lang: 'nl', whole: true }), 'nl'));
-  // Final review M4: the same blind spot as buildFixed above. A perturbed annual amount must change the meta.
-  const perturbed = provisions.map((p) => (p === vakantie ? { ...p, annualAmountCents: p.annualAmountCents + 10000 } : p));
-  expect(buildProvisions({ now: DEMO_NOW, lang: 'nl', demo: false, provisionsCents, provisions: perturbed, calendarEvents }).rows[0].meta).not.toBe(provisionsModel.rows[0].meta);
 
   // buildFixedDetail (Huur, id 1): demo-only fields (history/contract/seriesCaption) are empty; status
   // still composes from the real paidThisCycle (fix #6).

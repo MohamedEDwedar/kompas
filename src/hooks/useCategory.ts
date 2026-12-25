@@ -46,6 +46,8 @@ export interface CategoryInput {
   /** The page's own category when it has no budget. */
   plain?: { key: string; label: string; spentCents: number };
   analytics: typeof demoAnalytics;
+  /** The category's Money row of this period, for one with a budget. */
+  moneyCents?: number;
   demo?: boolean; // false: real series, whose chart maximum must also fit the median and Nibud lines
 }
 
@@ -72,6 +74,7 @@ export function buildCategory(i: CategoryInput, key: string): CategoryModel | nu
     medianCents: b.medianCents,
     referenceCents: b.referenceCents,
     stores: key === CATEGORY_KEY.groceries ? i.analytics.stores : [],
+    ...(b.limitCents != null && i.moneyCents !== undefined && i.moneyCents !== b.spentCents && { differs: true }),
   };
 }
 
@@ -89,6 +92,8 @@ export function useCategory(key: string) {
       // Without a budget the page is the category's Money row, headline and bars; with one, the budget's own spend.
       const budgeted = budgets.some((b) => b.key === key);
       const series = await getCategorySeries(db, key, demo, cycle, salaryDates, budgeted ? categorySpendMany : categoryOutMany);
+      // The budget counts cash and orders in full, the Money row what left the account: the page says so when they are not the same (the demo in its own frame).
+      const moneyCents = !budgeted ? undefined : demo ? (state === 'differs' ? 0 : undefined) : (await categoryOutMany(db, [cycle], key))[0];
       let plain: CategoryInput['plain'];
       if (!budgeted) {
         const found = (await categoryRows(db)).find((c) => c.key === key);
@@ -98,7 +103,7 @@ export function useCategory(key: string) {
           plain = { key, label: found.name, spentCents: rows.find((c) => c.key === key)?.cents ?? 0 };
         }
       }
-      return buildCategory({ now, lang, demo, plain, cycle: { elapsed: cycle.elapsed, days: cycle.days, end: cycle.end }, budgets, analytics: { ...analyticsFor(demo), [key === CATEGORY_KEY.groceries ? 'groceries12' : 'fixedSeries']: series } }, key);
+      return buildCategory({ now, lang, demo, plain, moneyCents, cycle: { elapsed: cycle.elapsed, days: cycle.days, end: cycle.end }, budgets, analytics: { ...analyticsFor(demo), [key === CATEGORY_KEY.groceries ? 'groceries12' : 'fixedSeries']: series } }, key);
     },
   });
 }

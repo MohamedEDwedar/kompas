@@ -30,9 +30,9 @@ test('a likely payment says so', async () => {
   expect(r.queryByText('Certain')).toBeNull();
 });
 
-// Review of Task 11, M-2: at 200 % text "Left after €3,863.64" took the whole row. The end column is limited, and its text wraps at the end edge.
+// Review of Task 11, M-2: at 200 % text "Left after €3,866.23" took the whole row. The end column is limited, and its text wraps at the end edge.
 test('the amounts take at most a part of the row, so a long name stays readable at large text', async () => {
-  const r = await render(<DueRow title="Inboedel- & aansprakelijkheidsverzekering" when="24 Sep" certainty="Certain" amount="€1,150.00" leftAfter="€3,863.64" />);
+  const r = await render(<DueRow title="Inboedel- & aansprakelijkheidsverzekering" when="24 Sep" certainty="Certain" amount="€1,150.00" leftAfter="€3,866.23" />);
   const end = StyleSheet.flatten(r.getByTestId('due-row-end').props.style);
   expect(end).toMatchObject({ maxWidth: '55%', flexShrink: 1, alignItems: 'flex-end' });
   expect(StyleSheet.flatten(r.getByText(/^Left after/).props.style)).toMatchObject({ textAlign: 'right' });

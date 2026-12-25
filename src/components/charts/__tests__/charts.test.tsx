@@ -6,7 +6,6 @@ import { CycleBars } from '../CycleBars';
 import { BarPair } from '../BarPair';
 import { BarShare } from '../BarShare';
 import { ProgressBar } from '../ProgressBar';
-import { MonthStrip } from '../MonthStrip';
 import { Txt } from '../../primitives/Txt';
 import { processColor } from 'react-native';
 import { color, category } from '@theme';
@@ -69,12 +68,6 @@ test('ProgressBar clamps fraction to 0-100%', async () => {
   await rerender(<ProgressBar fraction={1.5} />);
   expect(getByTestId('progress-fill').props.style.width).toBe('100%');
 });
-test('MonthStrip colours the dot by on/income, and leaves off months on the rule colour', async () => {
-  const { getAllByTestId } = await render(<MonthStrip months={[{ label: 'jan', on: false }, { label: 'feb', on: true }, { label: 'mrt', on: true, income: true }]} />);
-  const dots = getAllByTestId('month-dot').map((el) => el.props.style.backgroundColor);
-  expect(new Set(dots).size).toBe(3); // off, on, on+income are all visually distinct
-});
-
 // `.bar-share{width:64px}` since the 24 Sep 2026 redesign.
 test('BarShare is a 64 px track', async () => {
   const { getByTestId } = await render(<BarShare fraction={0.5} />);

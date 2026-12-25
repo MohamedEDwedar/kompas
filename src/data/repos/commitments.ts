@@ -98,6 +98,8 @@ export async function listCommitmentDetails(db: Db): Promise<CommitmentDetailRow
       notes: commitments.notes,
       amountUnknown: commitments.amountUnknown,
       dueMonth: commitments.dueMonth,
+      reserveCents: commitments.reserveCents,
+      merchantKey: commitments.merchantKey,
       others: sql<number>`(select count(*) from share_members where removed_at is null) > 1`,
       splits: SPLITS,
     })
@@ -129,6 +131,8 @@ export async function listCommitmentDetails(db: Db): Promise<CommitmentDetailRow
       notes: r.notes,
       amountUnknown: !!r.amountUnknown,
       ...(r.dueMonth != null && { dueMonth: r.dueMonth }),
+      ...(r.reserveCents != null && { reserveCents: r.reserveCents }),
+      ...(estimateOf(r.merchantKey, r.detectedJson) && { estimate: true as const }),
       ...(r.others && { householdOn: true as const }),
     };
   });
@@ -141,7 +145,7 @@ export async function listCommitmentDetails(db: Db): Promise<CommitmentDetailRow
   const sid = syntheticIds(data.lines.map((l) => l.shareId));
   const synthetic = data.lines.flatMap((l): CommitmentDetailRow[] => l.attachedId != null || !infos.has(sid.get(l.shareId)!) ? [] : [{
     id: sid.get(l.shareId)!, label: l.label, amountCents: l.amountCents, cadence: l.cadence as CommitmentDetailRow['cadence'], dueDay: l.dueDay ?? 1, categoryKey: l.categoryKey, categoryLabel: names.get(l.categoryKey) ?? l.categoryKey,
-    confirmed: true, detectedSeen: null, lastSeenIso: null, showInFixed: true, provider: null, type: null, startDate: null, endDate: null, noticeDays: null, notes: null, amountUnknown: false, share: infos.get(sid.get(l.shareId)!),
+    confirmed: true, detectedSeen: null, lastSeenIso: null, showInFixed: true, provider: null, type: null, startDate: null, endDate: null, noticeDays: null, notes: null, amountUnknown: false, ...(l.dueMonth != null && { dueMonth: l.dueMonth }), share: infos.get(sid.get(l.shareId)!),
   }]);
   return [...mine, ...synthetic];
 }

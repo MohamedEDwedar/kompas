@@ -39,13 +39,14 @@ function DueRowImpl({ title, when, certainty, amount, leftAfter, short, onPress 
         </View>
       </View>
       {amount != null && (
-        <View style={{ alignItems: 'flex-end' }}>
+        // At large text the name keeps its part of the row: this column takes at most 55 % and its last line wraps at the end edge.
+        <View testID="due-row-end" style={{ alignItems: 'flex-end', flexShrink: 1, maxWidth: '55%' }}>
           <LtrText style="amount">{amount}</LtrText>
           {short ? (
             // A row of its own: a chip sits at the start of a column, this one ends with the amount.
             <View style={{ flexDirection: 'row' }}><Chip sm variant="status" status="over" label={t('not-enough', lang)} /></View>
           ) : leftAfter != null ? (
-            <Txt style="meta" color={color['ink-2']}>{t('left-after', lang)} <Txt style="meta" numeric color={color['ink-2']}>{leftAfter}</Txt></Txt>
+            <Txt style="meta" color={color['ink-2']} textStyle={{ textAlign: lang === 'ar' ? 'left' : 'right' }}>{t('left-after', lang)} <Txt style="meta" numeric color={color['ink-2']}>{leftAfter}</Txt></Txt>
           ) : null}
         </View>
       )}

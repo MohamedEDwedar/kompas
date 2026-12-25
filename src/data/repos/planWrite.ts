@@ -1,7 +1,7 @@
 import { and, desc, eq, gt, inArray, isNull, like, lt, or } from 'drizzle-orm';
 import { amsterdamDay } from '@/lib/dateMath';
 import type { Db } from '../db';
-import { budgets, categories, commitments, goals, incomeSources, provisions, settings, transactions } from '../schema';
+import { budgets, categories, commitments, goals, incomeSources, settings, transactions } from '../schema';
 import { closeOldNotices, closeOpenInvoiceQuestions, closeOpenPriceRises, dropAlertByKey, dropPendingAlerts, endCommitmentAlerts, raiseAlert } from './alerts';
 import { atomic } from '../atomic';
 import { getSetting, setSetting, deleteSetting, invoiceNewestKey } from './settings';
@@ -328,21 +328,7 @@ export async function deactivateCommitment(db: Db, id: number): Promise<void> {
   await syncCommitmentSplit(db, id, now); // out of the plan: the shared cost's split is tombstoned
 }
 
-// ---- Provisions, goals, budgets ------------------------------------------------------------------
-// Without a category a potje goes under 'sparen' (the calendar's potjes do too).
-export type ProvisionKind = 'kosten' | 'inkomen' | 'admin'; // not a category key
-export interface ProvisionInput { id?: number; label: string; annualAmountCents: number; nextDue: string | null; categoryId?: number; kind?: ProvisionKind }
-export async function saveProvision(db: Db, input: ProvisionInput): Promise<number> {
-  const categoryId = input.categoryId ?? (await categoryIdByKey(db, CATEGORY_KEY.savings)) ?? (await categoryIdByKey(db, CATEGORY_KEY.other));
-  const values = { label: input.label, annualAmountCents: input.annualAmountCents, monthlySetAsideCents: Math.round(input.annualAmountCents / 12), nextDue: input.nextDue, ...(input.categoryId != null && { categoryId: input.categoryId }), ...(input.kind && { kind: input.kind }) };
-  if (input.id != null) {
-    await db.update(provisions).set(values).where(eq(provisions.id, input.id));
-    return input.id;
-  }
-  if (categoryId == null) throw new Error('no category for a provision');
-  return (await db.insert(provisions).values({ ...values, categoryId, active: 1 }).returning({ id: provisions.id }))[0].id;
-}
-
+// ---- Goals, budgets ------------------------------------------------------------------------------
 export interface GoalInput { id?: number; label: string; targetCents: number; monthlyContributionCents: number; deadline: string | null; manualBalanceCents: number | null; savingsAccountId?: number | null }
 export async function saveGoal(db: Db, input: GoalInput): Promise<number> {
   const shared = { label: input.label, targetCents: input.targetCents, monthlyContributionCents: input.monthlyContributionCents, deadline: input.deadline, manualBalanceCents: input.manualBalanceCents };

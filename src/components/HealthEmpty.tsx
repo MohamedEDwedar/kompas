@@ -4,13 +4,14 @@ import { useOverlay } from '@/state/overlay';
 import { useSession } from '@/state/session';
 import { t } from '@/i18n';
 
-// prototype/parts/4-insights-settings.html `Screen/InsightsHealth-NoPayday` and `-Empty`: one sentence and one button.
-// `screen`: the whole body of the Health screen; otherwise the Insights card's slot.
-export function HealthEmpty({ reason, screen }: { reason: 'payday' | 'data'; screen?: boolean }) {
+// Why Savings' Health section has no figures (prototype Screen/PlanSavings-NoPayday, -Empty): one sentence and one button, 8 px under the heading in the
+// small EmptyState (24 px above and under it).
+export function HealthEmpty({ reason }: { reason: 'payday' | 'data' }) {
   const router = useRouter();
   const lang = useSession((s) => s.lang);
   const openSheet = useOverlay((s) => s.openSheet);
-  return reason === 'payday'
-    ? <EmptyState icon="heart" text={t('set-your-payday-to-see-your-financial-health', lang)} action={{ label: t('set-your-payday', lang), onPress: () => openSheet('income') }} screen={screen} />
-    : <EmptyState icon="heart" text={t('your-health-appears-after-your-first-bank-import', lang)} action={{ label: t('import-bank-statement', lang), onPress: () => router.push('/settings/sources/import') }} screen={screen} />;
+  const say = reason === 'payday'
+    ? { text: t('set-your-payday-to-see-your-financial-health', lang), action: { label: t('set-your-payday', lang), onPress: () => openSheet('income') } }
+    : { text: t('your-health-appears-after-your-first-bank-import', lang), action: { label: t('add-a-source', lang), onPress: () => router.push('/settings/sources') } };
+  return <EmptyState icon="heart" {...say} paddingTop={32} paddingBottom={24} />;
 }

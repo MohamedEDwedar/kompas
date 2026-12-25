@@ -41,8 +41,9 @@ export function Plan() {
   type Row = PlanHubModel['rows'][number];
   // The frame's own order: the empty hub has Savings before Budgets.
   const rows = model.empty ? EMPTY_HUB_KEYS.flatMap((k) => model.rows.filter((r) => r.key === k)) : model.rows;
-  // Two rows show another screen's figure, from that screen's own read. Without a payday there is no Left to spend: a dash, as on Today, with nothing to explain.
-  const hero = today?.hero;
+  // Two rows show another screen's figure, from that screen's own read. Without a payday, or while Today is in its first run and shows its checklist, there is no
+  // Left to spend: a dash, with nothing to explain.
+  const hero = today?.setup ? null : today?.hero;
   function valueFor(r: Row): string {
     if (r.key === 'left') return hero ? formatCents(hero.safeCents, { lang }) : today ? '—' : '';
     if (r.key === 'due') return due ? thisPeriod(formatCents(due.periodDueCents, { lang, whole: true }), lang) : '';

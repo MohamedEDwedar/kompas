@@ -189,7 +189,7 @@
     },
     "plan-income-nomonth": {
       "route": "/plan/income?state=nomonth",
-      "status": "planned",
+      "status": "done",
       "group": "Plan",
       "label": "Income — month unknown"
     },
@@ -205,39 +205,27 @@
       "group": "Plan",
       "label": "Fixed cost detail"
     },
-    "plan-provisions": {
-      "route": "/plan/provisions",
-      "status": "done",
-      "group": "Plan",
-      "label": "Provisions & calendar"
-    },
-    "plan-goals": {
-      "route": "/plan/goals",
-      "status": "done",
-      "group": "Plan",
-      "label": "Goals"
-    },
     "plan-savings": {
       "route": "/plan/savings",
-      "status": "planned",
+      "status": "done",
       "group": "Plan",
       "label": "Savings and health"
     },
     "plan-savings-shared": {
       "route": "/plan/savings?state=shared",
-      "status": "planned",
+      "status": "done",
       "group": "Plan",
       "label": "Savings and health — shared markers"
     },
     "plan-savings-nopayday": {
       "route": "/plan/savings?state=nopayday",
-      "status": "planned",
+      "status": "done",
       "group": "Plan",
       "label": "Savings and health — no payday"
     },
     "plan-savings-empty": {
       "route": "/plan/savings?state=empty",
-      "status": "planned",
+      "status": "done",
       "group": "Plan",
       "label": "Savings and health — no payment yet"
     },
@@ -297,7 +285,7 @@
     },
     "plan-fixed-yearly": {
       "route": "/plan/fixed?filter=yearly",
-      "status": "planned",
+      "status": "done",
       "group": "Plan",
       "label": "Fixed costs — yearly and quarterly"
     },
@@ -309,13 +297,13 @@
     },
     "plan-fixed-detail-yearly": {
       "route": "/plan/fixed/15",
-      "status": "planned",
+      "status": "done",
       "group": "Plan",
       "label": "Fixed cost detail — yearly"
     },
     "plan-fixed-detail-nomonth": {
       "route": "/plan/fixed/15?state=nomonth",
-      "status": "planned",
+      "status": "done",
       "group": "Plan",
       "label": "Fixed cost detail — month unknown"
     },
@@ -351,7 +339,7 @@
     },
     "insights-category-differs": {
       "route": "/money/category/boodschappen?state=differs",
-      "status": "planned",
+      "status": "done",
       "group": "Money",
       "label": "Category — its budget differs from Money"
     },
@@ -372,24 +360,6 @@
       "status": "done",
       "group": "Inzicht",
       "label": "Product patterns"
-    },
-    "insights-health": {
-      "route": "/plan/health",
-      "status": "done",
-      "group": "Inzicht",
-      "label": "Health"
-    },
-    "insights-health-nopayday": {
-      "route": "/plan/health?state=nopayday",
-      "status": "done",
-      "group": "Inzicht",
-      "label": "Health — no payday"
-    },
-    "insights-health-empty": {
-      "route": "/plan/health?state=empty",
-      "status": "done",
-      "group": "Inzicht",
-      "label": "Health — empty"
     },
     "settings": {
       "route": "/settings",
@@ -679,12 +649,6 @@
       "group": "Delen",
       "label": "Wishlist — shared markers"
     },
-    "plan-goals-shared": {
-      "route": "/plan/goals?state=shared",
-      "status": "done",
-      "group": "Delen",
-      "label": "Goals — shared markers"
-    },
     "plan-liabilities-shared": {
       "route": "/plan/outstanding?state=shared",
       "status": "done",
@@ -806,7 +770,7 @@
     },
     "sh-income-nomonth": {
       "route": "/?sheet=sh-income-nomonth",
-      "status": "planned",
+      "status": "done",
       "label": "IncomeEdit-NoMonth"
     },
     "sh-candidate": {
@@ -878,11 +842,6 @@
       "route": "/?sheet=sh-item-edit",
       "status": "done",
       "label": "ItemEdit"
-    },
-    "sh-provision": {
-      "route": "/?sheet=sh-provision",
-      "status": "done",
-      "label": "ProvisionEdit"
     },
     "sh-goal": {
       "route": "/?sheet=sh-goal",

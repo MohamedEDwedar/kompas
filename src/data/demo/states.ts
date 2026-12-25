@@ -180,7 +180,12 @@ export const states: Record<DemoState, (f: Fixture) => Fixture> = {
   'consent-soon': (f) => f,
   'consent-expired': (f) => f,
   status: (f) => f,
-  nomonth: (f) => f,
+  // Clarity C6, a month nobody knows: the yearly Holiday (fixed cost 15) and the Holiday allowance (income 2).
+  nomonth: (f) => ({
+    ...f,
+    commitments: (f.commitments ?? []).map((c) => (c.id === 15 ? { ...c, dueMonth: null } : c)),
+    incomeSources: (f.incomeSources ?? []).map((s) => (s.id === 2 ? { ...s, month: null, dayOfMonth: null } : s)),
+  }),
 
   // Scan states: the screens read session.state, the data is unchanged.
   processing: (f) => f,
