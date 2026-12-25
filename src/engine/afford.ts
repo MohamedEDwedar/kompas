@@ -119,7 +119,7 @@ export interface AffordFacts {
   today: string; payday: number | null; cycle: Cycle; salaryDates: string[]; inputs: CycleInputs; liabilities: LiabilityFacts[]; debitDays: ReadonlyMap<number, readonly string[]>;
   openCents: number; received?: { incomeId: number; until: string }; buffer: { balanceCents: number } | null; split: AffordSplit | null;
   accounts: readonly AffordAccount[]; // those that count
-  looseDebits: readonly LooseDebit[]; // of the last weeks, those that nothing explains
+  looseDebits: readonly LooseDebit[]; // of the last weeks, those that nothing explains: not a fixed cost, not a move to an own account, not daily life (C-49)
   owed: readonly { name: string; cents: number; since: string }[]; // to the members of the household, by its own balance; a debit from `since` on can have paid it
   sharedIn: ((cycle: Cycle) => SharedCosts) | null; // null: no fixed cost is shared
   credits: readonly { incomeId: number; day: string }[]; // the incomes that came, from EARLY_DAYS before this period on: a credit of at least half its amount. The employer can pay other things too (C-22)

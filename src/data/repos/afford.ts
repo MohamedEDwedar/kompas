@@ -63,7 +63,8 @@ export async function loadAffordFacts(db: Db, now: Date): Promise<AffordFacts> {
       (select json_group_array(json_object('kind', kind, 'shareId', share_id, 'attachedId', attached_id, 'label', label, 'amountCents', amount_cents, 'payerId', payer_id, 'mode', mode, 'percentsJson', percents_json, 'sharesJson', shares_json,
           'since', since, 'until', until, 'cadence', cadence, 'dueDay', due_day, 'dueMonth', due_month, 'categoryKey', category_key, 'updatedAt', updated_at)) from (select * from share_splits order by id)),
       (select json_group_array(json_object('fromId', from_id, 'toId', to_id, 'amountCents', amount_cents, 'day', day)) from share_settlements),
-      (select json_group_array(json_object('day', t.booking_date, 'cents', -t.amount_cents)) from transactions t where t.booking_date >= ${addDays(today, -LOOSE_DAYS)} and t.booking_date <= ${today} and t.commitment_id is null and t.amount_cents < 0),
+      (select json_group_array(json_object('day', t.booking_date, 'cents', -t.amount_cents)) from transactions t where t.booking_date >= ${addDays(today, -LOOSE_DAYS)} and t.booking_date <= ${today} and t.commitment_id is null and t.amount_cents < 0
+        and (t.counterparty_iban is null or t.counterparty_iban not in (select iban from accounts where iban is not null)) and not exists (select 1 from categories k where k.id = t.category_id and k.kind in ('variable', 'savings'))),
       (select json_group_array(json_object('id', id, 'amountCents', amount_cents, 'cadence', cadence, 'dueDay', due_day, 'dueMonth', due_month, 'reserveCents', reserve_cents)) from commitments
         where active = 1 and id in (select attached_id from share_splits where kind = 'commitment')),
       (select json_group_array(json_object('incomeId', t.income_source_id, 'day', t.booking_date)) from income_sources s join transactions t on t.income_source_id = s.id
