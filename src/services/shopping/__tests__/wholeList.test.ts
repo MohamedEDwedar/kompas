@@ -376,6 +376,15 @@ describe('the pack a shop is priced on (S-39)', () => {
     const cheeses = (...b: Judged[]) => best(model([[kg('a', 900, 1), kg('b', 1000, 1), ...b]], { unit: ['kg'], qty: [1.1], ...usual(1) }));
     expect([cheeses(), cheeses(sizeless('b', 1150))]).toEqual(['a', null]);
   });
+  test('an item in kilos is compared by the kilo, also when more products are sold by the number (list 12, S-48)', () => {
+    // 4,5 kg of apples, usually sold in bags of six: nobody knows how many of those are 4,5 kg
+    const six = (store: string, cents: number) => at(store, cents, { sizeNorm: 6 });
+    const apples = [six('a', 307), six('a', 320), kg('a', 274, 1.5), six('b', 188), six('b', 210), kg('b', 290, 1.5)];
+    const m = model([apples], { unit: ['kg'], qty: [4.5], usual: 'a' });
+    expect([costs(m), best(m), m.plans.one_store.savingCents]).toEqual([{ a: 822, b: 870 }, 'a', 0]);
+    expect(costs(model([apples], { unit: ['kg'], qty: [4.5], wanted: { 1: { name: 'x', unit: 'pc', sizeNorm: 6 } } }))).toEqual({ a: 822, b: 870 });
+    expect(costs(model([apples], { qty: [1] }))).toEqual({ a: 307, b: 188 }); // one pack of apples
+  });
   test('a shop without any price for it may still have it in another size', () => {
     const waits: Judged = { ...kg('b', 350, 0.45), verdict: 'alternative', unjudged: true };
     expect(best(model([[kg('a', 400, 0.5), kg('c', 449, 0.5), waits]], choices[0]))).toBeNull();
@@ -536,7 +545,7 @@ test('a tap on a product chooses the product, not a size: the lists read the sam
 test('the questions about a product know whether the list counts it in packs', async () => {
   const { db, id } = await kept([['melk', 'ah', 100, 'app', TODAY]]);
   const some = await addItem(db, { listId: id, text: 'gehakt', productId: null, qty: 1, unit: 'kg', origin: 'typed' }, NOW);
-  expect([...(await cachedListQuotes(db, id, NOW)).wanted].map(([item, x]) => [item === some, x.byQuantity ?? false])).toEqual([[false, false], [true, true]]);
+  expect([...(await cachedListQuotes(db, id, NOW)).wanted].map(([item, x]) => [item === some, x.byQuantity])).toEqual([[false, undefined], [true, 'kg']]);
 });
 
 test('after the shopping day the offers of today count, not those of that day (S-23)', async () => {

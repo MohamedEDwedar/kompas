@@ -6,7 +6,7 @@ import type { Judged, Wanted } from '../equivalence';
 import { buildPriceModel, type StoreLine } from '../prices';
 
 // Clarity C11, fix rounds 1 and 2: made-up lists through the whole model, from the quotes to what is named: units, packs, quantities, offers
-// with a condition or a last day, products a shop sells by the piece where another sells them by weight, sizes nobody can read (at one shop
+// with a condition or a last day, products a shop sells by the piece where another sells them by weight, or by the number in one bag and by weight in the next, sizes nobody can read (at one shop
 // or at all), products a shop lacks, has another product for or was not asked about, and products nobody judged yet. What the model names
 // is worked out again here, twice: once in a world where every doubt has been settled by chance, with a truth that knows nothing of the model
 // (S-44), and once from the quotes in the plainest way there is, with every guess and every unknown size at its worst.
@@ -38,7 +38,7 @@ function anyCase(next: () => number): Case {
     const base = 80 + Math.floor(next() * 1200);
     out.items.push({ id, unit, qty: unit === 'kg' || unit === 'l' ? Math.round((0.2 + next() * 2.3) * 10) / 10 : 1 + Math.floor(next() * 4) });
     if (next() < 0.3 && measure) out.wanted.set(id, { name: 'x', unit: measure, sizeNorm: size });
-    next(); // one product in ten was chosen by hand: that says nothing about a size (S-43), so the model is not told
+    const bags = (measure === 'kg' || measure === 'l') && next() < 0.2; // also sold as "6 stuks": nobody knows what those weigh
     const quote = (store: string, over: Partial<Quote> = {}): Quote => {
       const own = next() < 0.8 ? size : pick([0.25, 0.4, 0.5, 1, 1.5, 2]);
       const priceCents = Math.max(10, Math.round((base * own * level.get(store)! * (0.9 + next() * 0.2)) / size));
@@ -46,6 +46,7 @@ function anyCase(next: () => number): Case {
         const cents = next() < 0.7 ? priceCents : Math.max(10, Math.round(priceCents * 0.15));
         return fakeQuote(store, 'x', { priceCents: cents, sizeNorm: 1, unit: 'pc', offer: offer(cents) });
       }
+      if (bags && next() < 0.6) return fakeQuote(store, 'x', { priceCents, sizeNorm: 6, unit: 'pc', offer: offer(priceCents) });
       return fakeQuote(store, 'x', { priceCents, sizeNorm: measure && own, unit: measure, offer: offer(priceCents), ...over });
     };
     const rows: Judged[] = [];
@@ -81,15 +82,17 @@ const middle = (xs: number[]): number | undefined => [...xs].sort((a, b) => a - 
 type Way = 'shown' | 'till' | 'unit';
 const WAYS = ['shown', 'till', 'unit'] as const;
 interface Bound { low: number; mid: number; high: number }
-interface Plain { /** The size products are compared at; undefined when nobody can read one. */ size: number | undefined; /** The same for an item in kilos or litres: so much is in a pack of which nobody knows it. */ each: number | undefined; /** The owner's own size: usual, or in the words. Not for an item in kilos or litres, which asks for a quantity. */ own: number | null; /** Whether a product is one of those that are compared. */ counts: (q: Quote) => boolean; /** Of some products the one nearest to the size, then the cheapest on the shelf. */ nearest: (qs: Quote[]) => Quote; /** Whether a pack has the owner's own size, within 5 %; null when nobody knows what is in it. */ mine: (q: Quote) => boolean | null; loose: (q: Quote) => boolean; cost: (q: Quote, way: Way) => Bound }
+interface Plain { /** The item, by the pack when it asks for kilos and nobody sells it so. */ item: Item; /** The size products are compared at; undefined when nobody can read one. */ size: number | undefined; /** The same for an item in kilos or litres: so much is in a pack of which nobody knows it. */ each: number | undefined; /** The owner's own size: usual, or in the words. Not for an item in kilos or litres, which asks for a quantity. */ own: number | null; /** Whether a product is one of those that are compared. */ counts: (q: Quote) => boolean; /** Of some products the one nearest to the size, then the cheapest on the shelf. */ nearest: (qs: Quote[]) => Quote; /** Whether a pack has the owner's own size, within 5 %; null when nobody knows what is in it. */ mine: (q: Quote) => boolean | null; loose: (q: Quote) => boolean; cost: (q: Quote, way: Way) => Bound }
 /** An item's products: which are compared, and between which amounts as much as the list asks for costs. */
 function plainly(c: Case, it: Item): Plain {
   const use = c.judged.get(it.id)!.filter((j) => j.verdict === 'use').map((j) => j.quote);
-  const weighed = use.find((q) => q.unit === 'kg' || q.unit === 'l')?.unit;
+  const sized = use.filter((q) => q.sizeNorm != null), weighed = sized.some((q) => q.unit !== 'pc');
   const usual = c.wanted.get(it.id);
-  const unit = usual?.unit ?? weighed ?? 'pc';
-  // the size products are compared at: the usual one, else the middle one of what counts; one piece says nothing beside weights
-  const size = usual?.sizeNorm ?? middle(use.filter((q) => q.sizeNorm != null && q.unit === unit).map((q) => q.sizeNorm!));
+  // the size products are compared at: the usual one, else the middle one of what counts; one piece says nothing beside weights. The unit: what an
+  // item in kilos or litres asks for, when anybody sells it so, else that of most products
+  const told = sized.filter((q) => !(weighed && q.unit === 'pc' && q.sizeNorm === 1)), number = (u: Quote['unit']) => told.filter((q) => q.unit === u).length;
+  const unit = (it.unit === 'kg' || it.unit === 'l') && number(it.unit) > 0 ? it.unit : usual?.unit ?? (['kg', 'l', 'pc'] as const).reduce((a, b) => (number(b) > number(a) ? b : a), number('kg') + number('l') + number('pc') ? 'kg' : 'pc');
+  const size = (usual?.unit === unit ? usual.sizeNorm : null) ?? middle(told.filter((q) => q.unit === unit).map((q) => q.sizeNorm!));
   const each = it.unit === unit && unit !== 'pc' ? size : undefined;
   const near = (q: Quote) => q.unit === unit && q.sizeNorm! >= size! / 2 && q.sizeNorm! <= size! * 2;
   const price = middle(use.filter((q) => size != null && q.sizeNorm != null && near(q)).map((q) => till(plain(q), it, each)));
@@ -98,7 +101,7 @@ function plainly(c: Case, it: Item): Plain {
   const far = (q: Quote) => (size != null && q.sizeNorm != null && q.unit === unit ? Math.abs(q.sizeNorm - size) : q.sizeNorm != null ? 100 : 200);
   const own = usual?.sizeNorm != null && it.unit !== 'kg' && it.unit !== 'l' ? usual.sizeNorm : null;
   return {
-    size, each, own, mine: (q) => (own == null || q.sizeNorm == null || q.unit !== unit ? null : Math.abs(q.sizeNorm - own) <= own * 0.05 + 1e-9),
+    item: it.unit === unit ? it : { ...it, unit: null }, size, each, own, mine: (q) => (own == null || q.sizeNorm == null || q.unit !== unit ? null : Math.abs(q.sizeNorm - own) <= own * 0.05 + 1e-9),
     loose, nearest: (qs) => [...qs].sort((a, b) => far(a) - far(b) || a.priceCents - b.priceCents)[0], counts: (q) => size == null || q.sizeNorm == null || near(q) || loose(q),
     cost: (q, way) => {
       const paid = way === 'shown' ? shown(q, it, each) : till(q, it, each);
@@ -174,7 +177,7 @@ test('through the whole model: the best shop is the cheapest at the till and for
     // that is guessed is somewhere within its limits
     const luck = new Map<Quote, number>([...c.judged.values()].flat().map((j) => [j.quote, chance()]));
     const inside = (it: Item, q: Quote) => { const p = plains.get(it.id)!; return q.sizeNorm != null && !p.loose(q) && p.size != null ? q.sizeNorm : (p.size ?? 1) * (0.5 + 1.5 * luck.get(q)!); };
-    const costly = (it: Item, q: Quote): Cost => costOfPack(q, inside(it, q), it, plains.get(it.id)!.size ?? 1, DAY);
+    const costly = (it: Item, q: Quote): Cost => costOfPack(q, inside(it, q), plains.get(it.id)!.item, plains.get(it.id)!.size ?? 1, DAY);
     const sells = new Map<string, Cost | null>(c.stores.flatMap((s) => c.items.map((it): [string, Cost | null] => {
       const p = plains.get(it.id)!, rows = c.judged.get(it.id)!;
       const right = rows.filter((j) => j.quote.store === s && p.counts(j.quote) && (j.verdict === 'use' || (j.unjudged && luck.get(j.quote)! < 0.5)) && !replaced(j.quote, rows)).map((j) => j.quote);

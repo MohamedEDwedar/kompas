@@ -203,7 +203,7 @@ export async function cachedListQuotes(db: Db, listId: number, now: Date, known?
     const p = i.productId != null ? productOf.get(i.productId) : undefined;
     const usual = i.productId != null ? sizes.get(i.productId) : undefined; // what is usually bought; none known: no size wanted
     const sized = usual && (!p?.unit || p.unit === usual.unit) ? usual : null;
-    wanted.set(i.id, { name: p?.name ?? i.text, unit: p?.unit ?? sized?.unit ?? null, sizeNorm: sized?.sizeNorm ?? null, ...(i.unit === 'kg' || i.unit === 'l' ? { byQuantity: true as const } : {}) });
+    wanted.set(i.id, { name: p?.name ?? i.text, unit: p?.unit ?? sized?.unit ?? null, sizeNorm: sized?.sizeNorm ?? null, ...(i.unit === 'kg' || i.unit === 'l' ? { byQuantity: i.unit } : {}) });
     queryOf.set(i.id, itemNorm(p?.name ?? i.text));
   }
   const rows = (await cachedQuotesFor(db, [...new Set(queryOf.values())], sinceOf(now))).filter((r) => stores.has(r.storeKey));

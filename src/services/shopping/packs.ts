@@ -4,7 +4,7 @@ import { extractQuantity } from '@/normalise/item';
 // Which of an item's products are compared, and at what size (P-9, P-16, S-32). Pure: the price model and the questions to the classifier
 // follow the same rule.
 
-export interface Wanted { name: string; unit: 'kg' | 'l' | 'pc' | null; sizeNorm: number | null; /** The item is counted in kilos or litres: it asks for a quantity, not for packs. */ byQuantity?: true }
+export interface Wanted { name: string; unit: 'kg' | 'l' | 'pc' | null; sizeNorm: number | null; /** The item is counted in kilos or litres: it asks for a quantity, not for packs. */ byQuantity?: 'kg' | 'l' }
 export type Pack = Pick<Wanted, 'unit' | 'sizeNorm'>;
 
 /** The size as a receipt line gives it: the one usually bought, else the one in the words on the list. Of "Cola 6 x 330 ml" that is one can. */

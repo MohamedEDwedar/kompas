@@ -117,7 +117,7 @@ test('12 products in 3 shops with 10 quotes per source: after one check every pr
 
 // Clarity C11 (S-36): questions about what is dearer than a product already judged right, or of a size that is not compared, change nothing. Nor
 // (S-43) do those about another size than the owner's own, where the shop has that one; a list that asks for litres can use any of them.
-test.each([['packs', {}, 65], ['litres', { byQuantity: true as const }, 80]])('the questions that can change something are asked first: an item in %s', async (_what, counted, can) => {
+test.each([['packs', {}, 65], ['litres', { byQuantity: 'l' as const }, 80]])('the questions that can change something are asked first: an item in %s', async (_what, counted, can) => {
   const d = db();
   const right = quote('AH Halfvolle melk');
   await judgeEquivalence(d, wanted1, new Map([[1, [right]]]), { fetch: classifierFetch(() => ({ yes: 0.95 }), []) });

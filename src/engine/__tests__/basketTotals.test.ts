@@ -1,4 +1,4 @@
-import { shopTotals, splitSaving } from '../basketTotals';
+import { aboutSaving, shopTotals, splitSaving } from '../basketTotals';
 import { estimateMissing, type EstimateItem, type Limits } from '../estimate';
 import { plans, type Plan, type PlanItem } from '../plans';
 
@@ -13,6 +13,10 @@ const pi = (itemId: number, per: Record<string, Price>): PlanItem => ({
 const list = (...rows: Record<string, Price>[]) => rows.map((r, n) => pi(n + 1, r));
 const best = (items: PlanItem[]) => shopTotals(items).find((t) => t.best)?.store ?? null;
 const split = (items: PlanItem[]) => splitSaving(items, plans(items, null));
+
+test('a saving is said as "about", in whole euros rounded down, and not under € 2 (S-46)', () => {
+  expect([560, 599, 200, 199, 0, -417, null].map(aboutSaving)).toEqual([500, 500, 200, null, null, null, null]);
+});
 
 // the demo list with its one guess: Jumbo's bread, between Lidl's € 1,35 and Albert Heijn's € 1,59
 const demo = list(
