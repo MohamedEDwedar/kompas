@@ -133,12 +133,13 @@ export async function categoryActuals(db: Db, cycle: Cycle): Promise<CategoryAct
   return (await listBudgetsWithSpend(db, cycle.start, cycle.end)).map((b) => ({ categoryKey: b.key, label: b.label, limitCents: b.limitCents, spentCents: b.spentCents }));
 }
 
-// Money moved to the owner's own savings accounts in the cycle (debits whose counterparty is one of them).
+/** Money moved to one of the owner's own savings accounts: a debit with its IBAN on the other side (rows of `transactions`). */
+export const SAVED = sql`amount_cents < 0 and counterparty_iban in (select iban from accounts where role = 'savings' and iban is not null)`;
+
 export async function savingsMoved(db: Db, cycle: Cycle): Promise<number> {
   // Performance A: one statement over the cycle's debits (it read them all into JS).
   const [r] = await db.values<[number]>(sql`select coalesce(-sum(amount_cents), 0) from transactions
-    where booking_date >= ${cycle.start} and booking_date <= ${cycle.end} and amount_cents < 0
-      and counterparty_iban in (select iban from accounts where role = 'savings' and iban is not null)`);
+    where booking_date >= ${cycle.start} and booking_date <= ${cycle.end} and ${SAVED}`);
   return Number(r?.[0] ?? 0);
 }
 

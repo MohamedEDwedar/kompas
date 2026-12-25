@@ -5,6 +5,7 @@ import { log } from '@/lib/log';
 import { getClock } from '@/lib/clock';
 import { daysBetween, monthsAgo } from '@/lib/dateMath';
 import type { Cycle } from '@/engine/cycle';
+import { SAVED } from './engineInputs';
 import { setSetting } from './settings';
 
 /*
@@ -53,8 +54,7 @@ export async function todayCounts(db: Db, cycle: Cycle | null): Promise<TodayCou
   const [r] = await db.values<unknown[]>(sql`select
     (select label from goals where is_buffer = 1 and active = 1 limit 1),
     (select monthly_contribution_cents from goals where is_buffer = 1 and active = 1 limit 1),
-    ${cycle ? sql`(select coalesce(-sum(amount_cents), 0) from transactions where booking_date >= ${s} and booking_date <= ${e} and amount_cents < 0
-      and counterparty_iban in (select iban from accounts where role = 'savings' and iban is not null))` : sql`0`},
+    ${cycle ? sql`(select coalesce(-sum(amount_cents), 0) from transactions where booking_date >= ${s} and booking_date <= ${e} and ${SAVED})` : sql`0`},
     (select coalesce(sum(monthly_contribution_cents), 0) from goals where active = 1),
     (select coalesce(sum(current_balance_cents), 0) from liabilities where active = 1),
     (select count(*) from liabilities where active = 1 and balance_source = 'unknown')`);
