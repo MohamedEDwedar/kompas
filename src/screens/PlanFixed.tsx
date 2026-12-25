@@ -9,6 +9,8 @@ import { MoneyText } from '@/components/MoneyText';
 import { SectionHeader } from '@/components/SectionHeader';
 import { List } from '@/components/List';
 import { ListRow } from '@/components/ListRow';
+import { EmptyState } from '@/components/EmptyState';
+import { textEnd } from '@/components/Table';
 import { Chip } from '@/components/Chip';
 import { YourShareMarker } from '@/components/SharedMarker';
 import { useTheme, statusColor, categoryColor } from '@/lib/theme';
@@ -27,6 +29,7 @@ import { endingSummary } from '@/i18n/compose';
 // app/(tabs)/plan/fixed/[id].tsx.
 function FixedRowItem({ row, onPress }: { row: FixedRow; onPress?: () => void }) {
   const { color, size } = useTheme();
+  const lang = useSession((s) => s.lang);
   const statusTextColor = row.status.tone === 'tight' ? statusColor('tight').fg : color['ink-2'];
   const body = (
     <View style={{ flexDirection: 'row', alignItems: 'center', minHeight: size['row-2'], paddingVertical: 8, width: '100%' }}>
@@ -36,9 +39,10 @@ function FixedRowItem({ row, onPress }: { row: FixedRow; onPress?: () => void })
           ? <YourShareMarker name={row.share.name} hue={row.share.hue} cents={row.share.cents} others={row.share.others} />
           : <Txt style="meta" color={color['ink-2']} textStyle={{ marginTop: 2 }}>{row.cadenceLabel}</Txt>}
       </View>
-      <View style={{ alignItems: 'flex-end' }}>
+      {/* As in DueRow: at large text the name keeps its part of the row, and this text wraps at the end edge. */}
+      <View testID="fixed-row-end" style={{ alignItems: 'flex-end', flexShrink: 1, maxWidth: '55%' }}>
         <MoneyText cents={row.amountCents} size="m" />
-        <Txt style="meta" color={statusTextColor}>{row.status.text}</Txt>
+        <Txt style="meta" color={statusTextColor} textStyle={{ textAlign: textEnd(lang) }}>{row.status.text}</Txt>
       </View>
     </View>
   );
@@ -64,12 +68,13 @@ export function PlanFixed() {
   if (!model) return null;
 
   const open = (r: FixedRow) => router.push(`/plan/fixed/${r.id}`);
+  const noYearly = filter === 'yearly' && model.yearly.length === 0; // also where the address of the old page leads: it says so, and names no amount
   return (
     <View testID={`screen-plan-fixed${filter !== 'all' ? `-${filter}` : demoShared ? '-shared' : ''}`} style={{ flex: 1, backgroundColor: color.paper }}>
       <ScreenHeader back={filter !== 'all' ? { label: t('fixed-costs', lang), onPress: () => setFilter('all') } : { label: t('plan', lang), onPress: () => goBack(router, '/plan') }} right={<Button label={t('add', lang)} variant="text" onPress={() => openSheet('candidate')} />} />
       <ScrollView contentContainerStyle={{ paddingHorizontal: space.screen, paddingBottom: 24 }}>
         <Txt style="title" textStyle={{ marginTop: 4 }}>{t('fixed-costs', lang)}</Txt>
-        <Txt style="meta" color={color['ink-2']}>{filter === 'ending' ? endingSummary(model.ending.length, model.ending.filter((r) => r.status.text).length, lang) : filter === 'yearly' ? model.yearlySummary : model.summary}</Txt>
+        {!noYearly && <Txt style="meta" color={color['ink-2']}>{filter === 'ending' ? endingSummary(model.ending.length, model.ending.filter((r) => r.status.text).length, lang) : filter === 'yearly' ? model.yearlySummary : model.summary}</Txt>}
         {/* prototype: FilterChips — All / With an end date (what the Contracts screen was) / Yearly and quarterly (what Yearly fixed costs was) */}
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 12 }}>
           <Chip label={t('all', lang)} variant="filter" pressed={filter === 'all'} onPress={() => setFilter('all')} />
@@ -84,6 +89,8 @@ export function PlanFixed() {
                 tile={{ icon: TYPE_ICON[r.type ?? ''] ?? 'file', color: categoryColor(r.categoryKey ?? 'contracten') }} chevron onPress={() => open(r)} />
             ))}
           </List></View>
+        ) : noYearly ? (
+          <View testID="fixed-yearly-empty"><EmptyState icon="calendar" text={t('nothing-yet', lang)} action={{ label: t('add', lang), onPress: () => openSheet('candidate') }} /></View>
         ) : filter === 'yearly' ? (
           <View style={{ marginTop: 16 }}><List card>
             {model.yearly.map((r) => <FixedRowItem key={r.id} row={r} onPress={() => open(r)} />)}

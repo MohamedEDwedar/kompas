@@ -20,5 +20,6 @@ export function KvRow({ k, v, minHeight = 32, onPress, bold, metaLabel }: { k: R
       {v}
     </View>
   );
-  return onPress ? <Press onPress={onPress} style={{ width: '100%' }}>{body}</Press> : body;
+  const slop = Math.max(0, (48 - minHeight) / 2); // the 48 px target, as the chips reach it
+  return onPress ? <Press onPress={onPress} hitSlop={{ top: slop, bottom: slop }} style={{ width: '100%' }}>{body}</Press> : body;
 }
