@@ -597,8 +597,8 @@ test('a tap on a product chooses the product, not a size: the lists read the sam
       if (known || sizeNorm === 0.5) await saveVerdicts(db, [{ ...right('kaas', store), unit: 'kg', sizeNorm }]);
       await saveQuotes(db, [{ queryNorm: 'kaas', storeKey: store, sourceId: store, kind: 'app', title: 'kaas', unit: 'kg', sizeNorm, priceCents, unitPriceCents: null, offerJson: null, url: null, fetchedAt: TODAY, cachedAt: TODAY }]);
     }
-    const read = async (whole: boolean) => (await listPriceModel(db, (await getList(db, id))!, NOW, async () => null, { whole, outcome: { complete: true, failed: {} } })).model!;
-    expect([source, known, costs(await read(true), item), best(await read(true)), costs(await read(false), item)]).toEqual([source, known, { ah: 400, lidl }, shop, { ah: 400, lidl: 449 }]);
+    const m = (await listPriceModel(db, (await getList(db, id))!, NOW, async () => null, { outcome: { complete: true, failed: {} } })).model!;
+    expect([source, known, costs(m, item), best(m)]).toEqual([source, known, { ah: 400, lidl }, shop]);
   }
 });
 
