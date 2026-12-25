@@ -17,10 +17,10 @@ test('owes you with the amount: the amount sits inside the sentence in the langu
   expect(owesYouAmount('Sara', amt, 'en')).toBe('⁨Sara⁩ owes you €86.40');
   expect(owesYouAmount('Sara', amt, 'nl')).toBe('⁨Sara⁩ is je € 86,40 schuldig');
   expect(owesYouAmount('Sara', amt, 'ar')).toContain(arText('٨٦٫٤٠ يورو'));
-  expect(owesYouAmount('Sara', amt, 'ar')).toMatch(/^لك عند ⁨Sara⁩ ⁦/);
+  expect(owesYouAmount('Sara', amt, 'ar')).toMatch(/^لك عند ⁨Sara⁩ مبلغ ⁦/);
   expect(youOweAmount('Sara', amt, 'nl')).toBe('Je bent ⁨Sara⁩ € 86,40 schuldig');
   expect(youOweAmount('Sara', amt, 'en')).toBe('You owe ⁨Sara⁩ €86.40');
-  expect(youOweAmount('Sara', amt, 'ar')).toMatch(/^عليك لـ ⁨Sara⁩ ⁦/);
+  expect(youOweAmount('Sara', amt, 'ar')).toMatch(/^عليك لـ ⁨Sara⁩ مبلغ ⁦/);
 });
 
 test('a name that is itself "owes you" text cannot turn the longer rules into the shorter one', () => {
