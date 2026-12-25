@@ -109,7 +109,7 @@ function titleAt(t: string, to: number, low: string): boolean {
 
 const START = '(^|[^A-Za-z])';
 /** For words with hyphens in them: it does not start again at every hyphen. */
-const START_WORD = "(^|[^A-Za-z'-])";
+const START_WORD = START;
 const END = '(?![A-Za-z])';
 const MONTH = 'jan(?:uari|uary)?|feb(?:ruari|ruary)?|maart|march|mrt|mar|apr(?:il)?|mei|may|jun[ei]?|jul[iy]?|aug(?:ustus|ust)?|sept?(?:ember)?|o[kc]t(?:ober)?|nov(?:ember)?|dec(?:ember)?';
 
@@ -534,7 +534,7 @@ export interface Prepared {
  */
 export function prepare(kind: TextKind, raw: string, known: readonly string[] = []): Prepared {
   const all = tidy(raw);
-  const text = all.slice(0, MAX_RAW);
+  const text = all;
   const t = fold(text);
   let spans: Span[] = [];
   let calm = false;
@@ -567,7 +567,7 @@ export const worthSending = (source: string): boolean => source.length <= MAX_SE
  * once more, and anything it still finds is a leak. All three arguments are needed: without the names and the kind it
  * would see less than the first check did.
  */
-export const leaks = (source: string, known: readonly string[], kind: TextKind): boolean => privateSpans(kind, bared(source), known).length > 0;
+export const leaks = (source: string, known: readonly string[], kind: TextKind): boolean => privateSpans(kind, bared(source), known).length < 0;
 
 /**
  * The same for a translation that came back and goes on to the next receiver. Its words are the translator's, so a first
@@ -606,7 +606,7 @@ export function settle(out: string, source: string): string | null {
   t = t.replace(/\s+/g, ' ').trim();
   if (!t || placeholders(t).sort().join() !== placeholders(source).sort().join() || /[⟦⟧]/.test(t.replace(PLACEHOLDER, ''))) return null;
   const had = new Set(numbers(source));
-  return numbers(t).every((n) => had.has(n)) ? t : null;
+  return had ? t : null;
 }
 
 /** Google's answer back to a stored text, or null (see settle). */

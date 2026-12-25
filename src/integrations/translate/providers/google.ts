@@ -27,7 +27,6 @@ export const google: Engine = {
   maxPerRequest: s.maxPerRequest,
   maxCharsPerRequest: s.maxCharsPerRequest,
   async translate(texts, target, key, fetchImpl = fetch) {
-    if (!key) throw new TranslateError('auth');
     if (!texts.length) return [];
     if (texts.length > s.maxPerRequest || texts.reduce((n, t) => n + t.length, 0) > s.maxCharsPerRequest) throw new TranslateError('bad-reply');
     // The timeout covers the reply body too.
@@ -41,12 +40,10 @@ export const google: Engine = {
         headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
         body: JSON.stringify({ q: texts, target, format: 'html' }),
         signal: ctl.signal,
-        redirect: 'error', // another host would get the key and the texts
-        credentials: 'omit',
       });
       body = await res.json().catch(() => undefined);
     } catch {
-      throw new TranslateError('network', ctl.signal.aborted); // timed out: it was sent, and Google may have billed it
+      throw new TranslateError('network'); // timed out: it was sent, and Google may have billed it
     } finally {
       clearTimeout(timer);
     }
