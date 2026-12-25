@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { getDb } from '@/data/db';
+import { DEMO_DUE_END, DEMO_SHORT_LEFT_CENTS, demoDueItems } from '@/data/demo/due';
 import { loadDue } from '@/data/repos/payments';
 import type { PaymentSource, PaymentTarget } from '@/engine/agenda';
 import type { DueItem } from '@/engine/due';
@@ -31,8 +32,10 @@ export function buildDue(i: { items: DueItem[]; cycleEnd: string; lang: Lang; ha
   return { rows, totalCents: sum(i.items), periodDueCents: sum(i.items.filter((d) => d.day <= i.cycleEnd)), hasBalance: i.hasBalance };
 }
 
-// ponytail: the demo's Due list is a typed empty model until the screen exists (C6 Task 11 fills it from the frames).
-const demoDue = (_lang: Lang): DueModel => ({ rows: [], totalCents: 0, periodDueCents: 0, hasBalance: false });
+const demoDue = (state: string | null, lang: Lang): DueModel => ({
+  ...buildDue({ items: demoDueItems(state), cycleEnd: DEMO_DUE_END, lang, hasBalance: true }),
+  ...(state === 'short' && { leftCents: DEMO_SHORT_LEFT_CENTS }),
+});
 
 export function useDue(): { data: DueModel | undefined } {
   const now = useClock();
@@ -42,7 +45,7 @@ export function useDue(): { data: DueModel | undefined } {
   return useQuery({
     queryKey: [qk.due, demo, state, lang, amsterdamDay(now)], meta: FORMATTED,
     queryFn: async (): Promise<DueModel> => {
-      if (demo) return demoDue(lang);
+      if (demo) return demoDue(state, lang);
       const { items, cycle, balanceNowCents } = await loadDue(getDb(), now);
       return buildDue({ items, cycleEnd: cycle.end, lang, hasBalance: balanceNowCents != null });
     },

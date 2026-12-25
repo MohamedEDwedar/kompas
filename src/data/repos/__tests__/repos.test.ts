@@ -401,7 +401,6 @@ test('demo: false exercises every non-demo branch end to end (repos through buil
     incomeCents: 0,
     incomeSourceCount: 0,
     commitments, // all 14 active rows and the three yearly ones (the hub's "14 posten" figure, not the 10-row showInFixed subset — docs/DECISIONS.md's 14-vs-10 ruling)
-    provisionsCents: totals.provisionsMonthlyCents,
     goals: totals.buffer ? [{ targetCents: totals.buffer.targetCents, manualBalanceCents: totals.buffer.savedCents, isBuffer: true }] : [],
     wishlist: [],
     liabilitiesCents: totals.liabilitiesOutstandingCents,

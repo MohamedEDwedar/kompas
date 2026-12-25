@@ -9,11 +9,15 @@ import { useTheme, categoryColor } from '@/lib/theme';
 import { useSession } from '@/state/session';
 import { Button } from '@/components/Button';
 import { useOverlay } from '@/state/overlay';
-import { usePlan, EMPTY_HUB_KEYS } from '@/hooks/usePlan';
+import { usePlan, EMPTY_HUB_KEYS, type PlanHubModel } from '@/hooks/usePlan';
+import { useDue } from '@/hooks/useDue';
+import { useToday } from '@/hooks/useToday';
 import { t } from '@/i18n';
+import { thisPeriod } from '@/i18n/compose';
+import { formatCents } from '@/lib/money';
 
-// prototype/parts/3-scan-plan.html's `.row .tile` colour: every "Je plan" row but Budgetten reads its
-// colour from a `--cat-*` category token; Budgetten alone uses `--color-brand` (usePlan.ts's own
+// The prototype's `.row .tile` colour: every "Your plan" row but Left to spend and Budgets reads its
+// colour from a `--cat-*` category token; those two use `--color-brand` (usePlan.ts's own
 // colorKey:'brand'), which lives in `color`, not `category` — categoryColor()'s fallback would silently
 // paint it 'overig' grey instead, so brand is special-cased here.
 function tileColor(colorKey: string, brand: string) {
@@ -29,8 +33,26 @@ export function Plan() {
   const { color } = useTheme();
   const openSheet = useOverlay((s) => s.openSheet);
   const { data: model } = usePlan();
+  const { data: due } = useDue();
+  const { data: today } = useToday();
 
   if (!model) return null;
+
+  type Row = PlanHubModel['rows'][number];
+  // The frame's own order: the empty hub has Savings before Budgets.
+  const rows = model.empty ? EMPTY_HUB_KEYS.flatMap((k) => model.rows.filter((r) => r.key === k)) : model.rows;
+  // Two rows show another screen's figure, from that screen's own read. Without a payday there is no Left to spend: a dash, as on Today, with nothing to explain.
+  const hero = today?.hero;
+  function valueFor(r: Row): string {
+    if (r.key === 'left') return hero ? formatCents(hero.safeCents, { lang }) : today ? '—' : '';
+    if (r.key === 'due') return due ? thisPeriod(formatCents(due.periodDueCents, { lang, whole: true }), lang) : '';
+    return r.value;
+  }
+  function opens(r: Row): (() => void) | undefined {
+    if (model!.empty) return undefined;
+    if (r.key === 'left') return today && !hero ? undefined : () => openSheet('explain', { kind: 'left' });
+    return () => router.push(r.route as Href);
+  }
 
   return (
     <TabScreen testID={state ? `screen-plan-${state}` : 'screen-plan'} title={t('plan', lang)}>
@@ -51,15 +73,15 @@ export function Plan() {
 
       <SectionHeader title={t('your-plan', lang)} />
       <List card>
-        {(model.empty ? model.rows.filter((r) => EMPTY_HUB_KEYS.includes(r.key)) : model.rows).map((r) => (
+        {rows.map((r) => (
           <ListRow
             key={r.key}
             wrap
             title={r.label}
             tile={{ icon: r.icon, color: tileColor(r.colorKey, color.brand) }}
-            value={model.empty ? t('nothing-yet', lang) : r.value}
-            chevron={!model.empty}
-            onPress={model.empty ? undefined : () => router.push(r.route as Href)}
+            value={model.empty ? t('nothing-yet', lang) : valueFor(r)}
+            chevron={!!opens(r)}
+            onPress={opens(r)}
           />
         ))}
       </List>

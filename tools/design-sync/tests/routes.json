@@ -327,19 +327,19 @@
     },
     "plan-due": {
       "route": "/plan/due",
-      "status": "planned",
+      "status": "done",
       "group": "Plan",
       "label": "Due"
     },
     "plan-due-short": {
       "route": "/plan/due?state=short",
-      "status": "planned",
+      "status": "done",
       "group": "Plan",
       "label": "Due — not enough"
     },
     "plan-due-empty": {
       "route": "/plan/due?state=empty",
-      "status": "planned",
+      "status": "done",
       "group": "Plan",
       "label": "Due — nothing due soon"
     },

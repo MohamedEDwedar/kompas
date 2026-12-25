@@ -13,7 +13,8 @@ import { belowZero } from '@/i18n/compose';
 // database. `expo-router`'s useRouter is only ever used inside onPress closures below, never called
 // during render, so a bare stub is enough (same reasoning as TabBar's tests using fake navigation props).
 const mockPush = jest.fn();
-jest.mock('expo-router', () => ({ usePathname: () => '/', useRouter: () => ({ push: mockPush }) }));
+const mockNavigate = jest.fn();
+jest.mock('expo-router', () => ({ usePathname: () => '/', useRouter: () => ({ push: mockPush, navigate: mockNavigate }) }));
 jest.mock('@/hooks/useToday', () => ({ useToday: jest.fn() }));
 // The area header reads this hook for the Inbox bell's unread count —
 // mocked the same way useToday is, since it hits react-query/the db and isn't what these tests assert on.
@@ -327,7 +328,7 @@ describe('Coming up', () => {
     expect(useOverlay.getState().sheet).toMatchObject({ id: 'agenda-detail', props: { id: 2 } });
     expect(mockPush).toHaveBeenCalledTimes(1);
     await fireEvent.press(r.getAllByText('All')[0]);
-    expect(mockPush).toHaveBeenLastCalledWith('/agenda');
+    expect(mockNavigate).toHaveBeenCalledWith('/agenda'); // an area root is gone to, as the menu does
   });
 
   test('on payday right after the hero, and below zero after the figures', async () => {

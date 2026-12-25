@@ -164,6 +164,7 @@ export async function listCommitments(db: Db): Promise<CommitmentRow[]> {
       active: commitments.active,
       confirmed: commitments.confirmed,
       cadence: commitments.cadence,
+      reserveCents: commitments.reserveCents,
       categoryKey: categories.key,
       dueMonth: commitments.dueMonth,
       splits: SPLITS,
@@ -174,9 +175,9 @@ export async function listCommitments(db: Db): Promise<CommitmentRow[]> {
   const data = await splitsFor(db, rows);
   if (!data) return own;
   // Your share of a shared cost (ruling 9), the active ones only: an inactive commitment's split is gone with it.
-  const a = applyShares(rows.filter((r) => r.active).map((r) => ({ id: r.id, label: r.label, amountCents: r.amountCents, cadence: r.cadence, dueDay: r.dueDay, dueMonth: r.dueMonth, categoryKey: r.categoryKey })), data.lines, data.members, data.me, null, {});
-  const share = new Map(a.commitments.map((c) => [c.id, c.amountCents]));
-  return [...own.map((r) => (r.active && share.has(r.id) ? { ...r, amountCents: share.get(r.id)! } : r)), ...a.commitments.filter((c) => c.id < 0).map((c) => ({ id: c.id, label: c.label, amountCents: c.amountCents, dueDay: c.dueDay ?? 1, active: true, confirmed: true, cadence: c.cadence as CommitmentRow['cadence'], categoryKey: c.categoryKey }))];
+  const a = applyShares(rows.filter((r) => r.active).map((r) => ({ id: r.id, label: r.label, amountCents: r.amountCents, cadence: r.cadence, dueDay: r.dueDay, dueMonth: r.dueMonth, categoryKey: r.categoryKey, reserveCents: r.reserveCents })), data.lines, data.members, data.me, null, {});
+  const share = new Map(a.commitments.map((c) => [c.id, { amountCents: c.amountCents, reserveCents: c.reserveCents ?? null }]));
+  return [...own.map((r) => (r.active && share.has(r.id) ? { ...r, ...share.get(r.id)! } : r)), ...a.commitments.filter((c) => c.id < 0).map((c) => ({ id: c.id, label: c.label, amountCents: c.amountCents, dueDay: c.dueDay ?? 1, active: true, confirmed: true, cadence: c.cadence as CommitmentRow['cadence'], categoryKey: c.categoryKey }))];
 }
 
 /** The Fixed summary, taken from the engine's quantities so it agrees with Today: only confirmed
