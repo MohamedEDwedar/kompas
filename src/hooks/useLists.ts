@@ -11,11 +11,11 @@ import { listStoreIds } from '@/integrations/prices';
 import { usualStores } from '@/services/shopping/usualStore';
 import { reuseList } from '@/services/shopping/lists';
 import { newListName } from '@/services/shopping/listName';
-import { useClock } from '@/lib/clock';
+import { getClock, useClock } from '@/lib/clock';
 import { amsterdamDay } from '@/lib/dates';
 import { useSession, type Lang } from '@/state/session';
 
-export interface ListCard { id: number; name: string; rhythm: Rhythm; startsOn: string; endsOn: string; done: number; total: number; plannedCents: number | null; paidCents: number | null }
+export interface ListCard { id: number; name: string; rhythm: Rhythm; startsOn: string; endsOn: string; done: number; total: number; plannedCents: number | null; paidCents: number | null; best: { store: string; cents: number; estimated: boolean; until: string } | null }
 type Cursor = { closedAt: string; id: number };
 
 export const HISTORY_PAGE = 20;
@@ -27,12 +27,12 @@ async function cards(db: Db, lists: List[]): Promise<ListCard[]> {
   const progress = new Map((await listProgress(db, lists.map((l) => l.id))).map((p) => [p.listId, p]));
   return lists.map((l) => {
     const p = progress.get(l.id);
-    return { id: l.id, name: l.name, rhythm: l.rhythm, startsOn: l.startsOn, endsOn: l.endsOn, done: p?.done ?? 0, total: p?.total ?? 0, plannedCents: p?.plannedCents ?? null, paidCents: p?.paidCents ?? null };
+    return { id: l.id, name: l.name, rhythm: l.rhythm, startsOn: l.startsOn, endsOn: l.endsOn, done: p?.done ?? 0, total: p?.total ?? 0, plannedCents: p?.plannedCents ?? null, paidCents: p?.paidCents ?? null, best: null };
   });
 }
 
 /** The open lists, in rhythm order (day, week, month, once), then by the day they end (the hook's queryFn; the perf test times it). */
-export async function loadOpenLists(db: Db): Promise<ListCard[]> {
+export async function loadOpenLists(db: Db, _now: Date): Promise<ListCard[]> {
   return (await cards(db, await openLists(db))).sort((a, b) => RANK[a.rhythm] - RANK[b.rhythm] || a.endsOn.localeCompare(b.endsOn) || a.id - b.id);
 }
 
@@ -67,7 +67,7 @@ export function useLists() {
   const state = useSession((s) => s.state);
   const client = useQueryClient();
   const now = useClock();
-  const open = useQuery({ queryKey: [qk.lists, demo, 'open'], enabled: !demo, queryFn: () => loadOpenLists(getDb()) });
+  const open = useQuery({ queryKey: [qk.lists, demo, 'open'], enabled: !demo, queryFn: () => loadOpenLists(getDb(), getClock()()) });
   const past = useInfiniteQuery({
     queryKey: [qk.lists, demo, 'history'], enabled: !demo, initialPageParam: null as Cursor | null,
     queryFn: ({ pageParam }) => loadHistoryPage(getDb(), pageParam),

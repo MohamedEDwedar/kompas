@@ -155,8 +155,8 @@ test('listProgress: one grouped statement with counts, ticks and the planned and
   await updateItem(db, m, { checked: 1, plannedCents: 238, paidCents: 250 }, NOW);
   const rows = await listProgress(db, [a, b, empty]);
   expect(rows.sort((x, y) => x.listId - y.listId)).toEqual([
-    { listId: a, total: 2, done: 1, plannedCents: 238, paidCents: 250 },
-    { listId: b, total: 1, done: 0, plannedCents: null, paidCents: null },
+    { listId: a, total: 2, done: 1, plannedCents: 238, paidCents: 250, items: expect.any(String) },
+    { listId: b, total: 1, done: 0, plannedCents: null, paidCents: null, items: expect.any(String) },
   ]);
   expect(await listProgress(db, [])).toEqual([]);
 });

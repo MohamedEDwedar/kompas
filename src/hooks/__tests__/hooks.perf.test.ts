@@ -48,6 +48,7 @@ import { postProcessNew } from '@/services/sync/postProcess';
 import { HORIZON_DAYS, rematchReceipts } from '@/services/sync/steps/rematchReceipts';
 import { addDays } from '@/lib/dateMath';
 import { amsterdamDay } from '@/lib/dates';
+import { refreshListBest } from '@/services/shopping/listBest';
 import { renewDueLists } from '@/services/shopping/lists';
 import { runShareSync } from '@/sharing/sync';
 import { memoryCarrier } from '@/sharing/carriers/memory';
@@ -552,6 +553,15 @@ test('shopTotals, this period and one 14 months back', async () => {
     expect(t.stmts).toBeLessThanOrEqual(BUDGET.storesStmts);
     expect(t.cost).toBeLessThanOrEqual(BUDGET.storesMs * SCALE * t.load);
   }
+});
+
+// Clarity C11: at the end of a check the whole list is worked out per shop, guesses included. The Shopping page only reads what is kept (useLists).
+test('refreshListBest: a list of 40 items', async () => {
+  const id = weekList();
+  const t = await within(BUDGET.screenMs, () => timeFn('refreshListBest', () => refreshListBest(seed.db, id, NOW)));
+  record('refreshListBest', '-', t, BUDGET.screenMs, { budgetStmts: BUDGET.screenStmts });
+  expect(t.stmts).toBeLessThanOrEqual(BUDGET.screenStmts);
+  expect(t.cost).toBeLessThanOrEqual(BUDGET.screenMs * SCALE * t.load);
 });
 
 // Clarity C11: a price check asks this once per product and shop. Its plan is checked with the others below: no scan of receipt_items.

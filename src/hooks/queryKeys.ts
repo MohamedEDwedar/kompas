@@ -173,6 +173,7 @@ export const WRITE_AREAS = {
   // Shopping lists: create, tick, add, remove, choose a plan, finish, reuse, settings; a price check wrote quotes and prices.
   listEdit: ['lists', 'outbox'],
   listPrices: ['prices'],
+  priceCheck: ['prices'],
   // Sharing: join, leave, remove, rename, switches, carrier choice.
   sharingEdit: ['sharing', 'settings'],
   // Mark a cost shared, edit its split, own income for splitting.

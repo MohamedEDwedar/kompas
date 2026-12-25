@@ -108,6 +108,11 @@ test('a price check refreshes listPrices only; a bank sync reaches the prices th
   expect(rootsReading(WRITE_AREAS.listPrices)).toEqual(['listPrices']);
   expect(rootsReading(['transactions'])).toContain('listPrices');
 });
+// Clarity C11: at its end a check has also kept the list's best shop, which the Shopping page shows. It wrote nothing that is shared.
+test('a finished price check refreshes the lists too, and not what waits to be sent', () => {
+  expect(rootsReading(WRITE_AREAS.priceCheck)).toEqual(expect.arrayContaining(['lists', 'listPrices']));
+  expect(rootsReading(WRITE_AREAS.priceCheck)).not.toContain('sharing');
+});
 
 // Gate fix A1-A3: the purchase screens read the markers, the Private switch reaches the store screen, and every write to a
 // shared type refreshes the "N changes waiting" count (they also write the outbox).

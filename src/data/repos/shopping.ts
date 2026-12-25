@@ -68,7 +68,7 @@ export async function listItems(db: Db, listId: number): Promise<ItemRow[]> {
   return db.select().from(shoppingItems).where(eq(shoppingItems.listId, listId)).orderBy(asc(shoppingItems.sort), asc(shoppingItems.id));
 }
 
-interface ListProgress { listId: number; total: number; done: number; plannedCents: number | null; paidCents: number | null }
+interface ListProgress { listId: number; total: number; done: number; plannedCents: number | null; paidCents: number | null; items?: string }
 /** The items of several lists in one grouped statement: how many, how many ticked, the planned and the paid sums (null when no item has one). */
 export async function listProgress(db: Db, ids: number[]): Promise<ListProgress[]> {
   if (!ids.length) return [];
@@ -228,6 +228,11 @@ export async function setPlanned(db: Db, listId: number, itemIds: number[], plan
       where list_id = ${listId} and id in (${sql.join(ids.map((id) => sql`${id}`), sql`, `)})`);
   }
 }
+export interface ListBest { store: string; cents: number; estimated: boolean; sig: string; until: string }
+export const listSig = (_l: Pick<List, 'storeKeys' | 'shoppingDay'>, _p: ListProgress | undefined): string => '';
+export async function readListBests(_db: Db, _ids: number[]): Promise<Map<number, ListBest>> { return new Map(); }
+export async function setListBest(_db: Db, _id: number, _best: ListBest | null): Promise<void> {}
+
 const plannedDaysKey = (listId: number) => `list.planned.${listId}`;
 /** item -> the day its planned price is from ('YYYY-MM-DD'): a chosen plan keeps its amounts for days. A setting, so it stays on this phone. Empty for a plan chosen before Kompas kept it. */
 export async function plannedDays(db: Db, listId: number): Promise<Record<number, string>> {

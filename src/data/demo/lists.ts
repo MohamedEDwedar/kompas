@@ -4,7 +4,7 @@
 import type { ListCard } from '@/hooks/useLists';
 
 const card = (id: number, name: string, rhythm: ListCard['rhythm'], startsOn: string, endsOn: string, done: number, total: number, plannedCents: number | null, paidCents: number | null = null): ListCard =>
-  ({ id, name, rhythm, startsOn, endsOn, done, total, plannedCents, paidCents });
+  ({ id, name, rhythm, startsOn, endsOn, done, total, plannedCents, paidCents, best: null });
 
 export const DEMO_LISTS: { current: ListCard[]; history: ListCard[] } = {
   current: [

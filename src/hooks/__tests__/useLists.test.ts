@@ -14,7 +14,7 @@ test('the open lists come in rhythm order (day, week, month, once) with their pr
   const a = await addItem(db, { listId: week, text: 'melk', productId: null, origin: 'typed' }, NOW);
   await addItem(db, { listId: week, text: 'brood', productId: null, origin: 'typed' }, NOW);
   await updateItem(db, a, { checked: 1, plannedCents: 238 }, NOW);
-  const open = await loadOpenLists(db);
+  const open = await loadOpenLists(db, NOW);
   expect(open.map((l) => l.name)).toEqual(['D', 'W', 'M', 'O']);
   expect(open.find((l) => l.id === week)).toMatchObject({ done: 1, total: 2, plannedCents: 238, paidCents: null });
   expect(open.find((l) => l.id === day)).toMatchObject({ done: 0, total: 0, plannedCents: null });
@@ -39,8 +39,8 @@ test('the history pages by the closed-at cursor, HISTORY_PAGE at a time, newest 
 test('createListFor: a week list for the day\'s period in the top stores of the last three months', async () => {
   const { db } = makeTestDb();
   const id = await createListFor(db, 'week', NOW, 'en');
-  const [l] = await loadOpenLists(db);
+  const [l] = await loadOpenLists(db, NOW);
   expect([l.id, l.rhythm, l.startsOn, l.endsOn, l.name]).toEqual([id, 'week', '2026-09-14', '2026-09-20', 'Weekly 14–20 Sep']);
   await createListFor(db, 'day', NOW, 'nl');
-  expect((await loadOpenLists(db)).map((x) => x.name)).toEqual(['Dagelijks 20 sep', 'Weekly 14–20 Sep']);
+  expect((await loadOpenLists(db, NOW)).map((x) => x.name)).toEqual(['Dagelijks 20 sep', 'Weekly 14–20 Sep']);
 });

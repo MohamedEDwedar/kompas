@@ -1,0 +1,146 @@
+import { eq } from 'drizzle-orm';
+import { makeTestDb } from '@/data/__tests__/testDb';
+import type { Db } from '@/data/db';
+import { deleteReceipt, insertReceipt } from '@/data/repos/receipts';
+import { addItem, closeList, createList, deleteList, getList, listItems, readListBests, removeItem, saveQuotes, setListBest, setPlannedDays, updateItem, updateList, type ListBest } from '@/data/repos/shopping';
+import { settings, shoppingItems } from '@/data/schema';
+import type { Offer } from '@/engine/priceTypes';
+import { loadOpenLists } from '@/hooks/useLists';
+import { itemNorm } from '@/normalise/item';
+import { refreshListBest } from '../listBest';
+import { listPriceModel } from '../prices';
+
+// Clarity C11 step 5: the best shop of a list, kept after a check for the Shopping page, which works out no price itself. What it shows must
+// be what the list says when it is opened, or nothing.
+const NOW = new Date('2026-10-05T10:00:00Z');
+const later = (h: number, m = 0) => new Date(NOW.getTime() + (h * 60 + m) * 60_000);
+type Price = [text: string, store: string, cents: number, o?: { offer?: Offer; askedAt?: Date }];
+const keep = (db: Db, prices: Price[]) => saveQuotes(db, prices.map(([text, storeKey, priceCents, o]) => ({
+  queryNorm: itemNorm(text), storeKey, sourceId: storeKey, kind: 'app' as const, title: text, sizeNorm: null, unit: null, priceCents, unitPriceCents: null,
+  offerJson: o?.offer ? JSON.stringify(o.offer) : null, url: null, fetchedAt: (o?.askedAt ?? NOW).toISOString(), cachedAt: (o?.askedAt ?? NOW).toISOString(),
+})));
+// milk and bread: Albert Heijn 3,00, Lidl 2,80
+const PRICES: Price[] = [['melk', 'ah', 100], ['melk', 'lidl', 120], ['brood', 'ah', 200], ['brood', 'lidl', 160]];
+async function listOf(prices: Price[] = PRICES, o: { shoppingDay?: string; stores?: string[] } = {}) {
+  const { db, raw } = makeTestDb();
+  const id = await createList(db, { name: 'Weekly', rhythm: 'week', startsOn: '2026-10-05', endsOn: '2026-10-11', stores: o.stores ?? ['ah', 'lidl'], shoppingDay: o.shoppingDay }, NOW);
+  const ids: Record<string, number> = {};
+  for (const t of new Set(prices.map((p) => p[0]))) ids[t] = await addItem(db, { listId: id, text: t, productId: null, origin: 'typed' }, NOW);
+  await keep(db, prices);
+  const shown = async (at = later(0, 5)) => (await loadOpenLists(db, at)).find((l) => l.id === id)!.best;
+  /** What the list itself says at that moment. */
+  const said = async (at: Date) => { const t = (await listPriceModel(db, (await getList(db, id))!, at, async () => null, { whole: true })).model?.totals[0]; return t?.best ? { store: t.store, cents: t.totalCents } : null; };
+  return { db, raw, id, ids, shown, said };
+}
+const lidl = { store: 'lidl', cents: 280, estimated: false };
+
+test('after a check the list keeps its best shop and total, and the Shopping page shows them', async () => {
+  const { db, id, shown, said } = await listOf();
+  expect(await refreshListBest(db, id, NOW)).toMatchObject(lidl);
+  expect(await shown()).toMatchObject(lidl);
+  expect(await said(later(0, 5))).toEqual({ store: 'lidl', cents: 280 });
+});
+
+test('a total with a guess in it says so', async () => {
+  const { db, id, shown } = await listOf([...PRICES, ['kaas', 'ah', 300], ['kaas', 'lidl', 240], ['ei', 'ah', 400]]);
+  await refreshListBest(db, id, NOW);
+  expect(await shown()).toMatchObject({ store: 'lidl', cents: 840, estimated: true }); // 5,20 and the eggs at 0,8 of 4,00
+});
+
+test('without a sure best shop nothing is kept, and what was kept goes', async () => {
+  const old: ListBest = { ...lidl, sig: 'x', until: later(5).toISOString() };
+  for (const [why, prices, skipped] of [
+    ['two shops equal to the cent', [['melk', 'ah', 100], ['melk', 'lidl', 120], ['brood', 'ah', 200], ['brood', 'lidl', 180]], 0],
+    ['one shop with the whole list', [['melk', 'ah', 100], ['melk', 'lidl', 120], ['brood', 'ah', 200]], 0],
+    ['the check left products out', PRICES, 2],
+    ['no price', [], 0],
+  ] as [string, Price[], number][]) {
+    const { db, id } = await listOf(prices);
+    await setListBest(db, id, old);
+    expect([why, await refreshListBest(db, id, NOW, skipped), (await readListBests(db, [id])).size]).toEqual([why, null, 0]);
+  }
+});
+
+describe('a list that changed no longer has the shop that was worked out for the old one', () => {
+  const changes: [string, (f: Awaited<ReturnType<typeof listOf>>) => Promise<unknown>][] = [
+    ['one product out and another in: the same number', async ({ db, id, ids }) => { await removeItem(db, ids.brood, NOW); await addItem(db, { listId: id, text: 'kaas', productId: null, origin: 'typed' }, NOW); }],
+    ['another quantity', ({ db, ids }) => updateItem(db, ids.melk, { qty: 10 }, NOW)],
+    ['another shop on the list', ({ db, id }) => updateList(db, id, { stores: ['ah', 'lidl', 'jumbo'] }, NOW)],
+    ['another shopping day', ({ db, id }) => updateList(db, id, { shoppingDay: '2026-10-09' }, NOW)],
+    ['a partner\'s edit that comes in by sync', ({ db, ids }) => db.update(shoppingItems).set({ text: 'volkoren brood' }).where(eq(shoppingItems.id, ids.brood))],
+  ];
+  test.each(changes)('%s', async (_what, change) => {
+    const f = await listOf();
+    await refreshListBest(f.db, f.id, NOW);
+    expect(await f.shown()).toMatchObject(lidl);
+    await change(f);
+    expect(await f.shown()).toBeNull();
+  });
+  test('a tick, a new name and the order of the shops change nothing', async () => {
+    const f = await listOf();
+    await refreshListBest(f.db, f.id, NOW);
+    await updateItem(f.db, f.ids.melk, { checked: 1, checkedAt: NOW.toISOString() }, NOW);
+    await updateList(f.db, f.id, { name: 'Weekend', stores: ['lidl', 'ah'] }, NOW);
+    expect(await f.shown()).toMatchObject(lidl);
+  });
+});
+
+describe('it is shown as long as the list has the same prices', () => {
+  test('six hours after they were asked, not after the last check', async () => {
+    const f = await listOf(PRICES.map(([t, s, c], n): Price => [t, s, c, { askedAt: n === 0 ? later(-2) : NOW }]));
+    await refreshListBest(f.db, f.id, NOW); // a second check, two hours after the first price was asked
+    expect(await f.shown(later(3, 59))).toMatchObject(lidl);
+    expect([await f.shown(later(4, 1)), await f.said(later(4, 1))]).toEqual([null, null]);
+  });
+  test('not past midnight: an offer that ended yesterday is no longer in the list\'s total', async () => {
+    const offer: Offer = { kind: 'fixed_price', priceCents: 50, validFrom: null, validUntil: '2026-10-05', text: 'nu € 0,50' };
+    const evening = new Date('2026-10-05T20:00:00Z');
+    const f = await listOf([['melk', 'ah', 200, { offer, askedAt: evening }], ['melk', 'lidl', 120, { askedAt: evening }]]);
+    await refreshListBest(f.db, f.id, evening);
+    expect(await f.shown(new Date('2026-10-05T21:59:00Z'))).toMatchObject({ store: 'ah', cents: 50 });
+    const night = new Date('2026-10-05T22:01:00Z');
+    expect([await f.shown(night), await f.said(night)]).toEqual([null, { store: 'lidl', cents: 120 }]);
+  });
+  test('an offer that ends before the shopping day counts in neither', async () => {
+    const offer: Offer = { kind: 'fixed_price', priceCents: 50, validFrom: null, validUntil: '2026-10-08', text: 'nu € 0,50' };
+    const f = await listOf([['melk', 'ah', 200, { offer }], ['melk', 'lidl', 120]], { shoppingDay: '2026-10-10' });
+    await refreshListBest(f.db, f.id, NOW);
+    expect(await f.shown()).toMatchObject({ store: 'lidl', cents: 120 });
+    expect(await f.said(later(0, 5))).toEqual({ store: 'lidl', cents: 120 });
+  });
+});
+
+test('it is read with the lists: one statement more, however many there are; a finished list shows none', async () => {
+  const { db, raw, id } = await listOf();
+  await refreshListBest(db, id, NOW);
+  for (let n = 0; n < 12; n++) await createList(db, { name: `L${n}`, rhythm: 'once', startsOn: '2026-10-05', endsOn: '2026-10-05', stores: ['ah'] }, NOW);
+  const sql: string[] = [];
+  const orig = raw.prepare.bind(raw);
+  (raw as unknown as { prepare: (q: string) => unknown }).prepare = (q: string) => { sql.push(q); return orig(q); };
+  expect((await loadOpenLists(db, later(0, 5))).filter((l) => l.best).map((l) => l.id)).toEqual([id]);
+  expect(sql).toHaveLength(3); // the lists, their items, the best shops
+  await closeList(db, id, 'done', NOW);
+  expect((await loadOpenLists(db, later(0, 5))).some((l) => l.best)).toBe(false);
+});
+
+test('a kept figure that cannot be read counts as none', async () => {
+  const { db, id, shown } = await listOf();
+  await refreshListBest(db, id, NOW);
+  await db.update(settings).set({ value: '{' }).where(eq(settings.key, `list.best.${id}`));
+  expect(await shown()).toBeNull();
+});
+
+test('it goes with its list, and with the receipts it may have been worked out from', async () => {
+  const { db, id } = await listOf();
+  const left = async () => (await db.select().from(settings)).map((r) => r.key).filter((k) => k.startsWith('list.'));
+  const r = await insertReceipt(db, { source: 'photo', store: null, totalCents: 100, imagePath: null, rawJson: '{}', merchant: 'Lidl', purchasedAt: '2026-10-01' }, [{ name: 'melk', qty: 1, unitPriceCents: 100, lineTotalCents: 100, discountCents: 0 }]);
+  await refreshListBest(db, id, NOW);
+  expect(await left()).toEqual([`list.best.${id}`]);
+  await deleteReceipt(db, r.id);
+  expect(await left()).toEqual([]);
+  await refreshListBest(db, id, NOW);
+  await setPlannedDays(db, id, { 1: '2026-10-05' });
+  await deleteList(db, id, NOW);
+  expect(await left()).toEqual([]);
+  expect(await listItems(db, id)).toEqual([]);
+});
