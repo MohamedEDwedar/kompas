@@ -29,13 +29,15 @@ jest.mock('@/hooks/usePlanWrites', () => ({
   useUnlinkFromCommitment: () => ({ mutateAsync: mockUnlink }),
   useRelinkToCommitment: () => ({ mutateAsync: mockRelink }),
 }));
+const mockSettling = { settled: null as { shareId: string; name: string; received: boolean } | null, offers: [] as { shareId: string; name: string }[], takeBack: jest.fn(), mark: jest.fn() };
+jest.mock('@/hooks/useSettling', () => ({ useSettling: () => mockSettling }));
 const mockUseTransaction = useTransaction as unknown as jest.Mock;
 const mockUseReceipt = useReceipt as unknown as jest.Mock;
 const mockUseMerchantCount = useMerchantCount as unknown as jest.Mock;
 
 // showToast's 2500ms auto-hide would otherwise leave a real timer running past the test (same reasoning
 // as src/components/sheets/__tests__/sheets.test.tsx).
-beforeEach(() => { jest.useFakeTimers(); });
+beforeEach(() => { jest.useFakeTimers(); Object.assign(mockSettling, { settled: null, offers: [] }); });
 afterEach(() => jest.useRealTimers());
 
 function base(overrides: Partial<TxDetailModel> = {}): TxDetailModel {
@@ -177,5 +179,30 @@ describe('outside demo', () => {
     await fireEvent.press(getByRole('switch'));
     expect(mockRelink).toHaveBeenCalledWith(2);
     expect(mockUnlink).not.toHaveBeenCalled();
+  });
+});
+
+describe('a payment between members', () => {
+  test('that settled up counts in no figure: it says with whom, has no category, no receipt, no Shared switch and nothing to mark, and one link takes it back', async () => {
+    mockSettling.settled = { shareId: 's', name: 'Sara', received: false };
+    const r = await renderScreen(base({ name: 'S. Example', amountCents: -4500, receiptId: null, hasReceipt: false }));
+    expect(r.getByTestId('screen-tx-detail-settled')).toBeTruthy();
+    expect([r.getByText('Settled up with ⁨Sara⁩'), r.getByText('Not counted as spending or income'), r.getByText('Bank description')]).toHaveLength(3);
+    for (const gone of ['Category', 'Receipt', 'Mark as fixed cost', 'Mark as income']) expect(r.queryByText(gone)).toBeNull();
+    await act(async () => { fireEvent.press(r.getByText('Not this one')); });
+    expect(mockSettling.takeBack).toHaveBeenCalledTimes(1);
+  });
+  test('that came in here is taken back by the name of who paid', async () => {
+    mockSettling.settled = { shareId: 's', name: 'Sara', received: true };
+    const r = await renderScreen(base({ name: 'S. Example', amountCents: 4500, income: true, receiptId: null }));
+    expect(r.getByText('Not from ⁨Sara⁩')).toBeTruthy();
+    expect(r.queryByText('Not this one')).toBeNull();
+  });
+  test('that may have paid a settle-up of mine: offered by hand beside the other two', async () => {
+    mockSettling.offers = [{ shareId: 'e1', name: 'Sara' }];
+    const r = await renderScreen(base({ receiptId: null }));
+    await act(async () => { fireEvent.press(r.getByText('Mark as settled up with ⁨Sara⁩')); });
+    expect(mockSettling.mark).toHaveBeenCalledWith('e1');
+    expect(r.getByText('Mark as fixed cost')).toBeTruthy();
   });
 });

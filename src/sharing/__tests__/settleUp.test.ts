@@ -1,10 +1,14 @@
 import { eq } from 'drizzle-orm';
 import { shareDeltas } from '@/data/repos/myShare';
 import { listSettlements, recordSettlement } from '@/data/repos/split';
-import { accounts, commitments, liabilities, liabilityPayments, settings, shareSettlements, transactions } from '@/data/schema';
+import { acknowledge } from '@/data/repos/alerts';
+import { accounts, alerts, commitments, liabilities, liabilityPayments, settings, shareSettlements, transactions } from '@/data/schema';
 import { CATEGORY_KEY } from '@/lib/categoryKeys';
+import { answerQuestion } from '@/services/alerts/answers';
+import { alertCopy } from '@/services/alerts/copy';
+import { clearHousehold } from '../repo';
 import { loadBalance, type Proposal } from '../settle';
-import { linkPayment, notASettlement, settlementsFor, settleStep, undoSettlement } from '../settleUp';
+import { linkPayment, notASettlement, settleByHand, settlementsFor, settleStep, settlingOf, undoSettlement } from '../settleUp';
 import { runShareSync } from '../sync';
 import { bankRow, on, outbox, phone, receiptToShare, sharePurchase, syncAll, syncBoth, threePhones, twoPhones, type Phone } from '../testHelpers';
 
@@ -32,8 +36,8 @@ const credit = (t: Two, day: string, cents: number, who: Partial<typeof transact
 const SAM = account('NL00TEST0000000099', 'Sam');
 /** Sara's transfer to me, unless it is said to be something else. */
 const debit = (t: Two, day: string, cents: number, o: Partial<typeof transactions.$inferInsert> & { category?: string | null } = {}) => bankRow(t.b, { day, cents: -cents, category: CATEGORY_KEY.other, ...SAM, ...o });
-/** The step as it is once the app can say in the Inbox what it recorded (E-10). */
-const step = async (p: Phone, day: string) => (await on(p, () => settleStep(p.db, at(day), true))).linked;
+/** How many settle-ups the step after a sync recorded or found the row of. */
+const step = async (p: Phone, day: string) => (await on(p, () => settleStep(p.db, at(day)))).linked;
 const proposals = async (t: Two, day: string) => (await on(t.a, () => loadBalance(t.a.db, at(day))))!.proposals;
 /** What Sara owes on my phone, and on hers (below zero: she owes). */
 const owed = async (t: Two, day: string) => Promise.all([t.a, t.b].map(async (p) => (await on(p, () => loadBalance(p.db, at(day))))!.rows[0].cents));
@@ -267,6 +271,90 @@ describe('the member who gets the money', () => {
   });
 });
 
+describe('the Inbox says what the app recorded by itself and asks the rest, in the words of the card', () => {
+  const inbox = async (p: Phone, lang: 'en' | 'nl' = 'en') => (await p.db.select().from(alerts)).filter((a) => a.acknowledgedAt == null)
+    .map((a) => { const x = alertCopy(a.kind as never, JSON.parse(a.payloadJson), lang)!; return [x.title, x.body]; });
+  const idOf = async (p: Phone, kind: string) => (await p.db.select().from(alerts)).filter((a) => a.kind === kind).at(-1)!.id;
+  const answer = (t: Two, id: number, yes: boolean, day: string) => on(t.a, () => answerQuestion(t.a.db, id, yes, at(day)));
+
+  test('asked once while the question stands; Yes records it, and a second Yes does nothing', async () => {
+    const t = await start();
+    const tx = await credit(t, '2026-10-03', 5000);
+    for (const day of ['2026-10-03', '2026-10-04']) await step(t.a, day);
+    expect(await inbox(t.a)).toEqual([['€50.00 came in on 3 Oct', '⁨S. Example⁩ · Is this from ⁨Sara⁩?']]);
+    expect(await inbox(t.b)).toEqual([]); // hers has nothing to say about money that came in here
+    const id = await idOf(t.a, 'settle_question');
+    expect(await answer(t, id, true, '2026-10-04')).toBe('balance');
+    expect(await settled(t.a)).toEqual([[5000, '2026-10-03', tx]]);
+    expect(await answer(t, id, true, '2026-10-04')).toBeUndefined();
+    expect([(await settled(t.a)).length, await inbox(t.a)]).toEqual([1, []]);
+  });
+
+  test('No: never asked again; answered on Plan → Shared or recorded by hand: the row goes', async () => {
+    const t = await start();
+    await credit(t, '2026-10-03', 5000);
+    await step(t.a, '2026-10-03');
+    await answer(t, await idOf(t.a, 'settle_question'), false, '2026-10-03');
+    await step(t.a, '2026-10-04');
+    expect([await settled(t.a), await inbox(t.a)]).toEqual([[], []]);
+    await credit(t, '2026-10-05', 5000);
+    await step(t.a, '2026-10-05');
+    expect(await inbox(t.a)).toHaveLength(1);
+    expect(await on(t.a, () => settleByHand(t.a.db, { memberId: t.B, amountCents: 5000, day: '2026-10-05', owedCents: 5000, since: at('2026-10-05').toISOString() }, at('2026-10-05')))).toBe('recorded');
+    await step(t.a, '2026-10-05');
+    expect([await settled(t.a), await inbox(t.a)]).toEqual([[[5000, '2026-10-05', expect.any(Number)]], []]);
+  });
+
+  test('another amount from her account says what she owed; what is asked changes with what is owed', async () => {
+    const t = await known(); // she owes 50.00
+    await credit(t, '2026-10-03', 6000);
+    await step(t.a, '2026-10-03');
+    expect(await inbox(t.a)).toEqual([['€60.00 came in, ⁨Sara⁩ owed €50.00', '⁨S. Example⁩ · Is this to settle up?']]);
+    await buy(t, '2026-10-04', 2000); // now she owes 60.00, but part of it is of after she paid: still asked, in other words
+    await step(t.a, '2026-10-04');
+    expect(await inbox(t.a)).toEqual([['€60.00 came in on 3 Oct', '⁨S. Example⁩ · Is this from ⁨Sara⁩?']]);
+  });
+
+  test('recorded by itself: said once, and "Not from Sara" on that row takes it back, also after it was read', async () => {
+    const t = await known();
+    await credit(t, '2026-10-03', 5000);
+    await step(t.a, '2026-10-03');
+    await step(t.a, '2026-10-04');
+    expect(await inbox(t.a)).toEqual([['€50.00 from ⁨Sara⁩ recorded as settled', 'It came from the account you confirmed earlier.']]);
+    expect((await inbox(t.a, 'nl'))[0]).toEqual(['€ 50,00 van ⁨Sara⁩ verrekend', 'Het kwam van de rekening die je eerder bevestigde.']);
+    const id = await idOf(t.a, 'settle_recorded');
+    await on(t.a, () => acknowledge(t.a.db, id, at('2026-10-04')));
+    expect(await answer(t, id, false, '2026-10-05')).toBe('balance');
+    expect((await owed(t, '2026-10-05'))[0]).toBe(5000);
+    expect((await t.a.db.select().from(alerts)).filter((a) => a.kind === 'settle_recorded')).toEqual([]);
+    await step(t.a, '2026-10-05');
+    expect(await inbox(t.a)).toEqual([]);
+  });
+
+  test('leaving the household takes the rows along: they name who paid what', async () => {
+    const t = await start();
+    await credit(t, '2026-10-03', 5000);
+    await step(t.a, '2026-10-03');
+    await on(t.a, () => clearHousehold(t.a.db));
+    expect(await t.a.db.select().from(alerts)).toEqual([]);
+  });
+});
+
+test('a payment\'s own page: what it stands for and with whom, or which settle-up it may have paid', async () => {
+  const t = await start();
+  const mine = await credit(t, '2026-10-03', 5000);
+  await confirm(t, '2026-10-03');
+  await syncBoth(t.a, t.b, t.carrier, at('2026-10-03'));
+  const hers = await debit(t, '2026-10-03', 5000, { merchantKey: 'name:SAM' }); // a request: not taken by itself
+  const { shareId } = await newest(t.a);
+  const of = (p: Phone, id: number) => on(p, () => settlingOf(p.db, id));
+  expect(await of(t.a, mine)).toEqual({ settled: { shareId, name: 'Sara', received: true }, offers: [] });
+  expect(await of(t.b, hers)).toMatchObject({ settled: null, offers: [{ shareId, name: 'Sam' }] });
+  await on(t.b, () => linkPayment(t.b.db, shareId!, hers));
+  expect(await of(t.b, hers)).toEqual({ settled: { shareId, name: 'Sam', received: false }, offers: [] });
+  expect(await of(phone(), 1)).toEqual({ settled: null, offers: [] });
+});
+
 describe('"Not from Sara"', () => {
   test('it stays undone: the credit is not recorded or proposed at the next syncs, she owes it again on both phones, and the app asks again', async () => {
     const t = await known();
@@ -493,11 +581,4 @@ describe('one payment, one settle-up (E-1)', () => {
     expect(await owed(t, '2026-10-05')).toEqual([4000, -4000]);
     expect(await proposals(t, '2026-10-05')).toEqual([]);
   });
-});
-
-test('until the app can say so in the Inbox it records nothing by itself (E-10): a known payment is asked too', async () => {
-  const t = await known();
-  const tx = await credit(t, '2026-10-03', 5000);
-  expect(await on(t.a, () => settleStep(t.a.db, at('2026-10-03')))).toEqual({ linked: 0 });
-  expect(await proposals(t, '2026-10-03')).toMatchObject([{ transactionId: tx }]);
 });

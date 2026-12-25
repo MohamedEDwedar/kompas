@@ -39,6 +39,8 @@ const P: Record<string, Record<string, string | number | boolean | null>> = {
   share_ended: { commitmentId: 1, label: 'Netflix', cadence: 'monthly' },
   share_again_question: { commitmentId: 1, label: 'Netflix', day: '2026-09-12' },
   share_end_question: { commitmentId: 2, label: 'Ziggo', endDate: '2026-08-31' },
+  settle_question: { name: 'Sara', cents: 8640, day: '2026-09-12', from: 'S. Example' },
+  settle_recorded: { shareId: 's', name: 'Sara', cents: 4500 },
 };
 test('§10 designs in Dutch and English', () => {
   expect(alertCopy('daily_allowance', { perDayEuros: 23, daysLeft: 11, fixedCovered: true }, 'nl')).toEqual({ title: '€ 23 vandaag', body: 'Nog 11 dagen tot salaris. Vaste lasten zijn gedekt.', action: null });
@@ -98,6 +100,22 @@ test('a sharing that ended, the question when it is paid after all, and the one 
   ]);
   expect(of('share_end_question').map((x) => x.slice(0, 2))).toEqual([
     ['Has Ziggo ended?', 'It is still shared.'], ['Is Ziggo gestopt?', 'Het wordt nog gedeeld.'], ['هل انتهت Ziggo؟', 'ما زالت مشتركة.'],
+  ]);
+});
+
+// Clarity C8, Task 14, as drawn in inbox-settled.
+test('money that came in and may settle up, another amount than was owed, two it can be from, and what was recorded by itself, in nl, en and ar', () => {
+  const of = (kind: 'settle_question' | 'settle_recorded', o: object = {}) => (['en', 'nl', 'ar'] as const).map((lang) => { const x = alertCopy(kind as never, { ...P[kind], ...o }, lang); return [x.title, x.body]; });
+  expect(of('settle_question').slice(0, 2)).toEqual([
+    ['€86.40 came in on 12 Sep', '⁨S. Example⁩ · Is this from ⁨Sara⁩?'], ['€ 86,40 ontvangen op 12 sep', '⁨S. Example⁩ · Is dit van ⁨Sara⁩?'],
+  ]);
+  expect(of('settle_question')[2][1]).toBe('⁨S. Example⁩ · هل هذا من ⁨Sara⁩؟');
+  expect(of('settle_question', { cents: 10000, owed: 8640 }).slice(0, 2)).toEqual([
+    ['€100.00 came in, ⁨Sara⁩ owed €86.40', '⁨S. Example⁩ · Is this to settle up?'], ['€ 100,00 ontvangen, ⁨Sara⁩ was € 86,40 schuldig', '⁨S. Example⁩ · Is dit om af te rekenen?'],
+  ]);
+  expect(of('settle_question', { or: 'Cas', from: null }).map((x) => x[1]).slice(0, 2)).toEqual(['Is this from ⁨Sara⁩ or ⁨Cas⁩?', 'Is dit van ⁨Sara⁩ of ⁨Cas⁩?']);
+  expect(of('settle_recorded').slice(0, 2)).toEqual([
+    ['€45.00 from ⁨Sara⁩ recorded as settled', 'It came from the account you confirmed earlier.'], ['€ 45,00 van ⁨Sara⁩ verrekend', 'Het kwam van de rekening die je eerder bevestigde.'],
   ]);
 });
 

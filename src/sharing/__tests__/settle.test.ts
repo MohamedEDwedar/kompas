@@ -38,7 +38,7 @@ async function pairedWithRentOwing() {
   return { ...t, A: t.a.memberId!, B: t.b.memberId!, insertBankRow, categoryKeyOf };
 }
 const settle = (p: Phone, from: string, to: string, amountCents: number, day = '2026-10-01') => on(p, () => recordSettlement(p.db, { fromId: from, toId: to, amountCents, day }, NOW));
-const match = (p: Phone, at = '2026-10-04T08:00:00Z') => on(p, () => settleStep(p.db, new Date(at)));
+const match = async (p: Phone, at = '2026-10-04T08:00:00Z') => ({ linked: (await on(p, () => settleStep(p.db, new Date(at)))).linked });
 
 test('Review Focus 3: the creditor records "settled", the bank credit two days later links once, the balance moves once', async () => {
   const { a, A, B, insertBankRow, categoryKeyOf } = await pairedWithRentOwing();

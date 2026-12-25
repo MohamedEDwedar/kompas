@@ -239,3 +239,52 @@ test('an alert stored with an old route opens its current screen', async () => {
   await fireEvent.press(getByText('Over budget'));
   expect(mockPush).toHaveBeenCalledWith('/money/category/uiteten');
 });
+
+describe('settling up with a member (Clarity C8)', () => {
+  const recorded = row({ id: 21, kind: 'settle_recorded', title: '€45.00 from Sara recorded as settled', link: '/plan/shared', read: true, actions: [{ key: 'not-from', label: 'Not from Sara', yes: false }] });
+  const asked = row({ id: 22, kind: 'settle_question', title: '€86.40 came in on 12 Sep', link: '/plan/shared', actions: [{ key: 'yes', label: 'Yes', yes: true }, { key: 'no', label: 'No', yes: false }] });
+  const open = async (demo: boolean, state: string | null = null) => {
+    useSession.setState({ demo, lang: 'en', state });
+    useOverlay.setState({ toast: null });
+    mockUseInbox.mockReturnValue({ data: [asked, recorded] });
+    return render(<Inbox />);
+  };
+
+  test('what the app recorded: its text opens Shared, its link takes it back; the message is what is owed then', async () => {
+    mockAnswer.mockClear();
+    const r = await open(false);
+    await fireEvent.press(r.getByText('€45.00 from Sara recorded as settled'));
+    expect(mockPush).toHaveBeenCalledWith('/plan/shared');
+    expect(mockAnswer).not.toHaveBeenCalled();
+    mockAnswer.mockResolvedValueOnce('⁨Sara⁩ owes you €131.40' as never);
+    await fireEvent.press(r.getByText('Not from Sara'));
+    await act(async () => { await Promise.resolve(); });
+    expect(mockAnswer).toHaveBeenCalledWith({ alertId: 21, yes: false });
+    expect(useOverlay.getState().toast?.text).toBe('⁨Sara⁩ owes you €131.40');
+  });
+
+  test('two taps on Yes answer once; the row itself is no button', async () => {
+    mockAnswer.mockClear();
+    const r = await open(false);
+    let done: () => void = () => undefined;
+    mockAnswer.mockImplementationOnce((() => new Promise<void>((ok) => { done = ok; })) as never);
+    await fireEvent.press(r.getByText('Yes'));
+    await fireEvent.press(r.getByText('Yes'));
+    expect(mockAnswer).toHaveBeenCalledTimes(1);
+    await act(async () => { done(); await Promise.resolve(); });
+    await fireEvent.press(r.getByText('€86.40 came in on 12 Sep'));
+    expect(mockPush).not.toHaveBeenCalled();
+  });
+
+  test('the demo frames answer with the messages of the prototype and write nothing', async () => {
+    mockAnswer.mockClear();
+    const r = await open(true, 'settled');
+    expect(r.getByTestId('screen-inbox-settled')).toBeTruthy();
+    for (const [label, said] of [['Yes', "You're even"], ['No', '⁨Sara⁩ owes you €86.40'], ['Not from Sara', '⁨Sara⁩ owes you €131.40']]) {
+      await fireEvent.press(r.getByText(label));
+      expect(useOverlay.getState().toast?.text).toBe(said);
+    }
+    expect(mockAnswer).not.toHaveBeenCalled();
+    expect((await open(true, 'shareEnded')).getByTestId('screen-inbox-share-ended')).toBeTruthy();
+  });
+});

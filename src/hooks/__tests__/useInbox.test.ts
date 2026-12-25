@@ -75,6 +75,18 @@ test('a shared cost: Yes and No when it was paid after all, Stop sharing and Kee
   expect(ended.actions).toEqual([]);
 });
 
+test('money that may settle up: Yes, and whose it is not; another amount Yes and No; from either of two the row opens the page; what was recorded can be taken back, also once read', () => {
+  const now = new Date('2026-10-15T12:00:00');
+  const rows = (...of: [string, object, boolean?][]) => inboxRows(of.map(([kind, p, read], i) => row({ id: i + 1, kind, payloadJson: JSON.stringify({ name: 'Sara', cents: 8640, day: '2026-10-12', route: '/plan/shared', ...p }), readAt: read ? '2026-10-15T11:00:00.000Z' : null })), { now, lang: 'en', demo: false });
+  const [exact, other, either, answered, recorded, seen] = rows(['settle_question', {}], ['settle_question', { owed: 5000 }], ['settle_question', { or: 'Cas' }], ['settle_question', {}, true], ['settle_recorded', {}], ['settle_recorded', {}, true]);
+  const takeBack = { key: 'not-from', label: 'Not from ⁨Sara⁩', yes: false };
+  expect(exact.actions).toEqual([{ key: 'yes', label: 'Yes', yes: true }, takeBack]);
+  expect(other.actions).toEqual([{ key: 'yes', label: 'Yes', yes: true }, { key: 'no', label: 'No', yes: false }]);
+  expect([either.actions, either.link]).toEqual([[], '/plan/shared']);
+  expect(answered.actions).toEqual([]);
+  expect([recorded.actions, seen.actions]).toEqual([[takeBack], [takeBack]]);
+});
+
 test('an open missing-payment row has Yes, end it and No, wait; one stored without commitmentId has none', () => {
   const now = new Date('2026-10-15T12:00:00');
   const stored = { label: 'Netflix', amountCents: 1399, expectedDate: '2026-10-10', route: null };

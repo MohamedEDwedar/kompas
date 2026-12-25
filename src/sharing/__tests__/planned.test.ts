@@ -95,7 +95,7 @@ describe('what Sara sends every month', () => {
   test('found as income before that: the app asks whose it is all the same, and then says that it is in the plan', async () => {
     const t = await found();
     expect((await t.a.db.select().from(transactions).where(eq(transactions.incomeSourceId, t.source)))).toHaveLength(4);
-    expect(await on(t.a, () => settleStep(t.a.db, at('2026-10-04'), true))).toEqual({ linked: 0 }); // never by itself
+    expect(await on(t.a, () => settleStep(t.a.db, at('2026-10-04')))).toMatchObject({ linked: 0 }); // never by itself
     expect(await proposals(t, '2026-10-04')).toMatchObject([{ memberId: t.B, amountCents: 50000, transactionId: t.credits[3] }]);
     await confirm(t, '2026-10-04');
     expect(await balance(t.a, '2026-10-04')).toBe(0);
