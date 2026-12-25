@@ -68,7 +68,7 @@ A backup never contains the household, the share tables or any key. After a rest
 A reset of one area keeps the household:
 
 - **Reset plan** deletes the fixed costs, so it ends each split that hangs on one first, as deleting that cost does: what was due stays in the balance, nothing comes after it. A cost a partner pays goes on.
-- **Reset transactions** clears the links from purchases and settle-ups to the deleted rows; the balance does not change. After an import a shared purchase takes its row again when exactly one row has its amount, day and merchant key and no other shared purchase wants it (`relinkSharedPurchases`); otherwise it stays without a row. A settle-up of the last ten days is matched again by `matchSettlements`; an older one stays without its credit.
+- **Reset transactions** clears the links from purchases and settle-ups to the deleted rows; the balance does not change. After an import a shared purchase takes the row again that has its amount, day and merchant key (`relinkSharedPurchases`); payments equal in all three are paired in the order they were made, and a row another purchase holds is never taken. A settle-up of the last ten days is matched again by `matchSettlements`; an older one stays without its credit.
 
 The invite file carries the pairing nonce, so it is a bearer secret: send it only to the person being added, never to a group (the invite screen says so). A file opened through a link is never trusted: `app/share-open.tsx` takes its file only from the system's own intent (`app/+native-intent.tsx`), never from a URL query, and the `.kompas` intent filters are not BROWSABLE.
 
