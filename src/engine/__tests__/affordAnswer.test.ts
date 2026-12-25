@@ -141,9 +141,13 @@ describe('payday, and the income is not in (P-3)', () => {
   test('the accounts can carry it without the income: yes', () => {
     expect(ask(15000, { ...o, balance: 300000 }).answer).toBe('yes'); // 3.000 - 150 - 1.150 - 850 = 850
   });
-  test('short also with the income: that is the reason, and no date is promised on money that is not in', () => {
-    // -2.500 + 3.300 - 150 - 1.150 - 850 = -1.350 in this period; with it the next period holds, without it not
-    expect(ask(15000, { ...o, balance: -250000 })).toMatchObject({ answer: 'notYet', reason: 'income_not_in', fitsOn: null });
+  test('short also with the income: a date only when it holds without that income', () => {
+    // This period, with it: -2.500 + 3.300 - 150 - 1.150 - 850 = -1.350. Without it, on 24 November: -2.500 + 6.600 - 1.150 - 999,90 - 952,01 = 998,09,
+    // less 150 and 905 is -56,91; on 24 December 3.300 - 921,30 more: 3.376,79 - 150 - 905 = 2.321,79.
+    expect(ask(15000, { ...o, balance: -250000 })).toMatchObject({ answer: 'notYet', reason: 'short', fitsOn: '2026-12-24' });
+    // -3.500, and a rent in every period. Without it 24 December has 76,79: less than the 150. With it 3.376,79 - 150 - 1.150 - 905 = 1.171,79.
+    const rents = ['2026-10-01', '2026-11-01', '2026-12-01', '2027-01-01'].map((d) => pay('Rent', d, 115000));
+    expect(ask(15000, { ...o, balance: -350000, payments: rents })).toMatchObject({ answer: 'notYet', reason: 'income_not_in', fitsOn: null });
   });
   test('too much for every period is no, income or not', () => {
     expect(ask(900000, { ...o, balance: 20000 })).toMatchObject({ answer: 'no', reason: 'below_zero' });
