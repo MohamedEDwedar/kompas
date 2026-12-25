@@ -14,6 +14,7 @@ import { getClock } from '@/lib/clock';
 import { addDays } from '@/lib/dateMath';
 import { amsterdamDay } from '@/lib/dates';
 import { detectRecurringCandidates } from './steps/detectRecurring';
+import { fileRefunds } from './steps/fileRefunds';
 import { HORIZON_DAYS, rematchReceipts } from './steps/rematchReceipts';
 import { matchWishes } from './steps/matchWishes';
 import { classifyPending } from '@/integrations/receipts/classify';
@@ -43,7 +44,15 @@ export async function postProcessNew(db: Db, newIds: number[], opts: { fetchImpl
   // The new rows plus any an earlier run left open (the AI was unreachable, the app died after the insert, a reset reopened
   // the shops): otherwise they would stay out of every spend figure until an import.
   const ids = [...new Set([...newIds, ...(await listUnfinished(db))])];
-  if (!ids.length) return out;
+  // The money of a refund whose mail is known; also without new rows, because the mail can come after the money.
+  const refunds = async () => {
+    try {
+      out.ruled += await fileRefunds(db);
+    } catch (e) {
+      log.error('fileRefunds failed', String(e));
+    }
+  };
+  if (!ids.length) { await refunds(); return out; }
   const ownIbans = (await db.select({ iban: accounts.iban }).from(accounts)).map((a) => a.iban).filter((i): i is string => !!i);
   const catId = new Map((await db.select({ id: categories.id, key: categories.key }).from(categories)).map((c) => [c.key, c.id]));
   const rows: (typeof transactions.$inferSelect)[] = [];
@@ -157,5 +166,6 @@ export async function postProcessNew(db: Db, newIds: number[], opts: { fetchImpl
   } catch (e) {
     log.error('updateLiabilities failed', String(e));
   }
+  await refunds(); // after (5), which ties an order to its debit
   return out;
 }
