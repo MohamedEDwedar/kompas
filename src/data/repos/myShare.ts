@@ -57,14 +57,14 @@ const CREDIT_DAYS = 31;
 const store = (key: SQL): SQL => sql`coalesce((select a.merchant_key from merchant_aliases a where a.alias_key = ${key}), ${key})`;
 // The credit that brought money back for a purchase, as `day|category|kind`: of exactly that amount, from the same shop, else one that is filed under Refund (a payment
 // service has a name of its own). Only one that counts as spending: my side of the refund counts with it, on its day and where it was filed. Looked up for the
-// entries whose credit can lie in the period.
+// entries whose credit can lie in the period. The rows are ordered outside the subquery that finds them: the SQLite of the phone and of the web build is older than
+// that of the tests, and its ORDER BY knows no column of an outer query (`t`).
 const creditOf = (from: string, to: string): SQL => sql`case when s.kind = 'correction' and s.amount_cents < 0 and s.since >= date(${from}, ${`-${CREDIT_DAYS} days`}) and s.since <= date(${to}, '+3 days') then
-      (select b.booking_date || '|' || f.key || '|' || f.kind from transactions b cross join categories f on f.id = b.category_id
+      (select z.found from (select b.booking_date || '|' || f.key || '|' || f.kind as found, ${store(sql`b.merchant_key`)} = ${store(sql`t.merchant_key`)} as own, b.booking_date as day, b.id as rid from transactions b cross join categories f on f.id = b.category_id
       where b.booking_date >= date(s.since, '-3 days') and b.booking_date <= date(s.since, ${`+${CREDIT_DAYS} days`}) and b.amount_cents = -s.amount_cents
         and ((f.kind in ('variable', 'fixed') and f.key <> ${CATEGORY_KEY.outstanding}) or f.key = ${CATEGORY_KEY.refund}) and b.income_source_id is null and b.commitment_id is null
         and (f.key = ${CATEGORY_KEY.refund} or ${store(sql`b.merchant_key`)} = ${store(sql`t.merchant_key`)})
-        and b.id not in (select transaction_id from share_settlements where transaction_id is not null)
-      order by ${store(sql`b.merchant_key`)} = ${store(sql`t.merchant_key`)} desc, b.booking_date, b.id limit 1) end`;
+        and b.id not in (select transaction_id from share_settlements where transaction_id is not null)) z order by z.own desc, z.day, z.rid limit 1) end`;
 // The day of a split without one is worked out in parseShareDeltas (the Amsterdam day of an instant); the UTC day is at most one before it.
 const SPLIT_DAY = sql`coalesce(${COUNTED_ON}, s.since, substr(s.updated_at, 1, 10))`;
 
