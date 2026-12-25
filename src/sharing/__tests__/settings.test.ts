@@ -40,8 +40,8 @@ test('editMember: another member is only how this phone shows them; me also trav
 
 test('shareCounts counts lists and wishes', async () => {
   const { db } = makeTestDb();
-  expect(await shareCounts(db)).toEqual({ list: 0, wish: 0 });
+  expect(await shareCounts(db)).toEqual({ list: 0, wish: 0, one: null });
   await db.insert(shoppingLists).values({ name: 'Weekly', rhythm: 'week', startsOn: 'x', endsOn: 'x', createdAt: 'x', updatedAt: 'x' });
   await db.insert(wishlist).values({ label: 'Bike', amountCents: 100, createdAt: 'x', decideAfter: 'x', status: 'parked' });
-  expect(await shareCounts(db)).toEqual({ list: 1, wish: 1 });
+  expect(await shareCounts(db)).toEqual({ list: 1, wish: 1, one: null });
 });

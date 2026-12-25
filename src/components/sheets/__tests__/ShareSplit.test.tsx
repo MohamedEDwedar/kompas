@@ -148,7 +148,7 @@ test('custom with three members: a percentage each, and Save waits until they ma
 test('it names the default it was shared by, until another way is chosen', async () => {
   const r = await renderSheet(<ShareSplit cost={{ ...COST, current: { mode: 'income', since: '2026-10-04' } }} fromDefault="Wonen" />);
   expect(r.getByText('From your default for Housing')).toBeTruthy();
-  await fireEvent.press(r.getByText('50 / 50'));
+  await fireEvent.press(r.getByText('Custom'));
   expect(r.queryByText(/From your default/)).toBeNull();
 });
 
