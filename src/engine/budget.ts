@@ -49,8 +49,8 @@ export interface CycleInputs {
   cycle: Cycle;
   incomes: IncomeRow[];
   commitments: CommitmentRow[];
-  paidCommitmentIds: number[]; // commitments matched by a debit in the cycle, and a partner's lines that the settle-ups pay
-  debitDays?: ReadonlyMap<number, readonly string[]>; // the booking days of each cost's linked debits that can pay a bill of the cycle (payingDebit); not given: a debit in the cycle pays
+  paidCommitmentIds: number[]; // commitments matched by a debit in the cycle, and a partner's lines that the settle-ups pay, once for each bill they pay
+  debitDays?: ReadonlyMap<number, readonly string[]>; // the booking days of each cost's linked debits that can pay a bill of the cycle (paidBills); not given: a debit in the cycle pays
   receivedIncomeCents: number; // credits with income_source_id in the cycle
   provisionsMonthlyCents: number;
   savingsTargetCents: number;
@@ -162,16 +162,15 @@ function paidCoveredBill(c: CommitmentRow, cycle: Cycle): boolean {
 
 type Dated = Pick<CommitmentRow, 'cadence' | 'dueDay' | 'dueMonth'> & Partial<CommitmentRow>;
 
-// The date a commitment falls due in this cycle, inside its contract, or null.
-// A yearly or quarterly one falls due in full here; Left to spend spreads it through reserveOf instead.
-export function dueDate(c: Dated, cycle: Pick<Cycle, 'start' | 'end'>): string | null {
-  for (const [y, m] of monthsIn(cycle)) {
-    if (!fallsIn(c, m)) continue;
-    const d = occurrence(y, m, c.dueDay);
-    if (inCycle(d, cycle) && inContract(c, d)) return d;
-  }
-  return null;
+/**
+ * The days a commitment falls due in this cycle, inside its contract, in order. A yearly or quarterly one falls due in full here; Left to spend spreads it
+ * through reserveOf instead. A cycle that began with a salary up to three days early can be longer than a month and hold two bills of a monthly one.
+ */
+export function dueDates(c: Dated, cycle: Pick<Cycle, 'start' | 'end'>): string[] {
+  return monthsIn(cycle).filter(([, m]) => fallsIn(c, m)).map(([y, m]) => occurrence(y, m, c.dueDay)).filter((d) => inCycle(d, cycle) && inContract(c, d));
 }
+/** The first of them, or null. */
+export const dueDate = (c: Dated, cycle: Pick<Cycle, 'start' | 'end'>): string | null => dueDates(c, cycle)[0] ?? null;
 
 // The due day a debit pays: the one it lies near (paidWindow.ts), its contract left aside; null when it is near none.
 function dayPaidBy(c: Dated, debit: string): string | null {
@@ -185,17 +184,31 @@ function dayPaidBy(c: Dated, debit: string): string | null {
 }
 
 /**
- * Of a cost's linked debits (`days`), the one that paid its bill of this cycle; null while it is to be paid. That is one near its due day, also just before or
- * after the cycle: the rent of payday often goes off the day before. One of the cycle that is near no due day at all pays it too. A cost that falls due on no
- * day of the cycle was paid by its last debit in it.
+ * What paid the bills of a cost in this cycle, by due day, its contract left aside: which of its linked debits (`days`). That is one near the due day, also just
+ * before or after the cycle: the rent of payday often goes off the day before. One of the cycle that is near no due day at all pays the first bill that is open.
  */
+function paidBills(c: Dated, cycle: Pick<Cycle, 'start' | 'end'>, days: readonly string[]): { due: string; by: string | null }[] {
+  const bills = dueDates({ ...c, startDate: null, endDate: null }, cycle).map((due) => ({ due, by: null as string | null }));
+  const stray: string[] = [];
+  for (const d of [...days].sort()) {
+    const pays = dayPaidBy(c, d), bill = bills.find((b) => b.due === pays);
+    if (bill) bill.by = d;
+    else if (!pays && inCycle(d, cycle)) stray.push(d);
+  }
+  const last = bills[bills.length - 1];
+  for (const d of stray) {
+    const open = bills.find((b) => b.by === null);
+    if (open) open.by = d;
+    else if (last && d > last.by!) last.by = d;
+  }
+  return bills;
+}
+
+/** The debit that paid the last bill of this cycle; null while one is to be paid. A cost that falls due on no day of the cycle was paid by its last debit in it. */
 export function payingDebit(c: Dated, cycle: Pick<Cycle, 'start' | 'end'>, days: readonly string[]): string | null {
-  const due = dueDate({ ...c, startDate: null, endDate: null }, cycle);
-  const paid = days.filter((d) => {
-    const pays = due && dayPaidBy(c, d);
-    return pays ? pays === due : inCycle(d, cycle);
-  });
-  return paid.length ? paid.reduce((a, d) => (d > a ? d : a)) : null;
+  const bills = paidBills(c, cycle, days);
+  if (bills.some((b) => b.by === null)) return null;
+  return bills.length ? bills[bills.length - 1].by : days.reduce<string | null>((a, d) => (inCycle(d, cycle) && (!a || d > a) ? d : a), null);
 }
 
 function incomeDue(i: IncomeRow, cycle: Cycle): number {
@@ -224,17 +237,23 @@ export function incomeBetween(incomes: readonly IncomeRow[], from: string, to: s
 
 export function cycleQuantities(i: CycleInputs): CycleQuantities {
   const paid = new Set(i.paidCommitmentIds);
-  const isPaid = (c: CommitmentRow) => (c.id < 0 || !i.debitDays ? paid.has(c.id) : payingDebit(c, i.cycle, i.debitDays.get(c.id) ?? []) !== null);
+  // The due days of a cost in the cycle whose bill is paid.
+  const paidDays = (c: CommitmentRow, days: string[]) => (c.id < 0 || !i.debitDays ? days.slice(0, i.paidCommitmentIds.filter((id) => id === c.id).length)
+    : paidBills(c, i.cycle, i.debitDays.get(c.id) ?? []).flatMap((b) => (b.by ? [b.due] : [])));
   const due = i.commitments.flatMap((c) => {
     if (c.estimate) return [];
     // A debit that came outside the contract dates still counts as due: it is linked, so it is not variable spend either.
     // A quarterly or yearly one that sets nothing aside, debited in a period without its due date, counts there only when
     // no bill its contract covers explains the debit (`d` is then the period's start).
-    const own = dueDate(c, i.cycle);
-    const d = own ?? (paid.has(c.id)
+    const own = dueDates(c, i.cycle);
+    if (own.length) {
+      const settled = paidDays(c, own);
+      return own.map((d) => ({ c, d, paid: settled.includes(d) }));
+    }
+    const d = paid.has(c.id)
       ? dueDate({ ...c, startDate: null, endDate: null }, i.cycle) ?? (c.cadence !== 'monthly' && reserveOf(c, i.cycle) === 0 && !paidCoveredBill(c, i.cycle) ? i.cycle.start : null)
-      : null);
-    return d ? [{ c, d, paid: own === null || isPaid(c) }] : [];
+      : null;
+    return d ? [{ c, d, paid: true }] : [];
   }).sort((a, b) => a.d.localeCompare(b.d));
   const fixedDueCents = due.reduce((a, x) => a + x.c.amountCents, 0);
   // Left to spend takes a quarterly or yearly cost as its reserve. One that sets nothing aside this period (its contract

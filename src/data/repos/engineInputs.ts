@@ -20,16 +20,14 @@ import { applyShares, parseSplitData, settledToPayer, SPLIT_JSON } from '@/shari
 // Phase 3: the engine's inputs for one cycle, read with grouped queries over that cycle's rows only
 // (phone spec §19), never every transaction into JS.
 
-// Booking dates of the main income's credits in the last 14 months, newest first: the early-salary snap.
+/** A credit `t` that is the income `s` itself: at least half of its amount. An employer pays other things too, an expense claim or a bonus (C7, C-22). */
+export const IS_INCOME = sql`t.amount_cents > 0 and t.amount_cents * 2 >= s.amount_cents`;
+
+/** Booking dates of the main income's credits in the last 14 months, newest first: the early-salary snap. One statement, every screen reads it. */
 export async function listSalaryDates(db: Db): Promise<string[]> {
-  // One statement: the first active primary source is a subquery, not a round trip (Q2 added this read to every screen).
-  const since = monthsAgo(getClock()(), 14);
-  const rows = await db
-    .select({ d: transactions.bookingDate })
-    .from(transactions)
-    .where(and(eq(transactions.incomeSourceId, sql`(select id from income_sources where is_primary = 1 and active = 1 limit 1)`), gte(transactions.bookingDate, since)))
-    .orderBy(desc(transactions.bookingDate));
-  return rows.map((r) => r.d);
+  const rows = await db.values<[string]>(sql`select t.booking_date from (select id, amount_cents from income_sources where is_primary = 1 and active = 1 limit 1) s
+    join transactions t on t.income_source_id = s.id where t.booking_date >= ${monthsAgo(getClock()(), 14)} and ${IS_INCOME} order by t.booking_date desc`);
+  return rows.map((r) => r[0]);
 }
 
 /**

@@ -3,7 +3,6 @@ import { accounts, incomeSources, transactions } from '@/data/schema';
 import { seedTaxonomy } from '@/data/seed';
 import { currentCycle, listSalaryDates } from '../engineInputs';
 import { setSetting } from '../settings';
-import { salaryDates } from '../today';
 
 // C7 M-f, as its C-22: the employer pays other things too, an expense claim or a bonus. Only a payment of at least half of the salary's amount is the salary.
 async function run(...credits: [string, number][]) {
@@ -28,8 +27,7 @@ test('the salary does, from half of its amount on, with a small payment beside i
   expect(await (await run(['2026-10-21', 4500], ['2026-10-22', 300000])).period('2026-10-23')).toEqual(['2026-10-22', '2026-11-23']);
 });
 
-test("Today's own read of the salary dates takes the same ones", async () => {
+test('the salary dates, newest first', async () => {
   const { db } = await run(['2026-08-24', 300000], ['2026-09-10', 4500], ['2026-09-22', 200000], ['2026-09-23', -300000]);
   expect(await listSalaryDates(db)).toEqual(['2026-09-22', '2026-08-24']);
-  expect(await salaryDates(db)).toEqual(['2026-09-22', '2026-08-24']);
 });

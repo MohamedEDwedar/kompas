@@ -107,7 +107,7 @@ export async function buildAlertContext(db: Db, now: Date, extras: { newTransact
   const inputs = await loadCycleInputs(db, cycle);
   const q = cycleQuantities(inputs);
   const balance = inputs.balanceNowCents;
-  const risk = new Map(balance == null ? [] : commitmentRisks(q, balance).map((r) => [r.id, r.shortCents]));
+  const risk = new Map(balance == null ? [] : commitmentRisks(q, balance).reverse().map((r) => [r.id, r.shortCents])); // of two bills in one period the first
   // For alerts a fixed cost's date is its next occurrence on or after today, and it counts as paid when a linked
   // debit lies within the cost's window (paidWindow.ts) of an occurrence — not the cycle's own boundaries: the rent due on payday is often
   // debited the day before, in the previous cycle (DECISIONS ruling C).

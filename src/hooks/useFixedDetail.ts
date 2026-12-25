@@ -10,7 +10,8 @@ import { t, tr, trStored } from '@/i18n';
 import { commitmentMonthlyOnDay, dotLine, expectedOn, noLongerActiveQuestion, notSeenPeriods, paidOn, setInactive } from '@/i18n/compose';
 import { initials } from '@/components/Avatar';
 import { amsterdamDay, formatDay, monthName } from '@/lib/dates';
-import { dueDate, reserveOf } from '@/engine/budget';
+import { dueDates, reserveOf } from '@/engine/budget';
+import { debitPays } from '@/engine/paidWindow';
 import { occurrenceFrom } from '@/engine/occurrence';
 import { contractStatus, DEFAULT_NOTICE_DAYS, healthInsuranceEnd, noticeDeadline, type FixedType } from '@/engine/fixedContract';
 import { typeLabelId } from '@/i18n/fixedTypes';
@@ -179,7 +180,9 @@ export function useFixedDetail(id: number) {
       // silently substituting the demo's own numbers (task-5-fix3.md item 4).
       const filledSeries = series.length ? series : demo && FIXED_DETAIL_HISTORY[id] ? demoAnalytics.fixedSeries : [];
       const cost = commitments.find((c) => c.id === id);
-      return buildFixedDetail({ now, lang, demo, state, commitments, series: filledSeries, paidThisCycle, ...(!demo && cost && { dueThisPeriod: dueDate(costOf(cost), cycle), notSeen: periodsNotSeen(cost, now, payday ?? 1, salaryDates) }) }, id);
+      const days = cost ? dueDates(costOf(cost), cycle) : []; // of two bills in one period the one its newest debit did not pay
+      const dueThisPeriod = days.find((d) => !cost?.lastDebitIso || !debitPays(cost.lastDebitIso, d, cost.cadence)) ?? days[0] ?? null;
+      return buildFixedDetail({ now, lang, demo, state, commitments, series: filledSeries, paidThisCycle, ...(!demo && cost && { dueThisPeriod, notSeen: periodsNotSeen(cost, now, payday ?? 1, salaryDates) }) }, id);
     },
   });
 }

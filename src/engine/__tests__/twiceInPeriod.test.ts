@@ -71,6 +71,6 @@ test("a partner's line: each settle-up pays one of the two", () => {
   expect(open(theirs, { paidCommitmentIds: [id] })).toEqual([100000, ['2026-11-30']]);
   expect(open(theirs, { paidCommitmentIds: [id, id] })).toEqual([200000, []]);
   // Due and the Agenda show the one that is left.
-  const days = (paidIds: number[]) => commitmentPayments({ commitments: [theirs], paidIds: paidIds as unknown as ReadonlySet<number>, cycle: NOV, today: '2026-10-30', to: '2026-12-15' }).map((p) => p.day);
+  const days = (paidIds: number[]) => commitmentPayments({ commitments: [theirs], paidIds, cycle: NOV, today: '2026-10-30', to: '2026-12-15' }).map((p) => p.day);
   expect([days([]), days([id]), days([id, id])]).toEqual([['2026-10-31', '2026-11-30'], ['2026-11-30'], []]);
 });
