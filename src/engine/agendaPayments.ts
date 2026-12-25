@@ -41,12 +41,13 @@ const WINDOW_DAYS = 28; // shorter than any month, so a due day falls once per w
 type Order = NonNullable<LiabilityFacts['orders']>[number];
 
 /**
- * One order's parts by day, each with what of it is still open: what the order's payments cover comes off its earliest parts. It goes
- * by the order's own remainder, never the provider's balance, which a typed figure or an older payment can bring to 0.
+ * One order's parts by day, each with what of it is still open: what was paid of the order (its amount less its remainder) comes off
+ * its earliest parts, and an order with no remainder has nothing open, whatever its table adds up to (costs, a lowered amount). It
+ * goes by the order's own remainder, never the provider's balance, which a typed figure or an older payment can bring to 0.
  */
 function openParts(o: Order): Order['parts'] {
   const parts = [...o.parts].sort((a, b) => a.due.localeCompare(b.due));
-  let paid = Math.max(0, parts.reduce((sum, p) => sum + p.amountCents, -o.remainingCents));
+  let paid = o.remainingCents > 0 ? Math.max(0, o.amountCents - o.remainingCents) : Infinity;
   return parts.map((p) => {
     const cut = Math.min(paid, p.amountCents);
     paid -= cut;
@@ -57,9 +58,15 @@ function openParts(o: Order): Order['parts'] {
 /** The table Due and the Agenda list from. A paid part stays in it at 0: an emptied table would bring the learned instalment back. */
 const stillOwed = (l: LiabilityFacts): LiabilityFacts => (l.orders && l.schedule.length ? { ...l, schedule: l.orders.flatMap(openParts) } : l);
 
-/** The parts whose day has passed and that their order still holds open: they are still in the balance. */
+/**
+ * The parts whose day has passed and that their order still holds open: they are still in the balance. Per provider at most what it
+ * is known to be owed, so a balance the owner types (0: all paid elsewhere) ends them.
+ */
 export function lateInstalmentCents(ls: readonly LiabilityFacts[], today: string): number {
-  return ls.flatMap((l) => (l.orders ?? []).flatMap(openParts)).reduce((sum, p) => (p.due < today ? sum + p.amountCents : sum), 0);
+  return ls.reduce((total, l) => {
+    const late = (l.orders ?? []).flatMap(openParts).reduce((sum, p) => (p.due < today ? sum + p.amountCents : sum), 0);
+    return total + (l.balanceKnown ? Math.min(late, Math.max(0, l.balanceCents)) : late);
+  }, 0);
 }
 
 /**

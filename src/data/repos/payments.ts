@@ -9,7 +9,7 @@ import { commitmentPayments, lateInstalmentCents, liabilityPayments, reminderPay
 import { cycleQuantities, type CycleInputs, type CycleQuantities } from '@/engine/budget';
 import type { Cycle } from '@/engine/cycle';
 import type { LiabilityFacts } from '@/engine/outstanding';
-import { DUE_DAYS, dueList, ordinaryPerDayCents, type DueItem } from '@/engine/due';
+import { DUE_DAYS, dueList, onlyThisPeriodCents, ordinaryPerDayCents, type DueItem } from '@/engine/due';
 import { occurrencesBetween } from '@/engine/occurrence';
 import { debitPays, paidWindowDays } from '@/engine/paidWindow';
 import { addDays, amsterdamDay } from '@/lib/dateMath';
@@ -59,7 +59,8 @@ export async function loadDue(db: Db, now: Date, days = DUE_DAYS): Promise<{ ite
     .filter((due) => !debitDays.get(c.id)?.some((d) => debitPays(d, due, c.cadence))).length, 0);
   const items = dueList({
     payments, today, days, incomes: inputs.incomes, balanceNowCents: inputs.balanceNowCents, perDayCents: q.perDayCents, openCents,
-    periodEnd: cycle.end, nextPerDayCents: ordinaryPerDayCents(q, cycle.days),
+    periodEnd: cycle.end,
+    nextPerDayCents: ordinaryPerDayCents({ safeCents: q.safeCents - onlyThisPeriodCents(inputs.incomes, cycle), variableSpentCents: q.variableSpentCents }, cycle.days),
     received: main && { incomeId: main.id, until: addDays(cycle.start, 3) },
   });
   return { items, cycle, q, balanceNowCents: inputs.balanceNowCents, openCents };
