@@ -19,7 +19,7 @@ const MEMBER_FIELDS: readonly string[] = ['name', 'color', 'publicKey', 'splitIn
 /** Names that identify a local row, a bank or a mail: a change carrying one is a bug, never silently dropped. */
 export const FORBIDDEN_FIELDS: ReadonlySet<string> = new Set([
   'id', 'localId', 'transactionId', 'receiptId', 'messageRef', 'rawJson', 'sender', 'sourceRef', 'merchantKey', 'iban', 'savingsAccountId', 'stores',
-  'orderId', 'attachedId', 'dedupeHash', 'liabilityId', 'isBuffer', 'mailMessageId',
+  'orderId', 'attachedId', 'dedupeHash', 'liabilityId', 'isBuffer', 'mailMessageId', 'countedOn',
 ]);
 
 export const shareableFields = (type: SharedType): readonly string[] => (type === 'member' ? MEMBER_FIELDS : SHAREABLE_FIELDS[type]);

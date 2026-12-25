@@ -129,7 +129,7 @@ export const allRefunded = (payments: Payment[], refunded: RefundedOrder[]): boo
 // ---- A shared order: your part of each instalment (Clarity C8) -----------------------------------------
 
 /** What one entry of a shared order's split changed, on its day: the amount that is shared, and what the others have of it. The first is the split it was shared with. */
-export interface PartsChange { day: string; amountCents: number; othersCents: number }
+export interface PartsChange { day: string; /** It was made after the period of `day` had closed: it changes the parts from this day on. */ counted?: string; amountCents: number; othersCents: number }
 /** An instalment of a shared order: your part of it, and what the bank takes. */
 export interface SharedPart extends Instalment { bankCents: number }
 
@@ -148,7 +148,7 @@ function inProportion(cents: number, parts: readonly number[]): number[] {
  * Your part of each instalment: the instalment less what the others have of it, in proportion. The parts add up to the order less what the others owe of it as it
  * stands now. Another division, or no longer shared, changes only the parts from its own day on: those before it stay as they were counted. What those cannot hold
  * (the others had more of the earlier parts than they have of the whole now) is an entry of its own on the day of the change, which the bank knows nothing of.
- * Money back leaves the division as it is; the table was lowered with the order.
+ * Money back leaves the division as it is; the table was lowered with the order. An order that is first shared after the period it was bought in had closed is such a change.
  */
 export function yourParts(parts: readonly Instalment[], changes: readonly PartsChange[]): SharedPart[] {
   const bank = parts.map((p) => p.amountCents);
@@ -161,15 +161,17 @@ export function yourParts(parts: readonly Instalment[], changes: readonly PartsC
     others += c.othersCents;
     if (shared <= 0) continue; // cancelled: when it goes on after all, the others have the part they had
     const owed = Math.min(total(bank), Math.max(0, Math.round((others * price) / shared)));
-    if (!off) { off = inProportion(owed, bank); continue; }
+    if (!off && !c.counted) { off = inProportion(owed, bank); continue; }
+    off ??= bank.map(() => 0); // first shared when the period it was bought in had closed: the parts before that day stay whole
+    const day = c.counted ?? c.day;
     const have = total(off) - total(apart.map((x) => x.amountCents));
     if (owed === have) continue;
-    const next = parts.flatMap((p, i) => (p.due >= c.day ? [i] : [])), room = next.map((i) => bank[i]);
+    const next = parts.flatMap((p, i) => (p.due >= day ? [i] : [])), room = next.map((i) => bank[i]);
     const held = total(next.map((i) => off![i])) + owed - have;
     const fits = Math.max(0, Math.min(held, total(room)));
     const spread = inProportion(fits, room);
     next.forEach((i, n) => { off![i] = spread[n]; });
-    if (held !== fits) apart.push({ due: c.day, amountCents: fits - held, bankCents: 0 });
+    if (held !== fits) apart.push({ due: day, amountCents: fits - held, bankCents: 0 });
   }
   return [...parts.map((p, i) => ({ ...p, amountCents: p.amountCents - (off?.[i] ?? 0), bankCents: p.amountCents })), ...apart];
 }

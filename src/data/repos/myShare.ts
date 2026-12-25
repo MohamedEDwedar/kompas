@@ -42,11 +42,8 @@ export interface ShareDelta {
 }
 
 const ME = sql`(select my_member_id from share_household limit 1)`;
-/**
- * The day an entry counts when its own day lay in a period that was closed by the time it was made or arrived (D-2, P-10): this phone's own, never
- * shared. The column `share_splits.counted_on` comes with a later migration; then this is `s.counted_on`, and nothing else in here changes.
- */
-const COUNTED_ON: SQL = sql`null`;
+/** The day an entry counts when its own day lay in a period that was closed by the time it was made or arrived (D-2, P-10; countedOn.ts): this phone's own, never shared. */
+const COUNTED_ON: SQL = sql`s.counted_on`;
 // A bank row `t` with its category `k`, and the same columns as JSON.
 const ROW = sql`t.id as id, t.booking_date as day, t.amount_cents as cents, k.key as cat, k.kind as kind, t.commitment_id as cost, t.income_source_id is not null as income,
       t.id in (select transaction_id from liability_purchases where transaction_id is not null) as later, t.source = 'manual' as manual`;
@@ -155,15 +152,15 @@ function ofPurchase(rows: readonly MyEntry[], me: string, goneOn: (id: string) =
     // Money back: every part goes down or stays. An entry in which somebody's part goes up is another division, whatever its amount.
     const back = r.what === 'correction' && r.total < 0 && Object.values(shares).every((c) => c <= 0);
     // Money back for an order paid later never comes in: its row (and its parts) were lowered, so the others' part of that goes with the row.
-    if (r.what === 'purchase' || (back && r.later)) { out.push({ ...onRow(r, cents, scope), day: base.counted ?? base.day }); continue; }
+    if (r.what === 'purchase' || (back && r.later)) { out.push({ ...onRow(r, cents, scope), day: later(base.counted ?? base.day, base.day) }); continue; }
     const own = r.counted ?? ownDay(r) ?? r.day;
     if (!back) { out.push({ ...onRow(r, cents, scope), day: later(own, r.day) }); continue; }
     // My side of a refund counts with its credit, not when a mail tells of it. Without one: on the day the order went on after all (restoreSplit), else once
     // no credit is waited for any more. The money came some other way then, and what the others no longer owe is mine.
     const credit = r.credit?.split('|');
-    const day = credit ? credit[0] : rows.slice(i + 1).find((x) => x.total === -r.total)?.since ?? addDays(own, CREDIT_DAYS);
+    const day = credit ? credit[0] : rows.slice(i + 1).find((x) => x.total === -r.total)?.since ?? addDays(ownDay(r) ?? r.day, CREDIT_DAYS);
     if (!credit && day > today) continue;
-    const entry: ShareDelta = { ...onRow(r, cents, scope), day: later(day, r.day), debit: false };
+    const entry: ShareDelta = { ...onRow(r, cents, scope), day: later(later(day, r.day), r.counted ?? ''), debit: false };
     // The credit is a row of its own: also when the purchase is that of a fixed cost, it lowers the spending of the category it was filed under.
     out.push(credit ? { ...entry, categoryKey: credit[1], variable: credit[2] === 'variable', commitmentId: null, income: false, money: credit[2] === 'fixed' ? 'fixed' : 'variable', scope: 'mine' } : entry);
   }
@@ -187,7 +184,7 @@ export function parseShareDeltas(json: unknown, today: string = amsterdamDay(get
     const own = ownDay(s), day = s.counted ?? own;
     const cents = sharesOf(s.shares)?.[me] ?? 0;
     if (!own || !day || !inPeriod(day) || !cents || (s.bought ? dayOf(s.bought) : own) > goneOn(s.payer)) return []; // the balance's rule: a correction goes with its purchase
-    return [{ day, categoryKey: s.cat ?? '', variable: true, commitmentId: null, payLater: false, income: false, debit: s.total >= 0, cents, transactionId: null, money: 'variable', scope: 'shared' }];
+    return [{ day, categoryKey: s.cat ?? '', variable: true, commitmentId: null, payLater: false, income: false, debit: s.total >= 0 || cents > 0, cents, transactionId: null, money: 'variable', scope: 'shared' }];
   });
   return [...mine, ...theirs, ...arr(d.settled).map((r) => onRow(r, r.cents, 'mine'))]; // a settle-up's row counts as -cents: adding its own cents takes it out
 }
@@ -227,15 +224,15 @@ export const withOthers = (costs: CommitmentRow[], ofCosts: ReadonlyMap<number, 
 /** The orders paid later of this phone that were shared, with every entry of each, as one JSON value; null while no purchase is shared. */
 export const SHARED_ORDERS: SQL = sql`(select case when exists (select 1 from share_splits where kind <> 'commitment') then json_object('me', ${ME},
     'gone', (select json_group_array(json_object('id', id, 'at', removed_at)) from share_members where removed_at is not null),
-    'entries', (select json_group_array(json_object('order', oid, 'cents', cents, 'left', remaining, 'plan', plan, 'first', first, 'table', planned, 'banked', banked, 'shares', shares, 'total', total, 'since', since, 'at', at)) from (
-      select o.id as oid, o.amount_cents as cents, o.remaining_cents as remaining, o.plan as plan, o.first_due as first, o.schedule_json as planned, s.shares_json as shares, s.amount_cents as total, s.since as since, s.updated_at as at,
+    'entries', (select json_group_array(json_object('order', oid, 'cents', cents, 'left', remaining, 'plan', plan, 'first', first, 'table', planned, 'banked', banked, 'shares', shares, 'total', total, 'since', since, 'at', at, 'counted', counted)) from (
+      select o.id as oid, o.amount_cents as cents, o.remaining_cents as remaining, o.plan as plan, o.first_due as first, o.schedule_json as planned, s.shares_json as shares, s.amount_cents as total, s.since as since, s.updated_at as at, ${COUNTED_ON} as counted,
         exists (select 1 from transactions t where t.id = o.transaction_id and t.source <> 'manual') as banked
       from share_splits s cross join purchases p on p.id = s.attached_id cross join liability_purchases o on (o.transaction_id = ${BANK_ROW} or o.receipt_id = p.receipt_id)
       where s.attached_id in (select q.id from purchases q where q.transaction_id in (select transaction_id from liability_purchases) union select q.id from purchases q where q.receipt_id in (select receipt_id from liability_purchases))
         and s.kind <> 'commitment' and s.share_id is not null and s.payer_id = ${ME} and p.origin = 'own'
       order by s.id))) end)`;
 
-interface OrderEntry { order: number; cents: number; left: number; plan: ScheduleSource['plan']; first: string | null; table: string | null; banked: number; shares: string | null; total: number; since: string | null; at: string | null }
+interface OrderEntry { order: number; cents: number; left: number; plan: ScheduleSource['plan']; first: string | null; table: string | null; banked: number; shares: string | null; total: number; since: string | null; at: string | null; counted: string | null }
 /** One shared order: its price and what is still open of it, its instalments by the bank, and what each entry of its split changed. */
 export interface SharedOrder { id: number; amountCents: number; remainingCents: number; parts: Instalment[]; banked: boolean; changes: PartsChange[] }
 
@@ -253,7 +250,7 @@ export function parseSharedOrders(json: unknown): SharedOrder[] {
     let o = orders.get(e.order);
     if (!o) orders.set(e.order, (o = { id: e.order, amountCents: e.cents, remainingCents: e.left, parts: scheduleOf({ amountCents: e.cents, plan: e.plan, firstDue: e.first, scheduleJson: e.table }), banked: !!e.banked, changes: [], bought: day }));
     const bought = o.bought; // the first entry is the split it was shared with
-    o.changes.push({ day, amountCents: e.total, othersCents: othersPart(sharesOfPresent(shares, me, (id) => bought > (left.get(id) ?? '9999-12-31')), me) });
+    o.changes.push({ day, ...(e.counted && { counted: e.counted }), amountCents: e.total, othersCents: othersPart(sharesOfPresent(shares, me, (id) => bought > (left.get(id) ?? '9999-12-31')), me) });
   }
   return [...orders.values()].map(({ bought: _b, ...o }) => o);
 }

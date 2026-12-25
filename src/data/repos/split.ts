@@ -1,6 +1,7 @@
 import { and, asc, eq, inArray, isNotNull, isNull, lt, sql, type SQL } from 'drizzle-orm';
 import type { Db } from '../db';
 import { categories, commitments, incomeSources, shareFields, shareMembers, shareOutbox, shareSettlements, shareSplits, transactions } from '../schema';
+import { countedOn } from './countedOn';
 import { getPurchaseByReceipt, getPurchaseByTransaction } from './purchases';
 import { allowSettleRow, confirmPayer, freeSettleCredit, setSettleRow } from './settleRows';
 import { knownMemberIds, validatedSplit, validDay, viewOf } from '@/sharing/adapters/split';
@@ -72,7 +73,8 @@ const MONEY = ['amountCents', 'payerId', 'mode', 'percentsJson', 'sharesJson', '
 const moneyChanged = (a: Row, b: Partial<Pick<Row, (typeof MONEY)[number]>>) => MONEY.some((k) => k in b && JSON.stringify(a[k] ?? null) !== JSON.stringify(b[k] ?? null));
 
 async function insertRow(db: Db, set: Omit<typeof shareSplits.$inferInsert, 'id' | 'shareId' | 'attachedId'>, attachedId: number, now: Date, priv = 0): Promise<number> {
-  const id = (await db.insert(shareSplits).values({ ...set, attachedId, private: priv }).returning({ id: shareSplits.id }))[0].id;
+  const counted = set.kind === 'commitment' ? null : await countedOn(db, set.since ?? null, now);
+  const id = (await db.insert(shareSplits).values({ ...set, attachedId, private: priv, countedOn: counted }).returning({ id: shareSplits.id }))[0].id;
   await db.update(shareSplits).set({ shareId: await linkFor(db, 'split', id, now) }).where(eq(shareSplits.id, id));
   await recordLocalChange(db, 'split', id, 'created', now);
   return id;

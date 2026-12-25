@@ -1,5 +1,6 @@
 import { eq } from 'drizzle-orm';
 import type { Db } from '@/data/db';
+import { countedOn } from '@/data/repos/countedOn';
 import { purchases, shareMembers, shareSplits } from '@/data/schema';
 import { validateSplit } from '@/engine/split';
 import { addDays, amsterdamDay } from '@/lib/dateMath';
@@ -129,7 +130,8 @@ export const splitAdapter: Adapter = {
     };
     if (have) await db.update(shareSplits).set(set).where(eq(shareSplits.id, have.id));
     else {
-      localId = (await db.insert(shareSplits).values({ ...set, shareId, attachedId: null }).returning({ id: shareSplits.id }))[0].id;
+      const counted = v.kind === 'commitment' ? null : await countedOn(db, v.since ?? amsterdamDay(ctx.now), ctx.now); // arrived after its period closed: it counts today
+      localId = (await db.insert(shareSplits).values({ ...set, shareId, attachedId: null, countedOn: counted }).returning({ id: shareSplits.id }))[0].id;
       await bindLink(db, 'split', localId, shareId); // a tombstone of an earlier delete gives way
     }
     return { localId: have?.id ?? localId!, area: 'plan' };
