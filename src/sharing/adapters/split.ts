@@ -9,7 +9,10 @@ import { onlyShareable } from '../shareable';
 import type { Adapter } from './index';
 
 type Row = typeof shareSplits.$inferSelect;
-const KINDS = ['commitment', 'purchase'] as const;
+// A correction is a change to a shared purchase that was made later (money back, another division, no longer shared): an entry of its own on the day it was made, so
+// that a period that is closed stays as both saw it (D-0). It names its purchase by purchaseShareId; its amount and parts are what changed, so they may be below zero.
+// A phone on an older version does not know the kind: it refuses the record and takes the rest of the file (sharing/incoming.ts), and has it from the next file once updated.
+const KINDS = ['commitment', 'purchase', 'correction'] as const;
 const MODES = ['equal', 'income', 'custom'] as const;
 const CADENCES = ['monthly', 'quarterly', 'yearly'] as const;
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
@@ -58,7 +61,8 @@ export function validatedSplit(m: Record<string, unknown>, ids: readonly string[
   needKnown([m.payerId, ...(isMap(m.percents) ? Object.keys(m.percents) : []), ...(isMap(m.shares) ? Object.keys(m.shares) : [])], ids);
   if (!KINDS.includes(m.kind as never)) bad('kind');
   if (!MODES.includes(m.mode as never)) bad('mode');
-  if (!inRange(m.amountCents, 1, MAX_AMOUNT)) bad('amount');
+  const lowest = m.kind === 'correction' ? -MAX_AMOUNT : 0;
+  if (!inRange(m.amountCents, m.kind === 'correction' ? lowest : 1, MAX_AMOUNT)) bad('amount');
   if (typeof m.payerId !== 'string' || !ids.includes(m.payerId)) bad('payer');
   if (typeof m.label !== 'string') bad('label');
   let percents: Record<string, number> | null = null;
@@ -84,9 +88,10 @@ export function validatedSplit(m: Record<string, unknown>, ids: readonly string[
     const shares = m.shares;
     if (!isMap(shares)) return bad('shares');
     const parts = Object.entries(shares);
-    if (!parts.length || parts.some(([id, c]) => !ids.includes(id) || !inRange(c, 0, MAX_AMOUNT)) || parts.reduce((a, [, c]) => a + (c as number), 0) !== m.amountCents) bad('shares');
+    if (!parts.length || parts.some(([id, c]) => !ids.includes(id) || !inRange(c, lowest, MAX_AMOUNT)) || parts.reduce((a, [, c]) => a + (c as number), 0) !== m.amountCents) bad('shares');
+    if (m.kind === 'correction' && parts.every(([, c]) => c === 0)) bad('shares'); // it corrects nothing
     // The day of the purchase (optional): the balance shows it, and the member who did not pay counts their share on it.
-    if (!nullOr(m.since, (x) => validDay(x, today))) bad('since');
+    if (m.kind === 'correction' ? !validDay(m.since, today) : !nullOr(m.since, (x) => validDay(x, today))) bad('since');
     Object.assign(out, { shares, purchaseShareId: m.purchaseShareId, since: m.since ?? null, categoryKey: m.categoryKey ?? null });
   }
   return out;
@@ -107,7 +112,7 @@ export const splitAdapter: Adapter = {
     const r = (await db.select({ p: shareSplits.private, k: shareSplits.kind, a: shareSplits.attachedId }).from(shareSplits).where(eq(shareSplits.id, id)))[0];
     if (!r) return false;
     if (r.p === 1) return true;
-    if (r.k !== 'purchase' || r.a == null) return false;
+    if (r.k === 'commitment' || r.a == null) return false;
     return ((await db.select({ p: purchases.private }).from(purchases).where(eq(purchases.id, r.a)))[0]?.p ?? 0) === 1;
   },
   async apply(db: Db, shareId, f, ctx) {

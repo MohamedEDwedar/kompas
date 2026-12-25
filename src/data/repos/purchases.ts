@@ -1,7 +1,8 @@
 import { payeeLabel } from '@/sharing/adapters/split';
-import { and, eq, sql } from 'drizzle-orm';
+import { BANK_ROW } from '@/sharing/scope';
+import { and, asc, eq, sql } from 'drizzle-orm';
 import type { Db } from '../db';
-import { purchases, transactions } from '../schema';
+import { purchases, receipts, transactions } from '../schema';
 
 /** A received purchase (origin 'member') is never ours: every read that feeds money, matching or store totals filters on this. */
 export const ownPurchases = eq(purchases.origin, 'own');
@@ -37,17 +38,28 @@ export async function getPurchaseByTransaction(db: Db, transactionId: number): P
   return r ? { id: Number(r[0]) } : null;
 }
 
+/** The purchase a receipt is shared through, if there is one: that of the debit it is linked to, else its own. */
+export async function getPurchaseByReceipt(db: Db, receiptId: number): Promise<{ id: number } | null> {
+  const [r] = await db.select({ tx: receipts.transactionId }).from(receipts).where(eq(receipts.id, receiptId));
+  if (!r) return null;
+  const debit = r.tx == null ? null : await getPurchaseByTransaction(db, r.tx);
+  if (debit) return debit;
+  const [p] = await db.select({ id: purchases.id }).from(purchases).where(and(ownPurchases, eq(purchases.receiptId, receiptId))).orderBy(asc(purchases.id)).limit(1);
+  return p ?? null;
+}
+
 /**
  * After "Reset transactions" and an import the rows are back under new ids. A shared purchase of mine that lost its bank row takes it again: the
  * same amount, day and merchant key. Payments that are equal in all three are paired in the order they were made: which of them is which changes no
- * cent (the debt is in the split), and one left without its row would be shared a second time. A row that another purchase holds is never taken,
+ * cent (the debt is in the split), and one left without its row would be shared a second time. A row that another purchase holds, by itself or through
+ * its receipt, is never taken,
  * and a purchase of a receipt has its row through that receipt. Returns how many were linked. One statement when nothing is.
  */
 export async function relinkSharedPurchases(db: Db): Promise<number> {
   const fits = (await db.values<[number, number]>(sql`
     select p.id, t.id from share_splits s join purchases p on p.id = s.attached_id join transactions t on t.merchant_key = p.merchant_key and t.booking_date = substr(p.purchased_at, 1, 10) and t.amount_cents = -p.total_cents
     where s.kind = 'purchase' and p.origin = 'own' and p.receipt_id is null and p.merchant_key <> '' and not exists (select 1 from transactions x where x.id = p.transaction_id)
-      and not exists (select 1 from purchases q where q.origin = 'own' and q.transaction_id = t.id)
+      and t.id not in (select ${BANK_ROW} from purchases p where p.origin = 'own' and ${BANK_ROW} is not null)
     order by p.id, t.id`)) as unknown as [number, number][];
   const linked = new Set<number>(), taken = new Set<number>();
   for (const [p, t] of fits) {

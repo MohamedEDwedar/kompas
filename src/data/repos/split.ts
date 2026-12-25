@@ -1,15 +1,17 @@
-import { and, asc, eq, isNotNull, isNull } from 'drizzle-orm';
+import { and, asc, eq, inArray, isNotNull, isNull, sql } from 'drizzle-orm';
 import type { Db } from '../db';
-import { categories, commitments, incomeSources, shareMembers, shareSettlements, shareSplits } from '../schema';
-import { knownMemberIds, validatedSplit, viewOf } from '@/sharing/adapters/split';
+import { categories, commitments, incomeSources, shareFields, shareMembers, shareOutbox, shareSettlements, shareSplits } from '../schema';
+import { getPurchaseByReceipt, getPurchaseByTransaction } from './purchases';
+import { knownMemberIds, validatedSplit, validDay, viewOf } from '@/sharing/adapters/split';
 import { validatedSettle } from '@/sharing/adapters/settle';
+import { decodeHlc } from '@/sharing/hlc';
 import { validIncome } from '@/sharing/members';
 import { emitBatch, recordLocalChange } from '@/sharing/record';
 import { getHousehold, linkFor } from '@/sharing/repo';
 import { withShareLock } from '@/sharing/sync';
 import { addDays, amsterdamDay } from '@/lib/dateMath';
 import { dueDate } from '@/engine/budget';
-import { behind } from '@/engine/split';
+import { behind, inRatio, othersPart, sumSplits, type SplitSum } from '@/engine/split';
 import { incomeMonthlyCents } from '@/engine/income';
 import type { Cycle } from '@/engine/cycle';
 
@@ -81,7 +83,7 @@ const liveOf = async (db: Db, commitmentId: number): Promise<Row | undefined> =>
  * Marks a commitment or purchase shared (or edits its split). A commitment's split is a window [since, until): marking a stopped cost again
  * inserts a new row (since today); an edit of money (amount, payer, mode, percents, cadence, due day or month) of a window that has an occurrence
  * behind it ends that window today and starts a new row, so the past is never rewritten; otherwise (and for label and category) it edits in place.
- * A purchase's split is one row, edited in place. Returns the local id of the row now in force.
+ * A purchase's split stays as it was shared: a later change is an entry of its own (setPurchaseSplit). Returns the local id of the row now in force.
  */
 export const setSplit = (db: Db, input: SplitInput, now: Date): Promise<number> => withShareLock(() => setSplitNow(db, input, now)); // read-then-insert: one at a time (a double tap)
 
@@ -105,24 +107,119 @@ async function setSplitNow(db: Db, input: SplitInput, now: Date): Promise<number
     await recordLocalChange(db, 'split', have.id, changedFields(have, after), now);
     return have.id;
   }
-  const set = valuesOf(validatedSplit({ ...input }, ids, amsterdamDay(now)), now);
-  const have = (await db.select().from(shareSplits).where(and(eq(shareSplits.kind, input.kind), eq(shareSplits.attachedId, input.attachedId))).limit(1))[0];
-  if (have) {
-    await db.update(shareSplits).set(set).where(eq(shareSplits.id, have.id));
-    const after = (await db.select().from(shareSplits).where(eq(shareSplits.id, have.id)))[0];
-    await recordLocalChange(db, 'split', have.id, changedFields(have, after), now);
-    return have.id;
-  }
-  return insertRow(db, set, input.attachedId, now);
+  return setPurchaseSplit(db, input, ids, now);
+}
+
+/** A shared purchase as it stands: the split it was shared with and the corrections made since, added up. */
+export interface PurchaseSplit extends SplitSum {
+  /** The split it was shared with; its share id is what the switch and the sheet name. */
+  base: Row;
+  rows: Row[];
+  /** How it was divided last. */
+  mode: Row['mode'];
+  percents: Record<string, number> | null;
+  /** What the other members have of it. Zero: it was shared and is the payer's alone again. */
+  othersCents: number;
+}
+const mapOf = (s: string | null): Record<string, number> => { try { return s ? (JSON.parse(s) as Record<string, number>) : {}; } catch { return {}; } };
+
+/** The split of a purchase of this phone, null when it was never shared. */
+export async function loadPurchaseSplit(db: Db, purchaseId: number): Promise<PurchaseSplit | null> {
+  const rows = await db.select().from(shareSplits).where(and(inArray(shareSplits.kind, ['purchase', 'correction']), eq(shareSplits.attachedId, purchaseId))).orderBy(asc(shareSplits.id));
+  const base = rows.find((r) => r.kind === 'purchase');
+  if (!base) return null;
+  const sum = sumSplits(rows.map((r) => ({ amountCents: r.amountCents, shares: mapOf(r.sharesJson) })));
+  const last = rows[rows.length - 1];
+  return { ...sum, base, rows, mode: last.mode, percents: last.percentsJson ? mapOf(last.percentsJson) : null, othersCents: othersPart(sum.shares, base.payerId) };
 }
 
 /**
+ * Nobody has seen this split and no period has closed over it: it was made today and its record still waits here, or it was never recorded at all
+ * (a Private purchase). Only then is it changed in place.
+ */
+async function unseen(db: Db, row: Row, today: string): Promise<boolean> {
+  const made = row.shareId ? (await db.select({ hlc: shareFields.hlc }).from(shareFields).where(and(eq(shareFields.shareId, row.shareId), eq(shareFields.field, '_created'))).limit(1))[0] : undefined;
+  if (!made) return true;
+  if (amsterdamDay(new Date(decodeHlc(made.hlc).wall)) !== today) return false;
+  const [waits] = await db.select({ id: shareOutbox.id }).from(shareOutbox).where(sql`instr(${shareOutbox.record}, ${`"shareId":${JSON.stringify(row.shareId)}},"field":"_created",`}) > 0`).limit(1);
+  return !!waits;
+}
+
+/** Writes what changed in a shared purchase as an entry of its own (D-0): it counts on `day`, and the split it was shared with stays as it is. */
+function correct(db: Db, p: PurchaseSplit, change: SplitSum, o: { day: string; mode?: Row['mode']; percents?: Record<string, number> | null }, ids: readonly string[], now: Date): Promise<number> {
+  const v = validatedSplit({
+    kind: 'correction', label: p.base.label, amountCents: change.amountCents, shares: Object.fromEntries(Object.entries(change.shares).filter(([, c]) => c !== 0)), payerId: p.base.payerId,
+    mode: o.mode ?? p.mode, percents: o.mode ? o.percents ?? null : p.percents, purchaseShareId: p.base.purchaseShareId, since: o.day, categoryKey: p.base.categoryKey,
+  }, ids, amsterdamDay(now));
+  return insertRow(db, valuesOf(v, now), p.base.attachedId!, now, p.base.private);
+}
+
+/** Label, category and how it was divided are no money: they change in place, on the split and its corrections. */
+async function describePurchase(db: Db, p: PurchaseSplit, to: Partial<Pick<Row, 'label' | 'categoryKey' | 'mode' | 'percentsJson'>>, now: Date): Promise<void> {
+  for (const r of p.rows) {
+    const { mode, percentsJson, ...all } = to;
+    const after: Row = { ...r, ...all, ...(r === p.rows[p.rows.length - 1] && mode && { mode, percentsJson: percentsJson ?? null }) };
+    const change = changedFields(r, after);
+    if (!Object.keys(change).length) continue;
+    await db.update(shareSplits).set({ label: after.label, categoryKey: after.categoryKey, mode: after.mode, percentsJson: after.percentsJson }).where(eq(shareSplits.id, r.id));
+    await recordLocalChange(db, 'split', r.id, change, now);
+  }
+}
+
+/** Shares a purchase, or changes how: `input` says how it should stand from now on. Returns the local id of the split it was shared with. */
+async function setPurchaseSplit(db: Db, input: SplitInput, ids: readonly string[], now: Date): Promise<number> {
+  const today = amsterdamDay(now);
+  const have = await loadPurchaseSplit(db, input.attachedId);
+  const v = validatedSplit({ ...input, ...(have && { purchaseShareId: have.base.purchaseShareId, categoryKey: input.categoryKey === undefined ? have.base.categoryKey : input.categoryKey }) }, ids, today);
+  const set = valuesOf(v, now);
+  if (!have) return insertRow(db, set, input.attachedId, now);
+  if (v.payerId !== have.base.payerId) throw new Error('split: payer'); // the other phones refuse it: a split keeps its payer
+  if (have.rows.length === 1 && (await unseen(db, have.base, today))) {
+    await db.update(shareSplits).set(set).where(eq(shareSplits.id, have.base.id));
+    const after = (await db.select().from(shareSplits).where(eq(shareSplits.id, have.base.id)))[0];
+    await recordLocalChange(db, 'split', have.base.id, changedFields(have.base, after), now);
+    return have.base.id;
+  }
+  const change = sumSplits([{ amountCents: v.amountCents, shares: v.shares! }, { amountCents: -have.amountCents, shares: turned(have.shares) }]);
+  const moves = Object.values(change.shares).some((c) => c !== 0);
+  await describePurchase(db, have, { label: v.label, categoryKey: v.categoryKey, ...(!moves && { mode: v.mode, percentsJson: set.percentsJson }) }, now);
+  if (moves) await correct(db, { ...have, base: { ...have.base, label: v.label, categoryKey: v.categoryKey } }, change, { day: today, mode: v.mode, percents: v.percents }, ids, now);
+  return have.base.id;
+}
+const turned = (shares: Readonly<Record<string, number>>): Record<string, number> => Object.fromEntries(Object.entries(shares).map(([id, c]) => [id, -c]));
+
+/** Stops sharing a purchase: what the others still have of it goes back to the payer, today. One that nobody has seen goes without a trace. */
+async function stopPurchase(db: Db, purchaseId: number, now: Date): Promise<void> {
+  const p = await loadPurchaseSplit(db, purchaseId);
+  if (!p) return;
+  const today = amsterdamDay(now);
+  if (p.rows.length === 1 && (await unseen(db, p.base, today))) return deleteSplit(db, p.base.shareId!, now);
+  if (!Object.entries(p.shares).some(([id, c]) => id !== p.base.payerId && c !== 0)) return;
+  await correct(db, p, { amountCents: 0, shares: { ...turned(p.shares), [p.base.payerId]: p.othersCents } }, { day: today }, await knownMemberIds(db), now);
+}
+
+/**
+ * Money that came back for a shared purchase (D-1): an entry of its own on `day`, with the parts as they stand and the sign turned, so that it lowers
+ * what each spent in the period in which it came. The split itself stays. Never more than is still shared. False when the purchase is not shared.
+ */
+export const refundSplit = (db: Db, of: { transactionId: number } | { receiptId: number }, r: { cents: number; day: string }, now: Date): Promise<boolean> => withShareLock(async () => {
+  const anchor = 'receiptId' in of ? await getPurchaseByReceipt(db, of.receiptId) : await getPurchaseByTransaction(db, of.transactionId);
+  const p = anchor && (await loadPurchaseSplit(db, anchor.id));
+  const cents = p ? Math.min(r.cents, p.amountCents) : 0;
+  if (!p || cents <= 0 || p.othersCents === 0) return false;
+  const today = amsterdamDay(now);
+  await correct(db, p, { amountCents: -cents, shares: turned(inRatio(cents, p.shares, p.base.payerId)) }, { day: validDay(r.day, today) ? r.day : today }, await knownMemberIds(db), now);
+  return true;
+});
+
+/**
  * Stops sharing a cost. A window with an occurrence behind it is history: it gets `until` = today (a shareable field, so the others get it) and every
- * recompute of an older period keeps its figures. A mark that never had a due occurrence is retracted without a trace (a tombstone).
+ * recompute of an older period keeps its figures. A mark that never had a due occurrence is retracted without a trace (a tombstone). A purchase: stopPurchase.
  */
 export async function removeSplit(db: Db, shareId: string, now: Date): Promise<void> {
   const row = (await db.select().from(shareSplits).where(eq(shareSplits.shareId, shareId)).limit(1))[0];
   if (!row || row.until) return;
+  if (row.kind !== 'commitment') return row.attachedId == null ? undefined : stopPurchase(db, row.attachedId, now);
   const today = amsterdamDay(now);
   if (!hasPastOccurrence(row, today)) return deleteSplit(db, shareId, now);
   await endWindow(db, row, today, now);
@@ -204,11 +301,4 @@ export async function syncCommitmentSplit(db: Db, commitmentId: number, now: Dat
   if (!Object.keys(change).length) return;
   await db.update(shareSplits).set({ ...next, updatedAt: now.toISOString() }).where(eq(shareSplits.id, split.id));
   await recordLocalChange(db, 'split', split.id, change, now);
-}
-
-// Not built yet (C8, D-1): the tests of the review come first.
-export const refundSplit = async (_db: Db, _of: { transactionId: number } | { receiptId: number }, _r: { cents: number; day: string }, _now: Date): Promise<boolean> => false;
-export async function loadPurchaseSplit(db: Db, purchaseId: number): Promise<{ base: Row; amountCents: number; shares: Record<string, number>; othersCents: number } | null> {
-  const base = (await db.select().from(shareSplits).where(and(eq(shareSplits.kind, 'purchase'), eq(shareSplits.attachedId, purchaseId))))[0];
-  return base ? { base, amountCents: base.amountCents, shares: JSON.parse(base.sharesJson ?? '{}') as Record<string, number>, othersCents: 0 } : null;
 }

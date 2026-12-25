@@ -115,3 +115,32 @@ export function renormalise(percents: Readonly<Record<string, number>>, ids: rea
   const units = apportion(target, ids, w, ids[0]);
   return Object.fromEntries(ids.map((id) => [id, units.get(id)! / PCT_SCALE]));
 }
+
+/** A purchase's split as it stands: what was shared and each member's part of it (they add up). */
+export interface SplitSum { amountCents: number; shares: Record<string, number> }
+
+/** The split and the corrections made to it since, added up. */
+export function sumSplits(rows: readonly SplitSum[]): SplitSum {
+  const shares: Record<string, number> = {};
+  for (const r of rows) for (const [id, c] of Object.entries(r.shares)) shares[id] = (shares[id] ?? 0) + c;
+  return { amountCents: rows.reduce((a, r) => a + r.amountCents, 0), shares };
+}
+
+/** `amountCents` over the members in the ratio of what each has in `shares` now, to the cent. All of it: exactly those shares. */
+export const inRatio = (amountCents: number, shares: Readonly<Record<string, number>>, payerId: string): Record<string, number> => {
+  const ids = Object.keys(shares).filter((id) => shares[id] > 0);
+  return Object.fromEntries(apportion(amountCents, ids, ids.map((id) => shares[id]), payerId));
+};
+
+/** The parts as they count: what was given to a member who had left before that day falls back to the payer. */
+export function sharesOfPresent(shares: Readonly<Record<string, number>>, payerId: string, gone: (id: string) => boolean): Record<string, number> {
+  const out: Record<string, number> = {};
+  for (const [id, c] of Object.entries(shares)) {
+    const to = id !== payerId && gone(id) ? payerId : id;
+    out[to] = (out[to] ?? 0) + c;
+  }
+  return out;
+}
+
+/** What the others have of it: at zero nobody shares it with the payer. */
+export const othersPart = (shares: Readonly<Record<string, number>>, payerId: string): number => Object.entries(shares).reduce((a, [id, c]) => (id === payerId ? a : a + c), 0);

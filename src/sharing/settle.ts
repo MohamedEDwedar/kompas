@@ -4,7 +4,7 @@ import type { Db } from '@/data/db';
 import { categories, shareMembers, shareSettlements, shareSplits, transactions } from '@/data/schema';
 import { getSetting } from '@/data/repos/settings';
 import { listCreditsAround } from '@/data/repos/transactions';
-import { balances, behind, owes, type Entry } from '@/engine/split';
+import { balances, behind, othersPart, owes, sharesOfPresent, sumSplits, type Entry } from '@/engine/split';
 import { cycleFor, type Cycle } from '@/engine/cycle';
 import { addDays, amsterdamDay } from '@/lib/dateMath';
 import { MATCH_WINDOW_DAYS } from '@/match/receipt';
@@ -20,7 +20,8 @@ type SplitRow = typeof shareSplits.$inferSelect;
 export interface BalanceMember { id: string; name: string; color: string; removedAt: string | null; splitIncomeCents: number | null; joinedAt?: string | null }
 export interface BalanceSettle { id?: number; fromId: string; toId: string; amountCents: number; day: string; transactionId?: number | null }
 export interface BalanceEntry {
-  kind: 'commitment' | 'purchase'; shareId: string; label: string; payerId: string; amountCents: number; shares: Record<string, number>;
+  /** A correction is a change to a shared purchase made later (money back, another division, no longer shared): its amount and parts may be below zero. */
+  kind: 'commitment' | 'purchase' | 'correction'; shareId: string; label: string; payerId: string; amountCents: number; shares: Record<string, number>;
   /** The day the occurrence fell due (commitment) or the purchase was made. */
   day: string; /** When the split was recorded (an ISO instant): the time a purchase row shows. */ at: string | null;
 }
@@ -43,7 +44,7 @@ export interface BalanceView {
   /** More than one other member: the rows are netted pairs, never "X owes you" as a bilateral debt. */
   netted: boolean;
   yourShareCents: number; periodTotalCents: number; period: { start: string; end: string } | null;
-  /** The purchases split in the period (all of them without a period), oldest first: what the screen lists. The commitment occurrences are folded into the figures, never carried. */
+  /** The purchases split in the period (all of them without a period), oldest first, each as it stands now: what the screen lists. The commitment occurrences and the corrections are folded into the figures, never carried. */
   entries: BalanceEntry[];
   fixed: FixedShare[];
   /** Settle-ups, newest first. */
@@ -90,15 +91,41 @@ const lineOf = (r: SplitRow): SplitLine[] => r.kind === 'commitment' && r.shareI
   ? [{ shareId: r.shareId, payerId: r.payerId, label: r.label, amountCents: r.amountCents, since: r.since, until: r.until, mode: r.mode, percents: shareJson(r.percentsJson) ?? undefined, cadence: r.cadence, dueDay: r.dueDay, dueMonth: r.dueMonth, categoryKey: r.categoryKey, attachedId: r.attachedId }]
   : [];
 
-/** Every entry the balance is made of, oldest first: each occurrence behind us of a commitment split and each purchase split. */
+/** The day a purchase or a correction is of. */
+const dayOf = (r: Pick<SplitRow, 'since' | 'updatedAt'>, today: string): string => r.since ?? (r.updatedAt ? amsterdamDay(new Date(r.updatedAt)) : today);
+
+/**
+ * Each shared purchase and each correction of one. A member who had left before the purchase was made has no part of it: that falls back to the payer
+ * (your share, data/repos/myShare.ts, does the same), and what somebody paid after they left is not shared. Corrections follow their purchase in both.
+ */
+function purchaseEntries(i: Pick<BalanceInput, 'members' | 'splits' | 'today'>): BalanceEntry[] {
+  const left = new Map(i.members.flatMap((m) => (m.removedAt ? [[m.id, amsterdamDay(new Date(m.removedAt))] as const] : [])));
+  const boughtOn = new Map(i.splits.flatMap((r) => (r.kind === 'purchase' && r.purchaseShareId ? [[r.purchaseShareId, dayOf(r, i.today)] as const] : [])));
+  return i.splits.flatMap((r): BalanceEntry[] => {
+    const shares = r.kind === 'commitment' ? null : shareJson(r.sharesJson);
+    if (!shares || !r.shareId || r.kind === 'commitment') return [];
+    const day = dayOf(r, i.today);
+    const bought = (r.kind === 'correction' && r.purchaseShareId && boughtOn.get(r.purchaseShareId)) || day;
+    const gone = (id: string) => bought > (left.get(id) ?? '9999-12-31');
+    if (gone(r.payerId)) return [];
+    return [{ kind: r.kind, shareId: r.shareId, label: r.label, payerId: r.payerId, amountCents: r.amountCents, shares: sharesOfPresent(shares, r.payerId, gone), day, at: r.updatedAt }];
+  });
+}
+
+/** Every entry the balance is made of, oldest first: each occurrence behind us of a commitment split, each purchase split and each correction of one. */
 export function balanceEntries(i: Pick<BalanceInput, 'me' | 'members' | 'splits' | 'today'>): BalanceEntry[] {
-  const entries = commitmentEntries(i.splits.flatMap(lineOf), i.members, i.me, i.today);
-  for (const r of i.splits) {
-    const shares = r.kind === 'purchase' ? shareJson(r.sharesJson) : null;
-    if (!shares || !r.shareId) continue;
-    entries.push({ kind: 'purchase', shareId: r.shareId, label: r.label, payerId: r.payerId, amountCents: r.amountCents, shares, day: r.since ?? (r.updatedAt ? amsterdamDay(new Date(r.updatedAt)) : i.today), at: r.updatedAt });
-  }
-  return entries.sort((a, b) => a.day.localeCompare(b.day));
+  return [...commitmentEntries(i.splits.flatMap(lineOf), i.members, i.me, i.today), ...purchaseEntries(i)].sort((a, b) => a.day.localeCompare(b.day));
+}
+
+/** The purchases as they stand now, for the screen's list: each with its corrections in it. One that nobody shares any more is not listed. */
+function purchasesNow(i: Pick<BalanceInput, 'splits'>, entries: readonly BalanceEntry[]): BalanceEntry[] {
+  const of = new Map(i.splits.map((r) => [r.shareId, r.purchaseShareId]));
+  const later = new Map<string, BalanceEntry[]>();
+  for (const e of entries) { const id = e.kind === 'correction' ? of.get(e.shareId) : null; if (id) later.set(id, [...(later.get(id) ?? []), e]); }
+  return entries.filter((e) => e.kind === 'purchase').flatMap((e) => {
+    const now = sumSplits([e, ...(later.get(of.get(e.shareId) ?? '') ?? [])]);
+    return now.amountCents > 0 && othersPart(now.shares, e.payerId) > 0 ? [{ ...e, ...now }] : [];
+  });
 }
 
 export function buildBalance(i: BalanceInput): BalanceView {
@@ -113,7 +140,8 @@ export function buildBalance(i: BalanceInput): BalanceView {
   const rows: BalanceRow[] = i.members.filter((m) => m.id !== i.me && (!m.removedAt || owing.get(m.id))).map((m) => ({ memberId: m.id, name: m.name, cents: owing.get(m.id) ?? 0 }));
   const inPeriod = (day: string) => !!i.cycle && day >= i.cycle.start && day <= i.cycle.end;
   const mine = entries.filter((e) => inPeriod(e.day));
-  const listed = entries.filter((e) => e.kind === 'purchase' && (!i.cycle || inPeriod(e.day)));
+  const bought = purchasesNow(i, entries);
+  const listed = bought.filter((e) => !i.cycle || inPeriod(e.day));
   const settled = [...i.settlements].sort((a, b) => b.day.localeCompare(a.day) || (b.id ?? 0) - (a.id ?? 0))
     .map((s) => ({ ...s, outgoing: s.fromId === i.me, name: name.get(s.fromId === i.me ? s.toId : s.fromId) ?? '' }));
   const byShare = new Map(lines.map((l) => [l.shareId, l]));
@@ -125,7 +153,7 @@ export function buildBalance(i: BalanceInput): BalanceView {
     me: i.me, members: i.members, rows, balanceCents: rows.reduce((a, r) => a + r.cents, 0), netted: i.members.filter((m) => !m.removedAt && m.id !== i.me).length > 1,
     yourShareCents: mine.reduce((a, e) => a + (e.shares[i.me] ?? 0), 0), periodTotalCents: mine.reduce((a, e) => a + e.amountCents, 0),
     period: i.cycle ? { start: i.cycle.start, end: i.cycle.end } : null,
-    entries: listed, fixed, settled, sinceDay: entries[0]?.day ?? null, purchaseCount: entries.filter((e) => e.kind === 'purchase').length,
+    entries: listed, fixed, settled, sinceDay: entries[0]?.day ?? null, purchaseCount: bought.length,
     canSettle: rows.some((r) => r.cents > 0), proposals: [],
   };
 }
