@@ -2791,8 +2791,10 @@ button.kv{width:100%;text-align:start}
           <div class="section-header"><span class="t-section">What is sent</span></div>
           <div class="list card">
             <div class="row two"><div class="main"><div class="l1"><span class="name">TypeSafe</span></div><div class="l2">Shop and item names, cleaned-up descriptions and amounts</div></div></div>
-            <div class="row two"><div class="main"><div class="l1"><span class="name">Your AI model</span></div><div class="l2">Shop and item names, receipt photos, the mail you chose and the figures the Assistant needs</div></div></div>
+            <div class="row two"><div class="main"><div class="l1"><span class="name">Your AI model</span></div><div class="l2">Shop and item names, receipt photos, the figures the Assistant needs and the mail you chose, and with the mail check on also mail that looks important</div></div></div>
           </div>
+          <!-- 25 Dec 2026 (privacy review): what goes along is said as it is, names of people included. -->
+          <p class="t-meta ink-2" style="margin:8px 4px 0">The Assistant sends the names of people you pay, with amount and day, to your AI model when a question needs them. A name inside a description, an e-mail or a receipt can go along too, also to TypeSafe.</p>
         </div>
       </section>
 
@@ -6019,7 +6021,8 @@ Object.assign(NL, {
 'Only subject and sender were read. On confirming, Kompas reads this sender\'s receipts.':'Alleen onderwerp en afzender zijn gelezen. Na bevestigen leest Kompas de bonnen van deze afzender.',
 'noreply@bol.com · \'Your receipt 12345\' · 11 Sep':'noreply@bol.com · \'Jouw bon 12345\' · 11 sep',
 'no-reply@thuisbezorgd.nl · \'Confirmation #88213\' · 9 Sep':'no-reply@thuisbezorgd.nl · \'Bevestiging #88213\' · 9 sep',
-'Shop and item names, receipt photos, the mail you chose and the figures the Assistant needs':'Winkel- en productnamen, bonfoto\'s, de mail die je koos en de cijfers die de assistent nodig heeft',
+'Shop and item names, receipt photos, the figures the Assistant needs and the mail you chose, and with the mail check on also mail that looks important':'Winkel- en productnamen, bonfoto\'s, de cijfers die de assistent nodig heeft en de mail die je koos, en met de mailcontrole aan ook mail die belangrijk lijkt',
+'The Assistant sends the names of people you pay, with amount and day, to your AI model when a question needs them. A name inside a description, an e-mail or a receipt can go along too, also to TypeSafe.':'De assistent stuurt de namen van mensen die je betaalt, met bedrag en dag, naar je AI-model als een vraag die nodig heeft. Ook een naam in een omschrijving, een mail of een bon kan mee, ook naar TypeSafe.',
 'Transactions and receipts older than this are removed from this phone. Yearly costs need 3 years of history to be found.':'Transacties en bonnen die ouder zijn, worden van deze telefoon verwijderd. Voor jaarlijkse kosten is 3 jaar geschiedenis nodig.',
 'Fixed costs, income, budgets, goals and wishes':'Vaste lasten, inkomen, budgetten, doelen en wensen',
 'Mailboxes, senders, and receipts and to-dos from mail':'Mailboxen, afzenders, en bonnen en agenda-items uit mail',
@@ -7146,7 +7149,8 @@ Object.assign(AR, {
 'Only subject and sender were read. On confirming, Kompas reads this sender\'s receipts.':'قُرئ الموضوع والمرسل فقط. بعد التأكيد يقرأ كومباس إيصالات هذا المرسل.',
 'noreply@bol.com · \'Your receipt 12345\' · 11 Sep':'noreply@bol.com · \'إيصالك 12345\' · 11 سبتمبر',
 'no-reply@thuisbezorgd.nl · \'Confirmation #88213\' · 9 Sep':'no-reply@thuisbezorgd.nl · \'تأكيد #88213\' · 9 سبتمبر',
-'Shop and item names, receipt photos, the mail you chose and the figures the Assistant needs':'أسماء المتاجر والأصناف وصور الإيصالات والبريد الذي اخترته والأرقام التي يحتاجها المساعد',
+'Shop and item names, receipt photos, the figures the Assistant needs and the mail you chose, and with the mail check on also mail that looks important':'أسماء المتاجر والأصناف وصور الإيصالات والأرقام التي يحتاجها المساعد والبريد الذي اخترته، ومع تفعيل فحص البريد أيضًا البريد الذي يبدو مهمًا',
+'The Assistant sends the names of people you pay, with amount and day, to your AI model when a question needs them. A name inside a description, an e-mail or a receipt can go along too, also to TypeSafe.':'يرسل المساعد أسماء الأشخاص الذين تدفع لهم، مع المبلغ واليوم، إلى نموذج الذكاء الاصطناعي الخاص بك عندما يحتاج السؤال إليها. وقد يُرسل أيضًا اسم موجود في وصف أو بريد أو إيصال، وإلى TypeSafe كذلك.',
 'Transactions and receipts older than this are removed from this phone. Yearly costs need 3 years of history to be found.':'تُحذف من هذا الهاتف المعاملات والإيصالات الأقدم من ذلك. يلزم سجل 3 سنوات لاكتشاف التكاليف السنوية.',
 'Fixed costs, income, budgets, goals and wishes':'التكاليف الثابتة والدخل والميزانيات والأهداف والأمنيات',
 'Mailboxes, senders, and receipts and to-dos from mail':'صناديق البريد والمرسلون والإيصالات والمهام من البريد',
