@@ -36,6 +36,7 @@ import { formatCents } from '@/lib/money';
 import { storeLabel } from '@/services/shopping/storeName';
 import { useListDetail, useListSuggestions } from '@/hooks/useListDetail';
 import { useListPrices, usePriceCheck } from '@/hooks/usePriceCheck';
+import { defaultPlan } from '@/services/shopping/planChoice';
 import { planStops, type ItemPrice } from '@/services/shopping/prices';
 import { priceStoreOf, sourcesFor } from '@/integrations/prices';
 import type { PriceSource } from '@/integrations/prices/types';
@@ -279,8 +280,8 @@ export function ListDetail({ id, priceSources }: { id: string; priceSources?: Pr
   });
   const skipped = phase === 'prices' ? pr.check?.skipped ?? 0 : 0;
   const saves = (c: number | null | undefined) => (c != null && c > 0 ? `${tr('saves', lang)} ${formatCents(c, { lang })}` : undefined);
-  // The teaser shows the two-store plan: it is the sheet's preselected plan and the figure the prototype's frames give (cheapest per item needs three stops).
-  const best = model?.plans.two_stores;
+  // The teaser shows the plan the sheet starts on: the best two stores, or the single store when a second stop is not worth it (cheapest per item needs three stops).
+  const best = model ? model.plans[defaultPlan(model, null)] : undefined;
   const stops = best && model ? planStops(best, model) : [];
   const plannedTotal = items.reduce((a, i) => a + (i.plannedCents ?? 0), 0);
   const plannedItems = items.filter((i) => i.plannedCents != null).length;

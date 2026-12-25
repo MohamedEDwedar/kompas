@@ -13,9 +13,9 @@ import type { PlanKind } from '@/engine/plans';
 import type { PriceKind } from '@/engine/priceTypes';
 import { priceSources } from '@/integrations/prices';
 import type { PriceSource } from '@/integrations/prices/types';
-import { judgeEquivalence, readVerdicts } from '@/services/shopping/equivalence';
+import { judgeEquivalence } from '@/services/shopping/equivalence';
 import { noConnection, runPriceCheck, type CheckProgress } from '@/services/shopping/priceCheck';
-import { buildPriceModel, cachedListQuotes, choosePlan, clearPlan, type PriceModel } from '@/services/shopping/prices';
+import { cachedListQuotes, choosePlan, clearPlan, listPriceModel, type PriceModel } from '@/services/shopping/prices';
 import { getClock } from '@/lib/clock';
 import { amsterdamDay } from '@/lib/dates';
 import { log, safeErr } from '@/lib/log';
@@ -56,14 +56,10 @@ export function useListPrices(idParam: string, enabled = true) {
       const list = await getList(db, id);
       if (!list) return { model: null, check: null, nothing: false };
       const now = getClock()();
-      const today = amsterdamDay(now);
-      const { items, wanted, found } = await cachedListQuotes(db, id, now, list);
       const check = last.get(id) ?? null;
+      const { items, model } = await listPriceModel(db, list, now, () => usualStoreCached(client, db, amsterdamDay(now)), { skipped: check?.skipped });
       const asked = check != null && !check.offline && asksOf(list, items).every((k) => check.asked?.includes(k)) && now.getTime() - Date.parse(check.at) <= config.limits.quoteTtlHours * 3_600_000;
-      if (!found.size) return { model: null, check, nothing: asked };
-      const judged = await readVerdicts(db, wanted, found);
-      const model = buildPriceModel(items.map((i) => ({ id: i.id, qty: i.qty, unit: i.unit })), judged, await usualStoreCached(client, db, today), list.shoppingDay ?? today, wanted);
-      return { model, check, nothing: asked && ![...model.items.values()].some((x) => x.best) };
+      return { model, check, nothing: asked && !(model && [...model.items.values()].some((x) => x.best)) };
     },
   });
   const choose = useCallback(async (kind: PlanKind) => {

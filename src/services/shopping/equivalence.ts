@@ -15,11 +15,17 @@ export interface Wanted { name: string; unit: 'kg' | 'l' | 'pc' | null; sizeNorm
 export type Judged = { quote: Quote; verdict: 'use' | 'alternative' | 'drop'; yes: number | null };
 
 export const exact = (w: Wanted, q: Quote) => itemNorm(w.name) === itemNorm(q.title) && w.unit === q.unit && w.sizeNorm === q.sizeNorm;
-/** A receipt line was found by the list's own product or name, so it is that product. Its size still has to fit (within 2 %): the usual
- * one, else the one in the words on the list ("Cola 1,5 L" finds "COLA 0,5L" too, because a name is matched without its size). */
+/** The size the list asks for: the one usually bought, else the one in the words on the list ("Cola 1,5 L"); null when neither is known. */
+export function wantedSize(w: Wanted): Pick<Wanted, 'unit' | 'sizeNorm'> | null {
+  if (w.sizeNorm != null) return { unit: w.unit, sizeNorm: w.sizeNorm };
+  const typed = extractQuantity(w.name);
+  return typed && { unit: typed.unit, sizeNorm: typed.quantity };
+}
+/** A receipt line was found by the list's own product or name, so it is that product. Its size still has to fit, within 2 % ("Cola 1,5 L"
+ * finds "COLA 0,5L" too, because a name is matched without its size). */
 function paid(w: Wanted, q: Quote): Judged['verdict'] {
-  const size = w.sizeNorm != null ? { quantity: w.sizeNorm, unit: w.unit } : extractQuantity(w.name);
-  return !size || (q.unit === size.unit && q.sizeNorm != null && Math.abs(q.sizeNorm - size.quantity) <= size.quantity * 0.02) ? 'use' : 'alternative';
+  const size = wantedSize(w);
+  return !size || (q.unit === size.unit && q.sizeNorm != null && Math.abs(q.sizeNorm - size.sizeNorm!) <= size.sizeNorm! * 0.02) ? 'use' : 'alternative';
 }
 /** What needs no question, or null. A receipt line never gets one: its text does not leave the phone, and no verdict is kept for it. */
 const settled = (w: Wanted, q: Quote): Judged['verdict'] | null => (q.kind === 'receipt' ? paid(w, q) : exact(w, q) ? 'use' : null);

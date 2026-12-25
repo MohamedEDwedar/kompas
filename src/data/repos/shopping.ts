@@ -1,7 +1,7 @@
 import { and, asc, desc, eq, gte, inArray, isNull, lt, or, sql } from 'drizzle-orm';
 import type { Db } from '../db';
 import type { RhythmInput } from '@/engine/shopping';
-import { getSetting, setSetting } from './settings';
+import { deleteSetting, getSetting, setSetting } from './settings';
 import { chainOf } from './products';
 import { recordLocalChange } from '@/sharing/record';
 import { onlyShareable } from '@/sharing/shareable';
@@ -100,6 +100,7 @@ export async function deleteList(db: Db, id: number, now: Date = new Date()): Pr
   await share(db, 'list', id, 'deleted', now);
   await db.delete(shoppingItems).where(eq(shoppingItems.listId, id));
   await db.delete(shoppingLists).where(eq(shoppingLists.id, id));
+  await setPlannedDays(db, id, null);
 }
 
 export async function removeItem(db: Db, id: number, now: Date = new Date()): Promise<void> {
@@ -226,6 +227,14 @@ export async function setPlanned(db: Db, listId: number, itemIds: number[], plan
       planned_source = case id ${when((p) => p?.source ?? null)} end, updated_at = ${now.toISOString()}
       where list_id = ${listId} and id in (${sql.join(ids.map((id) => sql`${id}`), sql`, `)})`);
   }
+}
+const plannedDaysKey = (listId: number) => `list.planned.${listId}`;
+/** item -> the day its planned price is from ('YYYY-MM-DD'): a chosen plan keeps its amounts for days. A setting, so it stays on this phone. Empty for a plan chosen before Kompas kept it. */
+export async function plannedDays(db: Db, listId: number): Promise<Record<number, string>> {
+  return (await getSetting<Record<number, string>>(db, plannedDaysKey(listId))) ?? {};
+}
+export async function setPlannedDays(db: Db, listId: number, days: Record<number, string> | null): Promise<void> {
+  if (days) await setSetting(db, plannedDaysKey(listId), days); else await deleteSetting(db, plannedDaysKey(listId));
 }
 /** "Back to prices": every item of the list forgets its plan: one UPDATE. */
 export async function clearPlanned(db: Db, listId: number, now: Date): Promise<void> {

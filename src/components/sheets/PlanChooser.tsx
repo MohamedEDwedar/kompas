@@ -17,7 +17,7 @@ import { useListDetail } from '@/hooks/useListDetail';
 import { useListPrices } from '@/hooks/usePriceCheck';
 import type { PlanKind } from '@/engine/plans';
 import { planStops, type PriceModel } from '@/services/shopping/prices';
-import { defaultPlan, plansCoincide } from '@/services/shopping/planChoice';
+import { defaultPlan, plansCoincide, thirdStopSaves } from '@/services/shopping/planChoice';
 
 // prototype/parts/5c-shopping-sharing-sheets.html Sheet/Plan: the three plans over the counted prices, each with its total,
 // the stores it stops at, what it saves against the usual store and how many items it prices; choose one and the list is
@@ -57,13 +57,13 @@ export function PlanChooser({ listId }: { listId?: number } = {}) {
   const money = (c: number) => formatCents(c, { lang });
   const label = (store: string) => storeLabel(store, d.model?.storeNames);
   const nameById = (id: number) => { const i = d.items?.find((x) => x.id === id); return i ? nameOf(i, lang) : ''; };
-  const two = model.plans.two_stores;
+  const third = thirdStopSaves(model);
   const unpriced = (d.items ?? []).filter((i) => !model.items.get(i.id)?.best);
   const missing = notOffered(model, nameById);
 
   const note = (kind: PlanKind): string | undefined => {
     const stops = planStops(model.plans[kind], model).length;
-    if (kind === 'per_item' && stops === 3 && model.plans.per_item.totalCents < two.totalCents) return isolateAmounts(verbatim('Three stops. Saves VALUE more than two shops.', money(two.totalCents - model.plans.per_item.totalCents), lang), lang);
+    if (kind === 'per_item' && stops === 3 && third > 0) return isolateAmounts(verbatim('Three stops. Saves VALUE more than two shops.', money(third), lang), lang);
     if (kind === 'one_store' && missing && model.plans.one_store.notHere.length === 0) return tr('VALUE is not offered: it has no counted price for ITEM.', lang).replace('VALUE', () => label(missing.store)).replace('ITEM', () => missing.item);
     return undefined;
   };
