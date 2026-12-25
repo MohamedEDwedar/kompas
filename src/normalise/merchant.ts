@@ -97,7 +97,7 @@ const FORMS = new Set(['bv', 'nv', 'vof', 'cv', 'sarl', 'gmbh', 'ltd', 'limited'
 const DOTTED = new Set(['bv', 'nv', 'vof', 'cv', 'sarl']);
 // Forms that are a name as well (J. van As, Ab de Vries, Maria de Sá, Ayşe Ağ, Aydın Oy) or too short to trust: only right behind a word that says company.
 const FORMS_OR_NAMES = new Set(['ab', 'as', 'sa', 'se', 'ag', 'oy', 'aps', 'kg']);
-const COMPANY_WORDS = new Set(['bank', 'banking', 'holding', 'holdings', 'group', 'groep', 'gruppe', 'groupe', 'payment', 'payments', 'insurance', 'versicherung', 'verzekeringen', 'services', 'international', 'airlines', 'telecom', 'software', 'co', 'co.']);
+const COMPANY_WORDS = new Set(['bank', 'banking', 'holding', 'holdings', 'group', 'groep', 'gruppe', 'groupe', 'payment', 'payments', 'insurance', 'versicherung', 'services', 'international', 'airlines', 'telecom', 'software', 'co', 'co.']);
 const BODIES = new Set(['stichting', 'vereniging', 'coöperatie', 'cooperatie']);
 const TITLED = /^(?:de heer|dhr|hr|mevrouw|mevr|mw|mej|mr|familie|fam)\b/;
 const REQUEST = /\b(?:tikkie|betaalverzoek|payment request)\b/;

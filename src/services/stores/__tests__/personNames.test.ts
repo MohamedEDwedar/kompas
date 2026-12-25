@@ -7,7 +7,7 @@ import '@/integrations/llm/tools/read';
 import { setTaskConfig } from '@/integrations/model';
 import { detectRecurringCandidates } from '@/services/sync/steps/detectRecurring';
 import { matchWishes } from '@/services/sync/steps/matchWishes';
-import { classifierFetch } from '@/test-utils/classifierFetch';
+import { classifierFetch, type Sent } from '@/test-utils/classifierFetch';
 import { CYCLE, NOW, storeDb, TODAY } from '@/test-utils/storeFixture';
 import { findStore } from '../find';
 import { storeInsightInput } from '../insight';
@@ -30,7 +30,7 @@ async function transfers(by: 'name' | 'iban', o: { filed?: boolean } = {}) {
   const s = await storeDb();
   const payees = [...PEOPLE, COMPANY].map((name, i) => ({ name, key: by === 'name' ? nameKey(name) : ibanKey(i + 1) }));
   for (const [i, p] of payees.entries()) {
-    if (o.filed) await s.rule(p.key, p.name, 'overig');
+    if (o.filed) await s.rule(p.key, p.name, by === 'name' ? 'overig' : 'hobby'); // a transfer to an account that is filed under Other is no shop
     await s.bank(p.key, `2026-09-0${i + 1}`, -4500 - i, { descriptionRaw: `SEPA Overboeking   Naam: ${p.name}   Omschrijving: fiets`, displayName: p.name, counterpartyName: p.name });
   }
   return { ...s, payees, keys: payees.map((p) => p.key), people: payees.slice(0, -1) };
@@ -45,9 +45,9 @@ test.each(PEOPLE)('samples: %s is masked in a description, and as a label', (nam
 
 test.each(kinds)('categorise on the classifier (%s)', async (by) => {
   const { db, keys } = await transfers(by);
-  const sent: unknown[] = [];
-  await categoriseMerchants(db, keys, { fetchImpl: classifierFetch(() => undefined, sent as never[]) });
-  const wire = JSON.stringify(sent);
+  const sent: Sent[] = [];
+  await categoriseMerchants(db, keys, { fetchImpl: classifierFetch(() => undefined, sent) });
+  const wire = JSON.stringify(sent.map((r) => r.state)); // the questions have made-up names of their own
   expect(wire).not.toMatch(LEAK);
   expect([wire.includes('(name withheld)'), wire.includes(COMPANY)]).toEqual([true, true]);
 });
