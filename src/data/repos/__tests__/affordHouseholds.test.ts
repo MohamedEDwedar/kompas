@@ -185,3 +185,16 @@ test('12. a thing of 400 marked bought yesterday and not debited: it is off Left
   await h.db.update(accounts).set({ balanceCents: 100000 }).where(eq(accounts.id, 1));
   expect((await ask(h, TODAY, 20000)).answer).toBe('yes'); // 1.000 - 400 - 200 - 400 = 0
 });
+
+test('13. December\'s salary comes on Friday the 18th, six days early: it is in the balance, and payday does not bring it again', async () => {
+  const h = await affordHome({ balance: 320000 });
+  await h.paid('2026-11-24', '2026-12-18');
+  await h.cost('Huur', 100000, 1, {}, '2026-12-01');
+  await h.groceries('2026-12-05', 150000);
+  // Saturday 19 December: 3.000 - 1.000 - 1.500 = 500 left for 5 days. Asked for the 28th: the next period has 2.000 for 31 days; 900 leaves 1.100, 35,48 a day.
+  // The account: 3.200 - 500 - 900 - 1.000 (1 January) = 800. After 22 days of the period 19,44 is left, after 23, on 16 January, -16,04. Due adds the 3.000 again.
+  expect(await ask(h, '2026-12-19', 90000, { on: '2026-12-28' })).toMatchObject({ reason: 'short', sum: { leftCents: 200000, remainingCents: 110000 }, short: { day: '2027-01-16', cents: 1604, beyondDueCents: 300000 } });
+  expect((await viewOf(h, '2026-12-24')).incomePendingCents).toBe(0); // on payday it is not "not in yet" either
+  await h.db.update(accounts).set({ balanceCents: 350000 }).where(eq(accounts.id, 1));
+  expect((await ask(h, '2026-12-19', 90000, { on: '2026-12-28' })).answer).toBe('yes'); // 3.500 - 500 - 900 - 1.000 - 1.100 = 0
+});
