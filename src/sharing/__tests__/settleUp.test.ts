@@ -65,7 +65,7 @@ describe('the member who gets the money', () => {
     const first = await credit(t, '2026-10-03', 5000);
     expect(await step(t.a, '2026-10-03')).toBe(0);
     expect(await settled(t.a)).toEqual([]);
-    expect(await proposals(t, '2026-10-03')).toEqual([{ memberId: t.B, amountCents: 5000, day: '2026-10-03', transactionId: first, from: 'S. Example' }]);
+    expect(await proposals(t, '2026-10-03')).toEqual([{ memberId: t.B, amountCents: 5000, day: '2026-10-03', transactionId: first, from: 'S. Example', keeps: true }]);
     await confirm(t, '2026-10-03');
     await syncBoth(t.a, t.b, t.carrier, at('2026-10-03'));
     expect(await owed(t, '2026-10-03')).toEqual([0, 0]);

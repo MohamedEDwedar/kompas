@@ -6,7 +6,8 @@ import { listSettlements, recordSettlement, setSplit } from '@/data/repos/split'
 import { EARLY, NOW, on, pair2, syncBoth, type Phone } from '../testHelpers';
 import { ensurePurchaseForTransaction } from '@/data/repos/purchases';
 import { loadCycleInputs } from '@/data/repos/engineInputs';
-import { balanceEntries, buildBalance, loadBalance, proposeCredits } from '../settle';
+import type { SettleCredit } from '@/data/repos/settleRows';
+import { balanceEntries, buildBalance, loadBalance, proposeCredits, rowsAfter } from '../settle';
 import { settleStep } from '../settleUp';
 
 jest.mock('@/integrations/secrets/registry', () => { const m = (() => ({
@@ -58,11 +59,9 @@ test('Review Focus 6: the debtor cannot record; one settle record exists after b
   await settle(a, B, A, 60000);
   expect(await listSettlements(b.db)).toEqual([]);
   expect(await listSettlements(a.db)).toHaveLength(1);
-  // the debtor's side of the balance: negative, and no settle capability in the model
+  // the debtor's side of the balance: negative
   const fresh = await pairedWithRentOwing();
   expect(await owed(fresh.b, fresh.A)).toBe(-60000);
-  expect((await on(fresh.b, () => loadBalance(fresh.b.db, NOW)))!.canSettle).toBe(false);
-  expect((await on(fresh.a, () => loadBalance(fresh.a.db, NOW)))!.canSettle).toBe(true);
 });
 
 test('only an equal credit within 3 days is linked: another amount, a debit and a row 8 days away are not', async () => {
@@ -236,6 +235,32 @@ describe('COR8: a credit is offered to one row only', () => {
     expect(offered(['c'], credit(1, 4000, ['c']))).toEqual([['c', 1, 4000]]);
     expect(offered(['b'], credit(1, 4000, ['b']), credit(2, 5000, []))).toEqual([['b', 2, 5000]]); // exactly what is owed first
     expect(offered(['b'], credit(1, 4000, ['b']), credit(2, 4000, []))).toEqual([['b', 1, 4000]]); // another amount only from a known account
+  });
+});
+
+describe('whose payment it can be, and what the balance becomes (the cards on Plan → Shared)', () => {
+  const rows = [{ memberId: 'b', name: 'B', cents: 5000 }, { memberId: 'c', name: 'C', cents: 5000 }];
+  const credit = (o: Partial<SettleCredit> = {}): SettleCredit => ({ id: 1, bookingDate: '2026-10-03', amountCents: 5000, name: 'S. Example', payers: [], personal: true, ...o });
+  const asks = (credits: SettleCredit[], known: string[] = [], owed = rows) => proposeCredits(owed, credits, new Set(known)).map((p) => [p.memberId, p.or ?? null, !!p.keeps]);
+  test('two who owe exactly that and whose account nobody knows: either; one whose own account is known is not guessed', () => {
+    expect(asks([credit()])).toEqual([['b', 'c', false]]);
+    expect(asks([credit()], ['c'])).toEqual([['b', null, true]]);
+    expect(asks([credit({ payers: ['c'] })], ['c'])).toEqual([['b', 'c', false], ['c', 'b', false]]); // two can pay from one account
+    expect(asks([credit({ payers: ['c'] })], ['b', 'c'])).toEqual([['c', null, false]]);
+  });
+  test('"next time by itself" only for an account of one person that is new, for exactly what is owed', () => {
+    const one = rows.slice(0, 1);
+    expect(asks([credit()], [], one)).toEqual([['b', null, true]]);
+    expect(asks([credit({ personal: undefined })], [], one)).toEqual([['b', null, false]]); // a payment request, a firm
+    expect(asks([credit({ payers: ['b'] })], ['b'], one)).toEqual([['b', null, false]]); // known already
+    expect(asks([credit({ ofIncome: true })], [], one)).toEqual([['b', null, false]]); // asked every time while it is in the plan as income
+  });
+  test('rowsAfter: a payment moves the pair, and with three members the netting is worked out again', () => {
+    const members = ['me', 'b', 'c'].map((id) => ({ id, name: id, color: 'vers', removedAt: null, splitIncomeCents: null }));
+    const after = (nets: Record<string, number>, id: string, cents: number) => rowsAfter({ me: 'me', members, nets }, id, cents).map((r) => [r.memberId, r.cents]);
+    expect(after({ me: 8640, b: -8640, c: 0 }, 'b', 10000)).toEqual([['b', -1360], ['c', 0]]);
+    expect(after({ me: 3000, b: -8640, c: 5640 }, 'b', 3000)).toEqual([['b', 0], ['c', 0]]); // what is left of hers is between the two of them
+    expect(after({ me: 8640, b: -8640, c: 0 }, 'b', -4500)).toEqual([['b', 13140], ['c', 0]]); // taken back
   });
 });
 

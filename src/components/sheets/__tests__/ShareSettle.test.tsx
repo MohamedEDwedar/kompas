@@ -7,12 +7,14 @@ import { useOverlay } from '@/state/overlay';
 import { useSession, type Lang } from '@/state/session';
 import { withSafeArea } from '@/test-utils/safeArea';
 import { createHouseholdRow, addMember } from '@/sharing/repo';
-import { setSplit, listSettlements } from '@/data/repos/split';
+import { setSplit, listSettlements, recordSettlement } from '@/data/repos/split';
 import { insertTransactions, upsertAccount } from '@/data/repos/import';
 import { settleStep } from '@/sharing/settleUp';
 import { Sheet } from '../../Sheet';
 import { ShareSettle, ShareSettleOwe } from '../ShareSettle';
 
+const mockCopy = jest.fn(async (_text: string) => true);
+jest.mock('expo-clipboard', () => ({ setStringAsync: (t: string) => mockCopy(t) }));
 jest.mock('expo-router', () => ({ useRouter: () => ({ push: jest.fn(), back: jest.fn(), canGoBack: () => true }) }));
 let mockDb: Db;
 jest.mock('@/data/db', () => ({ getDb: () => mockDb }));
@@ -47,29 +49,53 @@ const props = { memberId: SARA, name: 'Sara', cents: 60000 };
 
 test('the amount defaults to what is owed; Record transfer writes one settle from the debtor to me', async () => {
   const r = await renderSheet(<ShareSettle {...props} />);
-  expect(r.getByText(/^.?Sara.? owes you$/)).toBeTruthy();
+  expect(r.getByText('⁨Sara⁩ owes you €600.00')).toBeTruthy();
   expect(r.getByDisplayValue(/^600[.,]00$/)).toBeTruthy();
+  expect(r.getByText("Then you're even")).toBeTruthy();
   await fireEvent.press(r.getByText('Record transfer'));
   await waitFor(async () => expect(await mockDb.select().from(shareSettlements)).toHaveLength(1));
   expect((await mockDb.select().from(shareSettlements))[0]).toMatchObject({ fromId: SARA, toId: ME, amountCents: 60000, day: '2026-10-04' });
   expect(useOverlay.getState().toast?.text).toBe('Transfer recorded');
 });
 
-test('0 and an amount over the balance cannot be recorded; a less amount can', async () => {
+test('0 cannot be recorded; less or more than is owed can, and the sheet says what the balance becomes', async () => {
   const r = await renderSheet(<ShareSettle {...props} />);
   const input = r.getByLabelText('Amount received');
   await fireEvent.changeText(input, '0');
   await fireEvent.press(r.getByText('Record transfer'));
   expect(await mockDb.select().from(shareSettlements)).toHaveLength(0);
   expect(r.getByText('Enter an amount.')).toBeTruthy();
-  await fireEvent.changeText(input, '600.01');
-  expect(r.getByText(/More than .*Sara.* owes you/)).toBeTruthy();
-  await fireEvent.press(r.getByText('Record transfer'));
-  expect(await mockDb.select().from(shareSettlements)).toHaveLength(0);
+  expect(r.queryByTestId('balance-after')).toBeNull();
   await fireEvent.changeText(input, '250');
+  expect(r.getByText('Then ⁨Sara⁩ owes you €350.00')).toBeTruthy();
+  await fireEvent.changeText(input, '613.60');
+  expect(r.getByText('Then you owe ⁨Sara⁩ €13.60')).toBeTruthy();
   await fireEvent.press(r.getByText('Record transfer'));
   await waitFor(async () => expect(await mockDb.select().from(shareSettlements)).toHaveLength(1));
-  expect((await mockDb.select().from(shareSettlements))[0].amountCents).toBe(25000);
+  expect((await mockDb.select().from(shareSettlements))[0].amountCents).toBe(61360);
+});
+
+describe('what is owed is read again when Record is tapped', () => {
+  test('this very payment came in by a sync while the sheet was open: once, and it says so', async () => {
+    const r = await renderSheet(<ShareSettle {...props} />);
+    await recordSettlement(mockDb, { fromId: SARA, toId: ME, amountCents: 60000, day: '2026-10-04' }, NOW);
+    await fireEvent.press(r.getByText('Record transfer'));
+    await waitFor(() => expect(useOverlay.getState().toast?.text).toBe('This payment is recorded already.'));
+    expect(await mockDb.select().from(shareSettlements)).toHaveLength(1);
+  });
+  test('something else moved the balance: nothing is recorded, the sheet stays and says what is owed now', async () => {
+    useOverlay.setState({ sheet: { id: 'share-settle' } as never });
+    const r = await renderSheet(<ShareSettle {...props} />);
+    await recordSettlement(mockDb, { fromId: SARA, toId: ME, amountCents: 10000, day: '2026-10-03' }, NOW);
+    await fireEvent.press(r.getByText('Record transfer'));
+    await waitFor(() => expect(useOverlay.getState().toast?.text).toBe('⁨Sara⁩ owes you €500.00'));
+    expect(await mockDb.select().from(shareSettlements)).toHaveLength(1);
+    expect(useOverlay.getState().sheet).not.toBeNull();
+    await waitFor(() => expect(r.getByText('⁨Sara⁩ owes you €500.00')).toBeTruthy());
+    await fireEvent.changeText(r.getByLabelText('Amount received'), '500');
+    await fireEvent.press(r.getByText('Record transfer'));
+    await waitFor(async () => expect(await mockDb.select().from(shareSettlements)).toHaveLength(2));
+  });
 });
 
 test('a bad or future date cannot be recorded', async () => {
@@ -83,10 +109,13 @@ test('a bad or future date cannot be recorded', async () => {
 
 test('you owe: what to transfer and "Ask Sara to mark it settled", nothing is recorded', async () => {
   const r = await renderSheet(<ShareSettleOwe {...props} />);
-  expect(r.getByText(/^You owe .?Sara.?$/)).toBeTruthy();
+  expect(r.getByText('You owe ⁨Sara⁩ €600.00')).toBeTruthy();
   expect(r.getByText('Amount to transfer')).toBeTruthy();
   expect(r.getByText(/^Ask .?Sara.? to mark it settled.$/)).toBeTruthy();
   expect(r.queryByText('Record transfer')).toBeNull();
+  await fireEvent.press(r.getByText('Copy amount'));
+  await waitFor(() => expect(useOverlay.getState().toast?.text).toBe('Amount copied'));
+  expect(mockCopy).toHaveBeenCalledWith('600,00'); // as a Dutch bank app reads it, whatever language Kompas is in
   await fireEvent.press(r.getByText('Close'));
   expect(await mockDb.select().from(shareSettlements)).toHaveLength(0);
 });
@@ -98,21 +127,21 @@ test.each<[Lang, string, string]>([['nl', 'Afrekenen', 'Overboeking vastleggen']
   expect(r.getByText(button)).toBeTruthy();
 });
 
-test('the demo frame is Sara, € 86,40 and 16 Sep; Record transfer only toasts', async () => {
+test('the demo frame is Sara, € 86,40, € 80 of it paid on 16 Sep; Record transfer only toasts', async () => {
   useSession.setState({ demo: true });
   const r = await renderSheet(<ShareSettle />);
-  expect(r.getAllByText('€86.40').length).toBeGreaterThan(0);
+  expect(r.getByText('⁨Sara⁩ owes you €86.40')).toBeTruthy();
+  expect(r.getByText('Then ⁨Sara⁩ owes you €6.40')).toBeTruthy();
   expect(r.getByDisplayValue('2026-09-16')).toBeTruthy();
   await fireEvent.press(r.getByText('Record transfer'));
   expect(await mockDb.select().from(shareSettlements)).toHaveLength(0);
   expect(useOverlay.getState().toast?.text).toBe('Transfer recorded');
 });
 
-test('a proposed bank credit: recording links it directly, once; the matcher then has nothing to link', async () => {
+test('written down by hand while its bank row is there: it is linked at once, so it is never offered as a second payment', async () => {
   const accountId = await upsertAccount(mockDb, { iban: 'NL00ABNA0000001234', provider: 'camt', currency: 'EUR' });
   const { inserted } = await insertTransactions(mockDb, [{ accountId, bookingDate: '2026-10-03', amountCents: 60000, currency: 'EUR', descriptionRaw: 'x', merchantKey: 'name:x', displayName: 'x', source: 'camt', dedupeHash: 'c1', needsReview: 0, createdAt: 't' }]);
-  const r = await renderSheet(<ShareSettle {...props} day="2026-10-03" transactionId={inserted[0]} creditCents={60000} />);
-  expect(r.getByDisplayValue('2026-10-03')).toBeTruthy();
+  const r = await renderSheet(<ShareSettle {...props} />);
   await fireEvent.press(r.getByText('Record transfer'));
   await waitFor(async () => expect(await mockDb.select().from(shareSettlements)).toHaveLength(1));
   await waitFor(async () => expect((await listSettlements(mockDb))[0].transactionId).toBe(inserted[0]));
