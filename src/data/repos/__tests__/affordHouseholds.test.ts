@@ -374,7 +374,7 @@ describe('20. a rent of 1.000 typed by hand, due Saturday 24 October (C-12)', ()
     await h.paid('2026-09-24', '2026-10-24');
     const id = await h.cost('Potje', 100000, 24, { cadence: 'yearly', dueMonth: 10, merchantKey: 'provision:1', detectedJson: '{"origin":"provision"}' });
     const off = async (c: Partial<typeof commitments.$inferInsert>) => { await h.db.update(commitments).set(c).where(eq(commitments.id, id)); return (await viewOf(h, '2026-10-25')).beyondDue; };
-    expect(await off({})).toEqual([]);
+    expect(await off({ detectedJson: '{"origin":"provision"}' })).toEqual([]);
     // C6, F-2: corrected by the owner it is still an estimate; with nothing set aside for it, it is a cost like another.
     expect(await off({ detectedJson: '{"origin":"provision","edited":true}' })).toEqual([]);
     expect(await off({ reserveCents: 0 })).toEqual([{ day: '2026-10-25', cents: 100000, returns: false }]);
