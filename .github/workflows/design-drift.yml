@@ -17,6 +17,16 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      # A migration written by hand can leave its snapshot behind the schema. The next `npm run db:generate` would then repeat or undo it on a phone.
+      - name: The migrations match the schema
+        run: |
+          npx drizzle-kit generate --name not_in_a_migration < /dev/null
+          if [ -n "$(git status --porcelain src/data/migrations)" ]; then
+            git status --short src/data/migrations
+            cat src/data/migrations/*_not_in_a_migration.sql
+            echo "::error::src/data/schema.ts and the last snapshot in src/data/migrations/meta differ by the SQL above."
+            exit 1
+          fi
       - run: npm run typecheck
       # A leaked handle (timer, socket, open DB) keeps an in-band jest alive after the last test, and the job would hang until cancelled.
       # The timeout turns that into a failure within minutes of the normal runtime (about 10 minutes for npm test on 2 cores).
