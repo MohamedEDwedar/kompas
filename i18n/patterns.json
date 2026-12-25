@@ -2258,5 +2258,10 @@
     "source": "/^([\\d.]+) of ([\\d.]+) characters used this month$/",
     "nl": "$1 van $2 tekens deze maand gebruikt",
     "ar": "استُخدم $1 من $2 حرف هذا الشهر"
+  },
+  {
+    "source": "/^updated (\\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec))$/",
+    "nl": "bijgewerkt $1",
+    "ar": "حُدّث $1"
   }
 ]
