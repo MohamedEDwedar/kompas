@@ -17,6 +17,7 @@ import type { Candidate } from '@/engine/recurring';
 import { band } from '@/engine/bands';
 import { RECURRING_TASK } from '@/engine/classifierTasks';
 import { reserveOf } from '@/engine/budget';
+import { paidWindowDays } from '@/engine/paidWindow';
 import { ESTIMATE_KEY, notesOf, suggestContract, type ContractGuess, type FixedType } from '@/engine/fixedContract';
 
 // Auto-record (owner, 4 Oct 2026): what the detector finds is recorded in the plan at once (`confirmed = 1`), there is no
@@ -66,6 +67,8 @@ function recounted<T extends { merchantKey: string | null; amountCents: number; 
     ?? others.find((m) => within2(m.amountCents * PER_MONTH[c.cadence], c.medianAmountCents * PER_MONTH[m.cadence]))
     ?? others.find((m) => isSeedAmount(m.merchantKey, m.amountCents));
 }
+// Days between two days of the month, also across its end: the 31st and the 2nd are 2 apart.
+const daysOff = (a: number, b: number) => Math.min(Math.abs(a - b), 31 - Math.abs(a - b));
 /**
  * The fixed cost already in the plan that a detected one is. Of the same frequency: one of exactly that name (case, accents and punctuation aside), typed
  * by hand or an estimate (a converted provision, a seeded yearly cost), of several the nearest in amount; else one typed by hand whose name begins the
@@ -73,8 +76,9 @@ function recounted<T extends { merchantKey: string | null; amountCents: number; 
  * name is another cost.
  * It takes the merchant's key, so its debits are linked to it and it can be asked about. Therefore it also takes the bank's frequency, day and month: the
  * first of a month, or a month left as the sheet opened, would ask about a bill that is on time. Only a monthly cost typed by hand and debited monthly
- * keeps its day. What the owner typed stays, but for an amount that is still the calendar's (a guess) or that agreed a year and not a time: the bank's
- * amount a time replaces it.
+ * keeps its day, when it is the bank's within the days a debit may be off. What the owner typed stays, but for an amount that is still the calendar's (a
+ * guess) or that agreed a year and not a time: the bank's amount a time replaces it. A cost typed by hand is noted as the owner's (`edited`): it was
+ * certain, and the bank only confirms it.
  */
 async function adoptPlanned(db: Db, c: Candidate) {
   const rows = (await db.select().from(commitments).where(and(eq(commitments.confirmed, 1), eq(commitments.active, 1)))).filter((m) => m.merchantKey == null || ESTIMATE_KEY.test(m.merchantKey));
@@ -87,12 +91,12 @@ async function adoptPlanned(db: Db, c: Candidate) {
   const now = getClock()();
   const guessed = isSeedAmount(hit.merchantKey, hit.amountCents);
   const other = hit.cadence !== c.cadence;
-  const dated = other || hit.merchantKey != null || c.cadence !== 'monthly';
+  const dated = other || hit.merchantKey != null || c.cadence !== 'monthly' || hit.dueDay == null || daysOff(hit.dueDay, c.typicalDay) > paidWindowDays('monthly');
   const amount = (guessed || (other && !within2(hit.amountCents, c.medianAmountCents))) && { amountCents: c.medianAmountCents };
   const bank = {
     merchantKey: c.merchantKey,
     cadence: c.cadence,
-    detectedJson: JSON.stringify({ ...notesOf(hit.detectedJson), joined: amsterdamDay(now), ...(guessed && { guessed }) }),
+    detectedJson: JSON.stringify({ ...notesOf(hit.detectedJson), ...(hit.merchantKey == null && { edited: true }), joined: amsterdamDay(now), ...(guessed && { guessed }) }),
     ...(dated && { dueDay: c.typicalDay, dueMonth: c.typicalMonth }),
     ...amount,
     ...reserveStart(now, { cadence: c.cadence, amountCents: hit.amountCents, reserveCents: hit.reserveCents, ...amount }, hit),
