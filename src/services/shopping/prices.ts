@@ -59,7 +59,7 @@ const range = (c: Cost, way: Way): Limits => { const cents = c[way]; return cent
 /** Whether another product of the shop can be the cheaper one: at the till and for as much (S-36). One that is only a smaller pack would never be the shop's price. */
 const cheaper = (x: Cost, than: Cost): boolean => x.packs < than.packs && range(x, 'perUnit').low < range(than, 'perUnit').high;
 
-export function buildPriceModel(items: { id: number; qty: number; unit?: Quote['unit'] }[], judged: Map<number, Judged[]>, usualKey: string | null, shoppingDay: string, wanted?: Map<number, Wanted>, o: { whole?: boolean; /** False: the check left a question open, so nothing is named (S-21). */ complete?: boolean; /** item -> the shops no guess may be made for */ blocked?: ReadonlyMap<number, ReadonlySet<string>> } = {}): PriceModel {
+export function buildPriceModel(items: { id: number; qty: number; unit?: Quote['unit'] }[], judged: Map<number, Judged[]>, usualKey: string | null, shoppingDay: string, wanted?: Map<number, Wanted>, o: { whole?: boolean; /** False: the check left a question open, so nothing is named (S-21). */ complete?: boolean; /** item -> the shops no guess may be made for */ blocked?: ReadonlyMap<number, ReadonlySet<string>>; /** Items whose product the owner chose by hand. */ byHand?: ReadonlySet<number> } = {}): PriceModel {
   const whole = o.whole ?? SHOW_WHOLE_LIST;
   const usual = usualKey != null ? priceStoreOf(usualKey) ?? usualKey : null;
   const drafts = items.map(({ id, qty, unit }) => {
