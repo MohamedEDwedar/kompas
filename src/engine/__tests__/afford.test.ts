@@ -19,6 +19,11 @@ describe('the budget half: the demo, 13 Sep (left 309,30 for 11 days, usually 30
     lastThatFits(P(), 14039);
     expect(why(P(), 14040)).toBe('tight');
   });
+  test('the period after it (746,00 for 30 days, usually 24,87): 350,00 fits, and half of it does but for the rounding of the usual amount', () => {
+    const next = P({ start: '2026-09-24', end: '2026-10-23', days: 30, leftCents: 74600, ordinaryPerDayCents: ordinaryPerDayCents({ safeCents: 74600, variableSpentCents: 0 }, 30) });
+    expect(fits(next, 35000)).toBe(true);
+    lastThatFits(next, 37295); // 30 x 12,435 = 373,05 must stay
+  });
   test('exactly what is left is tight, one cent more is below zero', () => {
     expect([why(P(), 30930), why(P(), 30931), why(P(), 200000)]).toEqual(['tight', 'below_zero', 'below_zero']);
   });
