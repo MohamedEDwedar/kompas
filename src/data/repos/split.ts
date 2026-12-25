@@ -355,20 +355,21 @@ interface SettlementInput { fromId: string; toId: string; amountCents: number; d
 /**
  * Ruling 8: only the member who RECEIVED the money records the settle-up; the debtor's phone never does. Returns the local id.
  * With the credit the owner picked it is one step: looked at, recorded and linked under the one lock, and the account is that member's from now on. When something
- * stands for the credit by now (the app may have recorded this very payment while the sheet was open) nothing is recorded: null. A settle-up of another amount
- * than the credit is recorded without it.
+ * stands for the credit by now (the app may have recorded this very payment while the sheet was open) nothing is recorded: null. What is recorded is what came in,
+ * whatever the caller took it for (G-6): the balance may turn round by it, and the credit is never left to be offered again.
  */
 export function recordSettlement(db: Db, s: SettlementInput, now: Date): Promise<number>;
 export function recordSettlement(db: Db, s: SettlementInput & { transactionId?: number }, now: Date): Promise<number | null>;
-export function recordSettlement(db: Db, s: SettlementInput & { transactionId?: number }, now: Date): Promise<number | null> {
+export function recordSettlement(db: Db, given: SettlementInput & { transactionId?: number }, now: Date): Promise<number | null> {
   return withShareLock(async () => {
-    const credit = s.transactionId == null ? null : await freeSettleCredit(db, s.transactionId);
-    if (s.transactionId != null && !credit) return null;
+    const credit = given.transactionId == null ? null : await freeSettleCredit(db, given.transactionId);
+    if (given.transactionId != null && !credit) return null;
+    const s = credit ? { ...given, amountCents: credit.amountCents } : given;
     const same = await db.select({ at: shareSettlements.createdAt }).from(shareSettlements).where(and(eq(shareSettlements.fromId, s.fromId), eq(shareSettlements.toId, s.toId), eq(shareSettlements.amountCents, s.amountCents), eq(shareSettlements.day, s.day)));
     if (same.some((r) => Math.abs(now.getTime() - Date.parse(r.at)) < DUPLICATE_MS)) throw new Error('settle: duplicate');
     if (!credit) await allowSettleRow(db, s.amountCents, s.day);
     const id = await insertSettlement(db, s, now);
-    if (credit?.amountCents === s.amountCents) {
+    if (credit) {
       const [{ shareId }] = await db.select({ shareId: shareSettlements.shareId }).from(shareSettlements).where(eq(shareSettlements.id, id));
       await setSettleRow(db, id, credit.id);
       await confirmPayer(db, s.fromId, credit.id, shareId!);
