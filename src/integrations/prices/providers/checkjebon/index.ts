@@ -28,7 +28,7 @@ export function createCheckjebonSource(deps?: Partial<CheckjebonDeps>): PriceSou
   const fs = deps?.fs ?? documentFileStore();
   const network = deps?.network ?? realNetwork;
   const shops = deps?.shops ?? config.checkjebon.shops;
-  type Loaded = { index: Index; etag: string | null; askedAt: string };
+  type Loaded = { index: Index; etag: string | null; shops: readonly string[]; askedAt: string };
   let current: Loaded | null = null;
   let pending: Promise<Loaded> | null = null;
   let failure: { error: PriceSourceUnavailable; at: number } | null = null; // a failed download is not retried for fileRetryMinutes
@@ -37,7 +37,7 @@ export function createCheckjebonSource(deps?: Partial<CheckjebonDeps>): PriceSou
     if (!current) {
       const saved = await fs.read();
       // The stored file is the compact form; the index is built in chunks that yield, once per process.
-      if (saved) { try { const s = storedOf(saved.text); current = { index: await indexOf(s), etag: s.etag, askedAt: saved.fetchedAt }; } catch { /* corrupt or old: re-download below */ } }
+      if (saved) { try { const s = storedOf(saved.text); current = { index: await indexOf(s), etag: s.etag, shops: s.shops, askedAt: saved.fetchedAt }; } catch { /* corrupt or old: re-download below */ } }
     }
     const age = current ? d.now.getTime() - Date.parse(current.askedAt) : Infinity;
     if (current && age <= config.limits.fileTtlHours * 3_600_000) return current;
@@ -58,18 +58,18 @@ export function createCheckjebonSource(deps?: Partial<CheckjebonDeps>): PriceSou
   /** Asks for the file; nothing is written before the answer is read and holds a shop that counts. */
   async function refresh(d: PriceDeps, old: Loaded | null): Promise<Loaded> {
     const askedAt = d.now.toISOString();
-    // Only a copy that holds every shop asked for can stand for "nothing changed": a shop added to the config is not in it yet.
-    const etag = old && shops.every((s) => old.index.has(s)) ? old.etag : null;
+    // Only a copy made for every shop asked for can stand for "nothing changed": a shop added to the config was not looked for yet.
+    const etag = old && shops.every((s) => old.shops.includes(s)) ? old.etag : null;
     const res = await d.fetch(config.checkjebon.url, etag ? { headers: { 'If-None-Match': etag } } : undefined);
     if (res.status === 304 && old) { await fs.touch(askedAt); return { ...old, askedAt }; }
     if (!res.ok) throw new PriceSourceUnavailable(`price file HTTP ${res.status}`);
     const chains = await compactOf(await res.text(), shops);
     const fileDate = await changedAtSource(d);
     const dated = chains.map((c) => { const was = old?.index.get(c.id); return { ...c, changedAt: was?.sum === c.sum ? was.changedAt : fileDate }; });
-    const stored: Stored = { v: 2, etag: res.headers.get('etag'), chains: [...dated, ...(await gone(chains, old))] };
+    const stored: Stored = { v: 2, etag: res.headers.get('etag'), shops, chains: [...dated, ...(await gone(chains, old))] };
     const index = await indexOf(stored); // the index comes from this one parse; the compact text is only written
     await fs.write(JSON.stringify(stored), askedAt);
-    return { index, etag: stored.etag, askedAt };
+    return { index, etag: stored.etag, shops, askedAt };
   }
 
   /** The shops of the stored copy of which the new file has no readable row: they keep the prices they had, and their day. */

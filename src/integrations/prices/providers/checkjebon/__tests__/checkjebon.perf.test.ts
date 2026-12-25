@@ -14,7 +14,7 @@ const SHOPS = ['ah', 'dirk', 'jumbo', 'lidl', 'plus']; // the shops of the slice
 /** The slice `times` over, in the form it is stored in. */
 const stored = async (times: number) => {
   const raw = JSON.stringify((JSON.parse(RAW) as { d: unknown[] }[]).map((c) => ({ ...c, d: Array.from({ length: times }, () => c.d).flat() })));
-  return JSON.stringify({ v: 2, etag: null, chains: (await parse.compactOf(raw, SHOPS)).map((c) => ({ ...c, changedAt: '2026-10-04T05:00:00.000Z' })) });
+  return JSON.stringify({ v: 2, etag: null, shops: SHOPS, chains: (await parse.compactOf(raw, SHOPS)).map((c) => ({ ...c, changedAt: '2026-10-04T05:00:00.000Z' })) });
 };
 function fakes(o: { file: string; fetchedAt: string }) {
   const stored = { text: o.file, fetchedAt: o.fetchedAt };

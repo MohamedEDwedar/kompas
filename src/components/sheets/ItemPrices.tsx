@@ -17,7 +17,7 @@ import { formatCents } from '@/lib/money';
 import { isolateAmounts, t, tr } from '@/i18n';
 import { verbatim } from '@/i18n/compose';
 import { dayLabel, nameOf } from '@/lib/listText';
-import { agreementChip, couponHint, offerChip, SOURCE, sourceIcons, sourceLabel } from '@/services/shopping/priceText';
+import { agreementChip, couponHint, offerChip, priceSourceName, SOURCE, sourceIcons } from '@/services/shopping/priceText';
 import { storeLabel } from '@/services/shopping/storeName';
 import { priceStoreOf } from '@/integrations/prices';
 import { DEMO_PRICE_ITEMS } from '@/data/demo/listPrices';
@@ -51,7 +51,7 @@ function SourceRow({ q, counted, lang, now }: { q: Quote; counted: boolean; lang
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 64, paddingVertical: 8, paddingStart: 48, borderTopWidth: 1, borderTopColor: color.rule }}>
       <View style={{ flex: 1, minWidth: 0 }}>
-        <Txt>{sourceLabel(q.kind, lang)}</Txt>
+        <Txt>{priceSourceName(q.kind, lang)}</Txt>
         <View style={{ flexDirection: 'row', alignItems: 'center', columnGap: 8, marginTop: 2 }}>
           <Icon name={SOURCE[q.kind].icon} size={14} color={color['ink-3']} />
           <Txt style="meta" color={color['ink-2']}>{dayOf(q, now, lang)}</Txt>
@@ -103,7 +103,7 @@ function Body({ itemId, listId }: { itemId: number; listId?: number }) {
     return { view, sub: differs ? [...line.quotes].sort((a, b) => (a.kind === b.kind ? NEWEST(a, b) : a.kind === 'app' ? -1 : 1)).map((q) => ({ q, counted: q === line.chosen })) : undefined };
   });
   const others: PriceLineView[] = (p?.alternatives ?? []).map((q, n) => ({
-    key: `alt-${n}`, store: q.store, name: label(q.store), sources: [{ kind: q.kind, label: sourceLabel(q.kind, lang) }], chips: [{ chip: tr('alternative?', lang), tone: 'review' as const }],
+    key: `alt-${n}`, store: q.store, name: label(q.store), sources: [{ kind: q.kind, label: priceSourceName(q.kind, lang) }], chips: [{ chip: tr('alternative?', lang), tone: 'review' as const }],
     l3: `${q.title} · ${tr(notCounted(q), lang)}`, cents: q.priceCents, faded: true, dim: true,
   }));
 

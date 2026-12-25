@@ -18,6 +18,7 @@ const fileOf = (...chains: ReturnType<typeof chain>[]) => JSON.stringify(chains)
 /** A phone and the place the file comes from: `file` is the file as it stands there, `committed` the day it was last changed (null: nobody answers that question). */
 function world(file: string, committed: string | null, shops = ['jumbo', 'spar']) {
   const w = { file, committed, shops, wifi: true, stored: null as { text: string; fetchedAt: string } | null, urls: [] as string[], writes: 0 };
+  const seen: string[] = [];
   const fs = {
     read: async () => w.stored,
     write: async (text: string, fetchedAt: string) => { w.writes++; w.stored = { text, fetchedAt }; },
@@ -30,7 +31,8 @@ function world(file: string, committed: string | null, shops = ['jumbo', 'spar']
       if (!w.committed) throw new Error('offline');
       return reply(200, JSON.stringify([{ commit: { committer: { date: w.committed } } }]));
     }
-    const tag = `W/"${w.file}"`;
+    if (!seen.includes(w.file)) seen.push(w.file);
+    const tag = `W/"${seen.indexOf(w.file)}"`; // another file, another tag
     return init?.headers?.['If-None-Match'] === tag ? reply(304, '', tag) : reply(200, w.file, tag);
   }) as unknown as typeof globalThis.fetch;
   return Object.assign(w, {

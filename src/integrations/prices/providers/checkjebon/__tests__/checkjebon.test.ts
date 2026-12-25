@@ -13,7 +13,7 @@ const RAW = fs.readFileSync(path.join(__dirname, '..', '..', '..', '..', '..', '
 const SHOPS = ['ah', 'dirk', 'jumbo', 'lidl', 'plus'];
 const SINCE = '2026-10-04T05:00:00.000Z';
 /** What the adapter stores on disk: the shops' rows, with the day of their prices. */
-const storedForm = async (raw: string) => JSON.stringify({ v: 2, etag: null, chains: (await parse.compactOf(raw, SHOPS)).map((c) => ({ ...c, changedAt: SINCE })) });
+const storedForm = async (raw: string) => JSON.stringify({ v: 2, etag: null, shops: SHOPS, chains: (await parse.compactOf(raw, SHOPS)).map((c) => ({ ...c, changedAt: SINCE })) });
 let SLICE = '';
 beforeAll(async () => { SLICE = await storedForm(RAW); });
 

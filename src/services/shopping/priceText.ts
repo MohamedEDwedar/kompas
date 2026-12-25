@@ -41,12 +41,12 @@ export const agreementChip = (state: StoreLine['state'], lang: Lang): Chip | nul
 export const SOURCE: Record<PriceKind, { icon: IconName; label: string }> = {
   app: { icon: 'store', label: 'Shop app' }, file: { icon: 'file', label: 'Price file' }, receipt: { icon: 'receipt', label: 'Your receipts' },
 };
-export const sourceLabel = (kind: PriceKind, lang: Lang): string => tr(SOURCE[kind].label, lang);
+export const priceSourceName = (kind: PriceKind, lang: Lang): string => tr(SOURCE[kind].label, lang);
 
 /** The distinct sources behind a line, the store app first. */
 export function sourceIcons(line: StoreLine, lang: Lang): Extract<SubPart, { sources: unknown }> {
   const kinds = (['app', 'file', 'receipt'] as const).filter((k) => line.quotes.some((q) => q.kind === k));
-  return { sources: kinds.map((kind) => ({ kind, label: sourceLabel(kind, lang) })) };
+  return { sources: kinds.map((kind) => ({ kind, label: priceSourceName(kind, lang) })) };
 }
 
 /** The day a line's price was paid, when it is one from the owner's receipts: such a price never stands without its day. */
