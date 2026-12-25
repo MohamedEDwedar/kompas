@@ -277,8 +277,9 @@ describe('what Kompas does not know keeps a shop from being the best', () => {
 describe('the pack a shop is priced on (S-39)', () => {
   const kg = (store: string, cents: number, size: number, over: Partial<Quote> = {}) => at(store, cents, { sizeNorm: size, unit: 'kg', ...over });
   const cheese = (...more: Judged[]) => [[kg('a', 400, 0.5), kg('b', 449, 0.5), ...more]];
-  /** The owner's choice: the usual size, the size in the words on the list, a product chosen by hand. */
-  const choices: Options[] = [{ wanted: { 1: { name: 'kaas', unit: 'kg', sizeNorm: 0.5 } } }, { wanted: { 1: { name: 'Kaas 500 g', unit: null, sizeNorm: null } } }, { byHand: [1] }];
+  /** The owner's own size: the usual one, or the one in the words on the list. */
+  const usual = (sizeNorm: number, unit: 'kg' | 'l' = 'kg'): Options => ({ wanted: { 1: { name: 'x', unit, sizeNorm } } });
+  const choices: Options[] = [usual(0.5), { wanted: { 1: { name: 'Kaas 500 g', unit: null, sizeNorm: null } } }];
   test('is its own right pack that is cheaper at the till and for as much, in the line, the total and the plan', () => {
     const m = model(cheese(kg('b', 350, 0.45))); // 3,89 for as much
     expect([costs(m), best(m), m.totals.map((t) => [t.store, t.totalCents]), m.plans.one_store.totalCents]).toEqual([{ a: 400, b: 350 }, 'b', [['b', 350], ['a', 400]], 350]);
@@ -301,7 +302,7 @@ describe('the pack a shop is priced on (S-39)', () => {
     const milk = [[at('a', 129, { unit: 'l' }), at('a', 139, { unit: 'l', offer: parseOffer('1+1 gratis', null, null) })]];
     expect([costs(model(milk)), costs(model(milk, { qty: [2] }))]).toEqual([{ a: 129 }, { a: 139 }]);
   });
-  test('the usual size, the size in the words on the list and a product chosen by hand keep the size: only packs of that size compete', () => {
+  test('the usual size and the size in the words on the list keep the size: only packs of that size compete', () => {
     const rows = cheese(kg('b', 350, 0.45), kg('b', 479, 0.5, { offer: parseOffer('10% korting', null, null) }));
     expect(costs(model(rows))).toEqual({ a: 400, b: 350 });
     for (const o of choices) expect([costs(model(rows, o)), best(model(rows, o))]).toEqual([{ a: 400, b: 431 }, 'a']);
@@ -315,11 +316,42 @@ describe('the pack a shop is priced on (S-39)', () => {
     ['500 g for 3,50 that only the price file has', kg('b', 350, 0.5, { kind: 'file', sourceId: 'checkjebon', title: 'y' }), null, null],
     ['a pack for 3,50 of a size nobody knows', sizeless('b', 350), null, null],
   ] as [string, Judged, string | null, string | null][])('where the owner\'s choice fixes the size, another size is no doubt (S-42): %s', (_what, pack, without, withChoice) => {
-    expect([best(model(cheese(pack))), ...choices.map((o) => best(model(cheese(pack), o)))]).toEqual([without, withChoice, withChoice, withChoice]);
+    expect([best(model(cheese(pack))), ...choices.map((o) => best(model(cheese(pack), o)))]).toEqual([without, withChoice, withChoice]);
   });
-  test('a shop that has not the usual size: a pack nearer to it can become the price, so it is a doubt; one further away is none', () => {
-    const b = (cents: number, size: number) => best(model([[kg('a', 400, 0.5), kg('b', 420, 0.45), { ...kg('b', cents, size), verdict: 'alternative', unjudged: true }]], choices[0]));
-    expect([b(390, 0.5), b(300, 0.4)]).toEqual([null, 'a']);
+  test('a shop that has not the usual size has nothing to keep (S-43): its cheaper pack is the price, and one that nobody judged a doubt', () => {
+    const b = (cents: number, size: number, judged = false) => { const m = model([[kg('a', 400, 0.5), kg('b', 420, 0.45), { ...kg('b', cents, size), ...(judged ? {} : { verdict: 'alternative' as const, unjudged: true as const }) }]], choices[0]); return [costs(m).b, best(m)]; };
+    expect([b(390, 0.5), b(300, 0.4), b(300, 0.4, true)]).toEqual([[420, null], [420, null], [300, 'b']]);
+  });
+  test('packs within 5 % of the size are one size: "ca. 498 g" and "ca. 490 g"; at 6 % the shop has not the owner\'s size', () => {
+    const b = (size: number) => { const m = model([[kg('a', 400, 0.5), kg('b', 449, size), kg('b', 300, 0.4)]], choices[0]); return [costs(m).b, best(m)]; };
+    expect([b(0.475), b(0.525), b(0.47)]).toEqual([[449, 'a'], [449, 'a'], [300, 'b']]);
+  });
+  // The review of S-39 and S-42 (25 Dec 2026): the shop that is cheapest at the till and for as much, over all its right packs.
+  test.each([
+    ['1. a kilo of mince: 500 g for 4,25; 500 g for 4,49 and 1 kg for 7,99', [[kg('a', 425, 0.5), kg('b', 449, 0.5), kg('b', 799, 1)]], { unit: ['kg'], ...usual(0.5) }, 'b', { a: 850, b: 799 }],
+    ['2. two litres of milk', [[at('a', 110, { unit: 'l' }), at('b', 119, { unit: 'l' }), at('b', 179, { unit: 'l', sizeNorm: 2 })]], { unit: ['l'], qty: [2], ...usual(1, 'l') }, 'b', { a: 220, b: 179 }],
+    ['3. a kilo of salmon, and something that is cheap at b', [[kg('a', 850, 0.5), kg('b', 975, 0.5), kg('b', 1600, 1)], [at('a', 500), at('b', 200)]], { unit: ['kg'], ...usual(0.5) }, 'b', { a: 1700, b: 1600 }],
+    ['4. usually 800 g, which neither shop has', [[kg('a', 340, 0.5), kg('b', 700, 1), kg('b', 330, 0.5)]], usual(0.8), 'b', { a: 340, b: 330 }],
+    ['5. usually 1 kg, which neither shop has', [[kg('a', 950, 0.8), kg('b', 980, 0.8), kg('b', 699, 0.6)]], usual(1), 'b', { a: 950, b: 699 }],
+    ['6. sizes a few grams apart', [[kg('a', 599, 0.5), kg('b', 649, 0.498), kg('b', 549, 0.49)]], usual(0.5), 'b', { a: 599, b: 549 }],
+    ['7. a product chosen by hand chooses no size', [[kg('a', 400, 0.5), kg('b', 449, 0.5), kg('b', 350, 0.45)]], { byHand: [1] }, 'b', { a: 400, b: 350 }],
+    ['8. the mince without a usual size', [[kg('a', 425, 0.5), kg('b', 449, 0.5), kg('b', 799, 1)]], { unit: ['kg'] }, 'b', { a: 850, b: 799 }],
+    ['9. two packs of coffee, the second at half price at b', [[kg('a', 550, 0.5), kg('b', 699, 0.5, { offer: parseOffer('2e halve prijs', null, null) })]], { qty: [2], ...usual(0.5) }, 'b', { a: 1100, b: 1049 }],
+    ['10. "Kaas 500 g" on the list', [[kg('a', 400, 0.5), kg('b', 479, 0.5, { offer: parseOffer('10% korting', null, null) }), kg('b', 350, 0.45)]], choices[1], 'a', { a: 400, b: 431 }],
+    ['11. a loaf "per stuk": nobody knows what it weighs', [[at('a', 199), kg('b', 189, 0.8), kg('b', 105, 0.4)]], {}, null, { a: 199, b: 189 }],
+    ['12. a right pack without a size', [[kg('a', 400, 0.5), kg('b', 449, 0.5), sizeless('b', 350)]], usual(0.5), null, { a: 400, b: 449 }],
+    ['13. another size that only the price file has', cheese(kg('b', 350, 0.45, { kind: 'file', sourceId: 'checkjebon', title: 'y' })), usual(0.5), 'a', { a: 400, b: 449 }],
+    ['14. the usual size that only the price file has', cheese(kg('b', 350, 0.5, { kind: 'file', sourceId: 'checkjebon', title: 'y' })), usual(0.5), null, { a: 400, b: 449 }],
+    ['15. a has only 450 g: cheaper at the till, dearer for as much', [[kg('a', 390, 0.45), kg('b', 420, 0.5)]], usual(0.5), null, { a: 390, b: 420 }],
+  ] as [string, Judged[][], Options, string | null, Record<string, number>][])('the review\'s list %s', (_what, rows, o, shop, prices) => {
+    const m = model(rows, o);
+    expect([best(m), costs(m)]).toEqual([shop, prices]);
+  });
+  test('lists 1, 3 and 4 name no saving either', () => {
+    const mince = model([[kg('a', 425, 0.5), kg('b', 449, 0.5), kg('b', 799, 1)]], { unit: ['kg'], ...usual(0.5), usual: 'b' });
+    const salmon = model([[kg('a', 850, 0.5), kg('b', 975, 0.5), kg('b', 1600, 1)], [at('a', 500), at('b', 200)]], { unit: ['kg'], ...usual(0.5) });
+    const none = model([[kg('a', 340, 0.5), kg('b', 700, 1), kg('b', 330, 0.5)]], { ...usual(0.8), usual: 'b' });
+    expect([mince.plans.one_store.savingCents, salmon.splitSavingCents, salmon.plans.one_store.totalCents, none.plans.one_store.savingCents]).toEqual([0, null, 1800, 0]);
   });
   test('a shop without any price for it may still have it in another size', () => {
     const waits: Judged = { ...kg('b', 350, 0.45), verdict: 'alternative', unjudged: true };
@@ -459,9 +491,9 @@ describe('a price that has passed its age is not guessed again (S-24)', () => {
   });
 });
 
-test('a product the owner chose by hand keeps its size, and another size is no doubt; one that Kompas linked by itself is no choice (S-39, S-42)', async () => {
+test('a tap on a product chooses the product, not a size: the lists read the same as when Kompas linked it (S-43)', async () => {
   // Lidl's 450 g for 3,50, judged to be the product or not judged yet
-  for (const [source, known, lidl, shop] of [['manual', true, 449, 'ah'], ['ai', true, 350, 'lidl'], ['manual', false, 449, 'ah'], ['ai', false, 449, null]] as const) {
+  for (const [source, known, lidl, shop] of [['manual', true, 350, 'lidl'], ['ai', true, 350, 'lidl'], ['manual', false, 449, null], ['ai', false, 449, null]] as const) {
     const { db } = makeTestDb();
     await seedTaxonomy(db);
     const [sub] = await db.select({ id: subcategories.id }).from(subcategories).limit(1);

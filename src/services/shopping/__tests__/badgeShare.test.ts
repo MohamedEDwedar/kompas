@@ -6,14 +6,18 @@ import { parseSize, productSize } from '@/integrations/prices/providers/common';
 import { fakeQuote } from '@/integrations/prices/testing';
 import { extractQuantity } from '@/normalise/item';
 import { classifierFetch } from '@/test-utils/classifierFetch';
+import { byQuantity, costOfPack, take, untrue, type Cost, type Pack } from '@/test-utils/shoppingTruth';
 import { judgeEquivalence, readVerdicts, type Judged, type Wanted } from '../equivalence';
 import { buildPriceModel, type PriceModel } from '../prices';
 
 // Clarity C11 (S-38): how often a list gets a best shop at all. A rule that is right and names nothing is of no use, so this measures it on
-// ordinary lists of 12 products at Albert Heijn, Jumbo and Lidl, after one, two and three checks. The lists are made up (a fixed seed); how a
-// shop writes its sizes, how many products a search gives and what Lidl has come from the recordings of 4 October 2026 (docs/stores.md).
+// ordinary lists of 12 products at Albert Heijn, Jumbo and Lidl, after one, two and three checks. What is named is held against the made-up
+// world itself, not against the model (S-44): what every shop really sells, what is in the pack and what the ordinary product costs there.
+// The lists are made up (a fixed seed); how a shop writes its sizes, how many products a search gives and what Lidl has come from the
+// recordings of 4 October 2026 (docs/stores.md).
 jest.mock('@/integrations/llm/secrets', () => ({ getApiKey: jest.fn(async (id: string) => (id === 'typesafe' ? 'ts-key' : null)) }));
 
+const WRONG = 10; // cents: less is rounding
 const DAY = '2026-10-05', LISTS = 200, STORES = ['ah', 'jumbo', 'lidl'];
 type Measure = 'kg' | 'l' | 'pc';
 /** What is on the pack, and how much is in it. */
@@ -51,7 +55,11 @@ function random(seed: number) {
 }
 
 interface World {
-  items: { id: number; qty: number; unit: null }[]; wanted: Map<number, Wanted>; found: Map<number, Quote[]>;
+  items: { id: number; qty: number; unit: 'kg' | 'l' | null }[]; wanted: Map<number, Wanted>; found: Map<number, Quote[]>; byHand: Set<number>;
+  /** The size most people buy, by which packs are held against each other when the owner has none. */
+  base: Map<number, number>;
+  /** The products that are what the list asks for, whatever the classifier says, and the shops that sell it at all. */
+  right: Set<Quote>; sold: Set<string>;
   /** The answer about a product, by its title, and what is really in the pack. */
   yes: Map<string, number>; inside: Map<Quote, Pick<Quote, 'sizeNorm' | 'unit'>>;
   /** What the shop asks for the ordinary product, whether Kompas found it or not. */
@@ -62,33 +70,41 @@ function ordinaryList(next: () => number): World {
   const level = { ah: 1.04, jumbo: 1, lidl: 0.9 } as Record<string, number>;
   for (const s of STORES) level[s] *= 0.97 + next() * 0.06;
   const goods = [...GOODS].map((g) => ({ g, at: next() })).sort((a, b) => a.at - b.at).slice(0, 12).map((x) => x.g);
-  const w: World = { items: [], wanted: new Map(), found: new Map(), yes: new Map(), inside: new Map(), real: () => { throw new Error('not made yet'); } };
+  const w: World = { items: [], wanted: new Map(), found: new Map(), yes: new Map(), inside: new Map(), byHand: new Set(), base: new Map(), right: new Set(), sold: new Set(), real: () => { throw new Error('not made yet'); } };
   const real = new Map<string, Quote>();
   goods.forEach(([name, cents, measure, sizes, ah], n) => {
     const id = n + 1, usual = sizes[0][1];
     // the size that is usually bought is known for what was bought before with a size on the receipt
     const known = next() < 0.35;
-    w.items.push({ id, qty: next() < 0.8 ? 1 : 2, unit: null });
-    w.wanted.set(id, known ? { name, unit: measure, sizeNorm: usual } : { name, unit: null, sizeNorm: null });
+    // it is not always a size the shops have: 1 kg of what they sell in packs, or a pack that is gone
+    const mine = next() < 0.75 ? usual : Math.round(usual * pick([0.8, 1.25, 1.5]) * 1000) / 1000;
+    const weighs = measure !== 'pc' && next() < 0.2; // "1 kg", "2 l": a quantity, not a pack
+    w.items.push(weighs ? { id, qty: Math.round(pick([1, usual * 2, usual * 3]) * 1000) / 1000, unit: measure as 'kg' | 'l' } : { id, qty: next() < 0.8 ? 1 : 2, unit: null });
+    if (next() < 0.1) w.byHand.add(id);
+    w.wanted.set(id, known ? { name, unit: measure, sizeNorm: mine } : { name, unit: null, sizeNorm: null });
+    w.base.set(id, usual);
     const quotes: Quote[] = [];
-    const put = (q: Quote, amount: number) => { quotes.push(q); w.inside.set(q, { sizeNorm: amount, unit: measure }); };
+    const put = (q: Quote, amount: number, right = true) => { quotes.push(q); w.inside.set(q, { sizeNorm: measure !== 'pc' && q.unit === measure && q.sizeNorm != null ? q.sizeNorm : amount, unit: measure }); if (right) w.right.add(q); };
     const price = (store: string, amount: number, brand: number) => Math.max(15, Math.round(cents * (amount / usual) ** 0.9 * level[store] * brand * (0.94 + next() * 0.12)));
     for (const store of STORES) real.set(`${id}|${store}`, fakeQuote(store, `${store} ${name}`, { priceCents: price(store, usual, 1), sizeNorm: usual, unit: measure, sourceId: `real-${store}` }));
     for (const store of ['ah', 'jumbo']) {
       const has = next() > 0.04; // now and then a shop has only something like it
+      if (has) w.sold.add(`${id}|${store}`);
+      const ordinaryAt = Math.floor(next() * 11); // the ordinary product at the ordinary price: somewhere among the ten, or not found at all
       for (let k = 0; k < 10; k++) {
-        const right = has && next() < (k < 5 ? 0.8 : 0.5);
-        const [text, amount] = next() < 0.55 ? sizes[0] : pick(sizes);
+        const right = has && (k === ordinaryAt || next() < (k < 5 ? 0.8 : 0.5));
+        const [text, amount] = k === ordinaryAt || next() < 0.55 ? sizes[0] : pick(sizes);
         const written = next() < 0.04 ? '' : store === 'ah' && ah ? ah(amount, next) : text;
         const title = `${store} merk${k} ${name}${right ? '' : ' anders'}`;
         const { sizeNorm, unit } = store === 'ah' ? parseSize(written) : productSize(`${title} ${written}`, '');
-        const priceCents = k === 0 ? Math.round(real.get(`${id}|${store}`)!.priceCents * (amount / usual) ** 0.9) : price(store, amount, 1 + next());
+        const priceCents = k === ordinaryAt ? real.get(`${id}|${store}`)!.priceCents : price(store, amount, 1 + next());
         const offer = next() < 0.08 ? parseOffer(pick(['25% korting', '1+1 gratis', '2e halve prijs']), null, null) : undefined;
-        put(fakeQuote(store, title, { priceCents, sizeNorm, unit, offer, sourceId: store }), amount);
-        const fits = !known || (amount >= usual / 2 && amount <= usual * 2);
+        put(fakeQuote(store, title, { priceCents, sizeNorm, unit, offer, sourceId: store }), amount, right);
+        const fits = !known || (amount >= mine / 2 && amount <= mine * 2);
         w.yes.set(title, right && fits ? (next() < 0.88 ? 0.95 : 0.7) : next() < 0.85 ? 0.1 : 0.6);
       }
     }
+    w.sold.add(`${id}|lidl`);
     if (next() < 0.08) { // one of this week's deals in the shop
       const [text, amount] = measure === 'kg' && next() < 0.5 ? (['Per kilo', 1] as Size) : next() < 0.4 ? (['Per stuk', usual] as Size) : sizes[0];
       const title = `lidl actie ${name}`, regular = price('lidl', amount, 1);
@@ -98,7 +114,7 @@ function ordinaryList(next: () => number): World {
     if (next() < 0.7) { // bought there in the last 90 days; the name on the receipt seldom has the size
       const [text, amount] = next() < 0.85 ? sizes[0] : pick(sizes);
       const title = `${name.toUpperCase()}${next() < 0.25 ? ` ${text}` : ''}`, size = extractQuantity(title);
-      put(fakeQuote('lidl', title, { priceCents: price('lidl', amount, 1), sizeNorm: size?.quantity ?? null, unit: size?.unit ?? null, kind: 'receipt', sourceId: 'receipts', fetchedAt: '2026-09-12' }), amount);
+      put(fakeQuote('lidl', title, { priceCents: amount === usual ? real.get(`${id}|lidl`)!.priceCents : price('lidl', amount, 1), sizeNorm: size?.quantity ?? null, unit: size?.unit ?? null, kind: 'receipt', sourceId: 'receipts', fetchedAt: '2026-09-12' }), amount);
     }
     w.found.set(id, quotes);
   });
@@ -106,7 +122,7 @@ function ordinaryList(next: () => number): World {
   return w;
 }
 
-const price = (w: World, judged: Map<number, Judged[]>): PriceModel => buildPriceModel(w.items, judged, 'ah', DAY, w.wanted, { whole: true, complete: true });
+const price = (w: World, judged: Map<number, Judged[]>): PriceModel => buildPriceModel(w.items, judged, 'ah', DAY, w.wanted, { whole: true, complete: true, byHand: w.byHand });
 const best = (m: PriceModel) => m.totals.find((t) => t.best)?.store ?? null;
 
 /** What Kompas does not know, by the rule that then withholds a best shop. */
@@ -138,12 +154,47 @@ function withKnown(w: World, m: PriceModel, judged: Map<number, Judged[]>, known
   })));
 }
 
-/** What a best shop is worth: named again with everything known about the shops that were compared, the cheapest but not named then, or not the cheapest. */
-function worth(w: World, m: PriceModel, judged: Map<number, Judged[]>): 'again' | 'open' | 'wrong' {
-  const compared = m.totals.filter((t) => t.missing === 0).map((t) => t.store);
-  const all = withKnown(w, m, judged, new Set<Cause>(['unjudged', 'receipts', 'sizes', 'guesses']));
-  if (all.totals.find((t) => t.missing === 0 && compared.includes(t.store))?.store !== best(m)) return 'wrong';
-  return best(all) === best(m) ? 'again' : 'open';
+/** What the shopper really takes for an item at a shop, whatever Kompas found of it; null when the shop does not sell it. */
+function really(w: World, id: number, store: string): Pack<Quote> | null {
+  const it = w.items[id - 1], base = w.base.get(id)!, own = byQuantity(it) ? null : w.wanted.get(id)!.sizeNorm;
+  // a receipt line is what was paid once; what the shop asks now is the ordinary price
+  const sells = [...w.found.get(id)!.filter((q) => q.store === store && q.kind !== 'receipt' && w.right.has(q)), ...(w.sold.has(`${id}|${store}`) ? [w.real(id, store)] : [])];
+  return take(sells.map((q) => { const size = w.inside.get(q)?.sizeNorm ?? base; return { of: q, size, cost: costOfPack(q, size, it, own ?? base, DAY) }; }), own ?? base, own, byQuantity(it));
+}
+interface Claim { what: 'badge' | 'split' | 'saves'; /** By how much it is untrue, at the till and for as much at once, and in the worse of the two. */ both: number; one: number; why: string }
+/** Everything the model names, held against the world. */
+function claims(w: World, m: PriceModel, judged: Map<number, Judged[]>): Claim[] {
+  const line = (id: number, s: string) => m.items.get(id)!.lines.find((l) => l.store === s);
+  const base = (id: number) => (byQuantity(w.items[id - 1]) ? null : w.wanted.get(id)!.sizeNorm) ?? w.base.get(id)!;
+  /** What the model says to buy, at what it really costs; for a guess what the shop asks for the ordinary product. */
+  const shown = (id: number, s: string): Cost => { const l = line(id, s)!, q = l.estimated ? w.real(id, s) : l.chosen; return costOfPack(q, w.inside.get(q)?.sizeNorm ?? w.base.get(id)!, w.items[id - 1], base(id), DAY); };
+  const euro = (c: Cost) => `${(c.till / 100).toFixed(2)}/${(c.much / 100).toFixed(2)}`;
+  const claim = (what: Claim['what'], cents: number, rows: { id: number; to: string; from: string }[]): Claim => {
+    const pairs = rows.map(({ id, to, from }) => {
+      const plan = shown(id, to), there = really(w, id, from);
+      // what is not sold there would be bought where it is cheapest
+      const cheapest = STORES.map((s) => really(w, id, s)).filter((x) => x != null && x.cost.till < plan.till && x.cost.much < plan.much).sort((a, b) => a!.cost.much - b!.cost.much)[0];
+      return { id, to, from, plan, there: there ?? cheapest ?? null, base: (there ?? cheapest)?.cost ?? plan };
+    });
+    const short = untrue(cents, pairs.map((p) => p.base), pairs.map((p) => p.plan));
+    // the products of which the other shop has a cheaper pack than the model has for it, and what the model made of that pack
+    const why = pairs.flatMap((p) => {
+      const l = line(p.id, p.from), has = l ? shown(p.id, p.from) : null, q = p.there?.of;
+      if (!q || (has && !(p.base.till < has.till && p.base.much < has.much))) return [];
+      const j = judged.get(p.id)!.find((x) => x.quote === q), it = w.items[p.id - 1];
+      const state = !j ? 'not among what the search gave' : j.unjudged ? 'not judged' : j.verdict !== 'use' ? `judged "${j.verdict}"` : m.items.get(p.id)!.alternatives.includes(q) ? 'right, and not the price' : 'its price';
+      return [`${w.wanted.get(p.id)!.name}${it.unit ? ` ${it.qty} ${it.unit}` : ''} at ${p.from} ${l?.estimated ? 'guess ' : ''}${has ? euro(has) : '-'}, really ${euro(p.base)} (${state})`];
+    });
+    return { what, ...short, why: `${what} ${what === 'badge' ? `${rows[0]?.to}, ${rows[0]?.from}` : (cents / 100).toFixed(2)}: ${why.join('; ') || 'the packs of the plan hold less than they seem'}` };
+  };
+  const out: Claim[] = [], bought = (kind: 'one_store' | 'two_stores' | 'per_item') => Object.entries(m.plans[kind].byStore).flatMap(([to, ids]) => ids.map((id) => ({ id, to })));
+  const top = best(m), worst = (cs: Claim[]) => cs.sort((a, b) => b.both - a.both)[0];
+  // among the shops that Kompas can price, as the page says it: the others stand there as incomplete
+  if (top) out.push(worst(m.totals.filter((t) => t.missing === 0 && t.store !== top).map((t) => claim('badge', 0, bought('one_store').map((b) => ({ ...b, to: top, from: t.store }))))));
+  if (m.splitSavingCents != null) { const one = new Map(bought('one_store').map((b) => [b.id, b.to])); out.push(claim('split', m.splitSavingCents, bought('two_stores').map((b) => ({ ...b, from: one.get(b.id)! })).filter((b) => b.from !== b.to))); }
+  const saves = (['one_store', 'two_stores', 'per_item'] as const).filter((k) => m.plans[k].savingCents! > 0);
+  if (saves.length) out.push(worst(saves.map((k) => claim('saves', m.plans[k].savingCents!, bought(k).map((b) => ({ ...b, from: 'ah' })).filter((b) => b.to !== 'ah')))));
+  return out;
 }
 /** A change that is not built, to show what S-35 takes away: a product without a size is the pack most people buy. */
 const ordinary = (w: World, judged: Map<number, Judged[]>): Map<number, Judged[]> => new Map([...judged].map(([id, rows]): [number, Judged[]] => {
@@ -167,7 +218,7 @@ test('how often an ordinary list of 12 products at three shops gets a best shop,
   const next = random(20261004);
   const { db } = makeTestDb();
   const none = () => Object.fromEntries(CAUSES.map((c) => [c, 0])) as Record<Cause, number>;
-  const count = [1, 2, 3].map(() => ({ badge: 0, split: 0, saves: 0, whole: [0, 0, 0, 0], questions: 0, two: 0, again: 0, open: 0, wrong: 0, ordinary: { badge: 0, wrong: 0 } }));
+  const count = [1, 2, 3].map(() => ({ badge: 0, split: 0, saves: 0, whole: [0, 0, 0, 0], questions: 0, two: 0, any: 0, claims: [] as (Claim & { list: number })[], ordinary: { badge: 0, wrong: 0 } }));
   const rest = { lists: 0, all: 0, alone: none(), without: none(), two: 0, till: 0, unit: 0, packs: 0 }; // the lists without a best shop after the third check
   const lacks = Object.fromEntries(STORES.map((s) => [s, none()])) as Record<string, Record<Cause, number>>;
   for (let n = 0; n < LISTS; n++) {
@@ -180,12 +231,14 @@ test('how often an ordinary list of 12 products at three shops gets a best shop,
       const m = price(w, judged);
       if (m.splitSavingCents != null) c.split++;
       if (m.plans.one_store.savingCents! > 0) c.saves++;
+      if ((['one_store', 'two_stores', 'per_item'] as const).some((k) => m.plans[k].savingCents! > 0)) c.any++;
+      c.claims.push(...claims(w, m, judged).map((x) => ({ ...x, list: n })));
       c.whole[m.totals.filter((t) => t.missing === 0).length]++;
       if (best(price(w, new Map([...judged].map(([id, rows]) => [id, rows.filter((j) => j.quote.store !== 'lidl')]))))) c.two++;
       const size = price(w, ordinary(w, judged));
-      if (best(size)) { c.ordinary.badge++; if (worth(w, size, judged) === 'wrong') c.ordinary.wrong++; }
+      if (best(size)) { c.ordinary.badge++; if (claims(w, m, judged).some((x) => x.what === 'badge' && x.both > WRONG)) c.ordinary.wrong++; }
       if (check === 2) for (const s of STORES) for (const i of w.items) if (!m.items.get(i.id)!.lines.some((l) => l.store === s)) lacks[s][whyNot(judged.get(i.id)!.filter((j) => j.quote.store === s))]++;
-      if (best(m)) { c.badge++; c[worth(w, m, judged)]++; } else if (check === 2) {
+      if (best(m)) c.badge++; else if (check === 2) {
         rest.lists++;
         if (m.totals.filter((t) => t.missing === 0).length > 1) { rest.two++; if (best(tillOnly(w, m))) rest.till++; if (best(price(w, ordinary(w, onePack(m, judged))))) rest.unit++; if (best(size)) rest.packs++; }
         if (best(withKnown(w, m, judged, new Set(CAUSES)))) rest.all++;
@@ -198,14 +251,20 @@ test('how often an ordinary list of 12 products at three shops gets a best shop,
   }
   const share = (x: number) => Math.round((x * 1000) / LISTS) / 10;
   console.log([...count.flatMap((c, n) => [
-    `S-38 after ${n + 1} check${n ? 's' : ''}: badge ${share(c.badge)} %, split ${share(c.split)} %, "saves" ${share(c.saves)} %, ${Math.round(c.questions / LISTS)} questions; without Lidl on the list badge ${share(c.two)} %`,
+    `S-38 after ${n + 1} check${n ? 's' : ''}: badge ${share(c.badge)} %, split ${share(c.split)} %, "saves" ${share(c.saves)} % (in any plan ${share(c.any)} %), ${Math.round(c.questions / LISTS)} questions; without Lidl on the list badge ${share(c.two)} %`,
     `S-38   shops with the whole list: none ${share(c.whole[0])} %, one ${share(c.whole[1])} %, two ${share(c.whole[2])} %, three ${share(c.whole[3])} %`,
-    `S-38   ${c.badge} badges; with everything known about the shops compared ${c.again} are named again, ${c.open} are the cheapest but not named, ${c.wrong} are not the cheapest`,
+    ...(['badge', 'split', 'saves'] as const).map((what) => {
+      const all = c.claims.filter((x) => x.what === what), wrong = all.filter((x) => x.both > WRONG).map((x) => x.both).sort((a, b) => b - a), half = all.filter((x) => x.both <= WRONG && x.one > WRONG).length;
+      return `S-38   ${what}: ${all.length} lists, ${wrong.length} wrong by more than € ${(WRONG / 100).toFixed(2)}${wrong.length ? ` (the worst € ${(wrong[0] / 100).toFixed(2)}, together € ${(wrong.reduce((a, x) => a + x, 0) / 100).toFixed(2)})` : ''}, ${half} true at the till or for as much only`;
+    }),
     `S-38   not built: a product without a size taken as the ordinary pack: badge ${share(c.ordinary.badge)} %, ${c.ordinary.wrong} of ${c.ordinary.badge} not the cheapest`,
   ]), `S-38 ${rest.lists} lists without one after three checks, ${rest.all} of them would have one if everything were known; [if only this were known / if only this were not]:`,
   ...CAUSES.map((x) => `S-38   ${UNKNOWN[x]}: ${rest.alone[x]} / ${rest.without[x]}`),
   `S-38 ${rest.two} of them have two shops with the whole list: a best by the till alone ${rest.till}, for as much too (S-18) ${rest.unit}, with the shops' other packs that are cheaper both ways (S-27) ${rest.packs}, with sizes that are not known (S-35) 0`,
+  ...count[2].claims.filter((x) => x.both > WRONG).slice(0, 25).map((x) => `S-38 wrong, list ${x.list}, € ${(x.both / 100).toFixed(2)}: ${x.why}`),
   ...STORES.map((s) => `S-38 products of twelve that ${s} is said not to have: ${CAUSES.filter((x) => lacks[s][x]).map((x) => `${UNKNOWN[x]} ${(lacks[s][x] / LISTS).toFixed(2)}`).join('; ')}`)].join('\n'));
+  // what is named wrongly by more than rounding, at the till and for as much at once
+  expect(count.map((c) => c.claims.filter((x) => x.both > WRONG).length)).toEqual([0, 0, 0]);
   // a floor under what was measured (S-38): a change that takes the best shop away from ordinary lists has to be noticed
   expect(count.map((c, n) => c.badge / LISTS >= [0.03, 0.13, 0.13][n])).toEqual([true, true, true]);
 }, 180_000);
