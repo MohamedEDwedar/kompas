@@ -19,6 +19,7 @@ import { useReceipt } from '@/hooks/useReceipt';
 import { useAddItem, useDeleteReceipt, useUndoPayLater } from '@/hooks/useReceiptWrites';
 import { PurchasePlan } from '@/components/PurchasePlan';
 import { Chip } from '@/components/Chip';
+import { SharedSwitchRow } from '@/components/SharedSwitchRow';
 import { PAYLATER_PROVIDER_LABEL } from '@/lib/paylater';
 import { Icon, ICON_SM } from '@/components/Icon';
 import { log } from '@/lib/log';
@@ -63,6 +64,7 @@ export function ReceiptDetail({ id }: { id: string }) {
   const addMut = useAddItem();
   const undoMut = useUndoPayLater();
   const openSheet = useOverlay((s) => s.openSheet);
+  const shareFrame = useSession((s) => s.demo && s.state === 'share'); // the demo's own frame
   const now = useClock();
   async function onDelete() {
     closeDialog();
@@ -120,7 +122,7 @@ export function ReceiptDetail({ id }: { id: string }) {
   const itemSheet = (item: (typeof receipt.items)[number]) => openSheet('item-edit', demo ? { name: itemName(item, lang).main, priceCents: item.priceCents } : { itemId: item.id, receiptId: receipt.id, name: item.name, priceCents: item.priceCents, product: item.canonicalName ?? undefined, subcategoryId: item.subcategoryId ?? undefined });
 
   return (
-    <View testID={noted ? 'screen-receipt-detail-note' : receipt.payLater ? 'screen-receipt-detail-paylater' : mailLines ? 'screen-receipt-detail-mail' : 'screen-receipt-detail'} style={{ flex: 1, backgroundColor: color.paper }}>
+    <View testID={noted ? 'screen-receipt-detail-note' : receipt.payLater ? 'screen-receipt-detail-paylater' : mailLines ? 'screen-receipt-detail-mail' : shareFrame ? 'screen-receipt-detail-share' : 'screen-receipt-detail'} style={{ flex: 1, backgroundColor: color.paper }}>
       <ScreenHeader
         back={{ label: t('back', lang), onPress: () => goBack(router, '/money/transactions') }}
         right={<Button label={t('edit', lang)} variant="text" onPress={() => openSheet('receipt-store', demo ? {} : { receiptId: receipt.id, merchant: receipt.merchant, store: receipt.store })} />}
@@ -181,6 +183,9 @@ export function ReceiptDetail({ id }: { id: string }) {
         {receipt.note && (receipt.note.reason === 'sum_mismatch' || receipt.note.reason === 'one_line_off') && receipt.note.diffCents > 0 && (
           <Txt style="meta" color={color['ink-2']} textStyle={{ marginTop: 12 }}>{receiptDiffNote(receipt.note.diffCents, lang)}</Txt>
         )}
+
+        {/* The Shared switch (Clarity C8): one with that of the debit it is linked to. */}
+        <SharedSwitchRow target={{ kind: 'receipt', id: receipt.id }} label={merchant} />
 
         {!noted && tx && (
           <>

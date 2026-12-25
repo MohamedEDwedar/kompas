@@ -32,7 +32,7 @@ const OCT = cycleFor(24, at('2026-10-04')), NOV = cycleFor(24, at('2026-11-04'))
 const ALL = [OCT, NOV, DEC, JAN, FEB];
 const quantities = (p: Phone, c: Cycle) => on(p, async () => cycleQuantities(await loadCycleInputs(p.db, c)));
 /** What the shared costs take off Left to spend: the bills, and what is set aside for a yearly one. */
-const taken = (p: Phone, c: Cycle) => quantities(p, c).then((q) => -q.safeCents);
+const taken = (p: Phone, c: Cycle) => quantities(p, c).then((q) => 0 - q.safeCents);
 const each = async (p: Phone, cs = ALL) => { const out = []; for (const c of cs) out.push(await taken(p, c)); return out; };
 const out = (p: Phone, c: Cycle) => on(p, async () => { const w = { start: c.start, end: c.end, days: 30 }; return (await moneyTotals(p.db, { window: w, compare: w } as ResolvedPeriod)).now.outCents; });
 const balance = async (p: Phone, d: string) => (await on(p, () => loadBalance(p.db, at(d))))!.balanceCents;
@@ -60,7 +60,7 @@ test('a rent of 990 shared in September, and the file opened on 27 December: the
   expect(await each(t.a)).toEqual([49500, 49500, 49500, 49500, 49500]); // my phone knew all along
   // Every reader has the same: the many periods at once, Money, and the page of what is still to pay, which has the bill of January and no more.
   const many = await on(t.b, () => loadCycleInputsMany(t.b.db, ALL));
-  expect(many.map((i) => -cycleQuantities(i).safeCents)).toEqual(await each(t.b));
+  expect(many.map((i) => 0 - cycleQuantities(i).safeCents)).toEqual(await each(t.b));
   jest.setSystemTime(at('2026-12-28'));
   expect(await Promise.all([OCT, NOV, DEC, JAN].map((c) => out(t.b, c)))).toEqual([0, 0, 0, 148500]);
   expect((await quantities(t.b, JAN)).remaining).toMatchObject([{ label: 'Rent', amountCents: 49500, dueDate: '2027-01-01' }]);

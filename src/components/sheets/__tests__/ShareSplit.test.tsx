@@ -2,8 +2,7 @@ import { act, fireEvent, render, waitFor } from '@testing-library/react-native';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { makeTestDb } from '@/data/__tests__/testDb';
 import type { Db } from '@/data/db';
-import { incomeSources, purchases, shareMembers, shareSplits } from '@/data/schema';
-import { insertTransactions, upsertAccount } from '@/data/repos/import';
+import { incomeSources, shareMembers, shareSplits } from '@/data/schema';
 import { useOverlay } from '@/state/overlay';
 import { useSession } from '@/state/session';
 import { withSafeArea } from '@/test-utils/safeArea';
@@ -90,17 +89,67 @@ test('the income sheet stores my own income for splitting (and starts from the m
   await waitFor(async () => expect((await mockDb.select().from(shareMembers)).find((m) => m.name === 'Mohamed')!.splitIncomeCents).toBe(210000));
 });
 
-test('custom needs percents that make 100 before Save works', async () => {
+// P-16: with one partner a custom split is one field, their part, in percent or in euro; mine is the rest, so it always adds up.
+test('custom with one partner: their part in percent; mine is the rest', async () => {
   const r = await renderSheet(<ShareSplit cost={COST} />);
   await fireEvent.press(r.getByText('Custom'));
-  await fireEvent.press(r.getByText('Save'));
-  expect(await mockDb.select().from(shareSplits)).toHaveLength(0); // disabled: 0 + 0
-  await fireEvent.changeText(r.getByLabelText('Your share'), '25');
+  expect(r.queryByLabelText('Your share')).toBeNull();
   await fireEvent.changeText(r.getByLabelText('Sara'), '75');
   expect(r.getByText('€300.00')).toBeTruthy();
+  expect(r.getByText('25 / 75')).toBeTruthy();
+  expect(r.getByText('When the amount changes, the parts change with it.')).toBeTruthy();
   await fireEvent.press(r.getByText('Save'));
   await waitFor(async () => expect(await mockDb.select().from(shareSplits)).toHaveLength(1));
-  expect(Object.values(JSON.parse((await mockDb.select().from(shareSplits))[0].percentsJson!)).sort()).toEqual([25, 75]);
+  expect(JSON.parse((await mockDb.select().from(shareSplits))[0].percentsJson!)).toMatchObject({ ['a'.repeat(32)]: 75 });
+});
+
+test('custom in euro: kept as a percentage that gives exactly that cent back, and it opens in euro again', async () => {
+  const r = await renderSheet(<ShareSplit cost={{ ...COST, amountCents: 99999 }} />);
+  await fireEvent.press(r.getByText('Custom'));
+  await fireEvent.press(r.getByText('€'));
+  await fireEvent.changeText(r.getByLabelText('Sara'), '333.33');
+  expect(r.getByText('€333.33')).toBeTruthy();
+  expect(r.getByText('€666.66')).toBeTruthy();
+  await fireEvent.press(r.getByText('Save'));
+  await waitFor(async () => expect(await mockDb.select().from(shareSplits)).toHaveLength(1));
+  const percents = JSON.parse((await mockDb.select().from(shareSplits))[0].percentsJson!) as Record<string, number>;
+  await r.unmount();
+  const again = await renderSheet(<ShareSplit cost={{ ...COST, amountCents: 99999, current: { mode: 'custom', percents, since: '2026-10-04' } }} />);
+  expect(again.getByLabelText('Sara').props.value).toBe('333.33');
+});
+
+test('custom: more than the whole amount says how much it can be, and Save is off; so is an empty field', async () => {
+  const r = await renderSheet(<ShareSplit cost={COST} />);
+  await fireEvent.press(r.getByText('Custom'));
+  await fireEvent.press(r.getByText('€'));
+  await fireEvent.changeText(r.getByLabelText('Sara'), '1200.01');
+  expect(r.getByText('At most €1,200.00')).toBeTruthy();
+  await fireEvent.press(r.getByText('Save'));
+  await fireEvent.changeText(r.getByLabelText('Sara'), '');
+  await fireEvent.press(r.getByText('Save'));
+  expect(await mockDb.select().from(shareSplits)).toHaveLength(0);
+});
+
+test('custom with three members: a percentage each, and Save waits until they make 100', async () => {
+  await addMember(mockDb, { id: 'b'.repeat(32), name: 'Cas', color: 'koffie', publicKey: 'x', joinedAt: NOW.toISOString() });
+  const r = await renderSheet(<ShareSplit cost={COST} />);
+  await fireEvent.press(r.getByText('Custom'));
+  for (const [who, pct] of [['Your share', '50'], ['Sara', '30'], ['Cas', '10']]) await fireEvent.changeText(r.getByLabelText(who), pct);
+  expect(r.getByText('90 %')).toBeTruthy();
+  expect(r.getByText('The percentages must add up to 100 %.')).toBeTruthy();
+  await fireEvent.press(r.getByText('Save'));
+  expect(await mockDb.select().from(shareSplits)).toHaveLength(0);
+  await fireEvent.changeText(r.getByLabelText('Cas'), '20');
+  await fireEvent.press(r.getByText('Save'));
+  await waitFor(async () => expect(await mockDb.select().from(shareSplits)).toHaveLength(1));
+  expect(Object.values(JSON.parse((await mockDb.select().from(shareSplits))[0].percentsJson!)).sort()).toEqual([20, 30, 50]);
+});
+
+test('it names the default it was shared by, until another way is chosen', async () => {
+  const r = await renderSheet(<ShareSplit cost={{ ...COST, current: { mode: 'income', since: '2026-10-04' } }} fromDefault="Wonen" />);
+  expect(r.getByText('From your default for Housing')).toBeTruthy();
+  await fireEvent.press(r.getByText('50 / 50'));
+  expect(r.queryByText(/From your default/)).toBeNull();
 });
 
 test('bare, in the demo, it is the prototype\'s Internet & TV by income, 52 / 48', async () => {
@@ -112,19 +161,12 @@ test('bare, in the demo, it is the prototype\'s Internet & TV by income, 52 / 48
   expect(r.getByText('52 / 48')).toBeTruthy();
 });
 
-test('the Custom frame: a percent field per member, the running total, no preview and Save off until 100 %', async () => {
+test('the Custom frame: € 20,00 of Internet & TV is Sara\'s, 64 / 36', async () => {
   useSession.setState({ demo: true });
   const r = await renderSheet(<ShareSplitCustom />);
-  expect(r.getByText('Total')).toBeTruthy();
-  expect(r.getByText('90 %')).toBeTruthy();
-  expect(r.getByText('The percentages must add up to 100 %.')).toBeTruthy();
-  expect(r.getByLabelText('Your share').props.value).toBe('60');
-  expect(r.getByLabelText('Sara').props.value).toBe('30');
-  expect(r.queryByText('€54.95')).toBeTruthy(); // the header amount only: no share preview
-  await fireEvent.changeText(r.getByLabelText('Sara'), '40');
-  expect(r.getByText('100 %')).toBeTruthy();
-  expect(r.queryByText('The percentages must add up to 100 %.')).toBeNull();
-  expect(r.getByText('€32.97')).toBeTruthy(); // 60 % of 54,95
+  expect(r.getByLabelText('Sara').props.value).toBe('20.00');
+  expect(r.getByText('€34.95')).toBeTruthy();
+  expect(r.getByText('64 / 36')).toBeTruthy();
 });
 
 const PURCHASE: SplitPurchase = { attachedId: 9, label: 'Albert Heijn', amountCents: 6743, day: '2026-09-12', purchaseShareId: 'd'.repeat(32) };
@@ -132,8 +174,9 @@ const PURCHASE: SplitPurchase = { attachedId: 9, label: 'Albert Heijn', amountCe
 test('purchase: Save freezes the split into shares that add up to the amount (setSplit kind purchase)', async () => {
   const r = await renderSheet(<ShareSplit purchase={PURCHASE} />);
   expect(r.getByText('Albert Heijn')).toBeTruthy();
-  expect(r.getByText(/paid by you/)).toBeTruthy();
-  expect(r.getByText(/What .*Sara.* owes you appears under Shared costs\./)).toBeTruthy();
+  expect(r.queryByText(/paid by you/)).toBeNull(); // it could be a joint account that paid
+  expect(r.getByText('⁨Sara⁩ sees the shop, amount, day and category. Not what is on the receipt.')).toBeTruthy();
+  expect(r.getByText('What was sent cannot be called back.')).toBeTruthy();
   await fireEvent.press(r.getByText('Save'));
   await waitFor(async () => expect(await mockDb.select().from(shareSplits)).toHaveLength(1));
   const [row] = await mockDb.select().from(shareSplits);
@@ -150,18 +193,6 @@ test('purchase: the demo frame is Albert Heijn, 50 / 50, and Save only toasts', 
   expect(r.getAllByText('€33.71')).toHaveLength(2);
   await fireEvent.press(r.getByText('Save'));
   expect(await mockDb.select().from(shareSplits)).toHaveLength(0);
-});
-
-test('purchase of a plain card debit: no purchase row until Save; Save makes it once and splits it', async () => {
-  const accountId = await upsertAccount(mockDb, { iban: 'NL00ABNA0000001234', provider: 'camt', currency: 'EUR' });
-  const { inserted } = await insertTransactions(mockDb, [{ accountId, bookingDate: '2026-09-12', amountCents: -6742, currency: 'EUR', descriptionRaw: 'x', merchantKey: 'name:ah', displayName: 'Albert Heijn', source: 'camt', dedupeHash: 'h1', needsReview: 0, createdAt: 't' }]);
-  const r = await renderSheet(<ShareSplit purchase={{ ...PURCHASE, attachedId: 0, amountCents: 6742, transactionId: inserted[0] }} />);
-  expect(await mockDb.select().from(purchases)).toHaveLength(0); // opened, nothing written: cancelling leaves no row
-  await fireEvent.press(r.getByText('Save'));
-  await waitFor(async () => expect(await mockDb.select().from(shareSplits)).toHaveLength(1));
-  const [p] = await mockDb.select().from(purchases);
-  expect(p).toMatchObject({ transactionId: inserted[0], status: 'matched', origin: 'own', private: 0, totalCents: 6742 });
-  expect((await mockDb.select().from(shareSplits))[0]).toMatchObject({ kind: 'purchase', attachedId: p.id, amountCents: 6742 });
 });
 
 test('UI1: two quick taps on Save make one split, not two live windows', async () => {

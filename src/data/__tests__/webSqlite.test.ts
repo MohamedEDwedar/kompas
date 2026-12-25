@@ -10,7 +10,7 @@ import { listBudgetsWithSpend } from '../repos/budgets';
 import { categoryActualsMany, categorySpendMany, loadCycleInputsMany } from '../repos/cycleBatch';
 import { loadCycleInputs } from '../repos/engineInputs';
 import { upsertAccount } from '../repos/import';
-import { isJointCost } from '../repos/jointRows';
+import { jointAmong } from '../repos/jointRows';
 import { loadInstalmentFacts } from '../repos/liabilities';
 import { categoryAndUnbanked, categoryOutMany, categoryTotals, explainFigures, moneyTotals } from '../repos/money';
 import { shareDeltas } from '../repos/myShare';
@@ -122,7 +122,7 @@ const READS: Record<string, (db: Db) => Promise<unknown>> = {
 
 const JOINT_READS: Record<string, (db: Db) => Promise<unknown>> = {
   'shared payments from a joint account': countJointPayments, 'bills it paid': (db) => countJointBills(db, NOW), 'settle-ups on it': (db) => settledOnJoint(db, 'me'),
-  'a cost it pays': (db) => isJointCost(db, 2), 'one it does not pay': (db) => isJointCost(db, 1), 'shared costs it pays': (db) => endCostsOfJoint(db, NOW),
+  'which are its': async (db) => { const of = await jointAmong(db, { transactions: [1, 4, 20, 22], commitments: [1, 2] }); return [[...of.transactions], [...of.commitments]]; }, 'shared costs it pays': (db) => endCostsOfJoint(db, NOW),
 };
 const CORRECTIONS = [['2026-10-02', -5000], ['2026-10-14', 2000], ['2026-10-05', -15450], ['2026-10-08', 3000], ['2026-10-09', 1000], ['2026-10-12', 5000]];
 
@@ -135,7 +135,7 @@ test('the same with a joint account, whose rows are never corrected', async () =
     expect([name, await read(web)]).toEqual([name, value]);
     if (name in JOINT_READS) got.push(value);
   }
-  expect(got).toEqual([1, 1, ['k'], true, false, { ended: 1, said: 1 }]);
+  expect(got).toEqual([1, 1, ['k'], [[20, 22], [2]], { ended: 1, said: 1 }]);
   expect((await shareDeltas(web, OCT.start, OCT.end)).map((d) => [d.day, d.cents])).toEqual(CORRECTIONS);
 });
 

@@ -11,7 +11,6 @@ import { List } from '../List';
 import { ListRow } from '../ListRow';
 import { Segmented } from '../Segmented';
 import { SectionHeader } from '../SectionHeader';
-import { Switch } from '../Switch';
 import { useSheetSticky } from '../Sheet';
 import { useTheme } from '@/lib/theme';
 import { useSession } from '@/state/session';
@@ -27,8 +26,8 @@ import { log, safeErr } from '@/lib/log';
 import { t, tr } from '@/i18n';
 
 // prototype/parts/5c-shopping-sharing-sheets.html Sheet/ListSettings: the name, how often the list repeats, the shopping
-// day, the stores, and the items that return every time it renews; Delete list. Sharing the list with the household is the
-// sharing task's (over Today in the demo the frame's switch is drawn). The prototype's "Pick a day" has no picker: a tap
+// day, the stores, and the items that return every time it renews; Delete list. The Shared switch is on
+// the list's own page (Clarity C8). The prototype's "Pick a day" has no picker: a tap
 // here steps through the days of the list's period and back to none.
 const RHYTHMS: Rhythm[] = ['day', 'week', 'month', 'once'];
 
@@ -49,7 +48,6 @@ function Form({ detail, listId }: { detail: ListDetail; listId?: number }) {
   const [name, setName] = useState(list.name);
   const [rhythm, setRhythm] = useState<Rhythm>(list.rhythm);
   const [day, setDay] = useState<string | null>(list.shoppingDay);
-  const [household, setHousehold] = useState(true);
   const [removed, setRemoved] = useState<number[]>([]);
   const always = (demo ? DEMO_SETTINGS.always.map((n, id) => ({ id, name: n })) : detail.items.filter((i) => i.always).map((i) => ({ id: i.id, name: nameOf(i, lang) }))).filter((a) => !removed.includes(a.id));
   const failed = (e: unknown) => { log.error('listSettings failed', safeErr(e)); showToast(t('couldn-t-save-try-again', lang)); };
@@ -91,7 +89,6 @@ function Form({ detail, listId }: { detail: ListDetail; listId?: number }) {
           {[
             <ListRow key="day" title={tr('Shopping day', lang)} value={day ? weekdayDay(day, lang) : '–'} chevron onPress={stepDay} />,
             <ListRow key="stores" title={t('shops', lang)} value={(demo ? demoListDetail(null).list.storeKeys : list.storeKeys).map((k) => storeShort(k, detail.storeNames)).join(', ')} chevron onPress={stores} />,
-            ...(demo ? [<Switch key="household" value={household} onChange={setHousehold} label={tr('Share with the household', lang)} sub={<Txt style="small" color={color['ink-2']}>{tr('Sara sees and edits this list', lang)}</Txt>} />] : []),
           ]}
         </List>
       </Card>

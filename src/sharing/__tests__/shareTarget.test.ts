@@ -294,7 +294,7 @@ describe('a shopping list', () => {
     expect(next.map((l) => [l.name, l.private]).sort()).toEqual([['Home', 1], ['Party', 0]]);
   });
 
-  test('all lists are on in Settings: only this list\'s own flag changes; the switch there ends sharing one by one', async () => {
+  test('all lists are on in Settings: only this list\'s own flag changes. Shared one by one, the switch there stops those and starts them again, and shares no other (E-8)', async () => {
     const t = await twoPhones();
     await on(t.a, () => setSharedType(t.a.db, 'list', true));
     const [party, home] = [await list(t.a, 'Party', { private: true }), await list(t.a, 'Home')];
@@ -303,9 +303,16 @@ describe('a shopping list', () => {
     expect(await shares(t.a, { kind: 'list', id: home })).toBe(true);
 
     const u = await twoPhones();
-    await turn(u.a, { kind: 'list', id: await list(u.a, 'Party') }, true);
+    const [mine, other] = [await list(u.a, 'Party'), await list(u.a, 'Home')];
+    await turn(u.a, { kind: 'list', id: mine }, true);
+    for (const shown of [false, true]) {
+      await on(u.a, () => setSharedType(u.a.db, 'list', shown));
+      expect([await shares(u.a, { kind: 'list', id: mine }), await shares(u.a, { kind: 'list', id: other }), await shares(u.a, { kind: 'list', id: await list(u.a, 'Later') })]).toEqual([shown, false, false]);
+    }
+    // None of them is shared any more: the switch is about all lists that are made from now on.
+    await turn(u.a, { kind: 'list', id: mine }, false);
     await on(u.a, () => setSharedType(u.a.db, 'list', true));
-    expect(await shares(u.a, { kind: 'list', id: await list(u.a, 'Later') })).toBe(true);
+    expect(await shares(u.a, { kind: 'list', id: await list(u.a, 'New') })).toBe(true);
   });
 
   test('off: she keeps what she has, and nothing goes any more; on again she has it as it is now, without what was taken off meanwhile', async () => {

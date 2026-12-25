@@ -12,8 +12,7 @@ jest.mock('@/hooks/useFixedDetail', () => ({ useFixedDetail: jest.fn() }));
 // Phase 2: outside demo "Niet meer actief" writes through the plan mutation.
 const mockDeactivate = jest.fn(async (_id: unknown) => undefined);
 const mockDelete = jest.fn(async (_id: unknown) => undefined);
-const mockStop = jest.fn(async (_id: unknown) => undefined);
-jest.mock('@/hooks/useShareSplit', () => ({ useStopSharing: () => ({ mutateAsync: mockStop }) }));
+jest.mock('@/components/SharedSwitchRow', () => ({ SharedSwitchRow: (p: { target: { kind: string; id: number }; label: string }) => require('react').createElement(require('react-native').Text, { testID: 'shared-switch' }, `${p.target.kind} ${p.target.id} ${p.label}`) }));
 jest.mock('@/hooks/usePlanWrites', () => ({ useDeactivateCommitment: () => ({ mutateAsync: mockDeactivate }), useDeleteCommitment: () => ({ mutateAsync: mockDelete }) }));
 const mockUseFixedDetail = useFixedDetail as unknown as jest.Mock;
 
@@ -46,7 +45,6 @@ const MODEL: FixedDetailModel = {
     { date: '24 Jun', amountCents: 110000 },
   ],
   contract: { type: 'other', typeLabel: 'Other', provider: 'Housing association', startDate: '2025-03-01', endDate: '2027-03-01', noticeBy: '2027-01-30', noticeDays: 30, notes: 'Fixed rate', status: 'ok' },
-  household: null,
   candidate: { name: 'Huur', amountCents: 115000, cadence: 'monthly', day: 24, month: null, categoryLabel: 'Wonen', categoryKey: 'wonen', seen: [], type: 'other', provider: null, startDate: null, endDate: null, noticeDays: null, notes: null },
 };
 
@@ -161,57 +159,18 @@ test('Delete fixed cost asks first (Cancel is the safe default), then deletes, t
 // Tests that assert the demo's own toasts switch demo on; reset it so order never matters.
 afterEach(() => useSession.setState({ demo: false }));
 
-// Household sharing S2: the Household section.
-const SHARED_COST = { attachedId: 1, label: 'Huur', amountCents: 115000, cadence: 'monthly' as const, dueDay: 24, dueMonth: null, categoryKey: 'wonen' };
-
-test('with a household and no split, "Mark as shared" opens the split sheet for this cost', async () => {
-  const { getByText, queryByText } = await renderScreen({ ...MODEL, household: { shared: null, cost: SHARED_COST } });
-  expect(getByText('Household')).toBeTruthy();
+// Clarity C8: a cost of my own has the one Shared switch; of a cost that another member pays the page shows my part of it, and nothing that is theirs to change or that only their bank knows.
+test('a cost of my own has the Shared switch, for this cost', async () => {
+  const { getByTestId, queryByText } = await renderScreen(MODEL);
+  expect(getByTestId('shared-switch').children).toEqual(['commitment 1 Rent']);
   expect(queryByText('Your share')).toBeNull();
-  await fireEvent.press(getByText('Mark as shared'));
-  expect(useOverlay.getState().sheet).toMatchObject({ id: 'share-split', props: { cost: SHARED_COST } });
 });
 
-test('a shared cost shows your share, who it is shared with and the ratio; "Change the split" opens the sheet', async () => {
-  const { getByText } = await renderScreen({ ...MODEL, household: { shared: { shareId: 'sh1', yourShareCents: 57500, ratio: '50 / 50', others: [{ name: 'Sara', hue: 'vers' }] }, cost: SHARED_COST } });
-  expect(getByText('Your share')).toBeTruthy();
-  expect(getByText('€575.00')).toBeTruthy();
-  expect(getByText('Sara')).toBeTruthy();
-  expect(getByText('50 / 50')).toBeTruthy();
-  expect(getByText('Left to spend on Today uses your share.')).toBeTruthy();
-  await fireEvent.press(getByText('Change the split'));
-  expect(useOverlay.getState().sheet?.id).toBe('share-split');
-});
-
-test('a cost another member shared (no commitment here) cannot be split again, edited or set inactive', async () => {
-  const { queryByText, getByText } = await renderScreen({ ...MODEL, household: { shared: { shareId: 'sh1', yourShareCents: 57500, ratio: '50 / 50', others: [{ name: 'Sara', hue: 'vers' }] }, cost: null } });
-  expect(getByText('Your share')).toBeTruthy();
-  expect(queryByText('Change the split')).toBeNull();
-});
-
-test('no household: no Household section', async () => {
-  const { queryByText } = await renderScreen(MODEL);
-  expect(queryByText('Household')).toBeNull();
-});
-
-test('Stop sharing asks first (safe choice focused), then removes the split and says so', async () => {
-  const model = { ...MODEL, household: { shared: { shareId: 'sh1', yourShareCents: 57500, ratio: '50 / 50', others: [{ name: 'Sara', hue: 'vers' }] }, cost: SHARED_COST } };
-  const { getByText } = await renderScreen(model);
-  await fireEvent.press(getByText('Stop sharing'));
-  const d = useOverlay.getState().dialog!;
-  const props = d.props as { title: string; actions: { label: string; autofocus?: boolean; onPress: () => unknown }[] };
-  expect(d.id).toBe('share-stop');
-  expect(props.title.replace(/[⁨⁩]/g, '')).toBe('Stop sharing Rent?');
-  expect(mockStop).not.toHaveBeenCalled();
-  expect(props.actions[0]).toMatchObject({ label: 'Cancel', autofocus: true });
-  await act(async () => { await props.actions[1].onPress(); });
-  expect(mockStop).toHaveBeenCalledWith('sh1');
-  expect(useOverlay.getState().toast?.text).toBe('Sharing stopped');
-});
-
-test('a cost another member shared has no Stop sharing', async () => {
-  const { queryByText } = await renderScreen({ ...MODEL, household: { shared: { shareId: 'sh1', yourShareCents: 57500, ratio: '50 / 50', others: [{ name: 'Sara', hue: 'vers' }] }, cost: null } });
-  expect(queryByText('Stop sharing')).toBeNull();
+test('a cost that Sara pays: my part, the ratio and why there is no switch; no edit, no history, no contract and no way to end it', async () => {
+  const { getByText, queryByText, queryByTestId } = await renderScreen({ ...MODEL, theirs: { payer: 'Sara', yourShareCents: 57500, ratio: '50 / 50', others: [{ name: 'Sara', hue: 'vers' }] } });
+  for (const text of ['Your share', '€575.00', '50 / 50', "⁨Sara⁩ pays this. The split is changed on ⁨Sara⁩'s phone."]) expect(getByText(text)).toBeTruthy();
+  expect(queryByTestId('shared-switch')).toBeNull();
+  for (const text of ['Edit', 'History', 'Contract', 'Seen', 'No longer active', 'Delete fixed cost', 'Change the split']) expect(queryByText(text)).toBeNull();
 });
 
 test('a fixed cost with no contract facts offers "Add contract details", which opens the edit sheet', async () => {

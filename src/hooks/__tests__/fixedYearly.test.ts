@@ -195,21 +195,19 @@ describe('real data', () => {
     expect((await read(useFixed)).yearly[0].status).toEqual({ text: 'amount unknown · Edit', tone: 'tight' });
   });
 
-  test('its own page: the month, what is set aside, no sharing while it is an estimate, edited or not; one that sets nothing aside is a bill like another', async () => {
+  test('its own page: the month, what is set aside; one that sets nothing aside is a bill like another', async () => {
     const { db, cost } = await world();
     await household(db);
     const estimate = await cost('Vakantie', 120000, { dueMonth: 7, merchantKey: 'calendar:vakantie', detectedJson: '{"origin":"provision"}' });
-    const corrected = await cost('Kerst', 30000, { dueMonth: 12, merchantKey: 'calendar:sinterklaas-kerst', detectedJson: '{"origin":"provision","edited":true}' });
+    await cost('Kerst', 30000, { dueMonth: 12, merchantKey: 'calendar:sinterklaas-kerst', detectedJson: '{"origin":"provision","edited":true}' });
     const edited = await cost('Belasting', 24000, { dueMonth: 2, reserveCents: 0, merchantKey: 'calendar:gemeentelijke-belastingen', detectedJson: '{"origin":"provision","edited":true}' });
     const a = (await read(() => useFixedDetail(estimate))) as FixedDetailModel;
-    expect(a).toMatchObject({ meta: 'yearly, July', yearly: { dueMonth: 'July', reserveCents: 10000, calculated: true }, household: null, bankSeen: false, status: { text: '' } });
+    expect(a).toMatchObject({ meta: 'yearly, July', yearly: { dueMonth: 'July', reserveCents: 10000, calculated: true }, bankSeen: false, status: { text: '' } });
     expect(a.candidate).toMatchObject({ cadence: 'yearly', month: 7 });
     expect(a.candidate.reserveCents ?? null).toBeNull(); // derived: the sheet's field is empty
-    expect((await read(() => useFixedDetail(corrected)))!.household).toBeNull();
     const b = (await read(() => useFixedDetail(edited))) as FixedDetailModel;
     expect(b.yearly).toEqual({ dueMonth: 'February', reserveCents: 0, calculated: false });
     expect(b.candidate.reserveCents).toBe(0); // the owner's 0 is not "derived"
-    expect(b.household).toMatchObject({ shared: null, cost: { attachedId: edited, cadence: 'yearly', dueMonth: 2 } });
   });
 
   test('due or paid in this period: the page says the same as the list', async () => {

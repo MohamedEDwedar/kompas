@@ -685,6 +685,26 @@ export const changesFor = (n: number, name: string, lang?: Lang) => tr(n === 1 ?
 export const youLeft = (household: string, lang?: Lang) => tr(`You left ${kept(household)}`, lang);
 export const memberRemoved = (name: string, lang?: Lang) => tr(`${kept(name)} removed`, lang);
 export const memberJoined = (name: string, household: string, lang?: Lang) => tr(`${kept(name)} joined ${kept(household)}`, lang);
+/** What the others get to see of something that is shared (C8, P-7). One other member by name, more of them as the household. */
+export type Sees = 'shop' | 'person' | 'cost' | 'list';
+const SEES: Record<Sees, string> = {
+  shop: 'WHO sees the shop, amount, day and category. Not what is on the receipt.', person: 'WHO sees "Payment", not the name, with the amount, day and category.',
+  cost: 'WHO sees the name, amount, day and category.', list: 'WHO sees and edits this list',
+};
+const who = (others: readonly string[]) => (others.length === 1 ? kept(others[0]) : 'The household');
+export const partnerSees = (sees: Sees, others: readonly string[], lang?: Lang) => tr(SEES[sees].replace('WHO', () => who(others)), lang);
+export const keepsWhatWasSent = (others: readonly string[], lang?: Lang) => tr(`${who(others)} keeps what was already sent.`, lang);
+export const theirListsComeToo = (name: string, lang?: Lang) => tr(`If ${kept(name)} shares all lists, those come to this phone too.`, lang);
+/** "Your share € 33,71 · 50 / 50", yours first. `amount` is sourceCents(). */
+export const yourShareLine = (amount: string, ratio: string, lang?: Lang) => tr(`Your share ${amount} · ${ratio}`, lang);
+export const paidByMember = (name: string, lang?: Lang) => tr(`${kept(name)} pays this. The split is changed on ${kept(name)}'s phone.`, lang);
+/** What the balance becomes, on a dialog or a sheet that moves it. `amount` is sourceCents(). */
+export const thenOwesYou = (name: string, amount: string, lang?: Lang) => tr(`Then ${kept(name)} owes you ${amount}`, lang);
+export const thenYouOwe = (name: string, amount: string, lang?: Lang) => tr(`Then you owe ${kept(name)} ${amount}`, lang);
+/** `label` is already in the language (a category's name). */
+export const fromYourDefault = (label: string, lang?: Lang) => named('From your default for NAME', label, lang);
+export const atMost = (amount: string, lang?: Lang) => tr(`At most ${amount}`, lang);
+export const sharedLists = (n: number, lang?: Lang) => tr(n === 1 ? 'One list is shared' : `${n} lists are shared`, lang);
 export const resetInHousehold = (name: string, lang?: Lang) => tr(`Reset everything clears only this phone. Your shared costs would go on for ${kept(name)}.`, lang);
 export const stopSharingAsk = (cost: string, lang?: Lang) => tr(`Stop sharing ${kept(cost)}?`, lang);
 // Shared costs (Screen/SharingSplit): the other member's name goes through kept(), a day label is English source.

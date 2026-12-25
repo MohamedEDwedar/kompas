@@ -12,7 +12,7 @@ import { categoryColor, useTheme } from '@/lib/theme';
 import { useSession } from '@/state/session';
 import { useOverlay } from '@/state/overlay';
 import { SHARE_KINDS, useSharing, type ShareKind } from '@/hooks/useSharing';
-import { kindSub, listsCount, wishesCount } from '@/i18n/compose';
+import { kindSub, listsCount, sharedLists, wishesCount } from '@/i18n/compose';
 import { log } from '@/lib/log';
 import { t, tr } from '@/i18n';
 
@@ -48,10 +48,11 @@ export function ShareTypes() {
       <View style={{ marginTop: 12 }}>
         <List>
           {KIND_ROWS.map((r) => {
+            const one = r.kind === 'list' && value('list') ? (demo ? 1 : model?.counts.one) : null; // by their own switch: this one stops those and starts them again
             const count = r.counted && model ? (r.counted === 'list' ? listsCount(model.counts.list, lang) : wishesCount(model.counts.wish, lang)) : null;
             return (
               <Press key={r.kind} accessibilityRole="switch" accessibilityState={{ checked: value(r.kind) }} accessibilityLabel={tr(r.label, lang)} onPress={() => setEdit((e) => ({ ...e, [r.kind]: !value(r.kind) }))}>
-                <ListRow two title={tr(r.label, lang)} sub={kindSub(r.sub, count, lang)} tile={{ icon: r.icon, color: categoryColor(r.hue) }} right={<SwitchTrack value={value(r.kind)} />} />
+                <ListRow two title={tr(r.label, lang)} sub={one ? sharedLists(one, lang) : kindSub(r.sub, count, lang)} tile={{ icon: r.icon, color: categoryColor(r.hue) }} right={<SwitchTrack value={value(r.kind)} />} />
               </Press>
             );
           })}

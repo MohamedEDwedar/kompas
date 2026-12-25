@@ -49,8 +49,9 @@ export async function setSharedType(db: Db, type: SharedType, on: boolean): Prom
   if (ALWAYS_ON.includes(type)) return;
   const t = await sharedTypes(db);
   if (on) t.add(type); else t.delete(type);
-  if (type === 'list') { // the switch in Settings is about all of them
-    await deleteSetting(db, LISTS_ONE_BY_ONE);
+  if (type === 'list') {
+    // Shared one at a time, the switch in Settings stops those lists and starts them again, and shares none beside them (E-8); with none left it is about all of them.
+    if (on && !(await db.select({ id: shoppingLists.id }).from(shoppingLists).where(eq(shoppingLists.private, 0)).limit(1)).length) await deleteSetting(db, LISTS_ONE_BY_ONE);
     if (on) await deleteSetting(db, LISTS_OFF); else await setSetting(db, LISTS_OFF, true);
   }
   await setSetting(db, TYPES_KEY, [...t].sort());
@@ -58,7 +59,7 @@ export async function setSharedType(db: Db, type: SharedType, on: boolean): Prom
   else if (await getHousehold(db)) await setSetting(db, backfillKey(type), { afterId: 0 });
 }
 
-const LISTS_ONE_BY_ONE = 'share.list.single';
+export const LISTS_ONE_BY_ONE = 'share.list.single';
 const LISTS_OFF = 'share.list.off'; // the owner switched them off in Settings: a list of another member is not taken either
 /** Lists are shared one at a time (P-8): one made by hand starts Private, until its own switch goes on. */
 export const listsOneByOne = async (db: Db): Promise<boolean> => (await getSetting<boolean>(db, LISTS_ONE_BY_ONE)) === true;

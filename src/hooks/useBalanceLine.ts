@@ -1,6 +1,6 @@
 import { useSession, type Lang } from '@/state/session';
 import type { BalanceView } from '@/sharing/settle';
-import { owesYouAmount, youOweAmount } from '@/i18n/compose';
+import { owesYouAmount, thenOwesYou, thenYouOwe, youOweAmount } from '@/i18n/compose';
 import { sourceCents } from '@/lib/money';
 import { t, trStored } from '@/i18n';
 import { useBalance } from './useSharingSplit';
@@ -31,6 +31,13 @@ export function balanceLineModel(v: BalanceView | null | undefined, lang: Lang):
 
 /** One sentence for each member with a balance; none when square. */
 export const balanceSentences = (v: BalanceView | null | undefined, lang: Lang): string[] => (v?.rows ?? []).filter((r) => r.cents !== 0).map((r) => sentence(r, lang));
+
+/** What a dialog or a sheet says that the balance becomes, a line for each member with one: "Then Sara owes you € 52,69". */
+export function thenBalance(v: { rows: readonly { name: string; cents: number }[] } | null | undefined, lang: Lang): string | undefined {
+  if (!v) return undefined;
+  const open = v.rows.filter((r) => r.cents !== 0);
+  return open.length ? open.map((r) => (r.cents > 0 ? thenOwesYou : thenYouOwe)(trStored(r.name, lang), sourceCents(Math.abs(r.cents)), lang)).join('\n') : t('then-you-re-even', lang);
+}
 
 export function useBalanceLine(): { line: BalanceLineModel | null; noHousehold: boolean } {
   const lang = useSession((s) => s.lang);

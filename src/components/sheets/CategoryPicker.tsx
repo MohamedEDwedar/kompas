@@ -40,8 +40,8 @@ export function CategoryPicker({ txId, storeKey, merchant: merchantProp, selecte
   merchant?: string;
   selectedKey?: string | null;
   applyCount?: number;
-  // Pick mode's list: Check's variable categories (with "—"), or a candidate's fixed-cost ones (§5.10).
-  group?: 'variable' | 'fixed';
+  // Pick mode's list: Check's variable categories (with "—"), a candidate's fixed-cost ones (§5.10), or both (Default share).
+  group?: 'variable' | 'fixed' | 'spending';
   onSelect?: (key: string | null, id?: number, label?: string) => void;
 }) {
   const lang = useSession((s) => s.lang);
@@ -69,7 +69,9 @@ export function CategoryPicker({ txId, storeKey, merchant: merchantProp, selecte
     const rows = (categories ?? []).filter((c) => !query || trStored(c.label, lang).toLowerCase().includes(query.toLowerCase()));
     const variable = { title: t('variable', lang), rows: rows.filter((c) => c.kind === 'variable') };
     // Openstaand is a liability's instalments, never a fixed cost the owner picks.
-    if (onSelect && group === 'fixed') return [{ title: t('fixed-costs', lang), rows: rows.filter((c) => c.kind === 'fixed' && c.key !== CATEGORY_KEY.outstanding) }];
+    const fixed = { title: t('fixed-costs', lang), rows: rows.filter((c) => c.kind === 'fixed' && c.key !== CATEGORY_KEY.outstanding) };
+    if (onSelect && group === 'fixed') return [fixed];
+    if (onSelect && group === 'spending') return [variable, fixed];
     if (onSelect) return [variable];
     return [
       variable,
@@ -148,7 +150,7 @@ export function CategoryPicker({ txId, storeKey, merchant: merchantProp, selecte
 // sh-category-pick: the pick mode as its own sheet id, so the visual gate (`?sheet=sh-category-pick`) and Check
 // open the same thing. Check passes its own onSelect (reopen Check with the key and the typed amount); on its
 // own it starts on the prototype's default, Kleding, and a pick reopens Check with it.
-export function CategoryPick({ selectedKey, onSelect, group }: { selectedKey?: string | null; onSelect?: (key: string | null, id?: number, label?: string) => void; group?: 'variable' | 'fixed' }) {
+export function CategoryPick({ selectedKey, onSelect, group }: { selectedKey?: string | null; onSelect?: (key: string | null, id?: number, label?: string) => void; group?: 'variable' | 'fixed' | 'spending' }) {
   const openSheet = useOverlay((s) => s.openSheet);
   const demo = useSession((s) => s.demo);
   return <CategoryPicker group={group} selectedKey={selectedKey === undefined ? (demo ? CATEGORY_KEY.clothing : null) : selectedKey} onSelect={onSelect ?? ((key) => openSheet('check', { categoryKey: key }, true))} />;

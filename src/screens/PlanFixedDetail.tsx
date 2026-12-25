@@ -1,4 +1,3 @@
-import { CATEGORY_KEY } from '@/lib/categoryKeys';
 import { useRouter } from 'expo-router';
 import { goBack } from '@/navigation/goBack';
 import { View, ScrollView } from 'react-native';
@@ -27,8 +26,7 @@ import { useActionToast } from '@/hooks/useActionToast';
 import { useDeactivateCommitment, useDeleteCommitment } from '@/hooks/usePlanWrites';
 import { log } from '@/lib/log';
 import { formatDay } from '@/lib/dates';
-import { useStopSharing } from '@/hooks/useShareSplit';
-import { stopSharingAsk } from '@/i18n/compose';
+import { SharedSwitchRow } from '@/components/SharedSwitchRow';
 
 // prototype/parts/4b-extra-screens.html:188-209 Screen/PlanFixedDetail (Huur, the only commitment
 // with a detail-screen reference so far).
@@ -36,7 +34,7 @@ export function PlanFixedDetail({ id }: { id: number }) {
   const router = useRouter();
   const lang = useSession((s) => s.lang);
   const demo = useSession((s) => s.demo);
-  const demoState = useSession((s) => (s.demo && (s.state === 'household' || s.state === 'shared') ? `-${s.state}` : ''));
+  const demoState = useSession((s) => (s.demo && (s.state === 'household' || s.state === 'shared' || s.state === 'theirs') ? `-${s.state}` : ''));
   const { color, space } = useTheme();
   const openSheet = useOverlay((s) => s.openSheet);
   const openDialog = useOverlay((s) => s.openDialog);
@@ -45,7 +43,6 @@ export function PlanFixedDetail({ id }: { id: number }) {
   const showToast = useActionToast();
   const deactivate = useDeactivateCommitment();
   const remove = useDeleteCommitment();
-  const stop = useStopSharing();
   const { data: model } = useFixedDetail(id);
 
   // Demo: the prototype's toast. Real (Phase 2): out of the plan, then back to the list it came from.
@@ -74,32 +71,6 @@ export function PlanFixedDetail({ id }: { id: number }) {
     }
   }
 
-  // Stop sharing: the split is tombstoned (it syncs) and the cost is mine in full again.
-  function stopSharingAsked() {
-    const shared = model?.household?.shared;
-    if (!shared) return;
-    openDialog('share-stop', {
-      title: stopSharingAsk(model!.label, lang),
-      body: t('from-today-the-cost-is-yours-in-full-again-perio', lang),
-      actions: [
-        { label: t('cancel', lang), variant: 'secondary', autofocus: true, onPress: closeDialog },
-        {
-          label: t('stop-sharing', lang), variant: 'danger',
-          onPress: async () => {
-            closeDialog();
-            try {
-              if (!demo) await stop.mutateAsync(shared.shareId);
-              toast(t('sharing-stopped', lang));
-            } catch (e) {
-              log.error('plan.fixed stop sharing failed', String(e));
-              toast(t('couldn-t-save-try-again', lang));
-            }
-          },
-        },
-      ],
-    });
-  }
-
   if (model === undefined) return null; // still loading
   // An unknown id (a NaN or stale route param, a deleted commitment): the header stays so there is always
   // a way back, and the body says what happened with one button, like every other empty state.
@@ -116,9 +87,9 @@ export function PlanFixedDetail({ id }: { id: number }) {
   }
 
   // "Bewerken": outside demo the sheet edits this commitment; the demo keeps the prototype's Disney+ sheet. A cost another member shared has no commitment here to edit.
-  const edit = id < 0 ? undefined : () => openSheet('candidate', demo ? undefined : { ...model.candidate, id });
+  const edit = model.theirs ? undefined : () => openSheet('candidate', demo ? undefined : { ...model.candidate, id });
   const yearly = model.yearly;
-  const seen = model.bankSeen !== false; // a quarterly or yearly cost the bank has never shown has no History and no Seen
+  const seen = model.bankSeen !== false && !model.theirs; // a quarterly or yearly cost the bank has never shown has no History and no Seen; of another member's nothing of a bank is known
   const frame = demoState || (demo ? (yearly ? (yearly.dueMonth ? '-yearly' : '-nomonth') : model.contract ? '-contract' : '') : '');
   return (
     <View testID={`screen-plan-fixed-detail${frame}`} style={{ flex: 1, backgroundColor: color.paper }}>
@@ -147,24 +118,9 @@ export function PlanFixedDetail({ id }: { id: number }) {
           <KvRow k={t('category', lang)} v={<Chip label={model.categoryLabel} variant="category" categoryKey={model.categoryKey} sm />} />
         </Card>
 
-        {model.household && (
-          <>
-            <SectionHeader title={t('household-2', lang)} />
-            {model.household.shared && <YourShare cents={model.household.shared.yourShareCents} ratio={model.household.shared.ratio} others={model.household.shared.others} onStop={model.household.cost ? stopSharingAsked : undefined} />}
-            {(model.household.cost || demo) && (
-              <View style={model.household.shared ? { marginTop: 12 } : undefined}><List card>
-                <ListRow
-                  two={!model.household.shared}
-                  tile={model.household.shared ? undefined : { icon: 'scale', color: categoryColor(CATEGORY_KEY.savings) }}
-                  title={t(model.household.shared ? 'change-the-split' : 'mark-as-shared', lang)}
-                  sub={model.household.shared ? undefined : t('split-it-with-the-household', lang)}
-                  chevron
-                  onPress={() => openSheet('share-split', demo ? undefined : { cost: model.household!.cost })}
-                />
-              </List></View>
-            )}
-          </>
-        )}
+        {/* The Shared switch (Clarity C8), or for a cost that another member pays your part of it and why there is no switch. */}
+        {!model.theirs && <SharedSwitchRow target={{ kind: 'commitment', id }} label={model.label} />}
+        {model.theirs && <View style={{ marginTop: 16 }}><YourShare cents={model.theirs.yourShareCents} ratio={model.theirs.ratio} others={model.theirs.others} payer={model.theirs.payer} /></View>}
 
         {seen && <SectionHeader title={t('history', lang)} />}
         {seen && <Card padded={false} style={{ paddingVertical: 14, paddingHorizontal: 16 }}>
@@ -174,9 +130,9 @@ export function PlanFixedDetail({ id }: { id: number }) {
           <Txt style="meta" color={color['ink-2']} textStyle={{ marginTop: 8 }}>{model.seriesCaption}</Txt>
         </Card>}
 
-        <SectionHeader title={t('contract', lang)} />
+        {!model.theirs && <SectionHeader title={t('contract', lang)} />}
         {/* prototype: ContractSection — the optional contract facts; a fixed cost with none offers to add them. */}
-        {model.contract ? (
+        {model.theirs ? null : model.contract ? (
           <Card padded={false} style={{ paddingVertical: 12, paddingHorizontal: 16 }}>
             {model.contract.typeLabel && <KvRow k={t('type', lang)} v={<Txt style="meta">{model.contract.typeLabel}</Txt>} />}
             {model.contract.provider && <KvRow k={t('provider', lang)} v={<Txt style="meta">{model.contract.provider}</Txt>} />}
@@ -194,7 +150,7 @@ export function PlanFixedDetail({ id }: { id: number }) {
         {seen && <SectionHeader title={t('seen', lang)} />}
         {seen && <SeenList rows={model.history.map((h) => ({ date: h.date, cents: h.amountCents }))} />}
 
-        {id > 0 && <Button
+        {!model.theirs && <Button
           label={t('no-longer-active', lang)}
           variant="text"
           color={color.over}
@@ -209,7 +165,7 @@ export function PlanFixedDetail({ id }: { id: number }) {
             ],
           })}
         />}
-        {id > 0 && <Button
+        {!model.theirs && <Button
           label={t('delete-fixed-cost', lang)}
           variant="text"
           color={color.over}

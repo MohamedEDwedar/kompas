@@ -282,7 +282,7 @@ describe('a shared cost that the joint account pays from now on', () => {
     expect([await windows(t.b), await owed(t, '2026-11-02')]).toEqual([[['2026-09-24', '2026-11-01']], [HALF, -HALF]]);
     await pays(t, '2026-12-01', t.ja);
     expect(await step(t.a, '2026-12-02')).toEqual({ linked: 0 }); // nor does it ask whether to share it again
-    expect([await inbox(t.a), await inbox(t.b)]).toEqual([[['share_ended', 'Rent is no longer shared', '']], []]);
+    expect([await inbox(t.a), await inbox(t.b)]).toEqual([[['share_ended', 'Rent is no longer shared', 'Paid from the joint account']], []]);
   });
 
   test('my own account pays again: asked once, and shared from that bill on', async () => {

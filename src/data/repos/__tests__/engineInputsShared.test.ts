@@ -163,7 +163,8 @@ const rentIn = async (p: Phone, c: ReturnType<typeof cycleFor>) => {
 test('a rent raise from 1200 to 1300 leaves an earlier cycle at the old share and the next at the new, on both phones', async () => {
   const { a, b, carrier } = await pair2([], EARLY);
   const rent = await on(a, () => insertRent(a));
-  await on(a, () => setSplit(a.db, split(a, rent, { since: '2026-09-01' }), NOW));
+  await on(a, () => setSplit(a.db, split(a, rent, { since: '2026-09-01' }), T('2026-09-02')));
+  await syncBoth(a, b, carrier, T('2026-09-02')); // Sara's phone knew all along (what it hears of late: sharing/__tests__/lateCosts.test.ts)
   await a.db.update(commitments).set({ amountCents: 130000 }).where(eq(commitments.id, rent));
   await on(a, () => syncCommitmentSplit(a.db, rent, T('2026-11-06')));
   expect((await a.db.select().from(shareSplits)).map((r) => [r.amountCents, r.since, r.until])).toEqual([[120000, '2026-09-01', '2026-11-06'], [130000, '2026-11-06', null]]);
@@ -179,7 +180,8 @@ test('a rent raise from 1200 to 1300 leaves an earlier cycle at the old share an
 test('stop then mark again leaves both windows, and the cycle between them is whole', async () => {
   const { a, b, carrier } = await pair2([], EARLY);
   const rent = await on(a, () => insertRent(a));
-  await on(a, () => setSplit(a.db, split(a, rent, { since: '2026-09-01' }), NOW));
+  await on(a, () => setSplit(a.db, split(a, rent, { since: '2026-09-01' }), T('2026-09-02')));
+  await syncBoth(a, b, carrier, T('2026-09-02')); // Sara's phone knew all along (what it hears of late: sharing/__tests__/lateCosts.test.ts)
   const first = (await a.db.select().from(shareSplits))[0];
   await on(a, () => removeSplit(a.db, first.shareId!, T('2026-11-06')));
   await on(a, () => setSplit(a.db, split(a, rent), T('2026-12-10')));
@@ -199,7 +201,8 @@ test('stop then mark again leaves both windows, and the cycle between them is wh
 test('deactivating the commitment ends the split and keeps the past cycles shared', async () => {
   const { a, b, carrier } = await pair2([], EARLY);
   const rent = await on(a, () => insertRent(a));
-  await on(a, () => setSplit(a.db, split(a, rent, { since: '2026-09-01' }), NOW));
+  await on(a, () => setSplit(a.db, split(a, rent, { since: '2026-09-01' }), T('2026-09-02')));
+  await syncBoth(a, b, carrier, T('2026-09-02')); // Sara's phone knew all along (what it hears of late: sharing/__tests__/lateCosts.test.ts)
   await a.db.update(commitments).set({ active: 0 }).where(eq(commitments.id, rent));
   await on(a, () => syncCommitmentSplit(a.db, rent, T('2026-11-06')));
   const rows = await a.db.select().from(shareSplits);
@@ -227,7 +230,8 @@ test('a mark retracted the same day before any due date leaves no row on either 
 test('an edit of only the label edits in place: one row on each phone', async () => {
   const { a, b, carrier } = await pair2([], EARLY);
   const rent = await on(a, () => insertRent(a));
-  await on(a, () => setSplit(a.db, split(a, rent, { since: '2026-09-01' }), NOW));
+  await on(a, () => setSplit(a.db, split(a, rent, { since: '2026-09-01' }), T('2026-09-02')));
+  await syncBoth(a, b, carrier, T('2026-09-02')); // Sara's phone knew all along (what it hears of late: sharing/__tests__/lateCosts.test.ts)
   await syncBoth(a, b, carrier);
   await a.db.update(commitments).set({ label: 'Huur' }).where(eq(commitments.id, rent));
   await on(a, () => syncCommitmentSplit(a.db, rent, T('2026-11-06')));

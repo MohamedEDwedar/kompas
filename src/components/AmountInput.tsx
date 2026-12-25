@@ -19,8 +19,9 @@ export function textToCents(text: string, lang: Lang): number | null {
   return parseAmount(text, lang);
 }
 
+// `unit`: '%' for a part in percent (PartnerPart), two decimals as an amount has.
 // `placeholderCents`: the amount an empty field stands for (what is set aside when the owner types none).
-export function AmountInput({ valueCents, onChange, autoFocus, initialText, testID, label, placeholderCents }: { valueCents: number | null; onChange: (cents: number | null, text: string) => void; autoFocus?: boolean; initialText?: string; testID?: string; label?: string; placeholderCents?: number }) {
+export function AmountInput({ valueCents, onChange, autoFocus, initialText, testID, label, placeholderCents, unit = '€' }: { unit?: '€' | '%'; valueCents: number | null; onChange: (cents: number | null, text: string) => void; autoFocus?: boolean; initialText?: string; testID?: string; label?: string; placeholderCents?: number }) {
   const lang = useSession((s) => s.lang);
   // Arabic-Indic digits take the Arabic display face (Fraunces has no Arabic-Indic figures), as Txt and MoneyText (review M4).
   const arabDigits = useSession((s) => resolveDigits(lang, s.digits) === 'arab');
@@ -35,7 +36,7 @@ export function AmountInput({ valueCents, onChange, autoFocus, initialText, test
     // + line 125 `text-align:start` — in Arabic the whole box stays exactly as it renders in English
     // (€ first, left-anchored, no mirroring), the same treatment MoneyText/LtrText give every amount.
     <View testID={testID} style={[{ flexDirection: 'row', alignItems: 'center', gap: 8, height: 64, borderRadius: radius.input, backgroundColor: color.paper, borderWidth: 1, borderColor: color.rule, paddingHorizontal: 16, direction: 'ltr' }, ring]}>
-      <LtrText style="amount-l" weight="500" color={color['ink-3']} textStyle={{ fontSize: 28, lineHeight: 32 }}>{'€'}</LtrText>
+      <LtrText style="amount-l" weight="500" color={color['ink-3']} textStyle={{ fontSize: 28, lineHeight: 32 }}>{unit}</LtrText>
       <TextInput
         value={text}
         onChangeText={(v) => {

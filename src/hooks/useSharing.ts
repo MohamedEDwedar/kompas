@@ -27,8 +27,8 @@ export interface SharingModel {
   types: Record<ShareKind, boolean>;
   /** Changes on this phone that no file or sync has carried yet: the recorded ones, and what a switch just turned on still has to send. */
   waiting: number;
-  /** What the switches would share, for their sub lines. */
-  counts: { list: number; wish: number };
+  /** What the switches would share, for their sub lines; `one`: the lists that are shared one at a time (sharing/settings.ts shareCounts). */
+  counts: { list: number; wish: number; one: number | null };
   /** What needs the owner: a file that would not open, a carrier that needs signing in or lost its folder. */
   problems: Problems;
 }
@@ -60,7 +60,7 @@ export async function loadSharing(db: Db): Promise<SharingModel> {
   const h = await getHousehold(db);
   const types = await sharedTypes(db);
   const flags = Object.fromEntries(SHARE_KINDS.map((k) => [k, types.has(k)])) as Record<ShareKind, boolean>;
-  if (!h) return { household: null, members: [], types: flags, waiting: 0, counts: { list: 0, wish: 0 }, problems: { file: false, carrier: null } };
+  if (!h) return { household: null, members: [], types: flags, waiting: 0, counts: { list: 0, wish: 0, one: null }, problems: { file: false, carrier: null } };
   const rows = await db.select().from(shareMembers).where(isNull(shareMembers.removedAt)).orderBy(shareMembers.joinedAt);
   const waiting = (await pendingChanges(db)) + [...(await backfillWaiting(db, types)).values()].reduce((a, n) => a + n, 0);
   return {

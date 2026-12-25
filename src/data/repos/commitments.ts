@@ -63,8 +63,6 @@ export interface CommitmentDetailRow {
   reserveCents?: number;
   /** A converted or seeded yearly cost the owner has not edited: set aside for, never a bill, and not shared. */
   estimate?: true;
-  /** True when this phone is in a household with someone else to share with (the "Mark as shared" entry shows). */
-  householdOn?: true;
   /** Set when the cost is shared with the household; amountCents stays the full amount. */
   share?: ShareInfo;
 }
@@ -103,7 +101,6 @@ export async function listCommitmentDetails(db: Db): Promise<CommitmentDetailRow
       reserveCents: commitments.reserveCents,
       merchantKey: commitments.merchantKey,
       lastDebit: sql<string | null>`(select max(t.booking_date) from transactions t where t.commitment_id = ${commitments.id} and t.amount_cents < 0)`,
-      others: sql<number>`(select count(*) from share_members where removed_at is null) > 1`,
       splits: SPLITS,
     })
     .from(commitments)
@@ -137,7 +134,6 @@ export async function listCommitmentDetails(db: Db): Promise<CommitmentDetailRow
       ...(r.dueMonth != null && { dueMonth: r.dueMonth }),
       ...(r.reserveCents != null && { reserveCents: r.reserveCents }),
       ...(estimateOf(r) && { estimate: true as const }),
-      ...(r.others && { householdOn: true as const }),
     };
   });
   const data = await splitsFor(db, rows);
