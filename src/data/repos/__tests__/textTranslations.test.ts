@@ -80,7 +80,7 @@ describe('the owner’s own text', () => {
     await s.add([row({ checked: 'left', leftBy: M })], NOW);
     const { id } = await only(s, mine.source);
     await setUserTranslation(db, mine, LATER);
-    expect(await only(s, mine.source)).toEqual({ id, text: 'My rent', origin: 'user', checked: 'ok', leftBy: null, updatedAt: LATER.toISOString() });
+    expect(await only(s, mine.source)).toEqual({ id, sourceLang: 'nl', text: 'My rent', origin: 'user', checked: 'ok', leftBy: null, updatedAt: LATER.toISOString() });
     await s.add([row({ text: 'Machine again' })], LATER);
     await s.improve(id, 'AI', LATER);
     await s.leave([id], M, LATER);
