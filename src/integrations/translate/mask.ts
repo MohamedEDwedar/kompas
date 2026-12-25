@@ -68,7 +68,7 @@ const NAME = `[A-Z][A-Za-z'-]+(?: (?:${PART} )*[A-Z][A-Za-z'-]+)*`;
 
 // In every kind of text
 const CREDITOR = /\b[A-Z]{2}\d{2}ZZZ[A-Z0-9]+/gi;
-/** An IBAN with a space after the country: "NL 91 ABNA 0417 1643 00". */
+/** An IBAN with a space after the country: "NL 91 BANK 0417 1643 00". */
 const SPACED_IBAN = /\b[A-Z]{2} ?\d{2} ?[A-Z]{4}(?: ?\d){6,10}(?!\d)/gi;
 const SPACED_MAIL = /[^ ]* ?@ ?[^ ]*/g;
 const SPELLED_MAIL = /[^ ]+ ?[([] ?(?:at|apenstaartje) ?[)\]] ?[^ ]+/gi;
@@ -162,12 +162,13 @@ interface Word { s: string; low: string; from: number; to: number }
 /**
  * Capitalised words that are not the first word, words in capitals between small letters, joined names; and the first word
  * when what follows shows that it is a name. `t` is the folded text with the chunks that are private already blanked out.
- * `opens`: where the first word of the text may stand, or -1 when something private stood in front of it. `mixed`: the
+ * `opens`: where the first word of the text may stand, -1 for nowhere; behind `pattern`, a private value, it is no first word. `mixed`: the
  * text has small letters too. `bank`: a bank text, not an agenda text.
  */
-function nameSpans(t: string, opens: number, mixed: boolean, bank: boolean): Span[] {
+function nameSpans(t: string, opens: number, pattern: number, mixed: boolean, bank: boolean): Span[] {
   const words: Word[] = Array.from(t.matchAll(WORD), (m) => ({ s: m[0], low: m[0].toLowerCase(), from: m.index, to: m.index + m[0].length }));
-  const first = opens < 0 ? -1 : words.findIndex((w) => w.from >= opens);
+  const at = opens < 0 ? -1 : words.findIndex((w) => w.from >= opens);
+  const first = at >= 0 && words[at].from <= pattern ? at : -1; // "0612345678 Lisa", "Kerkstraat 12 Lisa": not the first word
   const gap = (i: number) => t.slice(words[i].to, words[i + 1].from); // between word i and the next
 
   const looks = (i: number): boolean => {
@@ -276,8 +277,8 @@ function privateSpans(kind: TextKind, t: string, known: readonly string[]): Span
   }
 
   // Word by word: a digit, a link, a strange letter.
-  const numbersAside = spans.length;
-  let rest = t;
+  const pattern = Math.min(Infinity, ...spans.map(([from]) => from)); // where the first private value the patterns found begins
+  let rest = t.replace(POSTCODE, (m) => '|'.repeat(m.length)); // its letters are no name in front of the town
   let opens = 0;
   let leading = true;
   let before = false; // the chunk before was a number that is kept back
@@ -296,8 +297,7 @@ function privateSpans(kind: TextKind, t: string, known: readonly string[]): Span
     }
   }
   if (!line) {
-    if (opens > 0 && spans.slice(0, numbersAside).some(([from]) => from < opens)) opens = -1; // "0612345678 Lisa"
-    spans.push(...nameSpans(rest, opens, /[a-z]{2}|[\u0621-\u06D3]/.test(t), kind === 'tx_text')); // in a text all in capitals a capital says nothing
+    spans.push(...nameSpans(rest, opens, pattern, /[a-z]{2}|[\u0621-\u06D3]/.test(t), kind === 'tx_text')); // in a text all in capitals a capital says nothing
   }
 
   const out: Span[] = [];

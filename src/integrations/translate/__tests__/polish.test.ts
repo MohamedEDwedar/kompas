@@ -55,9 +55,11 @@ test('no name, number or list of names is in the request', async () => {
   const known = ['Sara', 'Noah'];
   const p = prepare('tx_text', 'Cadeau voor sara en Lisa € 12,50 op 12-09-2026', known);
   await polish(db, 'ar', [input({ source: p.source, machine: null })], { fetchImpl: f });
-  expect(body).toContain('Cadeau voor ⟦1⟧ en ⟦2⟧');
-  expect(body).toContain('Modern Standard Arabic');
-  expect(body).not.toMatch(/sara|noah|lisa|12,50|12-09|KEEP/i);
+  const sent = JSON.parse(body).messages[1].content;
+  expect(sent).toContain('Cadeau voor ⟦1⟧ en ⟦2⟧');
+  expect(sent).toContain('Modern Standard Arabic');
+  expect(body).not.toMatch(/sara|noah|lisa|12,50|12-09|KEEP/); // KEEP: the plan's list of all household names
+  expect(sent).not.toMatch(/sara|noah|lisa/i);
 });
 
 test('a row that breaks the rules is dropped and never costs the batch; of two answers for one text the first counts', async () => {

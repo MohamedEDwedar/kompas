@@ -101,6 +101,9 @@ describe('attacks on a bank text', () => {
     ['zwemles Noah 2x per week', 'zwemles ⟦1⟧ ⟦2⟧ per week'],
     ['0612345678 Lisa betaalt', '⟦1⟧ ⟦2⟧ betaalt'],
     ['NL91ABNA0417164300 Lisa', '⟦1⟧ ⟦2⟧'],
+    ['Kerkstraat 12, 5461 AB Lisa betaalt', '⟦1⟧ ⟦2⟧ betaalt'],
+    ['5461 AB Lisa betaalt', '⟦1⟧ ⟦2⟧ betaalt'],
+    ['Lisa Kerkstraat 12', '⟦1⟧'],
     // letters outside Latin-1, a month that is a first name, a particle that is a first name
     ['Betaling aan Şahin', 'Betaling aan ⟦1⟧'],
     ['Betaling aan Łukasz Żółkowska', 'Betaling aan ⟦1⟧'],
