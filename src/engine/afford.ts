@@ -203,8 +203,15 @@ export function affordView(f: AffordFacts, on: string | null): AffordView {
     if (p.source === 'fixed_cost') forLeft.delete(p.target.id);
     return cents == null ? [] : [{ label: p.label, amountCents: cents }];
   });
+  // What was spent after the last day the app knows of the bank, up to yesterday, is in neither half: it is counted at the usual pace (C-32).
+  const seen = f.accounts.flatMap((a) => { const day = later(a.balanceDay, a.lastRow); return day == null ? [] : [{ day, connected: a.connected }]; }).reduce<{ day: string; connected: boolean } | null>((a, b) => (a && a.day <= b.day ? a : b), null);
+  const normal = usually(q, inputs.commitments), sinceCents = (days: number) => Math.round((Math.max(0, normal.safeCents + normal.variableSpentCents) * Math.max(0, days)) / cycle.days);
+  const missed = seen ? daysBetween(seen.day, today) - 1 : 0;
+  const since = seen && sinceCents(missed) > 0 ? { ...seen, cents: sinceCents(missed) } : null;
+
   const shares = cycles.map((c) => f.sharedIn?.(c)); // a share can start or stop in between (C-23)
   const periods = cycles.map((c, i) => (i === 0 ? periodOf(inputs, takenOff, q) : periodOf(projected(f, c, shares[i]?.commitments ?? inputs.commitments))));
+  if (since) periods[0] = { ...periods[0], leftCents: periods[0].leftCents - sinceCents(Math.min(missed, daysBetween(cycle.start, today))) }; // a day before payday was the last period's
   const target = periods[at];
 
   // The bank takes a shared bill whole from the one who pays it; Due and `inputs` have this member's part. The rest is missing until it is settled.
@@ -243,10 +250,11 @@ export function affordView(f: AffordFacts, on: string | null): AffordView {
     beyondDue: [
       ...unbookedBills(inputs.commitments, f.debitDays, today).flatMap((b) => partnersPart(b.id, today)),
       ...unseenBills(inputs.commitments, f.debitDays, unseenSince, today).flatMap((b) => [{ day: today, cents: b.amountCents, returns: false }, ...partnersPart(b.id, today)]),
+      ...(since ? [{ day: today, cents: since.cents, returns: false }] : []),
       ...sharedBills,
       ...earlyIncomes(f),
     ],
-    since: null,
+    since,
     incomePendingCents: missing ? main.amountCents : 0,
     buffer: f.buffer && { balanceCents: f.buffer.balanceCents, monthlyFixedCents: monthlyFixedCents(inputs.commitments.filter((c) => inContract(c, today))) },
     balanceAsOf: f.accounts.some((a) => !a.hasBalance || a.balanceDay == null) ? null : oldest,
