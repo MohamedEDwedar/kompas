@@ -179,6 +179,14 @@ same product (Cola / Cola Zero, water / Spa Citron, appelsap / light), 88 %; at 
 found product is shown as an alternative, never counted, so the cost of the higher threshold is more "alternative?"
 rows, not wrong totals.
 
+**Asking about the product alone, not its size** (Clarity C11, ruling S-52: looked at, not built). Kompas compares sizes itself, so the question could leave them out. The
+recorded answers are to today's question; what another one would get, only a new recording can say. What they do say: of the 15 answers
+that ended as "perhaps", ten are the right product in another size (8) or of a size nobody gave (2: c27, c28); of the eight, c12 and c20 are
+packs Kompas does not compare anyway. One is the right product under another brand (c16) and four are another product (c32, c33, c40, c44). So the size is behind most
+doubts, but the set has no variant in another size ("Appelsap light 1,5 l"), the one case the change could get wrong. On 3 000 made-up lists it brings nothing: a
+shop named on 318 instead of 320, 22 of them really dearer instead of 24; "cheaper at two shops" on 167 instead of 168. It would ask
+every kept pair once more. The owner's "This is it" and "Not this" do what it was meant for.
+
 Recording runs through `recordArea(area, classify)` (`eval/record.ts`): it asks every case the way the call site asks and
 returns the answers in the provider's response shape, never touching a key. `tools/jev-eval.ts --record` and the app
 (with its stored key) both use it.
