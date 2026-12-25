@@ -3,9 +3,10 @@ import { makeTestDb } from '@/data/__tests__/testDb';
 import type { Db } from '@/data/db';
 import { shareOutbox, shoppingItems, shoppingLists } from '@/data/schema';
 import * as shoppingRepo from '@/data/repos/shopping';
-import { addItem, createList, listItems, openLists } from '@/data/repos/shopping';
+import { addItem, createList, getList, listItems, openLists } from '@/data/repos/shopping';
 import { snapshotRecords } from '@/sharing/compact';
 import { createHouseholdRow, setPrivate, setSharedType } from '@/sharing/repo';
+import { autoListName } from '../listName';
 import { finishList, renewDueLists, reuseList } from '../lists';
 
 // Clarity C8, Task 3b point 0: a list or an item made from another one takes over its Private switch, before anything is recorded for the household.
@@ -69,13 +70,33 @@ test('a run that stopped half way through the copy: the successor it left is Pri
   expect(await db.select().from(shareOutbox)).toEqual([]);
 });
 
-test('an open list of the same name that is not Private: what comes over from the Private one stays Private in it', async () => {
-  const { db } = await phone({ list: true });
-  const open = await createList(db, { ...week, startsOn: '2026-09-21', endsOn: '2026-09-27' }, NEXT);
-  expect(await renewDueLists(db, NEXT)).toEqual([]);
-  expect(await flags(db, open)).toEqual({ list: 0, items: { milk: 1, gift: 1 } });
+test('an open list of the same name that is not Private is another series: the Private one gets a next one of its own', async () => {
+  const { db, id } = await phone({ list: true });
+  const open = await createList(db, { ...week, startsOn: '2026-09-21', endsOn: '2026-09-27' }, NEXT); // the partner's phone sent hers, or the owner made one
+  const [next] = await renewDueLists(db, NEXT);
+  expect(await flags(db, next)).toEqual({ list: 1, items: { milk: 0, gift: 0 } }); // the list's switch covers its items
+  expect(await flags(db, open)).toEqual({ list: 0, items: {} });
+  expect((await getList(db, id))!.status).toBe('expired');
+  await addItem(db, { listId: next, text: 'surprise', productId: null, origin: 'typed' }, NEXT);
   const out = await leaves(db);
-  expect(out).not.toContain('milk');
+  for (const text of ['milk', 'gift', 'surprise']) expect(out).not.toContain(text);
+  expect(await renewDueLists(db, NEXT)).toEqual([]);
+});
+
+test('two weekly lists with the name the app gives, one of them Private, both due: each has its own next one', async () => {
+  const { db } = makeTestDb();
+  await createHouseholdRow(db, { name: 'Home', myMemberId: 'me', now: T0 });
+  await setSharedType(db, 'list', true);
+  const auto = { ...week, name: autoListName('week', week.startsOn, week.endsOn, 'en') };
+  const mine = await createList(db, { ...auto, private: true }, T0);
+  await addItem(db, { listId: mine, text: 'gift', productId: null, origin: 'typed' }, T0);
+  const ours = await createList(db, auto, T0);
+  await addItem(db, { listId: ours, text: 'milk', productId: null, origin: 'typed' }, T0);
+  const made = await Promise.all((await renewDueLists(db, NEXT)).map((l) => flags(db, l)));
+  expect(made.sort((a, b) => a.list - b.list)).toEqual([{ list: 0, items: { milk: 0 } }, { list: 1, items: { gift: 0 } }]);
+  expect((await openLists(db)).map((l) => l.name)).toEqual(['Weekly 21–27 Sep', 'Weekly 21–27 Sep']);
+  const out = await leaves(db);
+  expect(out).toContain('milk');
   expect(out).not.toContain('gift');
 });
 
