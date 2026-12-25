@@ -420,9 +420,9 @@ describe('21. an insurance of 600 on 20 October, 950 spent, 1.300 there (househo
     expect((await ask(h, TODAY, 12500)).answer).toBe('yes');
     expect(await ask(h, TODAY, 12501)).toMatchObject({ answer: 'notYet', reason: 'tight' });
   });
-  test('and the days after payday go at 65, not at 46,67: what is short only now is not taken off every later day', async () => {
-    // (450 + 550 + 950) / 30
-    expect((await viewOf(await insured(), TODAY)).money?.allowance).toEqual([{ until: '2026-10-23', perDayCents: 4500 }, { until: '2026-10-23', perDayCents: 6500 }]);
+  test('and the days after payday have their own 1.950: what is short only now is not taken off every later day', async () => {
+    // 1.950 / 31 and / 30
+    expect((await viewOf(await insured(), TODAY)).money?.allowance.slice(0, 3)).toEqual([{ until: '2026-10-23', perDayCents: 4500 }, { until: '2026-11-23', perDayCents: 6290 }, { until: '2026-12-23', perDayCents: 6500 }]);
   });
 });
 

@@ -79,7 +79,7 @@ export const moneyAhead = (i: DueInput): MoneyAhead => ({
 export const dueInput = (f: { today: string; cycle: Cycle; inputs: CycleInputs; openCents: number; received: readonly Received[] } & SavingFacts, payments: readonly AgendaPayment[], perDayCents: number, later: readonly { start: string; end: string; perDayCents: number }[]): DueInput => ({
   payments, today: f.today, incomes: f.inputs.incomes, balanceNowCents: f.inputs.balanceNowCents, perDayCents, openCents: f.openCents, received: f.received, periodEnd: f.cycle.end,
   later: later.map((p) => ({ until: p.end, perDayCents: p.perDayCents })),
-  savings: savingsAsked({ today: f.today, targetCents: goalsCents(f), movedCents: f.savedCents, paydays: later.map((p) => p.start) }),
+  savings: [...savingsAsked({ today: f.today, targetCents: goalsCents(f), movedCents: f.savedCents, paydays: later.map((p) => p.start) }), ...plansAside(f, later)],
 });
 
 /** The amount per day that `day` takes. */

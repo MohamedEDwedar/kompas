@@ -31,17 +31,17 @@ test('the title, the total, and each wish with its live line in its colour', asy
   const r = await render(<PlanWishlist />);
   expect(r.getByTestId('screen-plan-wishlist')).toBeTruthy();
   expect([!!r.getByText('Wensen'), !!r.getByText('€ 384 in wensen')]).toEqual([true, true]);
-  const wanted = ['Sneakers', 'Past nu', 'Koptelefoon', 'Past op 24 okt', 'Tent', 'Past nu', 'Auto', 'Nog niet in zicht']; // of the tent only your part counts
+  const wanted = ['Sneakers', 'Past nu', 'Koptelefoon', 'Past op 24 sep', 'Tent', 'Past nu', 'Auto', 'Nog niet in zicht']; // of the tent only your part counts
   expect(r.getAllByText(new RegExp(`^(${wanted.join('|')})$`)).map((el) => el.children[0])).toEqual(wanted);
   const ink = (text: string) => StyleSheet.flatten(r.getAllByText(text)[0].props.style).color;
-  expect([ink('Past nu'), ink('Past op 24 okt'), ink('Nog niet in zicht')]).toEqual([color.light.fine, color.light.tight, color.light['ink-2']]);
+  expect([ink('Past nu'), ink('Past op 24 sep'), ink('Nog niet in zicht')]).toEqual([color.light.fine, color.light.tight, color.light['ink-2']]);
   expect(r.getByText('€ 400,00')).toBeTruthy(); // the whole price
 });
 
 test('the wish of a saving plan: what it takes, and when it is ready', async () => {
   mockUseWishlist.mockReturnValue({ data: { meta: '', items: [item(11, 'Rome', 200000, { goalId: 90 })] } });
   mockView.mockReturnValue({ status: 'ready', view: demoAffordView(null, 'saving'), split: null, retry });
-  expect((await render(<PlanWishlist />)).getByText('Spaart € 334 per periode, klaar op 24 feb')).toBeTruthy();
+  expect((await render(<PlanWishlist />)).getByText('Spaart € 400 per periode, klaar op 24 jan')).toBeTruthy();
 });
 
 test.each([['loading', { status: 'loading' }], ['error', { status: 'error' }], ['not ready', { status: 'ready', view: { ready: false, missing: 'income' } }]])('without an answer (%s) a wish has no second line, and opens all the same', async (_name, state) => {

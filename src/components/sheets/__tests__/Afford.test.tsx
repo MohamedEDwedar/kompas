@@ -101,7 +101,7 @@ describe('typing', () => {
     await type(r, 'When? (optional)', 'in November');
     expect(r.getByText('Sun 1 Nov')).toBeTruthy();
     expect(mockView).toHaveBeenLastCalledWith('2026-11-01', undefined);
-    expect(r.getByText('Then €22 per day in that period.')).toBeTruthy();
+    expect(r.getByText('Then €26 per day in that period.')).toBeTruthy();
     await pause();
     expect(r.queryByText('I bought it')).toBeNull(); // not bought yet: it is about November
     await type(r, 'When? (optional)', '2 Jan');
