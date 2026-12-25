@@ -3,7 +3,7 @@ import { makeTestDb } from '@/data/__tests__/testDb';
 import { shareOutbox, wishlist } from '@/data/schema';
 import { wishesWithin } from '@/engine/wishlist';
 import { wishAdapter } from '@/sharing/adapters/wish';
-import { createHouseholdRow } from '@/sharing/repo';
+import { createHouseholdRow, setSharedType } from '@/sharing/repo';
 import { addWish, decideWish, listWishes, listWishlist } from '../wishlist';
 
 // Clarity C7: a wish saved from "Can I afford it?" keeps the day it fits, and your part of a shared thing beside its full price.
@@ -42,13 +42,13 @@ describe('a shared thing: 240, of which 120 is yours', () => {
   test('your part and the day it fits you never leave the phone', async () => {
     const { db } = makeTestDb();
     await createHouseholdRow(db, { name: 'Thuis', myMemberId: 'me', now: NOW });
+    await setSharedType(db, 'wish', true);
     const id = await addWish(db, sofa, NOW);
     const seen = await wishAdapter.read(db, id);
     expect(seen).toMatchObject({ label: 'Bank', amountCents: 24000 });
-    const sent = JSON.stringify([seen, await db.select().from(shareOutbox)]);
-    expect(sent).toMatch(/Bank/);
-    expect(sent).not.toMatch(/"(fits|your|goal|saved)\w*"/i); // no such key
-    expect(Object.values(seen!)).not.toContain(12000);
+    expect(Object.keys(seen!).filter((k) => /fits|your|goal|saved/i.test(k))).toEqual([]);
+    const sent = (await db.select().from(shareOutbox)).map((r) => (JSON.parse(r.record) as { field: string }).field);
+    expect(sent.sort()).toEqual(['_created', 'amountCents', 'categoryKey', 'createdAt', 'label', 'status', 'url']);
   });
   test('a price that your partner lowers below your part: your part is all of it, never more', async () => {
     const { db } = makeTestDb();
