@@ -1,6 +1,7 @@
 import { and, asc, eq, gte, lte } from 'drizzle-orm';
 import { COOLOFF_DAYS, decideAfter, extendDecide, type WishRow } from '@/engine/wishlist';
 import { amsterdamDay } from '@/lib/dates';
+import { atomic } from '../atomic';
 import { getSetting } from './settings';
 import { dropPendingAlerts } from './alerts';
 import { recordLocalChange } from '@/sharing/record';
@@ -49,12 +50,12 @@ export async function addWish(db: Db, w: { label: string; amountCents: number; c
   return row.id;
 }
 
-/** The saving plan of a wish ends when it is bought on `day` or let go; what goes into its row with that. */
-async function endPlan(db: Db, id: number, outcome: 'bought' | 'dropped', day: string, now: Date): Promise<{ savedCents?: number }> {
+/** A wish is bought on `day` or let go, and its saving plan ends with it: both or neither, or the money would be taken off twice, or never. */
+const closeWish = (db: Db, id: number, set: { status: 'bought' | 'dropped'; transactionId?: number }, day: string, now: Date): Promise<void> => atomic(db, async () => {
   const [w] = await db.select({ amountCents: wishlist.amountCents, goalId: wishlist.goalId }).from(wishlist).where(eq(wishlist.id, id));
   const saved = await closePlan(db, w?.goalId, day, now);
-  return saved == null || outcome === 'dropped' ? {} : { savedCents: Math.min(saved, w.amountCents) };
-}
+  await db.update(wishlist).set({ ...set, decidedAt: now.toISOString(), updatedAt: now.toISOString(), ...(saved != null && set.status === 'bought' && { savedCents: Math.min(saved, w.amountCents) }) }).where(eq(wishlist.id, id));
+});
 
 /** Gekocht / Laten gaan close the wish; Nog 7 dagen moves its decide date and returns it: from then on that day is the owner's own, not the one it was expected to fit. */
 export async function decideWish(db: Db, id: number, outcome: 'bought' | 'dropped' | 'wait', now: Date): Promise<string | null> {
@@ -66,8 +67,7 @@ export async function decideWish(db: Db, id: number, outcome: 'bought' | 'droppe
     await db.update(wishlist).set({ decideAfter: next, fitsOn: null, updatedAt: now.toISOString() }).where(eq(wishlist.id, id));
     return next;
   }
-  const plan = await endPlan(db, id, outcome, amsterdamDay(now), now);
-  await db.update(wishlist).set({ status: outcome, decidedAt: now.toISOString(), updatedAt: now.toISOString(), ...plan }).where(eq(wishlist.id, id));
+  await closeWish(db, id, { status: outcome }, amsterdamDay(now), now);
   await recordLocalChange(db, 'wish', id, { status: outcome, decidedAt: now.toISOString() }, now);
   return null;
 }
@@ -80,8 +80,7 @@ export async function moveWishDay(db: Db, id: number, day: string, now: Date): P
 export async function linkWishTransaction(db: Db, id: number, transactionId: number, now: Date): Promise<void> {
   // The purchase counts in the period the bank booked it in, so its plan ends there.
   const [t] = await db.select({ day: transactions.bookingDate }).from(transactions).where(eq(transactions.id, transactionId));
-  const plan = await endPlan(db, id, 'bought', t?.day ?? amsterdamDay(now), now);
-  await db.update(wishlist).set({ status: 'bought', transactionId, decidedAt: now.toISOString(), updatedAt: now.toISOString(), ...plan }).where(eq(wishlist.id, id));
+  await closeWish(db, id, { status: 'bought', transactionId }, t?.day ?? amsterdamDay(now), now);
   await recordLocalChange(db, 'wish', id, { status: 'bought', decidedAt: now.toISOString() }, now); // the transaction id never leaves the phone
 }
 
