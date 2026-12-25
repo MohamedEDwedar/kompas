@@ -75,12 +75,14 @@ const LANGS = [everyday.nl, everyday.en, everyday.ar];
 const MONTHS = folded(LANGS.map((l) => l.months));
 const TIME = folded(LANGS.map((l) => l.time)); // "voor" and "from" are not in it: those stand before a person as well
 const EVERYDAY = new Set([...MONTHS, ...folded(LANGS.map((l) => l.words))]);
-/** Whether the words around a month say that it is one: "in Jan", "5 May", "May 2026". */
+/** Whether the words around a month say that it is one: "in Jan", "5 May", "May 2026". Not "1. Jan: € 45", nor a name beside a whole date or an amount (N-2). */
 function isDate(words: Word[], i: number, text: string): boolean {
   const before = words[i - 1], after = words[i + 1];
   const number = (w: Word) => (/^\p{N}{1,4}$/u.test(w.raw) ? numberOf(w.raw) : 0);
-  const day = !!before && /^[\s.]{1,3}$/.test(text.slice(before.end, words[i].at)) && (TIME.has(before.fold) || (number(before) >= 1 && number(before) <= 31));
-  return day || (!!after && /^[\s.,]{1,3}$/.test(text.slice(words[i].end, after.at)) && number(after) >= 1900 && number(after) < 2100);
+  const day = (w: Word) => number(w) >= 1 && number(w) <= 31 && !/(?:\p{N}[-‐‑–/.,:]|€\s?)$/u.test(text.slice(Math.max(0, w.at - 2), w.at));
+  const year = (w: Word) => number(w) >= 1900 && number(w) < 2100 && !/^(?:[-‐‑–/]|\.\p{N})/u.test(text.slice(w.end, w.end + 2));
+  return (!!before && /^[^\S\r\n]{1,3}$/.test(text.slice(before.end, words[i].at)) && (TIME.has(before.fold) || day(before)))
+    || (!!after && /^(?:[.,]|[^\S\r\n]){1,3}$/.test(text.slice(words[i].end, after.at)) && year(after));
 }
 
 // First words that are no first name: titles, particles, articles, and what a body calls itself.
@@ -114,7 +116,10 @@ export function codesFor(names: KnownNames): Codes {
   };
   const companies = new Set(names.companies.map((n) => companyWords(n).join(' ')));
   const written = new Map<string, string>(); // how the app writes a whole name
-  for (const name of [...names.people, ...(names.earlier ?? []).filter((n) => !companies.has(companyWords(n).join(' ')))]) {
+  const earlier = (names.earlier ?? []).filter((n) => !companies.has(companyWords(n).join(' ')));
+  // A payee whose whole name is one word may be written in small letters ("mama"), and an answer has it as it is written (N-1).
+  const met = new Set(earlier.map(keyOf).filter((n) => !n.includes(' ')));
+  for (const name of [...names.people, ...earlier]) {
     const words = wordsOf(name);
     if (!words.length) continue;
     if (words.length > 1 && !written.has(sameName(name))) written.set(sameName(name), name);
@@ -141,20 +146,23 @@ export function codesFor(names: KnownNames): Codes {
     const words = wordsOf(text);
     let out = '', from = 0;
     // Whether the word at `i`, up to `end`, stands there as a name. A word that has a code already was a name before, so it is one in small letters too: the answer has a
-    // first name as the owner typed it, and goes out again with the next question (C-1). An everyday word is stricter (K-23).
+    // first name as the owner typed it, and goes out again with the next question (C-1). An everyday word is stricter (K-23); in Arabic, which has no capitals, it is the
+    // name of a payee that a tool gave, but not in the owner's question (K-27).
     const isName = (i: number, end: number): boolean => {
       const w = words[i], raw = text.slice(w.at, end);
-      if (!EVERYDAY.has(fold(raw))) return own || isCapital(raw) || numbers.has(sameName(raw));
-      return isUpper(raw) && !(start && i === 0 && end === w.end) && !(MONTHS.has(fold(raw)) && isDate(words, i, text));
+      if (!EVERYDAY.has(fold(raw))) return own || isCapital(raw) || numbers.has(sameName(raw)) || met.has(fold(raw));
+      return (isUpper(raw) || (!own && isCapital(raw) && met.has(fold(raw)))) && !(start && i === 0 && end === w.end) && !(MONTHS.has(fold(raw)) && isDate(words, i, text));
     };
     for (let i = 0; i < words.length; i++) {
       const w = words[i];
-      const hit = byFirst.get(w.fold)?.find((e) => e.words.every((x, n) => (n === e.words.length - 1 ? endOf(words[i + n], x) !== null : words[i + n]?.fold === x)
-        && (n === 0 || JOINS.test(text.slice(words[i + n - 1].end, words[i + n].at)))));
+      const stands = (name: string[], exact: boolean) => name.every((x, n) => (n === name.length - 1 && !exact ? endOf(words[i + n], x) !== null : words[i + n]?.fold === x)
+        && (n === 0 || JOINS.test(text.slice(words[i + n - 1].end, words[i + n].at))));
+      const longest = byFirst.get(w.fold)?.find((e) => stands(e.words, false));
+      const hit = longest && (byFirst.get(w.fold)!.find((e) => e.words.length === longest.words.length && stands(e.words, true)) ?? longest); // "J. Smits" before "J. Smit" with an s (N-3)
       const single = alone.has(w.fold) ? w.fold : w.fold.slice(0, -1);
       const end = hit ? endOf(words[i + hit.words.length - 1], hit.words[hit.words.length - 1]) : alone.has(single) ? endOf(w, single) : null;
       // Not "Lisa" of "Lisa-Marie": a whole word.
-      const whole = !/[\p{L}\p{N}][-‐‑]$/u.test(text.slice(0, w.at)) && !/^[-‐‑]\p{L}/u.test(text.slice(w.end));
+      const whole = !/[\p{L}\p{N}][-‐‑]$/u.test(text.slice(0, w.at)) && !/^[-‐‑]\p{L}/u.test(text.slice(w.end, w.end + 2));
       if (end !== null && (hit ? hit.person : whole && isName(i, end))) {
         out += text.slice(from, w.at) + code(text.slice(w.at, end));
         from = end;
