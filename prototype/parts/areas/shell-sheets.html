@@ -76,6 +76,20 @@
           <div class="sticky btn-row"><button class="btn primary" onclick="closeSheet();toast('Saved as a wish')">Save as wish</button><button class="btn secondary" onclick="closeSheet()">Close</button></div>
         </div>
 
+        <!-- A saving plan that runs leaves less for other things, and that is the reason (C-50): it is named in the reason's place. -->
+        <div class="sheet" id="sh-afford-plan" hidden data-component="Sheet/Afford-Plan">
+          <div class="handle"></div>
+          <div class="sheet-body">
+            <div class="t-title">Can I afford it?</div>
+            <div class="field"><label>What is it?</label><label class="input"><input value="Winter coat"></label></div>
+            <div class="field"><label>How much?</label><div class="amount-input" data-component="AmountInput"><span class="euro">€</span><input inputmode="decimal" value="190"></div></div>
+            <div class="field"><label>When? (optional)</label><label class="input"><input value="1 Oct"></label><div class="t-meta ink-2" style="margin:6px 4px 0">Thu 1 Oct</div></div>
+            <div class="verdict" data-component="Verdict"><div class="word c-tight">Not yet.</div><p>It fits on 24 Oct.</p><p>You are putting € 334 a period aside for Weekend in Rome.</p><p class="ink-2">If you buy this, € 7 per day is left in that period, less than half of your usual € 36.</p><p class="ink-2">Counted from 24 Sep, when that period starts.</p><p class="ink-2">Left to spend € 412,00 − this € 190,00 = € 222,00 for 30 days</p></div>
+            <div class="t-meta ink-2" style="margin:12px 4px 0">Save it as a wish and we remind you when it fits.</div>
+          </div>
+          <div class="sticky btn-row"><button class="btn primary" onclick="closeSheet();toast('Saved as a wish')">Save as wish</button><button class="btn secondary" onclick="closeSheet()">Close</button></div>
+        </div>
+
         <div class="sheet" id="sh-afford-both" hidden data-component="Sheet/Afford-Both">
           <div class="handle"></div>
           <div class="sheet-body">
@@ -121,7 +135,7 @@
             <div class="field"><label>What is it?</label><label class="input"><input value="Sneakers"></label></div>
             <div class="field"><label>How much?</label><div class="amount-input" data-component="AmountInput"><span class="euro">€</span><input inputmode="decimal" value="120"></div></div>
             <div class="field"><label>When? (optional)</label><label class="input"><input placeholder="This Saturday, in March"></label></div>
-            <div class="verdict" data-component="Verdict"><div class="word c-over">No, not now.</div><p>From 20 Sep you would be short on your accounts, by € 84 on 23 Sep.</p><p class="ink-2">Left to spend has room for this, but the money is not on your accounts.</p><p class="ink-2">Your balance is from 9 Sep.</p></div>
+            <div class="verdict" data-component="Verdict"><div class="word c-over">No, not now.</div><p>From 20 Sep you would be short on your accounts, by € 84 on 23 Sep.</p><p class="ink-2">Left to spend has room for this, but the money is not on your accounts.</p></div>
           </div>
           <div class="sticky"><button class="btn secondary" onclick="closeSheet()">Close</button></div>
         </div>

@@ -2453,5 +2453,20 @@
     "source": "/^(€ [\\d.,]+) is put aside for this already\\.$/",
     "nl": "$1 is hier al voor opzijgezet.",
     "ar": "وُضع $1 جانبًا لهذا بالفعل."
+  },
+  {
+    "source": "/^You are putting (€ [\\d.,]+) a period aside for this\\.$/",
+    "nl": "Je legt hier $1 per periode voor opzij.",
+    "ar": "أنت تضع $1 جانبًا كل فترة لهذا."
+  },
+  {
+    "source": "/^You are putting (€ [\\d.,]+) a period aside for (.+)\\.$/",
+    "nl": "Je legt $1 per periode opzij voor $2.",
+    "ar": "أنت تضع $1 جانبًا كل فترة لـ \u2068$2\u2069."
+  },
+  {
+    "source": "/^(€ [\\d.,]+) is put aside for (.+), so it comes off\\.$/",
+    "nl": "$1 is opzijgezet voor $2 en gaat er dus af.",
+    "ar": "وُضع $1 جانبًا لـ \u2068$2\u2069، لذلك يُخصم."
   }
 ]

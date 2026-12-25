@@ -1,5 +1,5 @@
 {
-  "generated": "2026-12-25T18:23:58.798Z",
+  "generated": "2026-12-25T18:56:59.518Z",
   "size": {
     "width": 412,
     "height": 915
@@ -1495,6 +1495,11 @@
       "file": "reference/en/sh-decide.png"
     },
     {
+      "id": "sh-decide-saving",
+      "component": "Sheet/WishDecide-Saving",
+      "file": "reference/en/sh-decide-saving.png"
+    },
+    {
       "id": "sh-explain-due",
       "component": "Sheet/Explain",
       "file": "reference/en/sh-explain-due.png"
@@ -1663,6 +1668,11 @@
       "id": "sh-afford-since",
       "component": "Sheet/Afford-Since",
       "file": "reference/en/sh-afford-since.png"
+    },
+    {
+      "id": "sh-afford-plan",
+      "component": "Sheet/Afford-Plan",
+      "file": "reference/en/sh-afford-plan.png"
     },
     {
       "id": "sh-afford-both",

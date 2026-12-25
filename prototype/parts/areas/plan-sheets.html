@@ -75,6 +75,20 @@
           </div>
         </div>
 
+        <!-- The wish of a saving plan: here the owner stops it (C-50). -->
+        <div class="sheet" id="sh-decide-saving" hidden data-component="Sheet/WishDecide-Saving">
+          <div class="handle"></div>
+          <div class="sheet-body">
+            <div class="t-title">Weekend in Rome · € 2.000</div>
+            <div class="t-meta ink-2" style="margin-top:4px">Saved as a wish on 6 Sep</div>
+            <div class="verdict"><div class="word c-tight">Not yet.</div><p>It fits on 24 Feb.</p><p>You are putting € 334 a period aside for this.</p><p class="ink-2">Left to spend € 309,30 − this € 2.000,00 = € 1.690,70 below zero</p></div>
+          </div>
+          <div class="sticky">
+            <div class="btn-row" style="margin-top:0"><button class="btn primary" onclick="closeSheet();toast('Bought')">Bought</button><button class="btn secondary" onclick="closeSheet();toast('Let it go')">Let it go</button></div>
+            <button class="btn text" style="width:100%;margin-top:8px" onclick="closeSheet();toast('Saving stopped')">Stop saving</button>
+          </div>
+        </div>
+
         <!-- The explanations of Plan (Clarity C6), the same component as Today's and Money's: Due, Outstanding and Health. -->
         <div class="sheet" id="sh-explain-due" hidden data-component="Sheet/Explain">
           <div class="handle"></div>

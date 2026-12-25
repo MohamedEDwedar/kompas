@@ -785,6 +785,11 @@
       "status": "planned",
       "label": "Afford (not yet, spending counted since the statement)"
     },
+    "sh-afford-plan": {
+      "route": "/?sheet=sh-afford-plan",
+      "status": "planned",
+      "label": "Afford (a saving plan is the reason)"
+    },
     "sh-afford-both": {
       "route": "/?sheet=sh-afford-both",
       "status": "planned",
@@ -934,6 +939,11 @@
       "route": "/?sheet=sh-decide",
       "status": "planned",
       "label": "WishDecide"
+    },
+    "sh-decide-saving": {
+      "route": "/?sheet=sh-decide-saving",
+      "status": "planned",
+      "label": "WishDecide (the wish of a saving plan)"
     },
     "sh-accounts": {
       "route": "/?sheet=sh-accounts",

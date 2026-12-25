@@ -872,6 +872,11 @@ Object.assign(NL, {
 'If you buy this, nothing is left until payday.':'Als je dit koopt, is er niets over tot je salaris.',
 'If you buy this, nothing is left in that period.':'Als je dit koopt, is er in die periode niets over.',
 'Update now':'Nu bijwerken',
+'Thu 1 Oct':'do 1 okt',
+'Stop saving':'Stop met sparen',
+'Saving stopped':'Sparen gestopt',
+'Kompas could not work this out. Try again.':'Kompas kon dit niet uitrekenen. Probeer het opnieuw.',
+'− Savings':'− Sparen',
 /* NL anchor (English first): add a new string's 'English':'Dutch' entry above this line. */
 /* English first: strings that had only an Arabic entry; their Dutch, so every string has all three languages. */
 'paid 1 Sep':'betaald 1 sep','Kompas · 08:00':'Kompas · 08:00','Test':'Test','Kompas 0.1':'Kompas 0.1','Bank':'Bank','Sneakers € 80 — beslis nu':'Sneakers € 80 — beslis nu','Lidl, Veghel':'Lidl, Veghel','Albert Heijn, Veghel':'Albert Heijn, Veghel','Lidl ✓, AH ✓, Jumbo –':'Lidl ✓, AH ✓, Jumbo –','Doritos nacho':'Doritos nacho','Cola zero 1,5L':'Cola zero 1,5L','English@2':'English','ING':'ING','Rabobank':'Rabobank',
@@ -1199,6 +1204,9 @@ RULES.push([/^(€ [\d.,]+) per day on average$/, '$1 per dag gemiddeld'], [/^Fo
   [/^You still owe (.+) (€ [\d.,]+), so it still comes off\.$/, 'Je bent $1 nog $2 schuldig, dus dat gaat er nog af.'],
   [/^(.+) of (\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)(?: \d{4})?) is not seen on your bank yet, so it still comes off\.$/, '$1 van $2 is nog niet gezien bij je bank en gaat er dus nog af.'],
   [/^(€ [\d.,]+) is put aside for this already\.$/, '$1 is hier al voor opzijgezet.'],
+  [/^You are putting (€ [\d.,]+) a period aside for this\.$/, 'Je legt hier $1 per periode voor opzij.'],
+  [/^You are putting (€ [\d.,]+) a period aside for (.+)\.$/, 'Je legt $1 per periode opzij voor $2.'],
+  [/^(€ [\d.,]+) is put aside for (.+), so it comes off\.$/, '$1 is opzijgezet voor $2 en gaat er dus af.'],
   /* RULES anchor (English first): add a new English-anchored rule that produces Dutch above this line, and its Arabic partner at the
      same place above the AR_RULES anchor (extract.mjs pairs RULES[i] with AR_RULES[i]). */
 );
@@ -2072,6 +2080,11 @@ Object.assign(AR, {
 'If you buy this, nothing is left until payday.':'إذا اشتريته، لا يبقى شيء حتى الراتب.',
 'If you buy this, nothing is left in that period.':'إذا اشتريته، لا يبقى شيء في تلك الفترة.',
 'Update now':'حدّث الآن',
+'Thu 1 Oct':'الخميس 1 أكتوبر',
+'Stop saving':'أوقف الادخار',
+'Saving stopped':'توقّف الادخار',
+'Kompas could not work this out. Try again.':'لم يتمكن كومباس من حساب ذلك. حاول مرة أخرى.',
+'− Savings':'− الادخار',
 /* AR anchor (English first): add a new string's 'English':'Arabic' entry above this line. */
 });
 AR_RULES.push([/^(€ [\d.,]+) per day on average$/, '$1 في اليوم في المتوسط'], [/^Found: (€ [\d.,]+) on the (1|21|31)st$/, 'وُجد: $1 في يوم $2'], [/^Found: (€ [\d.,]+) on the (2|22)nd$/, 'وُجد: $1 في يوم $2'], [/^Found: (€ [\d.,]+) on the (3|23)rd$/, 'وُجد: $1 في يوم $2'], [/^Found: (€ [\d.,]+) on the (\d{1,2})th$/, 'وُجد: $1 في يوم $2'], [/^AI calls this month: (\d+) · ([\d.]+) tokens$/, 'استدعاءات الذكاء الاصطناعي هذا الشهر: $1 · $2 رمز'], [/^Backup made, ([\d,]+) MB$/, 'أُنشئت النسخة الاحتياطية، $1 MB'], [/^(\d+) of (\d+) correct · ([\d,]+) s average · (€ [\d.,]+|—) per 100$/, '$1 من $2 صحيحة · $3 ث متوسط · $4 لكل 100'], [/^([\d.]+) new, (\d+) duplicates, (\d+) accounts$/, '$1 جديدة، $2 مكررة، $3 حسابات'], [/^([\d.]+) new, (\d+) duplicates, 1 account$/, '$1 جديدة، $2 مكررة، حساب واحد'], [/^(€ [\d.,]+) per day$/, '$1 في اليوم'], [/^(\d+) days left$/, 'متبقٍ $1 يومًا'], [/^(\d+)× bought$/, '$1× مشتراة'], [/^(\d+) × (€ [\d.,]+) · next (.+)$/, '$1 × $2 · التالي $3'], [/^instalment (\d) of (\d) · (.+)$/, 'القسط $1 من $2 · $3'], [/^Also applied to ([3-9]|10) earlier items with the same name\.$/, 'يُطبَّق أيضًا على $1 عناصر سابقة بالاسم نفسه.'], [/^Also applied to (\d+) earlier items with the same name\.$/, 'يُطبَّق أيضًا على $1 عنصرًا سابقًا بالاسم نفسه.'], [/^Receipt saved, linked to (.+) (€ [\d.,]+)$/, 'حُفظ الإيصال، مرتبط بـ $1 $2'], [/^(\d+)× this period · usually (Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday)$/, '$1× هذه الفترة · غالبًا $2'], [/^(\d+)× this period$/, '$1× هذه الفترة'], [/^(.+) \(purchase unknown\)$/, '$1 (عملية شراء غير معروفة)'], [/^Opens (.+) in the browser$/, 'يفتح $1 في المتصفح'], [/^Consent valid until (\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec) \d{4})$/, 'الإذن ساري حتى $1'], [/^First payment seen on (\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec))\. What is still outstanding\?$/, 'شوهدت أول دفعة في $1. كم المتبقي؟'], [/^(.+) vs last period · (rising|falling|stable)$/, '$1 مقارنة بالفترة السابقة · $2'], [/^This replaces all data on this phone with the backup file (.+)\.$/, 'هذا يستبدل كل البيانات على هذا الهاتف بملف النسخة الاحتياطية $1.'],
@@ -2387,6 +2400,9 @@ AR_RULES.push([/^(€ [\d.,]+) per day on average$/, '$1 في اليوم في ا
   [/^You still owe (.+) (€ [\d.,]+), so it still comes off\.$/, 'ما زلت مدينًا لـ ⁨$1⁩ بمبلغ $2، لذلك ما زال يُخصم.'],
   [/^(.+) of (\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)(?: \d{4})?) is not seen on your bank yet, so it still comes off\.$/, '⁨$1⁩ بتاريخ $2 لم يظهر في حسابك البنكي بعد، لذلك ما زال يُخصم.'],
   [/^(€ [\d.,]+) is put aside for this already\.$/, 'وُضع $1 جانبًا لهذا بالفعل.'],
+  [/^You are putting (€ [\d.,]+) a period aside for this\.$/, 'أنت تضع $1 جانبًا كل فترة لهذا.'],
+  [/^You are putting (€ [\d.,]+) a period aside for (.+)\.$/, 'أنت تضع $1 جانبًا كل فترة لـ ⁨$2⁩.'],
+  [/^(€ [\d.,]+) is put aside for (.+), so it comes off\.$/, 'وُضع $1 جانبًا لـ ⁨$2⁩، لذلك يُخصم.'],
   /* AR_RULES anchor (English first): add the Arabic partner of a new rule above this line, at the same index as in RULES. */
 );
 setLang(lang);
