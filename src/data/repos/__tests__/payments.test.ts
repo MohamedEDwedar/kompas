@@ -198,3 +198,22 @@ describe('a bill that has passed and is not booked yet', () => {
     expect(r.left).toBe(500000 + 300000 - 100000 - r.perDay * 30);
   });
 });
+
+// T5-f with T6-e: a quarterly or yearly bill that is not booked comes off for 14 days.
+describe('an unbooked quarterly or yearly bill', () => {
+  const left = async (cadence: 'quarterly' | 'yearly', today: string) => {
+    const s = await setup();
+    await s.cost('Water', 100000, cadence, 24, 10, { merchantKey: 'name:water' });
+    await s.cost('Sport', 2900, 'monthly', 1, null);
+    const { items, q } = await loadDue(s.db, at(today));
+    expect(items[0].day).toBe('2026-12-01');
+    return { left: items[0].leftAfterCents, perDay: q.perDayCents };
+  };
+
+  test.each(['quarterly', 'yearly'] as const)('%s: still taken off 14 days after its day, not 15', async (cadence) => {
+    const last = await left(cadence, '2026-11-07');
+    expect(last.left).toBe(500000 - 100000 - 2900 - last.perDay * 24);
+    const out = await left(cadence, '2026-11-08');
+    expect(out.left).toBe(500000 - 2900 - out.perDay * 23);
+  });
+});
