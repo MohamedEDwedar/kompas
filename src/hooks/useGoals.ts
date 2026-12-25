@@ -20,7 +20,7 @@ import { FORMATTED } from '@/lib/queryMeta';
 interface GoalShare { id?: number; marker?: MarkerView; priv?: boolean }
 export interface GoalsModel {
   buffer: ({ label: string; valueText: string; meta: string; pct: number; note: string; edit?: GoalEditRow } & GoalShare) | null;
-  afterBuffer: ({ id: number; label: string; sub: string; valueCents: number; edit?: GoalEditRow; plan?: true } & GoalShare)[];
+  afterBuffer: ({ id: number; label: string; sub: string; valueCents: number; edit?: GoalEditRow; /** The goal of a saving plan: it ends with its wish. */ plan?: true } & GoalShare)[];
   /** The other members, when goals are shared with a household: the screen says what is and is not shared. */
   sharedWith?: string[];
   /** False in the shared frame, which has no standing-order card. */
@@ -44,7 +44,7 @@ export function buildGoals(i: GoalsInput): GoalsModel {
   const planned = (g: GoalRow, plan: PlannedSaving) => {
     const valueCents = i.periodEnd ? plannedSavedCents(plan, i.periodEnd) : 0;
     const eur = (cents: number) => formatCents(cents, { lang: i.lang, whole: true });
-    return { id: g.id, label: trStored(g.label, i.lang), sub: valueCents < plan.targetCents ? savingUntil(eur(plan.monthlyCents), formatDay(plan.deadline, 'en'), i.lang) : eur(plan.targetCents), valueCents };
+    return { id: g.id, label: trStored(g.label, i.lang), sub: valueCents < plan.targetCents ? savingUntil(eur(plan.monthlyCents), formatDay(plan.deadline, 'en'), i.lang) : eur(plan.targetCents), valueCents, plan: true as const };
   };
   const pct = buffer && buffer.targetCents > 0 ? Math.round((buffer.savedCents / buffer.targetCents) * 100) : 0;
   const share = (id: number): GoalShare => {

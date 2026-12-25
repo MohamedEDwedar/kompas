@@ -9,7 +9,7 @@ import type { LeftPart } from '@/hooks/useToday';
 import type { MarkerView } from '@/sharing/markerView';
 import type { Marker } from '@/sharing/markers';
 import { t, trStored } from '@/i18n';
-import { afterBufferNote, decideInDays, ofTargetPct, perMonthOnTrack } from '@/i18n/compose';
+import { afterBufferNote, ofTargetPct, perMonthOnTrack } from '@/i18n/compose';
 import { formatCents } from '@/lib/money';
 import { formatDay } from '@/lib/dates';
 import type { Lang } from '@/state/session';
@@ -20,13 +20,13 @@ const MOHAMED = { name: 'Mohamed', hue: 'brand' } as const;
 const mv = (who: { name: string; hue: string }, kind: MarkerView['kind'], time: string): MarkerView => ({ kind, ...who, time });
 
 export function demoSharedWishlist(lang: Lang): WishlistModel {
-  const decide = (wishId: number, label: string, amountCents: number) => ({ wishId, label, amountCents, categoryKey: null, createdAt: '2026-09-01' });
+  const decide = (wishId: number, label: string, amountCents: number) => ({ wishId, label, amountCents, yourCents: null, goalId: null, categoryKey: null, createdAt: '2026-09-01' });
   return {
     meta: '', sharedWith: ['Sara'],
     items: [
-      { id: 1, label: trStored('Sneakers', lang), amountCents: 8000, status: { text: t('decide-now', lang), tone: 'ink-2' }, decide: decide(1, 'Sneakers', 8000), marker: mv(SARA, 'added', '10:24') },
-      { id: 2, label: trStored('Headphones', lang), amountCents: 24900, status: { text: decideInDays(14, true, lang), tone: 'ink-2' }, decide: decide(2, 'Headphones', 24900), marker: mv(MOHAMED, 'changed', '11:02') },
-      { id: 3, label: 'Cadeau voor opa', amountCents: 3500, status: { text: decideInDays(3, true, lang), tone: 'ink-2' }, decide: decide(3, 'Cadeau voor opa', 3500), priv: true },
+      { id: 1, label: trStored('Sneakers', lang), amountCents: 8000, decide: decide(1, 'Sneakers', 8000), marker: mv(SARA, 'added', '10:24') },
+      { id: 2, label: trStored('Headphones', lang), amountCents: 24900, decide: decide(2, 'Headphones', 24900), marker: mv(MOHAMED, 'changed', '11:02') },
+      { id: 3, label: 'Cadeau voor opa', amountCents: 3500, decide: decide(3, 'Cadeau voor opa', 3500), priv: true },
     ],
   };
 }

@@ -54,7 +54,6 @@ export const daysLeft = (n: number, lang?: Lang) => tr(`${n} more days`, lang);
 export const daysAgo = (n: number, lang?: Lang) => tr(`${n} days ago`, lang);
 /** The chip of a consent that ends soon, by calendar days. */
 export const expiresInDays = (n: number, lang?: Lang) => tr(n <= 0 ? 'ends today' : n === 1 ? 'expires in 1 day' : `expires in ${n} days`, lang);
-export const decideInDays = (n: number, lower = false, lang?: Lang) => tr(`${lower ? 'decide' : 'Decide'} in ${n} days`, lang);
 // Test seam (no production caller): the NL/AR dictionary tests compose through it.
 export const daysToPaydayCovered = (n: number, lang?: Lang) => tr(`${n} days to payday. Fixed costs are covered.`, lang);
 // kompas-ui-spec.md §4 DayBars / Sky (24 Sep 2026).
