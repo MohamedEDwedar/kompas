@@ -19,15 +19,20 @@ test('commitment_risk: critical, scheduled now (app open) with the shortfall', (
   const d = rules.commitment_risk(base({ commitments: [{ id: 1, label: 'Huur', amountCents: 115000, dueDate: '2026-09-17', paidThisCycle: false, riskShortCents: 21000 }] }));
   expect(d[0]).toMatchObject({ severity: 'critical', payload: { shortCents: 21000, label: 'Huur', dueDate: '2026-09-17' } });
 });
+// Due the 26th, paid the 22nd, payday the 24th: the new period has no debit for it, but the bill is paid.
+test('commitment_risk: not for a cost paid near its day', () => {
+  expect(rules.commitment_risk(base({ commitments: [{ id: 1, label: 'Huur', amountCents: 115000, dueDate: '2026-09-17', paidThisCycle: true, riskShortCents: 21000 }] }))).toEqual([]);
+});
 test('payday_save: 08:00 on payday when it is within 7 days', () => {
   const d = rules.payday_save(base({ goal: { label: 'Buffer', monthlyCents: 25000, accountId: 2, transferredSincePaydayCents: 0 }, cycle: { start: '2026-08-24', end: '2026-09-23', days: 31, elapsed: 21, left: 11, nextPayday: '2026-09-24' } }));
   expect(d).toEqual([]); // 11 days away
   const d2 = rules.payday_save(base({ now: new Date('2026-09-20T12:00:00+02:00'), today: '2026-09-20', goal: { label: 'Buffer', monthlyCents: 25000, accountId: 2, transferredSincePaydayCents: 0 } }));
-  expect(d2[0]).toMatchObject({ scheduleAt: '2026-09-24T08:00:00', payload: { saveCents: 25000 } });
+  expect(d2[0]).toMatchObject({ scheduleAt: '2026-09-24T08:00:00', route: '/plan/savings', payload: { saveCents: 25000 } });
 });
 test('savings_not_moved: 3 days after payday with nothing transferred', () => {
   const ctx = base({ now: new Date('2026-08-27T12:00:00+02:00'), today: '2026-08-27', goal: { label: 'Buffer', monthlyCents: 25000, accountId: 2, transferredSincePaydayCents: 0 } });
   expect(rules.savings_not_moved(ctx)[0]?.dedupeKey).toBe('savings_not_moved:2026-08-24');
+  expect(rules.savings_not_moved(ctx)[0]?.route).toBe('/plan/savings');
   expect(rules.savings_not_moved({ ...ctx, goal: { ...ctx.goal!, transferredSincePaydayCents: 25000 } })).toEqual([]);
 });
 test('income_missing: day 3 of the cycle without the primary credit', () => {
@@ -73,7 +78,7 @@ test('contract_expiring: 14 days before the notice deadline and on the deadline'
 });
 test('liability_due, calendar_upcoming, bank_session_expiring', () => {
   expect(rules.liability_due(base({ liabilities: [{ id: 1, label: 'Klarna', nextInstalment: { date: '2026-09-15', amountCents: 3433 }, projectedShort: true }] }))[0]).toMatchObject({ severity: 'critical', scheduleAt: '2026-09-15T07:30:00' });
-  expect(rules.calendar_upcoming(base({ calendar: [{ id: 1, label: 'APK', date: '2026-10-07', amountCents: 40000, funded: false }] }))[0].dedupeKey).toBe('calendar_upcoming:1:2026-10-07');
+  expect(rules.calendar_upcoming(base({ calendar: [{ id: 1, label: 'APK', date: '2026-10-07', amountCents: 40000 }] }))[0]).toMatchObject({ dedupeKey: 'calendar_upcoming:c1:2026-10-07', route: '/plan/fixed/1' }); // c: a fixed cost, not a calendar event
   const b = rules.bank_session_expiring(base({ bankSessions: [{ id: 1, provider: 'abnamro', validUntil: '2026-09-16', expired: false }] }));
   expect(b.map((x) => x.dedupeKey)).toEqual(['bank_session_expiring:1:2026-09-16:3']); // 3 days away → the 3-day warning only
 });

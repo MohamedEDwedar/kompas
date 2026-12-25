@@ -37,7 +37,7 @@ test('the side menu holds only unique links: no tab root, no header target, no d
     expect(LEGACY.map((l) => l.from)).not.toContain(r);
     expect(matchLegacy(r)).toBeNull();
   }
-  expect(routes).toEqual(['/money/transactions', '/money/changed', '/plan/income', '/plan/fixed', '/plan/outstanding', '/plan/budgets', '/plan/goals', '/plan/shared', '/plan/wishlist', '/shopping/products', '/shopping/shops', '/settings/sources', '/settings/household']);
+  expect(routes).toEqual(['/money/transactions', '/money/changed', '/plan/income', '/plan/fixed', '/plan/outstanding', '/plan/budgets', '/plan/savings', '/plan/shared', '/plan/wishlist', '/shopping/products', '/shopping/shops', '/settings/sources', '/settings/household']);
   expect(GROUP_ORDER).toEqual(['money', 'plan', 'shopping', 'settings']);
   for (const g of GROUP_ORDER) expect(FEATURES.some((f) => f.group === g)).toBe(true);
 });
@@ -53,6 +53,7 @@ test('the current row: the longest route that the path starts with; none on an a
   expect(currentFeatureKey('/money/transactions')).toBe('transactions');
   expect(currentFeatureKey('/money/transactions/demo-tx-15')).toBe('transactions');
   expect(currentFeatureKey('/plan/wishlist')).toBe('wishlist');
+  expect(currentFeatureKey('/plan/savings')).toBe('savings');
   expect(currentFeatureKey('/shopping/products/fruit')).toBe('products');
   expect(currentFeatureKey('/settings/sources/email')).toBe('sources');
   expect(currentFeatureKey('/shopping/shops/albert%20heijn')).toBe('shops');

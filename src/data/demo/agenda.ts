@@ -1,6 +1,6 @@
 import type { AgendaPayment, AgendaTask } from '@/engine/agenda';
 import { t } from '@/i18n';
-import type { AgendaSection } from '@/hooks/agendaRows';
+import type { AgendaSection, ComingUpItem } from '@/hooks/agendaRows';
 import type { Lang } from '@/state/session';
 import type { Marker } from '@/sharing/markers';
 import { DEMO_SHARED_TASKS } from './shared';
@@ -51,6 +51,13 @@ export function DEMO_AGENDA(state: string | null): DemoAgenda {
     past: DEMO_PAST, pastCount: DEMO_PAST.length, sharing: false,
   };
 }
+
+/** Today's Coming up: the three rows of every Today frame (the payday one too). They are dated on the demo clock's own days, not on DEMO_AGENDA_DAY; the payments are fixed costs 3 and 1 of the fixture, the appointment the Agenda's item 2. */
+export const DEMO_COMING_UP: ComingUpItem[] = [
+  { key: 'pay:fixed_cost:3:2026-09-15', title: 'Odido', day: '2026-09-15', time: null, amountCents: 2700, certain: true, target: { type: 'commitment', id: 3 } },
+  { key: 'task:2', title: 'Tandarts — controle', day: '2026-09-16', time: '10:30', amountCents: null, taskId: 2 },
+  { key: 'pay:fixed_cost:1:2026-09-24', title: 'Rent', day: '2026-09-24', time: null, amountCents: 115000, certain: true, target: { type: 'commitment', id: 1 } },
+];
 
 /** The shared frame's single "This week" group. */
 export const oneWeekGroup = (sections: AgendaSection[], lang: Lang): AgendaSection[] => [{ key: 'week', title: t('this-week', lang), rows: sections.flatMap((s) => s.rows) }];

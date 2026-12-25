@@ -2,7 +2,7 @@ import { CATEGORY_KEY } from '@/lib/categoryKeys';
 import { useRef, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { t, trStored } from '@/i18n';
-import { deltaVsLastPeriod } from '@/i18n/compose';
+import { deltaVsLastPeriod, dotLine } from '@/i18n/compose';
 import { useSession, type Lang } from '@/state/session';
 import { useOverlay } from '@/state/overlay';
 import { demoAnalytics } from '@/data/demo/analytics';
@@ -65,7 +65,7 @@ export function confirmCopy(name: string, args: Record<string, unknown>, categor
   if (name === 'add_to_wishlist') return { title: t('add-to-your-wishes', lang), body: `${String(args.label ?? '')} · ${cents(args.amount_cents)}. ${promise}` };
   if (name === 'log_cash') {
     const parts = [cents(args.amount_cents), categoryLabel ? trStored(categoryLabel, lang) : String(args.category ?? ''), ...(args.note ? [String(args.note)] : [])];
-    return { title: t('log-cash', lang), body: `${parts.join(' · ')}. ${promise}` };
+    return { title: t('log-cash', lang), body: `${dotLine(parts, lang)}. ${promise}` };
   }
   return { title: t('mark-the-inbox-item-as-read', lang), body: promise };
 }

@@ -128,7 +128,13 @@ export function PlanLiabilities() {
         ListHeaderComponent={(
           <>
             <Txt style="title" textStyle={{ marginTop: 4 }}>{t('outstanding', lang)}</Txt>
-            <Txt style="meta" color={color['ink-2']}>{model.meta}</Txt>
+            {/* The total and the link open its explanation; with no balance known there is nothing to explain. */}
+            {model.liabilities.some((l) => !l.balanceUnknown) ? (
+              <Press onPress={() => openSheet('explain', { kind: 'outstanding' })} hitSlop={8} style={{ alignSelf: 'flex-start' }}>
+                <Txt style="meta" color={color['ink-2']}>{model.meta}</Txt>
+                <Txt style="meta" weight="500" color={color.brand} textStyle={{ marginTop: 4 }}>{t('how-is-this-calculated', lang)}</Txt>
+              </Press>
+            ) : <Txt style="meta" color={color['ink-2']}>{model.meta}</Txt>}
             {model.liabilities.map((l) => (
               <LiabilityCard
                 key={l.id}

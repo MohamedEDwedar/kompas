@@ -1,5 +1,5 @@
 import { and, asc, count, desc, eq, gte, isNotNull, lt, lte, sql } from 'drizzle-orm';
-import { byNextNotice, healthInsuranceEnd, isFixedType, type FixedType } from '@/engine/fixedContract';
+import { byNextNotice, estimateOf, healthInsuranceEnd, isFixedType, type FixedType } from '@/engine/fixedContract';
 import { amsterdamDay } from '@/lib/dateMath';
 import type { Cycle } from '@/engine/cycle';
 import { cycleQuantities, type CycleQuantities } from '@/engine/budget';
@@ -24,6 +24,8 @@ export interface CommitmentRow {
   confirmed: boolean;
   cadence: 'monthly' | 'quarterly' | 'yearly';
   categoryKey: string;
+  /** The owner's own monthly reserve of a quarterly or yearly cost; null: derived from the amount (engine/budget.ts reserveOf). */
+  reserveCents?: number | null;
 }
 
 /**
@@ -43,6 +45,8 @@ export interface CommitmentDetailRow {
   confirmed: boolean;
   detectedSeen: number | null;
   lastSeenIso: string | null;
+  /** The newest debit linked to it, whether or not the detector recognises the series. */
+  lastDebitIso?: string;
   showInFixed: boolean;
   provider: string | null;
   type: FixedType | null;
@@ -53,8 +57,12 @@ export interface CommitmentDetailRow {
   amountUnknown: boolean;
   /** The end date is the 31 December a health insurance without one runs to (not stored). */
   endSuggested?: true;
-  /** Only for a quarterly or yearly cost. */
+  /** Only for a quarterly or yearly cost whose month is known. */
   dueMonth?: number;
+  /** The owner's own amount set aside per month (0 counts); absent: derived from the amount (engine/budget.ts reserveOf). */
+  reserveCents?: number;
+  /** A converted or seeded yearly cost the owner has not edited: set aside for, never a bill, and not shared. */
+  estimate?: true;
   /** True when this phone is in a household with someone else to share with (the "Mark as shared" entry shows). */
   householdOn?: true;
   /** Set when the cost is shared with the household; amountCents stays the full amount. */
@@ -92,6 +100,9 @@ export async function listCommitmentDetails(db: Db): Promise<CommitmentDetailRow
       notes: commitments.notes,
       amountUnknown: commitments.amountUnknown,
       dueMonth: commitments.dueMonth,
+      reserveCents: commitments.reserveCents,
+      merchantKey: commitments.merchantKey,
+      lastDebit: sql<string | null>`(select max(t.booking_date) from transactions t where t.commitment_id = ${commitments.id} and t.amount_cents < 0)`,
       others: sql<number>`(select count(*) from share_members where removed_at is null) > 1`,
       splits: SPLITS,
     })
@@ -114,6 +125,7 @@ export async function listCommitmentDetails(db: Db): Promise<CommitmentDetailRow
       confirmed: !!r.confirmed,
       detectedSeen: seen,
       lastSeenIso,
+      ...(r.lastDebit && { lastDebitIso: r.lastDebit }),
       showInFixed: !!r.showInFixed,
       provider: r.provider,
       type: isFixedType(r.type) ? r.type : null,
@@ -123,6 +135,8 @@ export async function listCommitmentDetails(db: Db): Promise<CommitmentDetailRow
       notes: r.notes,
       amountUnknown: !!r.amountUnknown,
       ...(r.dueMonth != null && { dueMonth: r.dueMonth }),
+      ...(r.reserveCents != null && { reserveCents: r.reserveCents }),
+      ...(estimateOf(r) && { estimate: true as const }),
       ...(r.others && { householdOn: true as const }),
     };
   });
@@ -135,7 +149,7 @@ export async function listCommitmentDetails(db: Db): Promise<CommitmentDetailRow
   const sid = syntheticIds(data.lines.map((l) => l.shareId));
   const synthetic = data.lines.flatMap((l): CommitmentDetailRow[] => l.attachedId != null || !infos.has(sid.get(l.shareId)!) ? [] : [{
     id: sid.get(l.shareId)!, label: l.label, amountCents: l.amountCents, cadence: l.cadence as CommitmentDetailRow['cadence'], dueDay: l.dueDay ?? 1, categoryKey: l.categoryKey, categoryLabel: names.get(l.categoryKey) ?? l.categoryKey,
-    confirmed: true, detectedSeen: null, lastSeenIso: null, showInFixed: true, provider: null, type: null, startDate: null, endDate: null, noticeDays: null, notes: null, amountUnknown: false, share: infos.get(sid.get(l.shareId)!),
+    confirmed: true, detectedSeen: null, lastSeenIso: null, showInFixed: true, provider: null, type: null, startDate: null, endDate: null, noticeDays: null, notes: null, amountUnknown: false, ...(l.dueMonth != null && { dueMonth: l.dueMonth }), share: infos.get(sid.get(l.shareId)!),
   }]);
   return [...mine, ...synthetic];
 }
@@ -162,6 +176,7 @@ export async function listCommitments(db: Db): Promise<CommitmentRow[]> {
       active: commitments.active,
       confirmed: commitments.confirmed,
       cadence: commitments.cadence,
+      reserveCents: commitments.reserveCents,
       categoryKey: categories.key,
       dueMonth: commitments.dueMonth,
       splits: SPLITS,
@@ -172,9 +187,9 @@ export async function listCommitments(db: Db): Promise<CommitmentRow[]> {
   const data = await splitsFor(db, rows);
   if (!data) return own;
   // Your share of a shared cost (ruling 9), the active ones only: an inactive commitment's split is gone with it.
-  const a = applyShares(rows.filter((r) => r.active).map((r) => ({ id: r.id, label: r.label, amountCents: r.amountCents, cadence: r.cadence, dueDay: r.dueDay, dueMonth: r.dueMonth, categoryKey: r.categoryKey })), data.lines, data.members, data.me, null, {});
-  const share = new Map(a.commitments.map((c) => [c.id, c.amountCents]));
-  return [...own.map((r) => (r.active && share.has(r.id) ? { ...r, amountCents: share.get(r.id)! } : r)), ...a.commitments.filter((c) => c.id < 0).map((c) => ({ id: c.id, label: c.label, amountCents: c.amountCents, dueDay: c.dueDay ?? 1, active: true, confirmed: true, cadence: c.cadence as CommitmentRow['cadence'], categoryKey: c.categoryKey }))];
+  const a = applyShares(rows.filter((r) => r.active).map((r) => ({ id: r.id, label: r.label, amountCents: r.amountCents, cadence: r.cadence, dueDay: r.dueDay, dueMonth: r.dueMonth, categoryKey: r.categoryKey, reserveCents: r.reserveCents })), data.lines, data.members, data.me, null, {});
+  const share = new Map(a.commitments.map((c) => [c.id, { amountCents: c.amountCents, reserveCents: c.reserveCents ?? null }]));
+  return [...own.map((r) => (r.active && share.has(r.id) ? { ...r, ...share.get(r.id)! } : r)), ...a.commitments.filter((c) => c.id < 0).map((c) => ({ id: c.id, label: c.label, amountCents: c.amountCents, dueDay: c.dueDay ?? 1, active: true, confirmed: true, cadence: c.cadence as CommitmentRow['cadence'], categoryKey: c.categoryKey }))];
 }
 
 /** The Fixed summary, taken from the engine's quantities so it agrees with Today: only confirmed
@@ -188,10 +203,10 @@ export async function fixedDueAndPaid(db: Db, cycle: Cycle): Promise<FixedDueAnd
   return fixedViewOf(cycleQuantities(await loadCycleInputs(db, cycle)));
 }
 
-/** The "found" total with no payday set, so no cycle to place anything in: every active fixed cost once. */
+/** The "found" total with no payday set, so no cycle to place anything in: every active fixed cost once. An estimate is no bill (cycleQuantities leaves it out too): it is only set aside for. */
 export async function fixedFound(db: Db): Promise<FixedDueAndPaid> {
-  const [r] = await db.select({ n: sql<number>`coalesce(sum(${commitments.amountCents}), 0)` }).from(commitments).where(eq(commitments.active, 1));
-  return { dueCents: Number(r.n), paidCents: 0, next: null };
+  const rows = await db.select({ cents: commitments.amountCents, merchantKey: commitments.merchantKey, detectedJson: commitments.detectedJson, cadence: commitments.cadence, reserveCents: commitments.reserveCents }).from(commitments).where(eq(commitments.active, 1));
+  return { dueCents: rows.reduce((a, r) => a + (estimateOf(r) ? 0 : r.cents), 0), paidCents: 0, next: null };
 }
 
 /** The booking day of the debit that paid each commitment in the cycle (the latest one), for the Fixed screen's "paid on". */

@@ -7,8 +7,10 @@ import { RowChevron } from './Icon';
 import type { IconName } from './icons.gen';
 import { Tile } from './Tile';
 import { Chip } from './Chip';
+import { textEnd } from './Table';
 import { useTheme, statusColor } from '@/lib/theme';
 import { firstStrongDir } from '@/lib/bidi';
+import { useSession } from '@/state/session';
 
 export function ListRow({ title, titleLtr, titleColor, sub, subLtr, tile, value, valueTone = 'default', valueLtr, chevron, wrap, onPress, right, action, chip, chips, two, after, autoDir, subNode }: {
   title: string;
@@ -92,11 +94,12 @@ export function ListRow({ title, titleLtr, titleColor, sub, subLtr, tile, value,
   return action ? <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, width: '100%' }}>{main}{action}</View> : main;
 }
 
-// 1-head.html:407 `.row .val{font-size:13px;line-height:18px;max-width:48%}` in ink-2: a row's value. Also for a
+// 1-head.html:411 `.row .val{font-size:13px;line-height:18px;text-align:end;max-width:48%}` in ink-2: a row's value. Also for a
 // `right` slot that pairs the value with a button (Settings → AI's key and model rows). `ltr` for a key, model id
 // or IBAN that must not mirror.
 export function RowValue({ ltr, color, wrap, children }: { ltr?: boolean; color?: string; wrap?: boolean; children: string }) {
   const { color: c } = useTheme();
+  const lang = useSession((s) => s.lang);
   const T = ltr ? LtrText : Txt;
-  return <T style="small" color={color ?? c['ink-2']} textStyle={{ fontSize: 13, lineHeight: 18, maxWidth: '48%' }} numberOfLines={wrap ? undefined : 1}>{children}</T>;
+  return <T style="small" color={color ?? c['ink-2']} textStyle={{ fontSize: 13, lineHeight: 18, maxWidth: '48%', textAlign: ltr ? 'right' : textEnd(lang) }} numberOfLines={wrap ? undefined : 1}>{children}</T>;
 }

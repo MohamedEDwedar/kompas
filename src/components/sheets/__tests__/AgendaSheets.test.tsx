@@ -27,7 +27,7 @@ jest.mock('@/data/repos/tasks', () => ({
 jest.mock('@/services/alerts/tasks', () => ({ dropTaskAlerts: jest.fn(async () => undefined) }));
 jest.mock('@/services/notifications/Scheduler', () => ({ requestReschedule: jest.fn() }));
 
-const mockItem = jest.fn<AgendaTask | undefined, [number | undefined]>();
+const mockItem = jest.fn<AgendaTask | null | undefined, [number | undefined]>();
 const mockMailUrl = jest.fn<string | null, [number | undefined, boolean]>(() => null);
 const mockSave = jest.fn(async (..._a: unknown[]) => 1);
 const mockRemove = jest.fn(async (..._a: unknown[]) => undefined);
@@ -474,4 +474,20 @@ test('the edit frame opens the item sheet on the demo Tandarts; the plain frames
   expect(sheetIdFromPrototype('sh-agenda-item')).toBe('agenda-item');
   expect(sheetPropsFromPrototype('sh-agenda-item')).toBeUndefined();
   expect(sheetIdFromPrototype('sh-agenda-detail')).toBe('agenda-detail');
+});
+
+// An old notification can open an item that was deleted since.
+test('the detail of an item that is gone closes and says so', async () => {
+  mockItem.mockReturnValue(null);
+  useOverlay.setState({ sheet: { id: 'agenda-detail', props: { id: 7 } }, toast: null });
+  const r = await renderSheet(<AgendaDetail id={7} />);
+  expect(r.queryByText('Delete')).toBeNull();
+  expect(useOverlay.getState().sheet).toBeNull();
+  expect(useOverlay.getState().toast?.text).toBe('Item deleted');
+});
+test('an item that is still being read closes nothing', async () => {
+  mockItem.mockReturnValue(undefined);
+  useOverlay.setState({ sheet: { id: 'agenda-detail', props: { id: 7 } }, toast: null });
+  await renderSheet(<AgendaDetail id={7} />);
+  expect(useOverlay.getState()).toMatchObject({ sheet: { id: 'agenda-detail' }, toast: null });
 });

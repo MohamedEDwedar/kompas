@@ -10,6 +10,8 @@ import { withSafeArea } from '@/test-utils/safeArea';
 import * as load from '@/services/agenda/load';
 import { Agenda } from '../Agenda';
 import { AgendaPast } from '../AgendaPast';
+import { AgendaRowView } from '../AgendaRowView';
+import type { AgendaRow } from '@/hooks/agendaRows';
 
 // Spec 2026-10-05 §4: one list grouped by day with filters, ticks, payment rows that open their cost, a Past list.
 const mockPush = jest.fn();
@@ -197,4 +199,14 @@ test('while the data is still loading there is no "Nothing on this list yet." li
   const r = await render(withQueryClient(withSafeArea(<Agenda />), testQueryClient()));
   expect(r.queryByText('Nothing on this list yet.')).toBeNull();
   spy.mockRestore();
+});
+
+// P-9: a calendar reminder's page is gone, so its row promises none.
+test('a payment with no page to open has no chevron', async () => {
+  const row = (target: AgendaRow['target']): AgendaRow => ({ key: 'k', type: 'payment', title: 'Aangifte', sub: '', alert: null, subParts: [], alertParts: [], amount: null, chips: [], tone: 'normal', tick: false, done: false, target });
+  const none = () => undefined;
+  const r = await render(<AgendaRowView r={row({ type: 'calendar', id: 4 })} index={0} count={1} onOpen={none} onTick={none} />);
+  expect(r.queryByTestId('icon-chev-r')).toBeNull();
+  await r.rerender(<AgendaRowView r={row({ type: 'commitment', id: 4 })} index={0} count={1} onOpen={none} onTick={none} />);
+  expect(r.getByTestId('icon-chev-r')).toBeTruthy();
 });

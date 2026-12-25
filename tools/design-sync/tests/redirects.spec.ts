@@ -32,6 +32,13 @@ test('an old link keeps its query (state, demo, lang) and an encoded id', async 
   await expect(page.getByTestId('screen-store-detail-shared')).toBeVisible();
 });
 
+// Clarity C6: the four addresses themselves are rows of the table above; this one also has to open the right list.
+test('/plan/provisions opens Fixed costs on the yearly and quarterly ones', async ({ page }) => {
+  await page.goto('/plan/provisions?demo=1&lang=en');
+  await expect(page.getByTestId('screen-plan-fixed-yearly')).toBeVisible();
+  await expect(page.getByText('€165 per month set aside', { exact: true })).toBeVisible();
+});
+
 test('/purchases/:id lands on Transactions (a removed route)', async ({ page }) => {
   await page.goto('/purchases/7?demo=1&lang=en');
   await expect.poll(() => new URL(page.url()).pathname).toBe('/money/transactions');

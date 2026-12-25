@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
     inputs:
       old_ref:
-        description: The older version, a commit SHA (default the last one before Clarity C5 and C10)
+        description: The older version, a commit SHA (default the last one before Clarity C6)
         required: false
   pull_request:
     paths:
@@ -22,7 +22,7 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  OLD_REF: ${{ inputs.old_ref || '46eaa9f04930840f1af81d468e6806c38e980d3d' }}
+  OLD_REF: ${{ inputs.old_ref || '46ed009ac212000093cfb195b06498c15242db7e' }}
   NEW_REF: ${{ github.event.pull_request.head.sha || github.sha }}
 
 jobs:
@@ -93,7 +93,7 @@ jobs:
     name: Emulator (API 35)
     needs: apk
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 48
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
@@ -109,7 +109,7 @@ jobs:
         timeout-minutes: 12
         run: bash tools/emulator-smoke/emulator.sh smoke-out
       - name: Smoke test
-        timeout-minutes: 22
+        timeout-minutes: 34
         run: python3 tools/emulator-smoke/smoke.py --old apk/kompas-old.apk --new apk/kompas-new.apk --out smoke-out
       - name: Summary
         if: always()

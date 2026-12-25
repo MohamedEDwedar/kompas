@@ -24,6 +24,13 @@ test.each(['/money/leaks', '/money/compare', '/money/rising'])('a tap on a store
   expect(mockPush).toHaveBeenCalledWith('/money/changed');
 });
 
+// Clarity C6: "set money aside" and "savings not moved" named the goals page, a yearly cost the page of the old yearly costs.
+test.each([['/plan/goals', '/plan/savings'], ['/plan/provisions', '/plan/fixed?filter=yearly'], ['/plan/health', '/plan/savings']])('a tap on a stored %s opens %s', async (route, to) => {
+  await render(<NotificationTaps />);
+  mockTap({ route, alertId: 6 });
+  expect(mockPush).toHaveBeenCalledWith(to);
+});
+
 test('a tap on "Period closed" keeps the period in its link', async () => {
   await render(<NotificationTaps />);
   mockTap({ route: '/money/changed?period=2026-07-24', alertId: 5 });

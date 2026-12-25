@@ -1,18 +1,29 @@
 import { useQuery } from '@tanstack/react-query';
 import { getDb } from '@/data/db';
+import { demoDueItems } from '@/data/demo/due';
+import { DEMO_HEALTH } from '@/data/demo/explain';
 import { demoFigures, demoParts } from '@/data/demo/money';
+import { currentHealth } from '@/data/repos/analytics';
+import { currentCycle } from '@/data/repos/engineInputs';
+import { listLiabilities } from '@/data/repos/liabilities';
 import { explainFigures, type MoneyFigures, type MoneyPart } from '@/data/repos/money';
+import { loadDue } from '@/data/repos/payments';
+import type { DueItem } from '@/engine/due';
 import type { BuiltExplainKind, ExplainLine, ExplainModel, ExplainSheetProps } from '@/engine/explain';
-import { resolvePeriod, THIS_PERIOD, type PeriodSel, type ResolvedPeriod } from '@/engine/period';
-import { t, trStored } from '@/i18n';
+import { discretionaryOf } from '@/engine/health';
+import { resolvePeriod, THIS_PERIOD, type PeriodSel, type PeriodWindow, type ResolvedPeriod } from '@/engine/period';
+import { t, tr, trStored } from '@/i18n';
 import { perDayDays } from '@/i18n/compose';
 import { useClock } from '@/lib/clock';
 import { amsterdamDay, formatDay } from '@/lib/dates';
+import { sourceNumber } from '@/lib/format';
 import { formatCents } from '@/lib/money';
 import { FORMATTED } from '@/lib/queryMeta';
+import { paymentRoute } from '@/navigation/paymentRoute';
 import type { Scope } from '@/sharing/scope';
 import { useSession, type Lang } from '@/state/session';
-import type { TodayModel } from './useToday';
+import { nextInstalmentOf } from './useLiabilities';
+import type { LeftPart, TodayModel } from './useToday';
 import { cycleEnv, periodLabel } from './useResolvedPeriod';
 import { qk } from './queryKeys';
 
@@ -43,9 +54,76 @@ const money = (kind: BuiltExplainKind): ExplainBuilder => async ({ sel, now, lan
   return moneyModel(kind, figures, parts, p, lang);
 };
 
-/** The registry, by `props.kind`. Later plans add 'due', 'outstanding' and 'health' to `ExplainKind` and here. Today's 'left' is `leftModel`: it needs no query of its own.
- *  Nothing opens 'spent' yet: C6 gives Plan and Today a Spent figure that does. */
-export const EXPLAIN_BUILDERS: Record<BuiltExplainKind, ExplainBuilder> = { in: money('in'), out: money('out'), spent: money('spent'), kept: money('kept') };
+// The period Plan's explanations are about: the one Today's hero counts to payday, not one the picker chose.
+const demoWindow = (now: Date) => resolvePeriod(THIS_PERIOD, { payday: 24, today: amsterdamDay(now), firstBooking: null }).window;
+
+/** Due: what is still to pay before the period ends, the Due list's rows of those days. A row without an amount is not in the sum. */
+function dueModel(items: Pick<DueItem, 'source' | 'label' | 'day' | 'amountCents' | 'target'>[], period: PeriodWindow, lang: Lang): ExplainModel {
+  const inPeriod = items.filter((d) => d.day <= period.end && d.amountCents != null);
+  const line = (id: string, label: string, route: string, rows: typeof inPeriod): ExplainLine => ({
+    id, label: t(label, lang), cents: rows.reduce((a, d) => a + d.amountCents!, 0), sign: '+', link: { route },
+    parts: rows.map((d) => ({ label: `${trStored(d.label, lang)} · ${formatDay(d.day, lang)}`, cents: d.amountCents!, link: { route: paymentRoute(d.target) as string } })),
+  });
+  const lines = [
+    line('fixed', 'fixed-costs', '/plan/fixed', inPeriod.filter((d) => d.source !== 'outstanding')),
+    line('instalments', 'instalments-due-2', '/plan/outstanding', inPeriod.filter((d) => d.source === 'outstanding')),
+  ];
+  return { title: t('how-is-this-calculated', lang), period: periodLabel(period, lang), lines, total: { label: t('due-this-period', lang), cents: lines[0].cents + lines[1].cents } };
+}
+
+const due: ExplainBuilder = async ({ now, lang, demo }) => {
+  if (demo) return dueModel(demoDueItems(null), demoWindow(now), lang); // the Due page's own rows
+  const { items, cycle } = await loadDue(getDb(), now);
+  return dueModel(items, cycle, lang);
+};
+
+// What is owed now, so without a period. The demo reads its database, as the Outstanding screen does.
+const outstanding: ExplainBuilder = async ({ now, lang }) => {
+  // A provider that is paid off has no line; one whose balance nobody knows has, and says so.
+  const rows = (await listLiabilities(getDb(), now)).filter((l) => l.currentBalanceCents !== 0 || l.balanceSource === 'unknown');
+  return {
+    title: t('how-is-this-calculated', lang),
+    lines: rows.map((l): ExplainLine => {
+      const next = nextInstalmentOf(l, now);
+      const detail = l.balanceSource === 'unknown' ? t('balance-unknown-edit', lang)
+        : next.date && next.cents != null ? `${t('next-instalment', lang)} · ${formatDay(next.date, lang)} · ${formatCents(next.cents, { lang })}` : null;
+      return { id: `liability${l.id}`, label: trStored(l.label, lang), cents: l.currentBalanceCents, sign: '+', link: { route: '/plan/outstanding' }, ...(detail && { details: [detail] }) };
+    }),
+    total: { label: t('outstanding', lang), cents: rows.reduce((a, l) => a + l.currentBalanceCents, 0) },
+  };
+};
+
+// Health: the amounts its four figures are made of, after the income three of them are shares of. They are no sum, so no total.
+function healthModel(h: typeof DEMO_HEALTH, period: PeriodWindow, lang: Lang): ExplainModel {
+  const line = (id: string, label: string, cents: number, route: string, ...details: string[]): ExplainLine => ({ id, label: t(label, lang), cents, sign: '', link: { route }, ...(details.length > 0 && { details }) });
+  const amount = (label: string, cents: number) => `${t(label, lang)} · ${formatCents(cents, { lang })}`;
+  const share = (bps: number) => `${tr(`${Math.round(bps / 100)} %`, lang)} ${t('of-income-received', lang)}`;
+  return {
+    title: t('how-is-this-calculated', lang),
+    period: periodLabel(period, lang),
+    lines: [
+      line('income', 'income-received', h.incomeCents, '/plan/income'),
+      line('savings-rate', 'moved-to-savings', h.movedCents, '/plan/savings', share(h.row.savingsRateBps)),
+      // The Buffer is measured against a usual month: both parts of it are named, so that the number can be followed.
+      line('buffer', 'buffer-2', h.bufferCents, '/plan/savings', `${tr(sourceNumber(h.row.bufferMonthsX100 / 100, 1), lang)} ${t('months-of-usual-costs', lang)}`,
+        amount('fixed-costs', h.fixedCents), amount('usual-variable-spending', h.usualVariableCents)),
+      line('fixed-ratio', 'fixed-costs', h.fixedCents, '/plan/fixed', share(h.row.fixedRatioBps)),
+      line('discretionary', 'discretionary-2', h.discretionaryCents, '/money', share(h.row.discretionaryRatioBps)),
+    ],
+  };
+}
+
+const health: ExplainBuilder = async ({ now, lang, demo }) => {
+  if (demo) return healthModel(DEMO_HEALTH, demoWindow(now), lang);
+  const db = getDb();
+  const { cycle } = await currentCycle(db, now);
+  const { summary, row, bufferCents, usualVariableCents } = await currentHealth(db, cycle);
+  return healthModel({ incomeCents: summary.income.receivedCents, movedCents: summary.savings.movedCents, bufferCents, usualVariableCents, fixedCents: summary.fixed.dueCents, discretionaryCents: discretionaryOf(summary), row }, cycle, lang);
+};
+
+/** The registry, by `props.kind`. Today's 'left' is `leftModel`: it needs no query of its own.
+ *  Nothing opens 'spent': the sheet shows what left the account, Today's day bars show variable spending. */
+export const EXPLAIN_BUILDERS: Record<BuiltExplainKind, ExplainBuilder> = { in: money('in'), out: money('out'), spent: money('spent'), kept: money('kept'), due, outstanding, health };
 
 export function useExplain(kind: BuiltExplainKind, props: ExplainSheetProps = {}) {
   const now = useClock();
@@ -63,14 +141,15 @@ export function useExplain(kind: BuiltExplainKind, props: ExplainSheetProps = {}
 /** Today's "Left to spend": the terms Today already holds (useToday().data.explain), row by row. The labels carry their "− ". */
 export function leftModel(e: NonNullable<TodayModel['explain']>, lang: Lang): ExplainModel {
   const line = (id: string, label: string, cents: number, link: ExplainLine['link'], details?: string[]): ExplainLine => ({ id, label: t(label, lang), cents, sign: '', link, details });
+  // The costs behind a fixed term, each with its page (another member's cost opens Shared costs).
+  const costs = (parts?: LeftPart[]) => (parts?.length ? { parts: parts.map((p) => ({ label: trStored(p.label, lang), cents: p.cents, link: { route: paymentRoute({ type: 'commitment', id: p.id }) as string } })) } : {});
   return {
     title: t('how-is-this-calculated', lang),
-    baseline: true,
     lines: [
       line('income', 'income-this-period', e.incomeCents, { sheet: 'income' }),
-      line('fixed', 'fixed-costs-3', e.fixedCents, { route: '/plan/fixed' }),
-      line('provisions', 'yearly-fixed-costs-2', e.provisionsCents, { route: '/plan/provisions' }),
-      line('savings', 'savings-buffer', e.savingsCents, { route: '/plan/goals' }),
+      { ...line('fixed', 'fixed-costs-3', e.fixedCents, { route: '/plan/fixed' }), ...costs(e.fixedParts) },
+      { ...line('provisions', 'yearly-fixed-costs-2', e.provisionsCents, { route: '/plan/fixed?filter=yearly' }), ...costs(e.yearlyParts) },
+      line('savings', 'savings-buffer', e.savingsCents, { route: '/plan/savings' }),
       ...(e.instalmentsCents > 0
         ? [line('instalments', 'instalments-due', e.instalmentsCents, { route: '/plan/outstanding' }, e.instalments.map((d) => `${trStored(d.label, lang)} · ${formatDay(d.date, lang)} · ${formatCents(d.amountCents, { lang })}`))]
         : []),

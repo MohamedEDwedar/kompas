@@ -4,6 +4,7 @@ import { Table, columnWidth } from '../Table';
 import { Arrow } from '../Arrow';
 import { HealthBlock } from '../HealthBlock';
 import { KvRow } from '../KvRow';
+import { Chip } from '../Chip';
 import { SeenList } from '../SeenList';
 import { RankedRow } from '../RankedRow';
 import { Narration } from '../Narration';
@@ -170,6 +171,14 @@ test('kv row renders the bold prefix before the key', async () => {
   const { getByText } = await render(<KvRow bold="Lidl" k="dekking 83 %" v={<MoneyText cents={5840} size="m" />} />);
   expect(getByText('Lidl dekking 83 %')).toBeTruthy();
   expect(getByText('€58.40')).toBeTruthy();
+});
+
+// `.kv .k` keeps the body's 24 px line: with 20 a row whose value is a meta text or a chip stood 2 px too high.
+test('the label of a kv row has the body line', async () => {
+  const { getByText } = await render(<KvRow k="Category" v={<Chip sm label="Other" />} />);
+  expect(StyleSheet.flatten(getByText('Category').props.style)).toMatchObject({ fontSize: 14, lineHeight: 24 });
+  const meta = await render(<KvRow metaLabel k="3 of 4" v={null} />);
+  expect(StyleSheet.flatten(meta.getByText('3 of 4').props.style)).toMatchObject({ fontSize: 14, lineHeight: 20 });
 });
 
 test('seen list renders a kv row per entry', async () => {

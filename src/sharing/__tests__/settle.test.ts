@@ -208,6 +208,16 @@ describe('F3: the view carries the period purchases only', () => {
   });
 });
 
+// Clarity C6: a yearly split sets its reserve aside every period; the balance still holds only what fell due.
+test('a yearly split enters the balance on its due date only, not in the months between', () => {
+  const tax = (o: Record<string, unknown> = {}) => split({ id: 2, shareId: 's2', label: 'Tax', amountCents: 24000, cadence: 'yearly', dueDay: 12, dueMonth: 9, ...o });
+  expect(entriesOf([split(), tax()], '2026-12-04').map((e) => [e.label, e.day])).toEqual([['Rent', '2026-08-15'], ['Tax', '2026-09-12'], ['Rent', '2026-09-15'], ['Rent', '2026-10-15'], ['Rent', '2026-11-15']]);
+  expect(view([split(), tax()], '2026-12-04').balanceCents).toBe(4 * 50000 + 12000);
+  const rentOnly = view([split()], '2026-12-04');
+  const notDue = view([split(), tax({ dueMonth: 3 })], '2026-12-04');
+  expect({ ...notDue, fixed: rentOnly.fixed }).toEqual(rentOnly);
+});
+
 describe('COR8: a credit is offered to one row only', () => {
   test('two members owing the same amount are not both offered the one credit', () => {
     const rows = [{ memberId: 'b', name: 'B', cents: 5000 }, { memberId: 'c', name: 'C', cents: 5000 }];

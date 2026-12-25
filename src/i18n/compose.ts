@@ -429,22 +429,14 @@ export const perMonthOnTrack = (amount: string, lang?: Lang) => tr(`${amount} pe
 export const outstandingAtProvider = (amount: string, n: number, nextDayLabel: string, lang?: Lang) =>
   tr(`${amount} at ${n} ${plural(n, 'provider', 'providers')} · next instalment ${nextDayLabel}`, lang);
 export const incomeMonthlyOnDay = (amount: string, day: number, lang?: Lang) => tr(`${amount} per month · payday the ${ordinal(day)}`, lang);
-// PlanIncome's per-source subtitle for a yearly source ("yearly, May"). monthLabel is the English month name (MONTH_NAMES in src/lib/dates.ts).
+// The line of a yearly income or fixed cost ("yearly, May"). monthLabel is the English month name (MONTH_NAMES in src/lib/dates.ts).
 export const yearlyInMonth = (monthLabel: string, lang?: Lang) => tr(`yearly, ${monthLabel}`, lang);
 
-// PlanGoals' Buffer kv ("€ 960" + "of € 3.000 · 32 %", two separate DOM nodes — task-5-fix1.md minors)
+// Savings' Buffer kv ("€ 960" + "of € 3.000 · 32 %", two separate DOM nodes — task-5-fix1.md minors)
 // and a parked goal's "after buffer" sub-label (shown while its own monthly contribution is 0, waiting for
 // the buffer to fill first).
 export const ofTargetPct = (targetAmount: string, pct: number, lang?: Lang) => tr(`of ${targetAmount} · ${pct} %`, lang);
 export const afterBufferNote = (amount: string, lang?: Lang) => tr(`${amount} · after buffer`, lang);
-
-// PlanProvisions' real (non-demo) cost-row text — the demo's own 3 rows use a literal dictionary id per
-// row (src/data/demo/provisions.ts) instead, since no formula reproduces those three exactly (task-5-
-// fix1.md ruling R4). A real provision translates fully for any month/amount: the prototype has an
-// anchored rule for each shape (9-i18n.html / 8-ar.html, "per year" and "/mo") and a dictionary entry
-// for every full month name (10-extra-i18n.html). monthLabel is the English month name.
-export const provisionAnnual = (monthLabel: string, amount: string, lang?: Lang) => tr(`${monthLabel} · ${amount} per year`, lang);
-export const perMonthSetAside = (amount: string, lang?: Lang) => tr(`${amount} /mo`, lang);
 
 // PlanFixed's own summary line ("€ 1.830 per month · paid € 680 this period, € 1.150 to go") — the
 // demo's own literal has a dictionary id (task-5-fix1.md), real (non-demo) totals compose through here
@@ -576,7 +568,6 @@ export const contractEndsOn = (kind: string, label: string, day: string, lang?: 
 export const noticeUntilCompare = (day: string, lang?: Lang) => tr(`Notice period until ${day}. Compare providers.`, lang);
 export const liabilityOn = (label: string, amount: string, day: string, lang?: Lang) => named(`NAME ${amount} on ${day}`, label, lang);
 export const balanceShortForInstalment = (lang?: Lang) => tr('Your balance after fixed costs does not cover this instalment.', lang);
-export const upcomingNotCovered = (label: string, days: number, lang?: Lang) => named(`NAME in ${days} days, not covered`, label, lang);
 export const amountExpected = (amount: string, lang?: Lang) => tr(`${amount} expected.`, lang);
 export const bankExpiresIn = (days: number, lang?: Lang) => tr(days <= 0 ? 'Bank connection ends today' : days === 1 ? 'Bank connection expires in 1 day' : `Bank connection expires in ${days} days`, lang);
 export const sourceFailing = (source: string, lang?: Lang) => named('NAME is not fetching receipts', source, lang);
@@ -613,6 +604,11 @@ export const taskOn = (day: string, lang: Lang) => tr(day === 'today' || day ===
 /** The sheet's "When" of such an appointment: the day alone ("14 Oct", "tomorrow"). */
 export const taskDay = (day: string, lang: Lang) => tr(day, lang);
 export const taskMeta = (parts: (string | null | undefined)[]) => parts.filter((p): p is string => !!p).join(' · ');
+// A line of parts joined with " · " that can begin with a Latin name. Android takes a line's direction from its first letter, so in Arabic
+// such a line ran left to right and the dot stood beside the digits of an amount, where it reads as one more zero (the Arabic zero is a
+// dot). So in Arabic the line begins with a right-to-left mark and each part is a right-to-left isolate: a name, its amount, then the dot.
+// Not for a line with a part that begins with a number (wishTitle): right to left, its digits would stand beside the dot before it.
+export const dotLine = (parts: string[], lang: Lang): string => (lang === 'ar' ? `\u200f${parts.map((p) => `\u2067${p}\u2069`).join(' · ')}` : parts.join(' · '));
 // Agenda rows: a time of day in the language's digits (an LTR isolate in Arabic), "Alert 09:30", and a past row's "10 Sep 19:00". `label` / `day` are already in the language.
 export const agendaTime = (time: string, lang: Lang) => ltrIsolate(localizeText(time, lang), lang);
 export const agendaAlert = (label: string, time: string, lang: Lang) => `${label} ${agendaTime(time, lang)}`;

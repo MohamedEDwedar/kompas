@@ -138,6 +138,22 @@ test('a larger purchase far from the due day: nothing; seven days from it still 
   }
 });
 
+// Ruling T5-g: a quarterly or yearly bill is its own payment up to 14 days from its day.
+test('a yearly bill paid twelve days early at a higher price: the rise is said, once', async () => {
+  const w = await world({ cadence: 'yearly', dueDay: 20, dueMonth: 3, amountCents: 21200 });
+  const tx = await w.debit(23900, '2027-03-08');
+  await sync(w.db, [tx], at('2027-03-09'));
+  await sync(w.db, [tx], at('2027-03-10'));
+  expect((await rows(w.db)).map((r) => r.dedupeKey)).toEqual([`commitment_price_rise:${w.id}:23900`]);
+});
+
+test.each([['2027-03-08', '2027-03-18', '2027-03-19'], ['2027-03-07', '2027-04-02', '2027-05-02']])('a quarterly bill paid early on %s and another purchase on %s, read on %s: nothing', async (normal, other, today) => {
+  const w = await world({ cadence: 'quarterly', dueDay: 20, dueMonth: 3, amountCents: 9500 });
+  await sync(w.db, [await w.debit(9500, normal)], at(normal));
+  await sync(w.db, [await w.debit(14000, other)], at(today));
+  expect(await rows(w.db)).toEqual([]);
+});
+
 test.each([['2026-09-10', '2026-10-10'], ['2026-10-10', '2026-11-10']])('normal on %s and higher on %s gives one rise', async (before, after) => {
   for (const dueDay of [10, null]) {
     const w = await world({ dueDay });

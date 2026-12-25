@@ -122,7 +122,7 @@ test('Today records the detected main income as the payday and says so in one qu
 });
 
 // Phase 3: Today on real data comes from the engine — only confirmed fixed costs, each in the cycle it is due.
-test('Today\'s hero counts only confirmed fixed costs, and a yearly one only in its own cycle', async () => {
+test('Today\'s hero counts only confirmed fixed costs, and a yearly one as what it sets aside each period', async () => {
   jest.useFakeTimers({ now: new Date('2026-09-13T12:00:00+02:00'), doNotFake: ['nextTick', 'setImmediate', 'setTimeout', 'setInterval', 'queueMicrotask', 'clearTimeout', 'clearInterval'] });
   try {
     const { commitments, categories } = require('@/data/schema');
@@ -139,8 +139,8 @@ test('Today\'s hero counts only confirmed fixed costs, and a yearly one only in 
       { label: 'Voorgesteld', amountCents: 5000, cadence: 'monthly', dueDay: 5, categoryId: wonen.id, confirmed: 0, active: 1 },
     ]);
     const m = await dataOf(useToday);
-    // 3000 − 1000 (rent; the water board is due in March, the proposal is not confirmed) = 2000, 11 days left
-    expect(m.explain).toMatchObject({ incomeCents: 300000, fixedCents: 100000, freeCents: 200000 });
+    // 3000 − 1000 (rent) − 20 (a twelfth of the water board, due in March; the proposal is not confirmed) = 1980, 11 days left
+    expect(m.explain).toMatchObject({ incomeCents: 300000, fixedCents: 100000, provisionsCents: 2000, freeCents: 198000 });
     expect(m.fixed.next).toMatchObject({ label: 'Huur' });
   } finally {
     jest.useRealTimers();

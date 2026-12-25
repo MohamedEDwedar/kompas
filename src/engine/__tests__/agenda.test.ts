@@ -1,5 +1,5 @@
 import { amsterdamDay } from '@/lib/dateMath';
-import { alertAtFor, buildAgenda, minusMinutes, type AgendaPayment, type AgendaTask } from '../agenda';
+import { alertAtFor, buildAgenda, minusMinutes, nextItems, type AgendaPayment, type AgendaTask } from '../agenda';
 
 const T = (o: Partial<AgendaTask>): AgendaTask => ({
   id: 1, source: 'manual', kind: 'appointment', title: 't', startsAt: null, endsAt: null, dueAt: null, dueTime: null, place: null, notes: null,
@@ -113,4 +113,39 @@ describe('buildAgenda', () => {
     expect(v.days.map((d) => d.day)).toEqual(['2026-10-25']);
     expect(v.days[0].items[0].time).toBe('23:30');
   });
+});
+
+describe('nextItems', () => {
+  const next = (tasks: AgendaTask[], payments: AgendaPayment[] = [], n?: number) => nextItems({ today: '2026-10-05', time: '12:00', tasks, payments }, n);
+
+  test('the next three of every kind, in the order of the Agenda', () => {
+    const tasks = [T({ id: 1, title: 'Dentist', startsAt: '2026-10-06T10:30' }), T({ id: 2, title: 'Form', kind: 'action', dueAt: '2026-10-06' }), T({ id: 3, title: 'Later', startsAt: '2026-10-20T09:00' })];
+    const pays = [P({ key: 'a', day: '2026-10-06', label: 'Klarna' }), P({ key: 'b', day: '2026-10-05', label: 'Rent' })];
+    expect(next(tasks, pays).map((x) => x.title)).toEqual(['Rent', 'Dentist', 'Form']);
+    expect(next(tasks, pays, 10).map((x) => x.title)).toEqual(['Rent', 'Dentist', 'Form', 'Klarna', 'Later']);
+  });
+
+  test('left out: overdue, undated, done, past, cancelled, and a time of today that has passed', () => {
+    const tasks = [
+      T({ id: 1, title: 'overdue', kind: 'action', dueAt: '2026-10-01' }),
+      T({ id: 2, title: 'undated', kind: 'action' }),
+      T({ id: 3, title: 'done', startsAt: '2026-10-07T09:00', status: 'done' }),
+      T({ id: 4, title: 'past', startsAt: '2026-10-02T09:00' }),
+      T({ id: 5, title: 'cancelled', startsAt: '2026-10-07T09:00', change: 'cancelled' }),
+      T({ id: 6, title: 'this morning', startsAt: '2026-10-05T09:00' }),
+      T({ id: 7, title: 'now', startsAt: '2026-10-05T12:00' }),
+      T({ id: 8, title: 'all day', kind: 'action', dueAt: '2026-10-05' }),
+      T({ id: 9, title: 'changed', startsAt: '2026-10-08T09:00', change: 'changed' }),
+    ];
+    expect(next(tasks, [P({ day: '2026-10-04' })], 10).map((x) => x.title)).toEqual(['now', 'all day', 'changed']);
+  });
+
+  test('nothing to come: nothing', () => {
+    expect(next([])).toEqual([]);
+  });
+});
+
+test('an item carries whether its payment is certain', () => {
+  const v = buildAgenda({ today: '2026-10-05', tasks: [], payments: [P({ certain: false })], filter: 'all' });
+  expect(v.days[0].items[0].certain).toBe(false);
 });

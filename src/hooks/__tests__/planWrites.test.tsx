@@ -66,7 +66,7 @@ test('saveIncome with makePrimary creates the Buffer; saveGoal stores a goal', a
 });
 
 // Phase 2 Task 8: the Plan models carry what their sheets edit.
-test('income, provision and goal models carry their edit rows', () => {
+test('income and goal models carry their edit rows', () => {
   const { buildIncome } = require('../useIncome');
   const m = buildIncome({ now: new Date(), lang: 'nl', payday: 24, incomeSeen: [], incomeSources: [{ id: 4, label: 'Salaris', amountCents: 330000, cadence: 'monthly', dayOfMonth: 24, month: null, isPrimary: true, confirmed: true, detectedSeen: null, initials: null }] });
   expect(m.sources[0].edit).toEqual({ id: 4, label: 'Salaris', amountCents: 330000, cadence: 'monthly', dayOfMonth: 24, month: null, isPrimary: true });

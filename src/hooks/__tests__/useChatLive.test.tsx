@@ -9,6 +9,7 @@ import type { ChatLlm } from '@/integrations/llm/chat';
 import { ModelError } from '@/integrations/model';
 import { useOverlay } from '@/state/overlay';
 import { useSession } from '@/state/session';
+import { arText, digitAfterDot, rtlParts } from '@/test-utils/arabic';
 import { confirmCopy, threadFromRows, useChat } from '../useChat';
 
 // Phase 8 Task 5: outside demo the Chat screen runs the on-device tool loop against the real database.
@@ -101,6 +102,13 @@ test('the confirm copy for each write, in all three languages', () => {
   expect(confirmCopy('log_cash', { amount_cents: 450, category: 'koffie', note: 'markt' }, 'Koffie', 'nl')).toEqual({ title: 'Contant noteren?', body: '€ 4,50 · Koffie · markt. De assistent past alleen iets aan als je dat toestaat.' });
   expect(confirmCopy('acknowledge_alert', { id: 3 }, null, 'en')).toEqual({ title: 'Mark the Inbox item as read?', body: 'The Assistant only changes something if you allow it.' });
   expect(confirmCopy('add_to_wishlist', { label: 'Koptelefoon', amount_cents: 24900 }, null, 'ar').title).toBe('هل تضيفه إلى أمنياتك؟');
+});
+
+// A category the owner named in Latin letters: the line is right to left all the same, or the dot would stand beside the digits of the amount.
+test('the cash to log in Arabic: the amount, the category and the note in one right-to-left line', () => {
+  const [line] = confirmCopy('log_cash', { amount_cents: 450, category: 'x', note: 'markt' }, 'Kampeerclub', 'ar').body.split('. ');
+  expect(rtlParts(line)).toEqual([arText('٤٫٥٠ يورو'), 'Kampeerclub', 'markt']);
+  expect(digitAfterDot(line)).toBe(false);
 });
 
 test('threadFromRows pairs each answered question with its answer and tools; an unanswered one is left out', () => {

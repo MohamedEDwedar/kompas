@@ -1,5 +1,7 @@
 
-      <!-- ================= TODAY (data) ================= -->
+      <!-- ================= TODAY (data) =================
+           Coming up (Clarity C6): the next three items of the Agenda, the same rows and words; a payment opens its own page, an appointment its
+           sheet, "All" the Agenda. Shown on every Today with something ahead, not in the first run or without a payday. -->
       <section class="screen sky" id="s-today" data-tab="today" data-fab="1" data-component="Screen/Today">
         <div class="header area" data-component="AreaHeader">
           <button class="icon-btn menu" aria-label="Menu" onclick="openSheet('sh-menu')"><svg class="i"><use href="#i-menu"/></svg></button>
@@ -23,6 +25,13 @@
             <button class="fig" onclick="go('plan-liabilities')"><div class="k">Outstanding</div><div class="n t-figure">€ 412,00</div><div class="mini-track" style="--c:var(--cat-openstaand)"><i style="width:25%"></i><i class="dim" style="width:75%"></i></div><div class="m">Klarna · Zalando € 103 · Coolblue € 309</div></button>
           </div>
           <div id="today-spend" style="margin-top:10px"></div>
+
+          <div class="section-header"><span class="t-section">Coming up</span><a href="#" onclick="go('agenda');return false">All</a></div>
+          <div class="list card" data-component="ComingUp">
+            <button class="row two" onclick="go('plan-fixed-detail-contract')"><div class="main"><div class="l1"><span class="name" dir="auto">Odido</span></div><div class="l2"><span>15 Sep</span><span class="chip sm">Certain</span></div></div><span class="t-amount">€ 27,00</span></button>
+            <button class="row two" onclick="openSheet('sh-agenda-detail')"><div class="main"><div class="l1"><span class="name" translate="no" dir="auto">Tandarts — controle</span></div><div class="l2"><span><span>16 Sep</span> · <span dir="ltr">10:30</span></span></div></div></button>
+            <button class="row two" onclick="go('plan-fixed-detail')"><div class="main"><div class="l1"><span class="name" dir="auto">Rent</span></div><div class="l2"><span>24 Sep</span><span class="chip sm">Certain</span></div></div><span class="t-amount">€ 1.150,00</span></button>
+          </div>
 
           <div class="section-header"><span class="t-section">Budgets <small>11 days left</small></span><a href="#" onclick="go('plan-budgets');return false">All</a></div>
           <div class="cat-grid" id="today-cats"></div>
@@ -101,6 +110,12 @@
               <div class="ringcol"><span id="hero-ring-payday" data-component="CompassRing"></span><span>day 1 of 31</span></div>
             </div>
           </button>
+          <div class="section-header"><span class="t-section">Coming up</span><a href="#" onclick="go('agenda');return false">All</a></div>
+          <div class="list card" data-component="ComingUp">
+            <button class="row two" onclick="go('plan-fixed-detail-contract')"><div class="main"><div class="l1"><span class="name" dir="auto">Odido</span></div><div class="l2"><span>15 Sep</span><span class="chip sm">Certain</span></div></div><span class="t-amount">€ 27,00</span></button>
+            <button class="row two" onclick="openSheet('sh-agenda-detail')"><div class="main"><div class="l1"><span class="name" translate="no" dir="auto">Tandarts — controle</span></div><div class="l2"><span><span>16 Sep</span> · <span dir="ltr">10:30</span></span></div></div></button>
+            <button class="row two" onclick="go('plan-fixed-detail')"><div class="main"><div class="l1"><span class="name" dir="auto">Rent</span></div><div class="l2"><span>24 Sep</span><span class="chip sm">Certain</span></div></div><span class="t-amount">€ 1.150,00</span></button>
+          </div>
           <div class="section-header"><span class="t-section">Budgets</span><a href="#" onclick="go('plan-budgets');return false">All</a></div>
           <div class="cat-grid" id="today-cats-payday"></div>
           <div class="t-meta ink-2" data-component="SyncStatus" style="margin-top:16px;display:flex;align-items:center;gap:8px"><span class="spin"></span>updating…</div>
@@ -128,6 +143,12 @@
           <div class="figs" data-component="FigureTile">
             <div class="fig"><div class="k">Balance</div><div class="n t-figure">€ 940,00</div><div class="m">3 days ago</div></div>
             <button class="fig" onclick="go('plan-fixed-detail')"><div class="k">Fixed costs <span>still to pay</span></div><div class="n t-figure">€ 1.150,00</div><div class="m">Rent, 24 Sep <span class="chip over sm">€ 210 short</span></div></button>
+          </div>
+          <div class="section-header"><span class="t-section">Coming up</span><a href="#" onclick="go('agenda');return false">All</a></div>
+          <div class="list card" data-component="ComingUp">
+            <button class="row two" onclick="go('plan-fixed-detail-contract')"><div class="main"><div class="l1"><span class="name" dir="auto">Odido</span></div><div class="l2"><span>15 Sep</span><span class="chip sm">Certain</span></div></div><span class="t-amount">€ 27,00</span></button>
+            <button class="row two" onclick="openSheet('sh-agenda-detail')"><div class="main"><div class="l1"><span class="name" translate="no" dir="auto">Tandarts — controle</span></div><div class="l2"><span><span>16 Sep</span> · <span dir="ltr">10:30</span></span></div></div></button>
+            <button class="row two" onclick="go('plan-fixed-detail')"><div class="main"><div class="l1"><span class="name" dir="auto">Rent</span></div><div class="l2"><span>24 Sep</span><span class="chip sm">Certain</span></div></div><span class="t-amount">€ 1.150,00</span></button>
           </div>
           <div class="section-header"><span class="t-section">Budgets</span><a href="#" onclick="go('plan-budgets');return false">All</a></div>
           <div class="cat-grid" id="today-cats-negative"></div>
@@ -187,6 +208,13 @@
           </div>
           <div id="today-spend-unk" style="margin-top:10px"></div>
 
+          <div class="section-header"><span class="t-section">Coming up</span><a href="#" onclick="go('agenda');return false">All</a></div>
+          <div class="list card" data-component="ComingUp">
+            <button class="row two" onclick="go('plan-fixed-detail-contract')"><div class="main"><div class="l1"><span class="name" dir="auto">Odido</span></div><div class="l2"><span>15 Sep</span><span class="chip sm">Certain</span></div></div><span class="t-amount">€ 27,00</span></button>
+            <button class="row two" onclick="openSheet('sh-agenda-detail')"><div class="main"><div class="l1"><span class="name" translate="no" dir="auto">Tandarts — controle</span></div><div class="l2"><span><span>16 Sep</span> · <span dir="ltr">10:30</span></span></div></div></button>
+            <button class="row two" onclick="go('plan-fixed-detail')"><div class="main"><div class="l1"><span class="name" dir="auto">Rent</span></div><div class="l2"><span>24 Sep</span><span class="chip sm">Certain</span></div></div><span class="t-amount">€ 1.150,00</span></button>
+          </div>
+
           <div class="section-header"><span class="t-section">Budgets <small>11 days left</small></span><a href="#" onclick="go('plan-budgets');return false">All</a></div>
           <div class="cat-grid" id="today-cats-unk"></div>
 
@@ -221,6 +249,13 @@
           </div>
           <div id="today-spend-soon" style="margin-top:10px"></div>
 
+          <div class="section-header"><span class="t-section">Coming up</span><a href="#" onclick="go('agenda');return false">All</a></div>
+          <div class="list card" data-component="ComingUp">
+            <button class="row two" onclick="go('plan-fixed-detail-contract')"><div class="main"><div class="l1"><span class="name" dir="auto">Odido</span></div><div class="l2"><span>15 Sep</span><span class="chip sm">Certain</span></div></div><span class="t-amount">€ 27,00</span></button>
+            <button class="row two" onclick="openSheet('sh-agenda-detail')"><div class="main"><div class="l1"><span class="name" translate="no" dir="auto">Tandarts — controle</span></div><div class="l2"><span><span>16 Sep</span> · <span dir="ltr">10:30</span></span></div></div></button>
+            <button class="row two" onclick="go('plan-fixed-detail')"><div class="main"><div class="l1"><span class="name" dir="auto">Rent</span></div><div class="l2"><span>24 Sep</span><span class="chip sm">Certain</span></div></div><span class="t-amount">€ 1.150,00</span></button>
+          </div>
+
           <div class="section-header"><span class="t-section">Budgets <small>11 days left</small></span><a href="#" onclick="go('plan-budgets');return false">All</a></div>
           <div class="cat-grid" id="today-cats-soon"></div>
 
@@ -254,6 +289,13 @@
             <button class="fig" onclick="go('plan-liabilities')"><div class="k">Outstanding</div><div class="n t-figure">€ 412,00</div><div class="mini-track" style="--c:var(--cat-openstaand)"><i style="width:25%"></i><i class="dim" style="width:75%"></i></div><div class="m">Klarna · Zalando € 103 · Coolblue € 309</div></button>
           </div>
           <div id="today-spend-expired" style="margin-top:10px"></div>
+
+          <div class="section-header"><span class="t-section">Coming up</span><a href="#" onclick="go('agenda');return false">All</a></div>
+          <div class="list card" data-component="ComingUp">
+            <button class="row two" onclick="go('plan-fixed-detail-contract')"><div class="main"><div class="l1"><span class="name" dir="auto">Odido</span></div><div class="l2"><span>15 Sep</span><span class="chip sm">Certain</span></div></div><span class="t-amount">€ 27,00</span></button>
+            <button class="row two" onclick="openSheet('sh-agenda-detail')"><div class="main"><div class="l1"><span class="name" translate="no" dir="auto">Tandarts — controle</span></div><div class="l2"><span><span>16 Sep</span> · <span dir="ltr">10:30</span></span></div></div></button>
+            <button class="row two" onclick="go('plan-fixed-detail')"><div class="main"><div class="l1"><span class="name" dir="auto">Rent</span></div><div class="l2"><span>24 Sep</span><span class="chip sm">Certain</span></div></div><span class="t-amount">€ 1.150,00</span></button>
+          </div>
 
           <div class="section-header"><span class="t-section">Budgets <small>11 days left</small></span><a href="#" onclick="go('plan-budgets');return false">All</a></div>
           <div class="cat-grid" id="today-cats-expired"></div>

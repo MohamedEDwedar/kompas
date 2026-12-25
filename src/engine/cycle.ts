@@ -47,11 +47,11 @@ export function cycleForDay(payday: number | null, day: string, salaryDates?: st
   if (payday == null) {
     return build(new Date(today.getFullYear(), today.getMonth(), 1), new Date(today.getFullYear(), today.getMonth() + 1, 1), today, 'calendar');
   }
-  let start = snap(clampedDate(today.getFullYear(), today.getMonth(), payday), salaryDates);
-  if (start > today) start = snap(clampedDate(today.getFullYear(), today.getMonth() - 1, payday), salaryDates);
-  // The next salary may arrive early too: then this cycle ends the day before it.
-  const next = snap(clampedDate(start.getFullYear(), start.getMonth() + 1, payday), salaryDates);
-  return build(start, next, today, 'payday');
+  // The payday of the month `n` months from this one, as the salary moved it. Counted by the payday's own month, not the one it was
+  // paid in: the salary of 1 November can come on 30 October. The next one may come early too: then this cycle ends the day before it.
+  const paydayIn = (n: number) => snap(clampedDate(today.getFullYear(), today.getMonth() + n, payday), salaryDates);
+  const k = paydayIn(1) <= today ? 1 : paydayIn(0) <= today ? 0 : -1;
+  return build(paydayIn(k), paydayIn(k + 1), today, 'payday');
 }
 
 // Transactions' Period chip: the days each choice covers (inclusive ISO); 'all' has none.

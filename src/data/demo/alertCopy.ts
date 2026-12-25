@@ -12,7 +12,7 @@ export interface AlertCopyEntry {
   link: string | null;
   // Set only for an alert that is interactive but has nowhere to navigate — prototype/parts/4-insights-settings.html's
   // Energie row is the one demo case (`onclick="toast(...)"`, not `go(...)`). Every other alert with `link: null`
-  // (Zalando, "€ 23 vandaag", Sparen, Koffie, APK, Ziggo, Bankkoppeling) has no onclick at all in the prototype —
+  // (Zalando, "€ 23 vandaag", Sparen, Koffie, Ziggo, Bankkoppeling) has no onclick at all in the prototype —
   // AlertRow renders those as plain, unpressable rows (useInbox/Inbox.tsx).
   toastId?: string;
 }
@@ -36,8 +36,8 @@ export const ALERT_COPY: Record<string, AlertCopyEntry> = {
     bodyId: 'new-invoice-via-e-mail-fixed-cost-updated',
     link: '/plan/fixed',
   },
-  // These seven (savings_not_moved, refund_received, daily_allowance, leak_summary, commitment_risk,
-  // commitment_due, bank_session_expiring) are all the prototype's plain read rows with no onclick at
+  // These six (savings_not_moved, refund_received, daily_allowance, leak_summary, commitment_due,
+  // bank_session_expiring) are all the prototype's plain read rows with no onclick at
   // all — link: null, no toastId, so Inbox.tsx renders them unpressable.
   'savings_not_moved:2026-08-24': {
     titleId: 'savings-not-seen-this-period',
@@ -57,11 +57,6 @@ export const ALERT_COPY: Record<string, AlertCopyEntry> = {
   'leak_summary:koffie': {
     titleId: 'coffee-out-eur-38-this-period',
     bodyId: '9-times-median-eur-4-20-biggest-leak',
-    link: null,
-  },
-  'commitment_risk:apk': {
-    titleId: 'mot-maintenance-in-24-days-not-covered',
-    bodyId: 'eur-400-expected-eur-264-set-aside',
     link: null,
   },
   'commitment_due:ziggo-2026-09-10': {
