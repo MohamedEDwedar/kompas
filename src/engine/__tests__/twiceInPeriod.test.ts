@@ -3,6 +3,7 @@ import { commitmentRisks, cycleQuantities, payingDebit, type CommitmentRow, type
 import { cycleFor } from '../cycle';
 import { instalmentsDue, type LiabilityFacts } from '../outstanding';
 import { occurrencesBetween } from '../occurrence';
+import { addDays } from '@/lib/dateMath';
 import { applyShares, syntheticIds } from '@/sharing/yourShare';
 
 // C7 M-e: a salary that comes early makes a period longer than a month, and a monthly bill can fall due in it twice. Both are to be paid, but Left to spend takes it off
@@ -88,4 +89,46 @@ test("a partner's line: each settle-up pays one of the two", () => {
   // Due and the Agenda show the one that is left.
   const days = (paidIds: number[]) => commitmentPayments({ commitments: [theirs], paidIds, cycle: NOV, today: '2026-10-30', to: '2026-12-15' }).map((p) => p.day);
   expect([days([]), days([id]), days([id, id])]).toEqual([['2026-10-31', '2026-11-30'], ['2026-11-30'], []]);
+});
+
+// K-13: a payday on the 29th to 31st moves with a short month, and a bill just before it then falls in no period of that month and twice in the next. Nothing was held back
+// for the first one, so both are to come off. Of two only the one before the payday itself is of the period before (K-9): there the salary came early.
+describe('a bill just before a payday at the end of the month', () => {
+  const on = (payday: number, day: string, salaries: string[] = []) => cycleFor(payday, new Date(`${day}T12:00:00Z`), salaries);
+  const taken = (dueDay: number, cycle: typeof NOV) => of(rent({ dueDay }), {}, cycle).fixedForLeftCents / 100000;
+
+  test('payday the 30th, a bill of the 29th: none in the period of February, and both in that of March', () => {
+    const feb = on(30, '2027-02-10'), mar = on(30, '2027-03-10');
+    expect([feb.start, feb.end, mar.start, mar.end]).toEqual(['2027-01-30', '2027-02-27', '2027-02-28', '2027-03-29']);
+    expect([taken(29, feb), taken(29, mar)]).toEqual([0, 2]);
+    expect(of(rent({ dueDay: 29 }), {}, mar).fixedForLeft).toEqual([{ id: 1, label: 'Huur', amountCents: 100000 }, { id: 1, label: 'Huur', amountCents: 100000 }]);
+  });
+
+  test('payday the 31st, a bill of the 30th: the same after every month of 30 days', () => {
+    expect([taken(30, on(31, '2027-04-10')), taken(30, on(31, '2027-05-10')), taken(30, on(31, '2027-06-10'))]).toEqual([0, 2, 0]);
+  });
+
+  test('over two years every bill comes off once, whatever the payday and its own day', () => {
+    const wrong: string[] = [];
+    for (const payday of [1, 24, 28, 29, 30, 31]) for (const dueDay of [1, 23, 27, 28, 29, 30, 31]) {
+      const first = on(payday, '2026-06-15').start;
+      let n = 0, day = first;
+      while (day < '2028-06-01') { const c = on(payday, day); n += taken(dueDay, c); day = c.nextPayday; }
+      const bills = occurrencesBetween(rent({ dueDay }), first, addDays(day, -1)).length;
+      if (n !== bills) wrong.push(`payday ${payday}, bill of the ${dueDay}: ${n} of ${bills}`);
+    }
+    expect(wrong).toEqual([]);
+  });
+
+  test('with a salary that comes early: the bill before the payday itself is of the period before, the one after it is not', () => {
+    const early = on(30, '2027-03-10', ['2027-02-26']); // of Sunday 28 February, on the Friday
+    expect([early.start, early.end]).toEqual(['2027-02-26', '2027-03-29']);
+    expect([taken(26, early), taken(27, early), taken(28, early), taken(29, early)]).toEqual([1, 1, 2, 2]);
+  });
+
+  test('a loan too', () => {
+    const loan: LiabilityFacts = { id: 9, label: 'Lening', balanceKnown: true, balanceCents: 500000, instalmentCents: 10000, dueDay: 29, schedule: [] };
+    expect(instalmentsDue([loan], on(30, '2027-02-10'))).toEqual([]);
+    expect(instalmentsDue([loan], on(30, '2027-03-10')).map((x) => x.date)).toEqual(['2027-02-28', '2027-03-29']);
+  });
 });
