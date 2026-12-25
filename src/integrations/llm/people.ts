@@ -1,4 +1,5 @@
 import { NAME_WITHHELD } from '@/integrations/ai/classifyQuestions';
+import everyday from '../../../config/everydayWords.json';
 
 // K-1, K-8 (known problems, part three): the names of people do not go to the owner's model, and the owner still reads them. What is sent holds a code, "[p-1]", in place
 // of each name; what comes back is turned back before a tool runs, before the owner is asked and before the answer is kept and shown. One set of codes serves one question
@@ -35,10 +36,10 @@ export interface Codes {
 const LETTERS = '\\p{L}\\p{M}\\p{N}';
 const HYPHEN = '[-‐‑‒–—−_]';
 const DIGIT = '[0-9٠-٩۰-۹]';
-// "[p-1]" and what a model makes of it: "[P 1]", "p-1", Arabic digits.
-const GIVEN = `\\[\\s*p\\s*${HYPHEN}?\\s*(${DIGIT}+)\\s*\\]|(?<![${LETTERS}])\\[?p${HYPHEN}(${DIGIT}+)\\]?(?![${LETTERS}])`;
+// "[p-1]" and what a model makes of it: "[P 1]", "\[p-1\]", "p-1", Arabic digits. Without brackets it is no part of a word ("op-1"), but an Arabic prefix joins on ("لp-1").
+const GIVEN = `\\\\*\\[\\s*p\\s*${HYPHEN}?\\s*(${DIGIT}+)\\s*\\\\*\\]|(?<![A-Za-z\u00c0-\u024f\u0300-\u036f\\p{N}])\\[?p${HYPHEN}(${DIGIT}+)\\]?(?![${LETTERS}])`;
 // What it changed into something else: "[Person 1]", "[persoon-2]", "[x-1]". Never a code that was given out.
-const CHANGED = `\\[\\s*(?:(?:person|persoon|people|payee|name|naam|code|شخص|اسم)\\s*${HYPHEN}?|\\p{L}{1,10}${HYPHEN})\\s*${DIGIT}+\\s*\\]`;
+const CHANGED = `\\\\*\\[\\s*(?:(?:person|persoon|people|payee|name|naam|code|شخص|اسم)\\s*${HYPHEN}?|\\p{L}{1,10}${HYPHEN})\\s*${DIGIT}+\\s*\\\\*\\]`;
 const codeLike = () => new RegExp(`${GIVEN}|${CHANGED}`, 'giu');
 const numberOf = (s: string) => Number([...s].map((d) => { const c = d.charCodeAt(0); return c >= 0x6f0 ? c - 0x6f0 : c >= 0x660 ? c - 0x660 : d; }).join(''));
 
@@ -49,13 +50,39 @@ const wordsOf = (text: string): Word[] => [...text.matchAll(new RegExp(`[${LETTE
 /** One code per name, in capitals or not. Another spelling ("L. Anker") is another name: a label has to come back as it is written. */
 const sameName = (name: string) => name.toLowerCase().replace(/\s+/g, ' ').trim();
 const keyOf = (name: string) => wordsOf(name).map((w) => w.fold).join(' ');
+/**
+ * The names the model means by a word, among those of the rows it can get: it reads codes, so it cannot leave out the ones it did not mean (K-22). Names that hold it as a
+ * word of their own, accents and capitals aside ("jan": "Jan de Boer"); only without any, those with it inside another word ("L. Jansen"), and that is `loose`.
+ */
+export function namesWith(names: readonly string[], asked: string): { names: string[]; loose: boolean } {
+  const word = keyOf(asked);
+  const own = names.filter((n) => ` ${keyOf(n)} `.includes(` ${word} `));
+  const found = own.length || !word ? own : names.filter((n) => keyOf(n).includes(word));
+  return { names: found, loose: found !== own && found.length > 0 };
+}
 /** What may stand between two words of one name: "J. de Vries", "Smit-de Wit", "H & M". */
 const JOINS = /^[\s.'’&/-]{1,4}$/;
+const isUpper = (w: string) => { const c = [...w][0]; return c !== c.toLowerCase(); };
 // A capital, or a script that has none.
-const isCapital = (w: string) => { const c = [...w][0]; return c !== c.toLowerCase() || c.toLowerCase() === c.toUpperCase(); };
+const isCapital = (w: string) => { const c = [...w][0]; return isUpper(w) || c.toLowerCase() === c.toUpperCase(); };
+/** `w` is the word `x`, or that with the s that Dutch puts behind a name ("Annes verjaardag"): where it ends in the text, without that s. */
+const endOf = (w: Word | undefined, x: string): number | null => (w?.fold === x ? w.end : x.length > 2 && w?.fold === `${x}s` ? w.end - 1 : null);
+
+const folded = (lists: string[][]) => new Set(lists.flat().map(fold));
+const LANGS = [everyday.nl, everyday.en, everyday.ar];
+const MONTHS = folded(LANGS.map((l) => l.months));
+const TIME = folded(LANGS.map((l) => l.time)); // "voor" and "from" are not in it: those stand before a person as well
+const EVERYDAY = new Set([...MONTHS, ...folded(LANGS.map((l) => l.words))]);
+/** Whether the words around a month say that it is one: "in Jan", "5 May", "May 2026". */
+function isDate(words: Word[], i: number, text: string): boolean {
+  const before = words[i - 1], after = words[i + 1];
+  const number = (w: Word) => (/^\p{N}{1,4}$/u.test(w.raw) ? numberOf(w.raw) : 0);
+  const day = !!before && /^[\s.]{1,3}$/.test(text.slice(before.end, words[i].at)) && (TIME.has(before.fold) || (number(before) >= 1 && number(before) <= 31));
+  return day || (!!after && /^[\s.,]{1,3}$/.test(text.slice(words[i].end, after.at)) && number(after) >= 1900 && number(after) < 2100);
+}
 
 // First words that are no first name: titles, particles, articles, and what a body calls itself.
-const NO_FIRST_NAME = new Set(['hr', 'mw', 'mr', 'ms', 'dr', 'ir', 'jr', 'de', 'la', 'le', 'du', 'da', 'di', 'el', 'al', 'in', 'op', 'te', 'st', 'heer', 'dhr', 'mevrouw', 'mevr', 'mrs', 'mej', 'familie', 'fam', 'erven', 'van', 'von', 'der', 'den', 'des', 'ten', 'ter', 'het', 'een', 'the', 'and', 'abu', 'bin', 'ibn',
+const NO_FIRST_NAME = new Set(['en', 'of', 'hr', 'mw', 'mr', 'ms', 'dr', 'ir', 'jr', 'de', 'la', 'le', 'du', 'da', 'di', 'el', 'al', 'in', 'op', 'te', 'st', 'heer', 'dhr', 'mevrouw', 'mevr', 'mrs', 'mej', 'familie', 'fam', 'erven', 'van', 'von', 'der', 'den', 'des', 'ten', 'ter', 'het', 'een', 'the', 'and', 'abu', 'bin', 'ibn',
   'stichting', 'vereniging', 'gemeente', 'provincie', 'waterschap', 'maatschap', 'praktijk', 'bakkerij', 'restaurant', 'garage', 'kapsalon', 'school', 'hotel']);
 /** The first name of a name that reads as a person's: letters only, two to five words, and no initial. */
 function firstNameOf(name: Word[]): string | null {
@@ -64,7 +91,7 @@ function firstNameOf(name: Word[]): string | null {
 }
 
 /** A tool's fields that hold one name of a payment or a shop: such a name is a person's as a whole, or nobody's. */
-const NAME_FIELDS = new Set(['merchant', 'store', 'suggestions']);
+export const NAME_FIELDS = new Set(['merchant', 'store', 'suggestions']);
 /** Fields that are keys of the app, and are read back as they are. */
 const KEYS = new Set(['category', 'link']);
 
@@ -105,18 +132,28 @@ export function codesFor(names: KnownNames): Codes {
     return `[p-${n}]`;
   };
 
-  const hideNames = (text: string, own: boolean): string => {
+  /** `start`: `text` is where the owner's question begins. */
+  const hideNames = (text: string, own: boolean, start: boolean): string => {
     const words = wordsOf(text);
     let out = '', from = 0;
+    // Whether the word at `i`, up to `end`, stands there as a name. A word that has a code already was a name before, so it is one in small letters too: the answer has a
+    // first name as the owner typed it, and goes out again with the next question (C-1). An everyday word is stricter (K-23).
+    const isName = (i: number, end: number): boolean => {
+      const w = words[i], raw = text.slice(w.at, end);
+      if (!EVERYDAY.has(fold(raw))) return own || isCapital(raw) || numbers.has(sameName(raw));
+      return isUpper(raw) && !(start && i === 0 && end === w.end) && !(MONTHS.has(fold(raw)) && isDate(words, i, text));
+    };
     for (let i = 0; i < words.length; i++) {
       const w = words[i];
-      const hit = byFirst.get(w.fold)?.find((e) => e.words.every((x, n) => words[i + n]?.fold === x && (n === 0 || JOINS.test(text.slice(words[i + n - 1].end, words[i + n].at)))));
-      const last = hit ? words[i + hit.words.length - 1] : w;
+      const hit = byFirst.get(w.fold)?.find((e) => e.words.every((x, n) => (n === e.words.length - 1 ? endOf(words[i + n], x) !== null : words[i + n]?.fold === x)
+        && (n === 0 || JOINS.test(text.slice(words[i + n - 1].end, words[i + n].at)))));
+      const single = alone.has(w.fold) ? w.fold : w.fold.slice(0, -1);
+      const end = hit ? endOf(words[i + hit.words.length - 1], hit.words[hit.words.length - 1]) : alone.has(single) ? endOf(w, single) : null;
       // Not "Lisa" of "Lisa-Marie": a whole word.
       const whole = !/[\p{L}\p{N}][-‐‑]$/u.test(text.slice(0, w.at)) && !/^[-‐‑]\p{L}/u.test(text.slice(w.end));
-      if (hit ? hit.person : alone.has(w.fold) && whole && (own || isCapital(w.raw))) {
-        out += text.slice(from, w.at) + code(text.slice(w.at, last.end));
-        from = last.end;
+      if (end !== null && (hit ? hit.person : whole && isName(i, end))) {
+        out += text.slice(from, w.at) + code(text.slice(w.at, end));
+        from = end;
       }
       if (hit) i += hit.words.length - 1;
     }
@@ -125,14 +162,15 @@ export function codesFor(names: KnownNames): Codes {
   const hide = (text: string, own = false): string => {
     let out = '', from = 0;
     for (const m of text.matchAll(codeLike())) { // text that looks like a code gets one of its own, so that it comes back as it was
-      out += hideNames(text.slice(from, m.index), own) + code(m[0]);
+      out += hideNames(text.slice(from, m.index), own, own && from === 0) + code(m[0]);
       from = m.index! + m[0].length;
     }
-    return out + hideNames(text.slice(from), own);
+    return out + hideNames(text.slice(from), own, own && from === 0);
   };
   const hideIn = (value: unknown, field = ''): unknown => {
     if (value instanceof PersonName) return code(value.name);
-    if (typeof value === 'string') return KEYS.has(field) ? value : !NAME_FIELDS.has(field) ? hide(value) : persons.has(keyOf(value)) ? code(value) : value;
+    // The name of a shop stays as it is; only what reads as a code in it ("Parkeergarage P-1") gets one of its own, or it would come back as somebody's name.
+    if (typeof value === 'string') return KEYS.has(field) ? value : !NAME_FIELDS.has(field) ? hide(value) : persons.has(keyOf(value)) ? code(value) : value.replace(codeLike(), (found) => code(found));
     if (Array.isArray(value)) return value.map((v) => hideIn(v, field));
     if (value && typeof value === 'object') return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, hideIn(v, k)]));
     return value;

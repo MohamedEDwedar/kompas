@@ -15,8 +15,8 @@ import { cycleLeaks } from '@/data/repos/leaks';
 import { listLiabilities } from '@/data/repos/liabilities';
 import { loadDue } from '@/data/repos/payments';
 import { listCalendarEvents } from '@/data/repos/provisions';
-import { itemKindTotals, listReceiptItems } from '@/data/repos/receipts';
-import { listCategories, listTransactions } from '@/data/repos/transactions';
+import { itemKindTotals, listReceiptItems, receiptShops } from '@/data/repos/receipts';
+import { listCategories, listTransactions, paymentNames } from '@/data/repos/transactions';
 import { addDays, amsterdamYearMonth, monthlyOn } from '@/lib/dateMath';
 import { amsterdamDay } from '@/lib/dates';
 import { findStore, linkKeyFor } from '@/services/stores/find';
@@ -25,7 +25,7 @@ import { personNamedKeys } from '@/services/stores/identity';
 import { storePurchases } from '@/services/stores/purchases';
 import { payLaterProviders } from '@/lib/paylater';
 import { pathParam } from '@/navigation/pathParam';
-import { PersonName } from '../people';
+import { namesWith, PersonName } from '../people';
 import { cycleAt, defineTool, envelope, type ToolCtx } from '../tools';
 
 // Phase 8 Task 2 (phone spec §13.3, build spec §21/§26.5/§27.7): the read-only tools. Each one maps
@@ -73,14 +73,15 @@ defineTool({
 
 defineTool({
   name: 'query_transactions',
-  description: 'Bank transactions in a date range (from/to yyyy-MM-dd, inclusive), newest first, optionally one category key or a merchant name. amount_cents is integer cents, negative = spent. min_cents/max_cents filter on the size of the amount. Max 50 rows; narrow the range or category for more detail.',
+  description: 'Bank transactions in a date range (from/to yyyy-MM-dd, inclusive), newest first, optionally one category key or a merchant name. amount_cents is integer cents, negative = spent. min_cents/max_cents filter on the size of the amount. Max 50 rows; narrow the range or category for more detail. loose_match true: no name holds the merchant name you gave as a word of its own and these hold it inside another word, so they can be somebody else; say so.',
   input: z.object({ from: day, to: day, category: z.string().optional(), merchant: z.string().max(60).optional(), min_cents: z.number().int().min(0).optional(), max_cents: z.number().int().min(0).optional(), limit: z.number().int().min(1).max(50).default(50) }).strip(),
   run: async (a, ctx) => {
-    const rows = await listTransactions(ctx.db, { cycleStart: a.from, cycleEnd: a.to, categoryId: a.category ? await categoryId(ctx, a.category) : undefined, nameSearch: a.merchant, minAbsCents: a.min_cents, maxAbsCents: a.max_cents, limit: a.limit });
+    const found = a.merchant ? namesWith(await paymentNames(ctx.db, a), a.merchant) : null;
+    const rows = await listTransactions(ctx.db, { cycleStart: a.from, cycleEnd: a.to, categoryId: a.category ? await categoryId(ctx, a.category) : undefined, names: found?.names, minAbsCents: a.min_cents, maxAbsCents: a.max_cents, limit: a.limit });
     const people = await personNamedKeys(ctx.db, [...new Set(rows.map((r) => r.merchantKey))]);
     // A row that has no name yet shows the bank's whole text on the screens: that is no name to give.
     const merchant = (r: (typeof rows)[number]) => (r.displayName === r.descriptionRaw ? null : payee(r.merchantKey, r.displayName, people));
-    return envelope(ctx, 0, { rows: rows.map((r) => ({ date: r.bookingDate, merchant: merchant(r), category: r.categoryKey, amount_cents: r.amountCents, has_receipt: r.receiptId != null, needs_review: r.needsReview })) });
+    return envelope(ctx, 0, { rows: rows.map((r) => ({ date: r.bookingDate, merchant: merchant(r), category: r.categoryKey, amount_cents: r.amountCents, has_receipt: r.receiptId != null, needs_review: r.needsReview })), ...(found?.loose && { loose_match: true }) });
   },
 });
 
@@ -98,11 +99,12 @@ defineTool({
 
 defineTool({
   name: 'get_receipt_items',
-  description: 'Lines on receipts in a date range (yyyy-MM-dd, inclusive), newest first, optionally one shop name or item kind (staple, fresh, snack, drink, alcohol, ready_meal, household, personal_care, nonfood, other). price_cents is the line total in integer cents. Max 100 rows.',
+  description: 'Lines on receipts in a date range (yyyy-MM-dd, inclusive), newest first, optionally one shop name or item kind (staple, fresh, snack, drink, alcohol, ready_meal, household, personal_care, nonfood, other). price_cents is the line total in integer cents. Max 100 rows. loose_match true: no shop holds the name you gave as a word of its own and these hold it inside another word, so they can be another shop; say so.',
   input: z.object({ from: day, to: day, merchant: z.string().max(60).optional(), item_kind: z.enum(KINDS).optional(), limit: z.number().int().min(1).max(100).default(100) }).strip(),
   run: async (a, ctx) => {
-    const items = await listReceiptItems(ctx.db, { from: a.from, to: a.to, merchant: a.merchant, kind: a.item_kind, limit: a.limit });
-    return envelope(ctx, 0, { items: items.map((x) => ({ date: x.date, merchant: x.merchant, name: x.name, kind: x.kind, price_cents: x.priceCents })) });
+    const found = a.merchant ? namesWith(await receiptShops(ctx.db, a), a.merchant) : null;
+    const items = await listReceiptItems(ctx.db, { from: a.from, to: a.to, merchants: found?.names, kind: a.item_kind, limit: a.limit });
+    return envelope(ctx, 0, { items: items.map((x) => ({ date: x.date, merchant: x.merchant, name: x.name, kind: x.kind, price_cents: x.priceCents })), ...(found?.loose && { loose_match: true }) });
   },
 });
 
@@ -351,7 +353,7 @@ defineTool({
 // name (a transfer payee's without a legal form) in the name, key or link.
 defineTool({
   name: 'store_spend',
-  description: 'Spend at one shop or service, named as the owner says it (e.g. "ah", "bol.com", "Kruidvat"), between from and to (yyyy-MM-dd, inclusive; default the current pay cycle). total_cents is integer cents spent there with refunds subtracted, each purchase counted once across the bank, receipts, order e-mails and pay-later; count is the number of purchases. link opens the store in the app (null when there is none). An unknown store gives error not_found with up to 3 suggestions.',
+  description: 'Spend at one shop or service, named as the owner says it (e.g. "ah", "bol.com", "Kruidvat"), between from and to (yyyy-MM-dd, inclusive; default the current pay cycle). total_cents is integer cents spent there with refunds subtracted, each purchase counted once across the bank, receipts, order e-mails and pay-later; count is the number of purchases. link opens the store in the app (null when there is none). An unknown store gives error not_found with up to 3 suggestions. loose_match true: no shop is called so and this one only looks like it; say so.',
   input: z.object({ store: z.string().min(1).max(60), from: day.optional(), to: day.optional() }).strip(),
   run: async (a, ctx) => {
     const c = cycleAt(ctx, 0);
@@ -360,10 +362,12 @@ defineTool({
     const range = { from: a.from ?? c.start, to: a.to ?? c.end };
     const ps = await storePurchases(ctx.db, found.store.key, range);
     const people = await personNamedKeys(ctx.db);
-    const key = await linkKeyFor(ctx.db, found.store.key, people);
+    const name = payee(found.store.key, found.store.name, people);
+    const key = typeof name === 'string' ? await linkKeyFor(ctx.db, found.store.key, people) : null; // the key of a receipt can hold the name of a person
     return envelope(ctx, 0, {
-      store: { key, name: payee(found.store.key, found.store.name, people) }, from: range.from, to: range.to,
+      store: { key, name }, from: range.from, to: range.to,
       total_cents: ps.reduce((s, p) => s + p.cents, 0), count: ps.filter((p) => p.status !== 'refunded').length, link: key ? `/shopping/shops/${pathParam(key)}` : null,
+      ...(found.loose && { loose_match: true }),
     });
   },
 });

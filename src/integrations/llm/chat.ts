@@ -1,10 +1,11 @@
 import type { Db } from '@/data/db';
 import { appendMessage, currentThreadId, listMessages, type ChatMessageRow } from '@/data/repos/chat';
 import { t, tr } from '@/i18n';
+import { NAME_WITHHELD } from '@/integrations/ai/classifyQuestions';
 import { log } from '@/lib/log';
 import { knownNames } from '@/services/people';
 import type { Lang } from '@/state/session';
-import { codesFor, type Codes } from './people';
+import { codesFor, NAME_FIELDS, type Codes } from './people';
 import { CHAT_PROMPT_VERSION, systemPrompt } from './prompts/chat';
 import { registry, runTool, toolSpecs, type ToolCtx } from './tools';
 import { routeChat } from './chatRouting';
@@ -34,11 +35,13 @@ export const chatLlm = (db: Db): ChatLlm => async (messages, tools) => {
 
 export async function runChat(db: Db, question: string, opts: { ctx: ToolCtx; onEvent: (e: ChatEvent) => void; maxRounds?: number; llm?: ChatLlm; classifierFetch?: typeof fetch }): Promise<string> {
   const { onEvent } = opts;
-  const codes = codesFor(await knownNames(db));
+  const threadId = await currentThreadId(db, opts.ctx.now);
+  const thread = await listMessages(db, threadId);
+  const known = await knownNames(db);
+  const codes = codesFor({ ...known, people: [...known.people, ...namesGiven(thread).filter((n) => n !== NAME_WITHHELD && !known.companies.includes(n))] });
   const ctx: ToolCtx = { ...opts.ctx, codes };
   const llm = opts.llm ?? chatLlm(db);
-  const threadId = await currentThreadId(db, ctx.now);
-  const earlier = answeredTurns(await listMessages(db, threadId), codes);
+  const earlier = answeredTurns(thread, codes);
   await appendMessage(db, { threadId, role: 'user', content: question }, ctx.now);
   const asked = codes.hide(question, true);
   const messages: ModelMessage[] = [system(systemPrompt(ctx.lang)), ...earlier.slice(-HISTORY), user(asked)];
@@ -79,6 +82,21 @@ export async function runChat(db: Db, question: string, opts: { ctx: ToolCtx; on
   log.warn('chat: too many tool rounds');
   onEvent({ type: 'error', message: tr('Too many steps needed. Ask a smaller question.', ctx.lang) });
   return '';
+}
+
+/** The names of payments that the tools gave earlier today. Who was renamed since then is on no list any more, and the old name can still stand in an answer. */
+function namesGiven(rows: ChatMessageRow[]): string[] {
+  const out: string[] = [];
+  const walk = (v: unknown, field: string): void => {
+    if (typeof v === 'string') { if (NAME_FIELDS.has(field)) out.push(v); }
+    else if (Array.isArray(v)) v.forEach((x) => walk(x, field));
+    else if (v && typeof v === 'object') {
+      const nameField = field === 'store' ? 'name' : field === 'leaks' && (v as { kind?: unknown }).kind === 'merchant' ? 'label' : null;
+      for (const [k, x] of Object.entries(v)) walk(x, k === nameField ? 'merchant' : k);
+    }
+  };
+  for (const m of rows) if (m.role === 'tool_result') try { walk(JSON.parse(m.content), ''); } catch { /* no JSON holds no fields */ }
+  return out;
 }
 
 /** Earlier questions with their answers; a question the provider never answered is left out. */

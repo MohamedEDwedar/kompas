@@ -1,4 +1,4 @@
-import { and, asc, count, desc, eq, gte, inArray, isNotNull, isNull, like, lt, lte, ne, notInArray, or, sql, type SQL } from 'drizzle-orm';
+import { and, asc, count, desc, eq, gte, inArray, isNotNull, isNull, lt, lte, ne, notInArray, or, sql, type SQL } from 'drizzle-orm';
 import { allDescriptors, descriptorOf, isSourceId } from '@/integrations/receipts/descriptors';
 import type { Db } from '../db';
 import { atomic } from '../atomic';
@@ -520,12 +520,16 @@ export async function listUnlinkedAround(db: Db, date: string, days: number): Pr
 // Phase 8 (chat, §13.3): receipt lines in a date range, newest first, and the totals per item kind.
 export type ItemKind = NonNullable<typeof receiptItems.$inferSelect.itemKind>;
 const receiptDay = sql<string>`substr(${receipts.purchasedAt}, 1, 10)`;
-export async function listReceiptItems(db: Db, f: { from: string; to: string; merchant?: string; kind?: ItemKind; limit: number }): Promise<{ date: string; merchant: string; name: string; kind: ItemKind; priceCents: number }[]> {
+/** The shops of the receipts of some days. */
+export async function receiptShops(db: Db, days: { from: string; to: string }): Promise<string[]> {
+  return (await db.selectDistinct({ name: receipts.merchant }).from(receipts).where(and(gte(receiptDay, days.from), lte(receiptDay, days.to)))).map((r) => r.name);
+}
+export async function listReceiptItems(db: Db, f: { from: string; to: string; merchants?: readonly string[]; kind?: ItemKind; limit: number }): Promise<{ date: string; merchant: string; name: string; kind: ItemKind; priceCents: number }[]> {
   const rows = await db
     .select({ date: receiptDay, merchant: receipts.merchant, name: receiptItems.name, kind: receiptItems.itemKind, priceCents: paidItemCents })
     .from(receiptItems)
     .innerJoin(receipts, eq(receipts.id, receiptItems.receiptId))
-    .where(and(gte(receiptDay, f.from), lte(receiptDay, f.to), f.merchant ? like(receipts.merchant, `%${f.merchant}%`) : undefined, f.kind ? eq(receiptItems.itemKind, f.kind) : undefined))
+    .where(and(gte(receiptDay, f.from), lte(receiptDay, f.to), f.merchants ? sql`${receipts.merchant} in (select value from json_each(${JSON.stringify(f.merchants)}))` : undefined, f.kind ? eq(receiptItems.itemKind, f.kind) : undefined))
     .orderBy(desc(receipts.purchasedAt), asc(receiptItems.id))
     .limit(f.limit);
   return rows.map((r) => ({ ...r, kind: r.kind ?? 'other' }));

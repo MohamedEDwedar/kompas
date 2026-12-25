@@ -110,6 +110,7 @@ const HOLDS_FOR_OTHERS = /derdengelden|betaalplatform|payment platform|\bbunq\b|
 const SECOND_PARTY = /\s(?:via|inz[.:]?|inzake|namens|tnv|t\.n\.v\.|t\.?a\.?v\.?|t\/a|h\/o|c\/o|p\/a|e\/o|en\/of|penningmeester|[-–])\s|\(/;
 // Behind a comma they are somebody's initials: "Jansen, B.V.".
 const INITIALS = /,\s*[bnc]\.?v\.?$/;
+const forOthers = (x: string) => isIntermediary(x, '') || HOLDS_FOR_OTHERS.test(x);
 
 /**
  * Whether a counterparty name is surely a business's: its last word is a legal form behind another word (Klarna Bank AB, Ziggo B.V.), or it starts with what such a body
@@ -119,14 +120,34 @@ const INITIALS = /,\s*[bnc]\.?v\.?$/;
 export function isBusinessName(name: string): boolean {
   const n = name.normalize('NFC').trim().toLowerCase();
   if (TITLED.test(n) || REQUEST.test(n) || INITIALS.test(n)) return false;
-  const collects = (x: string) => isIntermediary(x, '') || HOLDS_FOR_OTHERS.test(x);
   const parties = n.split(SECOND_PARTY);
-  if (parties.length > 1) return parties.some((p) => isBusinessName(p)) && parties.every((p) => isBusinessName(p) || collects(p));
-  if (collects(n)) return false;
+  if (parties.length > 1) return parties.some((p) => isBusinessName(p)) && parties.every((p) => isBusinessName(p) || forOthers(p));
+  if (forOthers(n)) return false;
   const words = n.split(/[\s,;:()\/&+]+/).filter(Boolean);
   if (words.length < 2) return false;
   const last = words[words.length - 1];
   return BODIES.has(words[0]) || FORMS.has(last) || DOTTED.has(last.replace(/\./g, '')) || (FORMS_OR_NAMES.has(last) && COMPANY_WORDS.has(words[words.length - 2]));
+}
+
+// Two holders of one account. The second row can also be inside one name, so it only divides names of more than one word.
+const HOLDERS = /\s(?:e\/o|en\/of)\s/i;
+const AND = /\s(?:en|and|&|\+)\s|\s?[,/]\s?/i;
+const TITLES = /^(?:(?:de heer|dhr|hr|mevrouw|mevr|mw|mej|mr|mrs|ms|familie|fam|erven|en)(?:\.|(?=\s|$))\s*)+/i;
+/**
+ * Everybody a payee's name holds, each by the name alone: "L. Anker e/o K. Mus", "Hr J de Wit", "J. Jansen - Bakkerij De Hoek B.V.". What collects for others ("via
+ * Tikkie") is left out, and a word on its own behind "inz." or a title: that is what the payment was for, or a surname.
+ */
+export function partiesOf(name: string): string[] {
+  const out = new Set<string>();
+  const add = (part: string, word: boolean) => {
+    const bare = part.trim().replace(TITLES, '').replace(/[\s,)]+$/, '');
+    if (bare && !forOthers(bare.toLowerCase()) && ((bare.match(/[\p{L}\p{N}]+/gu) ?? []).length > 1 || (word && bare === part.trim()))) out.add(bare);
+  };
+  for (const holder of name.normalize('NFC').split(HOLDERS)) holder.split(new RegExp(SECOND_PARTY.source, 'i')).forEach((part, n) => {
+    add(part, n === 0);
+    for (const one of part.split(AND)) add(one, false);
+  });
+  return [...out];
 }
 
 /**

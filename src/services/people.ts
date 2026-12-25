@@ -3,12 +3,13 @@ import { privateNames } from '@/data/repos/privateNames';
 import { categories, merchantRules, receipts, subcategories, transactions } from '@/data/schema';
 import { trStored } from '@/i18n';
 import type { KnownNames } from '@/integrations/llm/people';
+import { isBusinessName, partiesOf } from '@/normalise/merchant';
 import { maySendName, personNamedKeys } from '@/services/stores/identity';
 
 /** A payment between the owner's own accounts carries the owner's name. */
 const OWN = 'transfer:own';
-/** Whether the name of a payment may be a person's: the one rule for payees (identity.ts), and the owner's own. */
-export const personsPayment = (key: string, name: string, people: ReadonlySet<string>): boolean => key === OWN || !maySendName(key, name, people);
+/** Whether the name of a payment may be a person's: the one rule for payees (identity.ts), the owner's own, and one without a key (after "Reset shops"): nobody knows who that is. */
+export const personsPayment = (key: string, name: string, people: ReadonlySet<string>): boolean => key === OWN || !maySendName(key, name, people) || (!key && !isBusinessName(name));
 
 /**
  * Everybody whose name the Assistant sends as a code: the household, the owner, and every payee that may be a person, by the name the app shows and by the bank's
@@ -24,7 +25,7 @@ export async function knownNames(db: Db): Promise<KnownNames> {
     if (!name?.trim()) return;
     if (!personsPayment(key, name, keys)) { companies.add(name); return; }
     people.add(name);
-    people.add(name.split(/\s+via\s+/i)[0]); // "Kees Voorbeeld via Tikkie"
+    for (const one of partiesOf(name)) (isBusinessName(one) ? companies : people).add(one); // "L. Anker e/o K. Mus", "Hr J de Wit", "Kees Voorbeeld via Tikkie"
   };
   for (const r of await db.selectDistinct({ key: transactions.merchantKey, shown: transactions.displayName, bank: transactions.counterpartyName }).from(transactions)) { add(r.key, r.shown); add(r.key, r.bank); }
   for (const r of await db.select({ key: merchantRules.merchantKey, name: merchantRules.displayName }).from(merchantRules)) add(r.key, r.name);

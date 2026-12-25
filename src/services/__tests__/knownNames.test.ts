@@ -28,7 +28,7 @@ describe('a payment to two people, or with a title in front: each on the list, a
     ['Bakkerij De Hoek B.V. inz. L. Jansen', 'Bakkerij De Hoek B.V. en L. Jansen', 'Bakkerij De Hoek B.V. en [p-1]'],
     // A surname on its own goes, also behind a title (K-17), and what a payment is for is nobody.
     ['Hr. Zwartkruis', 'Feest Zwartkruis', 'Feest Zwartkruis'],
-    ['Anker, L.', 'Feest Anker', 'Feest Anker'],
+    ['Anker, L.', 'Feest bij L.', 'Feest bij L.'], // one letter is nobody
     ['L. Anker inz. Fietstocht', 'Kosten Fietstocht', 'Kosten Fietstocht'],
   ])('%s: "%s"', async (payee, text, out) => expect(await sent(payee, text)).toBe(out));
 });
