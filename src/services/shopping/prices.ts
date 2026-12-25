@@ -84,8 +84,12 @@ export function buildPriceModel(items: { id: number; qty: number; unit?: Quote['
       const own = cost(q);
       return all.filter((x) => x.sourceId === q.sourceId && (!keepsSize || x.sizeNorm === q.sizeNorm) && costsLess(cost(x), own)).sort((a, b) => cost(a).perUnit! - cost(b).perUnit!)[0] ?? q;
     };
+    /** How far a pack is from the size the item is compared at; null when nobody knows what is in it. */
+    const away = (q: Quote): number | null => (basis?.pack && q.unit === basis.pack.unit && q.sizeNorm != null ? Math.abs(q.sizeNorm - basis.pack.sizeNorm!) : null);
+    /** S-42: the owner asks where their own pack is cheapest, so a pack further from that size than the shop's price is no reason to doubt that price. */
+    const beside = (q: Quote, price: Quote): boolean => { const x = away(q), y = away(price); return keepsSize && x != null && y != null && x > y + 1e-9; };
     // A product nobody judged yet can be the shop's cheapest (S-22), or the one it is not known to have.
-    const unjudged = whole ? verdicts.filter((j) => j.unjudged && compared(j.quote)).map((j) => ({ store: j.quote.store, cost: cost(j.quote) })) : [];
+    const unjudged = whole ? verdicts.filter((j) => j.unjudged && compared(j.quote)).map((j) => j.quote) : [];
     const lines: StoreLine[] = [];
     const rows: { store: string; cost: Cost; plain: Cost; rest: Cost[] }[] = []; // the whole-list form: the line, the same without an offer, and what else the shop has that could be cheaper
     const notPicked: Quote[] = []; // counted products of a store that are not its pick, or of another size: shown as alternatives
@@ -104,15 +108,15 @@ export function buildPriceModel(items: { id: number; qty: number; unit?: Quote['
       }
       const { line, ...own } = cost(c.chosen);
       lines.push({ ...base, cents: own.shown, ...line });
-      // So can one that counts and is not the price: the usual size is kept, nobody knows what is in it, or only the price file has it (an older price of a pack the app gave as well says nothing).
+      // So can one that counts and is not the price: nobody knows what is in it, or only the price file has it (an older price of a pack the app gave as well says nothing).
       const replaced = (q: Quote) => q.kind === 'file' && all.some((x) => x.kind === 'app' && itemNorm(x.title) === itemNorm(q.title) && x.unit === q.unit && x.sizeNorm === q.sizeNorm);
-      const others = [...unjudged.filter((u) => u.store === store).map((u) => u.cost), ...right.filter((q) => q !== c.chosen && !replaced(q)).map(cost)];
-      rows.push({ store, cost: own, plain: cost({ ...c.chosen, offer: undefined }), rest: others.filter((x) => cheaper(x, own)) });
+      const others = [...unjudged.filter((q) => q.store === store), ...right.filter((q) => q !== c.chosen && !replaced(q))].filter((q) => !beside(q, c.chosen));
+      rows.push({ store, cost: own, plain: cost({ ...c.chosen, offer: undefined }), rest: others.map(cost).filter((x) => cheaper(x, own)) });
     }
     const priced = new Set(lines.map((l) => l.store));
     const spare = (q: Quote) => q.kind === 'receipt' && priced.has(q.store); // another size of an old receipt, at a shop that has a price
     lines.sort(cheapestFirst);
-    return { id, lines, rows, unjudged: unjudged.filter((u) => !priced.has(u.store)), best: lines[0] ?? null, alternatives: [...verdicts.filter((j) => j.verdict === 'alternative' && !spare(j.quote)).map((j) => j.quote), ...notPicked] };
+    return { id, lines, rows, unjudged: unjudged.filter((q) => !priced.has(q.store)).map((q) => ({ store: q.store, cost: cost(q) })), best: lines[0] ?? null, alternatives: [...verdicts.filter((j) => j.verdict === 'alternative' && !spare(j.quote)).map((j) => j.quote), ...notPicked] };
   });
   const stores = [...new Set(drafts.flatMap((d) => d.lines.map((l) => l.store)))].sort();
 
