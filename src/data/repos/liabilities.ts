@@ -194,8 +194,30 @@ export async function setBalance(db: Db, liabilityId: number, cents: number | nu
     ...(cents != null && { currentBalanceCents: cents, openingBalanceCents: l.openingBalanceCents || cents, balanceSource: 'owner' as const }),
     instalmentCents: instalmentCents ?? l.instalmentCents, dueDay: dueDay ?? l.dueDay, updatedAt: getClock()().toISOString(),
   }).where(eq(liabilities.id, liabilityId));
+  if (cents != null) await setSetting(db, typedBalanceKey(liabilityId), { at: getClock()().toISOString(), refunds: [] } satisfies TypedBalance);
+}
+
+/** When the owner typed the balance, and which refunds were taken off it since. Goes with "Reset plan" (`liability.%`), not with "Reset mail". */
+interface TypedBalance { at: string; refunds: string[] }
+const typedBalanceKey = (liabilityId: number) => `liability.${liabilityId}.typed`;
+
+/**
+ * A typed balance falls with a refund as it does with a payment, by what was still open of the order (`openCents`). Only when the order was
+ * in it and the refund was not: placed up to the day it was typed, refunded after that. An order placed later never raised it. A refund is
+ * taken off once, also when "Reset mail" has it read again.
+ */
+export async function lowerTypedBalance(db: Db, liabilityId: number, r: { orderedOn: string; cents: number; openCents: number; refundedAt: string }): Promise<void> {
+  const [l] = await db.select().from(liabilities).where(eq(liabilities.id, liabilityId));
+  if (!l || l.balanceSource !== 'owner' || r.openCents <= 0) return;
+  // A version before 25 Dec 2026 did not keep the moment: the row was last changed then or later.
+  const typed = (await getSetting<TypedBalance>(db, typedBalanceKey(liabilityId))) ?? { at: l.updatedAt, refunds: [] };
+  const refund = `${r.refundedAt}|${r.cents}`;
+  if (r.orderedOn.slice(0, 10) > amsterdamDay(new Date(typed.at)) || !(Date.parse(r.refundedAt) > Date.parse(typed.at)) || typed.refunds.includes(refund)) return;
+  await db.update(liabilities).set({ currentBalanceCents: Math.max(0, l.currentBalanceCents - r.openCents) }).where(eq(liabilities.id, liabilityId));
+  await setSetting(db, typedBalanceKey(liabilityId), { at: typed.at, refunds: [...typed.refunds, refund] } satisfies TypedBalance);
 }
 export async function clearBalance(db: Db, liabilityId: number): Promise<void> {
+  await deleteSetting(db, typedBalanceKey(liabilityId));
   await db.update(liabilities).set({ balanceSource: 'derived' }).where(eq(liabilities.id, liabilityId));
   await afterLiabilityChange(db, liabilityId, getClock()());
 }
@@ -222,6 +244,7 @@ export async function deleteLiability(db: Db, liabilityId: number): Promise<void
     for (const p of await db.select({ receiptId: liabilityPurchases.receiptId }).from(liabilityPurchases).where(eq(liabilityPurchases.liabilityId, liabilityId))) if (p.receiptId != null) await stampOwnerEdit(db, p.receiptId);
     await db.delete(liabilityPurchases).where(eq(liabilityPurchases.liabilityId, liabilityId));
     await db.delete(liabilities).where(eq(liabilities.id, liabilityId));
+    await deleteSetting(db, typedBalanceKey(liabilityId));
   });
 }
 /** Edit a hand-added purchase: shop, amount, and (given) its plan and category; its spend row follows. */

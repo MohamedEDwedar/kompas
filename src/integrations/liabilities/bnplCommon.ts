@@ -1,5 +1,5 @@
 import type { Db } from '@/data/db';
-import { liabilityForProvider, recordOrderDebt, type Instalment } from '@/data/repos/liabilities';
+import { liabilityForProvider, lowerTypedBalance, recordOrderDebt, type Instalment } from '@/data/repos/liabilities';
 import { and, eq, isNull, or, sql } from 'drizzle-orm';
 import { atomic } from '@/data/atomic';
 import { categoryIdByKey } from '@/data/repos/categories';
@@ -80,10 +80,12 @@ export function refundedTable(json: string | null, cents: number): Instalment[] 
 }
 export const tableFields = (t: Instalment[] | null) => (t ? { scheduleJson: JSON.stringify(t), firstDue: t[0].due, instalments: t.length } : { scheduleJson: null });
 
-/** A refund of a pay-later order lowers what is owed there (the order shrinks, or goes when refunded in full), and its instalments. */
-export async function refundPayLater(db: Db, receiptId: number, cents: number, now: Date): Promise<void> {
+/** A refund of a pay-later order lowers what is owed there (the order shrinks, or goes when refunded in full), and its instalments. `at`: when its mail came. */
+export async function refundPayLater(db: Db, receiptId: number, cents: number, now: Date, at = now.toISOString()): Promise<void> {
+  const [r] = await db.select({ day: receipts.purchasedAt }).from(receipts).where(eq(receipts.id, receiptId));
   for (const p of await db.select().from(liabilityPurchases).where(eq(liabilityPurchases.receiptId, receiptId))) {
     const cut = Math.min(cents, p.amountCents);
+    await lowerTypedBalance(db, p.liabilityId, { orderedOn: r.day, cents: cut, openCents: Math.min(cut, p.remainingCents), refundedAt: at });
     if (cut >= p.amountCents) await db.delete(liabilityPurchases).where(eq(liabilityPurchases.id, p.id));
     else await db.update(liabilityPurchases).set({ amountCents: p.amountCents - cut, remainingCents: Math.max(0, p.remainingCents - cut), ...tableFields(refundedTable(p.scheduleJson, cut)) }).where(eq(liabilityPurchases.id, p.id));
     await afterLiabilityChange(db, p.liabilityId, now);

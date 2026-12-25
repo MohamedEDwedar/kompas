@@ -173,7 +173,7 @@ export async function applyRefund(db: Db, e: Extraction, now: Date, opts: { clas
     log.info('mail.refund without receipt', { merchant: e.merchant });
     return 'missing';
   }
-  return (await refundReceipt(db, r, e.total_cents, day, now, source)) ? 'changed' : 'known';
+  return (await refundReceipt(db, r, e.total_cents, day, now, source, opts.mail?.receivedAt)) ? 'changed' : 'known';
 }
 
 /** This refund of this mail, under any of its marks, already changed a receipt (its alert carries the mail). */
@@ -203,12 +203,12 @@ export async function answerRefundQuestion(db: Db, q: OpenQuestion, yes: boolean
   await closeQuestion(db, q, yes, now);
 }
 
-async function refundReceipt(db: Db, r: ReceiptRow, cents: number, day: string, now: Date, source?: string): Promise<boolean> {
-  return atomic(db, () => applyRefundMoney(db, r, cents, day, now, source));
+async function refundReceipt(db: Db, r: ReceiptRow, cents: number, day: string, now: Date, source?: string, at?: string): Promise<boolean> {
+  return atomic(db, () => applyRefundMoney(db, r, cents, day, now, source, at));
 }
 
 /** False when this refund was applied before. */
-async function applyRefundMoney(db: Db, r: ReceiptRow, cents: number, day: string, now: Date, source?: string): Promise<boolean> {
+async function applyRefundMoney(db: Db, r: ReceiptRow, cents: number, day: string, now: Date, source?: string, at = day): Promise<boolean> {
   if (await noticedBefore(db, r.id, cents, day)) return false;
   // The alert insert is the idempotency gate: a refund read twice (a retried mail) changes the money once, in one transaction with the changes.
   const fresh = await raiseAlert(db, { kind: 'refund_received', dedupeKey: `refund_received:${r.id}:${cents}:${day}`, severity: 'info', payload: { merchant: r.merchant, cents, purchasedAt: r.purchasedAt, ...(source && { mail: source }) }, scheduleAt: null, route: null }, now);
@@ -218,7 +218,7 @@ async function applyRefundMoney(db: Db, r: ReceiptRow, cents: number, day: strin
     if (r.transactionId != null) await db.update(transactions).set({ refundedAt: day }).where(eq(transactions.id, r.transactionId));
     await removeReceiptSpend(db, r.id); // a pay-later order's own spend row goes (a bank row is untouched)
   } else await lowerOrder(db, r.id, cents);
-  await refundPayLater(db, r.id, Math.min(cents, r.totalCents), now);
+  await refundPayLater(db, r.id, Math.min(cents, r.totalCents), now, at);
   return true;
 }
 
