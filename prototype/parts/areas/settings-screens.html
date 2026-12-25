@@ -162,7 +162,7 @@
            (filled in 7b-extra-js.html): key refused, limit of the month, list of names damaged, no connection.
            The switch is the one control of the setting that Settings → Language names: on is "In my language", off is "As received".
            Real data only, hidden here: "This key is not valid" for a pasted text that is no key; the last answer of the owner's own AI model
-           when it refuses every request (its words follow as the provider wrote them, left to right).
+           when it refuses every request (only the number it answered with follows: a provider can quote the text it refused).
            "Test translation" sends one fixed sentence, never a text of the owner, and works with a damaged list too. It toasts "Translation
            works", "Google refused: check key and billing", "Google's limit is reached, try again later" or "No connection". -->
       <section class="screen" id="s-settings-translation" data-tab="today" data-component="Screen/SettingsTranslation">
@@ -175,7 +175,7 @@
           </div>
           <div class="section-header"><span class="t-section">Never sent for translation</span></div>
           <div class="list card" data-component="PrivateNames">
-            <button class="row two" onclick="openSheet('sh-translation-names')"><div class="main"><div class="l1"><span class="name">Names</span></div><div class="l2"><bdi translate="no">Noor de Wit · نور دي ويت · Adam</bdi></div></div><span class="val">4</span><svg class="i chev"><use href="#i-chev-r"/></svg></button>
+            <button class="row two" onclick="openSheet('sh-translation-names')"><div class="main"><div class="l1"><span class="name">Names</span></div><div class="l2"><bdi translate="no">Noor de Wit · نور دي ويت · Adam de Wit</bdi></div></div><span class="val">4</span><svg class="i chev"><use href="#i-chev-r"/></svg></button>
           </div>
           <p class="t-meta ink-2" style="margin:8px 4px 0">Everyone in your household is on the list already.</p>
           <div class="section-header"><span class="t-section">Google key</span></div>
@@ -185,7 +185,7 @@
             <div class="row"><div class="main t-meta" data-component="TranslationUsage">12.400 of 450.000 characters used this month</div></div>
           </div>
           <div class="t-meta c-over" hidden style="margin:8px 4px 0">This key is not valid</div>
-          <div class="t-meta c-over" hidden style="margin:8px 4px 0"><span>Your AI model refused the last translation. Check its name under Answers.</span> <bdi dir="ltr" translate="no">404 model not found</bdi></div>
+          <div class="t-meta c-over" hidden style="margin:8px 4px 0"><span>Your AI model refused the last translation. Check its name under Answers.</span> <bdi dir="ltr" translate="no">404</bdi></div>
           <!-- Only when the test that follows a Paste could not be made (no connection, Google's cap): in the place of the state banners. -->
           <div class="banner tight" hidden data-component="Banner"><svg class="i"><use href="#i-lock"/></svg><div class="txt">The key is not tested yet<small>Nothing is sent until a test works. New texts stay as received.</small></div><button class="btn text">Test</button></div>
           <p class="t-meta ink-2" style="margin:8px 4px 0">Kompas stops there. Google gives 500.000 characters a month free.</p>
