@@ -187,6 +187,12 @@
       "group": "Plan",
       "label": "Income"
     },
+    "plan-income-nomonth": {
+      "route": "/plan/income?state=nomonth",
+      "status": "planned",
+      "group": "Plan",
+      "label": "Income — month unknown"
+    },
     "plan-fixed": {
       "route": "/plan/fixed",
       "status": "done",
@@ -306,6 +312,12 @@
       "status": "planned",
       "group": "Plan",
       "label": "Fixed cost detail — yearly"
+    },
+    "plan-fixed-detail-nomonth": {
+      "route": "/plan/fixed/15?state=nomonth",
+      "status": "planned",
+      "group": "Plan",
+      "label": "Fixed cost detail — month unknown"
     },
     "plan-empty": {
       "route": "/plan?state=empty",
@@ -791,6 +803,11 @@
       "route": "/?sheet=sh-income",
       "status": "done",
       "label": "IncomeEdit"
+    },
+    "sh-income-nomonth": {
+      "route": "/?sheet=sh-income-nomonth",
+      "status": "planned",
+      "label": "IncomeEdit-NoMonth"
     },
     "sh-candidate": {
       "route": "/?sheet=sh-candidate",

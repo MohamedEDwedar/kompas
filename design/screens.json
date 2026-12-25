@@ -1,5 +1,5 @@
 {
-  "generated": "2026-12-24T22:08:51.284Z",
+  "generated": "2026-12-25T10:32:49.199Z",
   "size": {
     "width": 412,
     "height": 915
@@ -396,6 +396,17 @@
       }
     },
     {
+      "id": "plan-income-nomonth",
+      "label": "Income — month unknown",
+      "group": "Plan",
+      "component": "Screen/PlanIncome-NoMonth",
+      "files": {
+        "en": "reference/en/plan-income-nomonth.png",
+        "nl": "reference/nl/plan-income-nomonth.png",
+        "ar": "reference/ar/plan-income-nomonth.png"
+      }
+    },
+    {
       "id": "plan-fixed",
       "label": "Fixed costs",
       "group": "Plan",
@@ -470,6 +481,17 @@
         "en": "reference/en/plan-fixed-detail-yearly.png",
         "nl": "reference/nl/plan-fixed-detail-yearly.png",
         "ar": "reference/ar/plan-fixed-detail-yearly.png"
+      }
+    },
+    {
+      "id": "plan-fixed-detail-nomonth",
+      "label": "Fixed cost — month unknown",
+      "group": "Plan",
+      "component": "Screen/PlanFixedDetail-NoMonth",
+      "files": {
+        "en": "reference/en/plan-fixed-detail-nomonth.png",
+        "nl": "reference/nl/plan-fixed-detail-nomonth.png",
+        "ar": "reference/ar/plan-fixed-detail-nomonth.png"
       }
     },
     {
@@ -1505,6 +1527,11 @@
       "id": "sh-income",
       "component": "Sheet/IncomeEdit",
       "file": "reference/en/sh-income.png"
+    },
+    {
+      "id": "sh-income-nomonth",
+      "component": "Sheet/IncomeEdit-NoMonth",
+      "file": "reference/en/sh-income-nomonth.png"
     },
     {
       "id": "sh-candidate",

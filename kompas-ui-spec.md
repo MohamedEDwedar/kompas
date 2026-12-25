@@ -735,6 +735,7 @@ Filter chip **E-mail · 2**. Explanation line "Alleen onderwerp en afzender zijn
 
 ### 5.38 Plan — Income
 Rows per source with avatar: Salaris (chip `salarisdag`), Vakantiegeld (jaarlijks, mei), 13e maand (niet bevestigd, amount in ink-2). "Gezien" list of the last occurrences. Row tap → Income sheet.
+**Month unknown** (`plan-income-nomonth`, Clarity C6): a yearly income without a month counts in no period until the owner picks one. Its row reads "yearly" with "month unknown · Edit" (`link`) under it, and opens the sheet (`sh-income-nomonth`) on Yearly with no month chosen and an empty day; Save then stores no month.
 
 ### 5.38a Plan — Fixed costs
 Groups in this order: Housing, Insurance, Subscriptions, then **Other fixed costs** (Overige vaste lasten): every fixed cost whose category is none of those three (a lease, a union fee, a school cost), so none is out of reach. The group shows only when such a cost exists. Chips `All` / `With an end date` (the fixed costs that have an end date, nearest notice deadline first) / `Yearly and quarterly` (`plan-fixed-yearly`, Clarity C6).
@@ -743,7 +744,7 @@ Groups in this order: Housing, Insurance, Subscriptions, then **Other fixed cost
 ### 5.39 Plan — Fixed cost detail
 Avatar + name + "Woningstichting · maandelijks, 24e"; card: amount, this cycle (`verwacht 24 sep`), category; **Verloop** card with a 12-month area sparkline and the change sentence ("€ 1.100 → € 1.150 sinds juli (+ 4,5 %)"); linked contract row; "Gezien" list; `Niet meer actief` → Dialog.
 
-**Yearly and quarterly** (`plan-fixed-detail-yearly`, Clarity C6; demo: Holiday): under the name "yearly, July"; the card has Amount, **Due month**, **Set aside per month** (a third or a twelfth of the amount unless the owner types another; "Calculated automatically; adjust if you like"; a tap opens the edit sheet) and Category. "This period" shows only when the cost is due or paid in this period; History and Seen only once the bank has shown a payment. The edit sheet (`sh-candidate`) has the field Set aside per month under Day, only for quarterly and yearly; empty means calculated.
+**Yearly and quarterly** (`plan-fixed-detail-yearly`, Clarity C6; demo: Holiday): under the name "yearly, July"; the card has Amount, **Due month**, **Set aside per month** (a third or a twelfth of the amount unless the owner types another; "Calculated automatically; adjust if you like"; a tap opens the edit sheet) and Category. "This period" shows only when the cost is due or paid in this period; History and Seen only once the bank has shown a payment. The edit sheet (`sh-candidate`) has the field Set aside per month under Day, only for quarterly and yearly; empty means calculated. **Month unknown** (`plan-fixed-detail-nomonth`): the line under the name is "yearly" alone and Due month reads "month unknown · Edit", the words of an income without a month; the edit sheet opens with no month chosen.
 
 ### 5.40 Plan — Openstaand (liabilities, F23/F33/F34)
 Under the header line, `How is this calculated?` opens `sh-explain-outstanding` (Clarity C6); both the line and the link do. Not shown while no balance is known.

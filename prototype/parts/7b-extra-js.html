@@ -35,6 +35,7 @@ Object.assign(NOTES, {
   'plan-due':'The payments of the next 60 days, the same ones on the same days as the Agenda, with what is left after each. The card opens the explanation.',
   'plan-due-short':'The income has not come in: from the rent on the balance does not cover the payments, so the rows say “Not enough”. The last row is a notice deadline: no amount.',
   'plan-due-empty':'No payment in the next 60 days: one line and one button.',
+  'plan-income-nomonth':'A yearly income without a month counts in no period. The row says what is missing; the sheet opens with no month chosen.',
   'plan-fixed-yearly':'Every cost that is not monthly, with what is set aside for it per month.',
   'plan-savings':'The buffer, the goals and the financial health on one page.',
   'insights-category-differs':'Shown only when the budget and the Money row of the category differ.',
@@ -287,6 +288,15 @@ const s2Done = d => d.querySelectorAll('[id]').forEach(e => e.removeAttribute('i
   s2Done(d); }
 { const d = s2Clone('tx-detail-split', 'tx-detail');
   d.querySelector('.section-header').insertAdjacentHTML('beforebegin', `<div class="card" style="margin-top:16px;padding:12px 16px" data-component="YourShare"><div class="kv"><span class="k">Split with the household</span><span class="chip sm" dir="ltr">50 / 50</span></div><div class="kv"><span class="k">Your share</span><span class="t-amount">€ 33,71</span></div><div class="kv"><span class="k">Sara owes you</span><span class="t-amount">€ 33,71</span></div></div>`);
+  s2Done(d); }
+/* A yearly income or cost whose month is not known (Clarity C6): the same words in both places. */
+{ const d = s2Clone('plan-income-nomonth', 'plan-income');
+  const row = $$('.row', d)[1]; row.setAttribute('onclick', "openSheet('sh-income-nomonth')");
+  row.querySelector('.l2').outerHTML = '<div class="l2">yearly</div><div class="l3"><span class="link">month unknown · Edit</span></div>';
+  s2Done(d); }
+{ const d = s2Clone('plan-fixed-detail-nomonth', 'plan-fixed-detail-yearly');
+  d.querySelector('.t-meta').textContent = 'yearly';
+  $$('.kv', d)[1].querySelector('.t-meta').outerHTML = `<button class="btn text" style="padding:0;height:auto" onclick="openSheet('sh-candidate')">month unknown · Edit</button>`;
   s2Done(d); }
 { const d = s2Clone('insights-category-differs', 'insights-category');
   d.querySelector('.t-meta').insertAdjacentHTML('afterend', '<p class="t-meta ink-2" style="margin:8px 0 0">This budget counts cash, and what you still owe in full on the day you bought it. Money shows what left your account.</p>');

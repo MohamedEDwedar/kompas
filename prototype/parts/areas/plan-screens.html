@@ -342,6 +342,13 @@
         </div>
       </section>
 
+      <!-- Income, a yearly one whose month is not known (Clarity C6): it counts in no period until the owner picks the month. The row says so and opens
+           the sheet with no month chosen. Filled in 7b from the frame above. -->
+      <section class="screen" id="s-plan-income-nomonth" data-tab="plan" data-component="Screen/PlanIncome-NoMonth">
+        <div class="header sub"><button class="back" onclick="back()"><svg class="i"><use href="#i-chev-l"/></svg>Plan</button></div>
+        <div class="scroll"></div>
+      </section>
+
       <!-- ================= PLAN: fixed cost detail ================= -->
       <section class="screen" id="s-plan-fixed-detail" data-tab="plan" data-component="Screen/PlanFixedDetail">
         <div class="header sub"><button class="back" onclick="back()"><svg class="i"><use href="#i-chev-l"/></svg>Fixed costs</button><div style="flex:1"></div><button class="btn text" onclick="openSheet('sh-candidate')">Edit</button></div>
@@ -422,6 +429,12 @@
           <button class="btn text danger" style="margin-top:8px;padding:0" onclick="openDialog('dlg-delete-fixed')">Delete fixed cost</button>
           </div>
         </div>
+      </section>
+
+      <!-- The same cost when its month is not known: the same words as on Income. -->
+      <section class="screen" id="s-plan-fixed-detail-nomonth" data-tab="plan" data-component="Screen/PlanFixedDetail-NoMonth">
+        <div class="header sub"><button class="back" onclick="back()"><svg class="i"><use href="#i-chev-l"/></svg>Fixed costs</button><div style="flex:1"></div><button class="btn text" onclick="openSheet('sh-candidate')">Edit</button></div>
+        <div class="scroll"></div>
       </section>
 
       <!-- ================= PLAN: liabilities (Openstaand) ================= -->

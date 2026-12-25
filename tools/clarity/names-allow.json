@@ -1,5 +1,5 @@
 [
-  { "re": "contract", "frames": ["plan-fixed-detail", "plan-fixed-detail-household", "plan-fixed-detail-shared", "plan-fixed-detail-yearly", "sh-candidate"], "why": "C1 decision 6: the optional Contract section of a fixed cost" },
+  { "re": "contract", "frames": ["plan-fixed-detail", "plan-fixed-detail-household", "plan-fixed-detail-shared", "plan-fixed-detail-yearly", "plan-fixed-detail-nomonth", "sh-candidate"], "why": "C1 decision 6: the optional Contract section of a fixed cost" },
   { "re": "contract", "frames": ["plan-fixed-detail-contract", "plan-fixed-ending"], "why": "C1 decision 6: the Contract section, and the 'With an end date' filter of fixed costs (ruling F13)" },
   { "re": "CAMT|MT940", "frames": ["settings-import", "settings-import-bank", "settings-import-done", "settings-import-error"], "why": "the one setup step that needs them" },
   { "re": "PSD2|PEM", "frames": ["settings-bank-add", "dlg-consent"], "why": "bank setup step with a plain explanation" },
