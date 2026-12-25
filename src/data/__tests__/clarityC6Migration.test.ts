@@ -106,7 +106,8 @@ test('0045 folds a provision into the quarterly or yearly cost of its name, once
   potje(raw, { id: 5, label: 'Water', annual: 11600 });
   applyMigration(raw, ID);
   const after = costs(raw);
-  expect(after.slice(0, 4)).toEqual(before.map((c) => ({ ...c, reserve_cents: null })));
+  expect(after.slice(0, 4)).toEqual(before.map((c) => ({ ...c, reserve_cents: null, reserve_since: c.cadence === 'monthly' ? null : expect.stringMatching(/^\d{4}-\d\d-\d\d$/) })));
+  expect(after.slice(4).map((c) => c.reserve_since)).toEqual([null, null, null]); // set aside before the update too
   expect(after.slice(4).map((c) => [c.label, c.amount_cents, c.merchant_key])).toEqual([['Waterschap', 5000, 'provision:2'], ['Gym', 36000, 'provision:3'], ['Club', 9000, 'provision:4']]);
   sound(raw);
 });

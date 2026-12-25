@@ -1,4 +1,10 @@
 ALTER TABLE `commitments` ADD `reserve_cents` integer;--> statement-breakpoint
+ALTER TABLE `commitments` ADD `reserve_since` text;--> statement-breakpoint
+-- The quarterly and yearly costs already there are set aside from today on: until a whole interval has passed, the bill's own period also takes what was not (engine/budget.ts).
+-- The converted provisions below get no day: they were set aside before. A cost another member shares has no row here, so its day is a setting.
+UPDATE `commitments` SET `reserve_since` = date('now', 'localtime') WHERE `cadence` <> 'monthly';--> statement-breakpoint
+INSERT OR REPLACE INTO `settings` (`key`, `value`, `updated_at`)
+SELECT 'reserve.since', '"' || date('now', 'localtime') || '"', datetime('now') WHERE EXISTS (SELECT 1 FROM `share_splits` WHERE `kind` = 'commitment');--> statement-breakpoint
 -- Clarity C6: provisions become yearly fixed costs with a reserve (income ones a yearly income), and the seeded yearly calendar costs go. Provisions stay in the table, inactive.
 -- A quarterly or yearly cost without a month fell due in no period: it takes the month of its last payment, or the one next to it when that payment slipped over the month's end (its day 23 days or more away).
 -- With 8 to 22 days between them the day (a median) and the payment are not of one bill: no month, until the owner picks one. It sets its third or twelfth aside all the same.

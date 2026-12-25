@@ -16,6 +16,7 @@ import { syncCommitmentSplit } from './split';
 import type { Candidate } from '@/engine/recurring';
 import { band } from '@/engine/bands';
 import { RECURRING_TASK } from '@/engine/classifierTasks';
+import { reserveOf } from '@/engine/budget';
 import { ESTIMATE_KEY, notesOf, suggestContract, type ContractGuess, type FixedType } from '@/engine/fixedContract';
 
 // Auto-record (owner, 4 Oct 2026): what the detector finds is recorded in the plan at once (`confirmed = 1`), there is no
@@ -87,12 +88,14 @@ async function adoptPlanned(db: Db, c: Candidate) {
   const guessed = isSeedAmount(hit.merchantKey, hit.amountCents);
   const other = hit.cadence !== c.cadence;
   const dated = other || hit.merchantKey != null || c.cadence !== 'monthly';
+  const amount = (guessed || (other && !within2(hit.amountCents, c.medianAmountCents))) && { amountCents: c.medianAmountCents };
   const bank = {
     merchantKey: c.merchantKey,
     cadence: c.cadence,
     detectedJson: JSON.stringify({ ...notesOf(hit.detectedJson), joined: amsterdamDay(now), ...(guessed && { guessed }) }),
     ...(dated && { dueDay: c.typicalDay, dueMonth: c.typicalMonth }),
-    ...((guessed || (other && !within2(hit.amountCents, c.medianAmountCents))) && { amountCents: c.medianAmountCents }),
+    ...amount,
+    ...reserveStart(now, { cadence: c.cadence, amountCents: hit.amountCents, reserveCents: hit.reserveCents, ...amount }, hit),
   };
   await atomic(db, async () => {
     await tombstone(db, 'commitment', hit.merchantKey); // a seeded cost lives on under the bank's key: seeding does not make it again
@@ -102,6 +105,10 @@ async function adoptPlanned(db: Db, c: Candidate) {
   if (dated) await syncCommitmentSplit(db, hit.id, now); // a shared one: the others get the new frequency, day and amount, as after a save
   return { ...hit, ...bank };
 }
+
+type Reserve = Parameters<typeof reserveOf>[0];
+/** Set aside from today on: a cost that is new in the plan, or that set nothing aside before (a monthly one, or its owner had typed 0). Else nothing changes. */
+const reserveStart = (now: Date, after: Reserve, before?: Reserve) => (!before || (reserveOf(before) === 0 && reserveOf(after) > 0) ? { reserveSince: amsterdamDay(now) } : {});
 
 const keepNotes = (fresh: string, old: string | null): string => {
   const notes = notesOf(old);
@@ -129,7 +136,7 @@ export async function upsertCandidates(db: Db, cs: Candidate[], dismissed: Set<s
         const jev = c.jev;
         const sure = !!jev && jev.contractConfidence != null && band(RECURRING_TASK, jev.contractConfidence) === 'act';
         const s = suggestContract({ label: c.displayName, categoryKey: keyOf.get(categoryId) ?? '', guess: (jev?.contract ?? null) as ContractGuess | null, guessIsSure: sure });
-        const [{ id }] = await db.insert(commitments).values({ type: s.type, provider: s.provider, label: c.displayName, amountCents: c.medianAmountCents, cadence: c.cadence, dueDay: c.typicalDay, dueMonth: c.typicalMonth, categoryId, confirmed: 1, active: 1, detectedJson, merchantKey: c.merchantKey, lastSeen: c.lastSeen }).returning({ id: commitments.id });
+        const [{ id }] = await db.insert(commitments).values({ type: s.type, provider: s.provider, label: c.displayName, amountCents: c.medianAmountCents, cadence: c.cadence, dueDay: c.typicalDay, dueMonth: c.typicalMonth, categoryId, confirmed: 1, active: 1, detectedJson, merchantKey: c.merchantKey, lastSeen: c.lastSeen, reserveSince: amsterdamDay(getClock()()) }).returning({ id: commitments.id });
         added.push({ kind: 'commitment', id, c });
       } else if (row.lastSeen !== c.lastSeen || row.detectedJson !== keepNotes(detectedJson, row.detectedJson)) {
         await db.update(commitments).set({ detectedJson: keepNotes(detectedJson, row.detectedJson), lastSeen: c.lastSeen }).where(eq(commitments.id, row.id));
@@ -306,16 +313,16 @@ export async function saveCommitment(db: Db, input: CommitmentInput): Promise<nu
   const values = { label: input.label, amountCents: input.amountCents, cadence: input.cadence, dueDay: input.dueDay, dueMonth: input.dueMonth, categoryId: input.categoryId, confirmed: 1, ...(input.amountCents > 0 && { amountUnknown: 0 }), ...facts };
   let id = input.id;
   if (id != null) {
-    const [old] = await db.select({ cents: commitments.amountCents, cadence: commitments.cadence, dueDay: commitments.dueDay, dueMonth: commitments.dueMonth }).from(commitments).where(eq(commitments.id, id));
-    await db.update(commitments).set(values).where(eq(commitments.id, id));
+    const [old] = await db.select({ amountCents: commitments.amountCents, cadence: commitments.cadence, dueDay: commitments.dueDay, dueMonth: commitments.dueMonth, reserveCents: commitments.reserveCents }).from(commitments).where(eq(commitments.id, id));
+    await db.update(commitments).set({ ...values, ...(old && reserveStart(getClock()(), { ...old, ...values }, old)) }).where(eq(commitments.id, id));
     await markEdited(db, id);
-    if (old && old.cents !== input.amountCents) await ownerSetAmount(db, id, getClock()());
+    if (old && old.amountCents !== input.amountCents) await ownerSetAmount(db, id, getClock()());
     // The same for its day: what was said about the old one, or about a day after its end, is out of date.
     const moved = !!old && (old.cadence !== input.cadence || old.dueDay !== input.dueDay || old.dueMonth !== input.dueMonth);
     if (moved || input.endDate) await closeOldNotices(db, id, getClock()(), moved ? '' : input.endDate!);
     // A moved end date or notice period moves the reminders: the ones not shown yet go; the next evaluation writes the new dates.
     if ('endDate' in facts || 'noticeDays' in facts) await dropPendingAlerts(db, `contract_expiring:${id}:`, getClock()());
-  } else id = (await db.insert(commitments).values({ ...values, active: 1 }).returning({ id: commitments.id }))[0].id;
+  } else id = (await db.insert(commitments).values({ ...values, active: 1, ...reserveStart(getClock()(), values) }).returning({ id: commitments.id }))[0].id;
   await ensureBufferGoal(db);
   await syncCommitmentSplit(db, id, getClock()());
   return id;

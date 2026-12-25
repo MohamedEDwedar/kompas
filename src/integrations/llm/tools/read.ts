@@ -53,7 +53,7 @@ const treeOut = (n: TreeNode, depth: number): object => ({
 
 defineTool({
   name: 'get_cycle_summary',
-  description: 'Budget summary of one pay cycle (cycle_offset 0 = current, -1 = previous). All amounts integer cents. safe_cents is what is left to spend this cycle, per_day_cents that divided by days_left. fixed_due_cents is every fixed cost due this cycle in full; safe_cents takes off fixed_monthly_due_cents (the monthly ones, and a quarterly or yearly one with nothing reserved) and set_aside_cents (the part of quarterly and yearly costs reserved each cycle) instead. pace lists each budgeted category with spent vs limit and status fine|tight|over.',
+  description: 'Budget summary of one pay cycle (cycle_offset 0 = current, -1 = previous). All amounts integer cents. safe_cents is what is left to spend this cycle, per_day_cents that divided by days_left. fixed_due_cents is every fixed cost due this cycle in full; safe_cents takes off fixed_monthly_due_cents (the monthly ones, and of a quarterly or yearly one what is not reserved) and set_aside_cents (the part of quarterly and yearly costs reserved each cycle) instead. pace lists each budgeted category with spent vs limit and status fine|tight|over.',
   input: z.object({ cycle_offset: offset }).strip(),
   run: async ({ cycle_offset }, ctx) => {
     const c = cycleAt(ctx, cycle_offset);

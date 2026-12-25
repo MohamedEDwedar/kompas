@@ -6,6 +6,8 @@ import { categoryIdByKey } from './categories';
 import { setSetting } from './settings';
 import { CATEGORY_KEY } from '@/lib/categoryKeys';
 import { plainName } from '@/lib/slug';
+import { getClock } from '@/lib/clock';
+import { amsterdamDay } from '@/lib/dateMath';
 
 // F22: the Dutch financial year (phone spec §15.8). Labels are the Dutch source strings the screens pass
 // through tr(); amounts are typical defaults the owner edits.
@@ -46,7 +48,7 @@ export async function yearlyCostsFromCalendar(db: Db): Promise<number> {
     if (names.has(plainName(e.label))) { await setSetting(db, DELETED + key, true); continue; }
     const categoryId = (e.categoryKey ? await categoryIdByKey(db, e.categoryKey) : null) ?? other;
     if (categoryId == null) continue;
-    await db.insert(commitments).values({ label: e.label, amountCents: e.typicalAmountCents, cadence: 'yearly', dueDay: 1, dueMonth: e.month, categoryId, confirmed: 1, active: 1, detectedJson: '{"origin":"calendar"}', merchantKey: key });
+    await db.insert(commitments).values({ label: e.label, amountCents: e.typicalAmountCents, cadence: 'yearly', dueDay: 1, dueMonth: e.month, categoryId, confirmed: 1, active: 1, detectedJson: '{"origin":"calendar"}', merchantKey: key, reserveSince: amsterdamDay(getClock()()) });
     made++;
   }
   return made;

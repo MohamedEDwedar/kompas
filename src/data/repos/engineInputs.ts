@@ -50,13 +50,13 @@ export const VARIABLE_SPEND = sql`(k.kind = 'variable' or k.key = ${CATEGORY_KEY
       and t.id not in (select transaction_id from liability_purchases where transaction_id is not null)`;
 
 /** The columns of `FixedCostRow`, in its order, from `commitments c` joined to its category `k`: loadCycleInputs and loadCycleInputsMany read the same. */
-export const FIXED_COST_COLUMNS = sql`c.id, c.label, c.amount_cents, c.cadence, c.due_day, c.due_month, k.key, c.start_date, c.end_date, c.notice_days, c.reserve_cents, c.detected_json, c.merchant_key`;
+export const FIXED_COST_COLUMNS = sql`c.id, c.label, c.amount_cents, c.cadence, c.due_day, c.due_month, k.key, c.start_date, c.end_date, c.notice_days, c.reserve_cents, c.detected_json, c.merchant_key, c.reserve_since`;
 export type FixedCostRow = [id: number, label: string, amountCents: number, cadence: CommitmentRow['cadence'], dueDay: number | null, dueMonth: number | null, categoryKey: string,
-  startDate: string | null, endDate: string | null, noticeDays: number | null, reserveCents: number | null, detectedJson: string | null, merchantKey: string | null];
+  startDate: string | null, endDate: string | null, noticeDays: number | null, reserveCents: number | null, detectedJson: string | null, merchantKey: string | null, reserveSince: string | null];
 /** One such row as the engine's fixed cost. */
 export function commitmentOf(row: readonly [...FixedCostRow, ...unknown[]]): CommitmentRow {
-  const [id, label, amountCents, cadence, dueDay, dueMonth, categoryKey, startDate, endDate, noticeDays, reserveCents, detected, merchantKey] = row;
-  return { id, label, amountCents, cadence, dueDay, dueMonth, categoryKey, startDate, endDate, noticeDays, reserveCents, certain: certainOf(detected, { startDate, endDate }), estimate: estimateOf(merchantKey, detected), matchable: merchantKey != null && !ESTIMATE_KEY.test(merchantKey) };
+  const [id, label, amountCents, cadence, dueDay, dueMonth, categoryKey, startDate, endDate, noticeDays, reserveCents, detected, merchantKey, reserveSince] = row;
+  return { id, label, amountCents, cadence, dueDay, dueMonth, categoryKey, startDate, endDate, noticeDays, reserveCents, reserveSince, certain: certainOf(detected, { startDate, endDate }), estimate: estimateOf(merchantKey, detected), matchable: merchantKey != null && !ESTIMATE_KEY.test(merchantKey) };
 }
 
 const inCycle = (c: Cycle) => and(gte(transactions.bookingDate, c.start), lte(transactions.bookingDate, c.end));
@@ -87,7 +87,7 @@ export async function loadCycleInputs(db: Db, cycle: Cycle): Promise<CycleInputs
     ${SPLIT_JSON}`);
   const [received, variable, cash, atm, boughtWishes, balance, provisionsMonthly, savingsMonthly, liabilitiesOutstanding] = (v as unknown as (number | null)[]).slice(0, 9).map((x) => (x == null ? null : Number(x)));
   let commitments: CycleInputs['commitments'] = fixed.map(commitmentOf);
-  let paidCommitmentIds = fixed.filter((r) => !!r[13]).map((r) => r[0]);
+  let paidCommitmentIds = fixed.filter((r) => !!r[14]).map((r) => r[0]);
   // Ruling 12: the splits ride on the row above, so no split or one run the same statements. A share replaces the amount (ruling 9) and settles can pay a synthetic line (ruling 10).
   const sp = parseSplitData((v as unknown as unknown[])[9]);
   if (sp) {
@@ -133,7 +133,7 @@ export async function savingsMoved(db: Db, cycle: Cycle): Promise<number> {
 
 /**
  * Phase 8 (§11.7/§11.9): the plan generator's inputs for a cycle — the fixed terms of Left to spend, the fixed costs
- * behind them (each at what it takes off this cycle: in full, or the reserve of a quarterly or yearly one), and per budget
+ * behind them (each at what it takes off this cycle: in full, or the reserve of a quarterly or yearly one and what its bill still needs beside it), and per budget
  * its limit, six-cycle median and Nibud reference. The instalments stay out: a budget's limit and median hold a pay-later
  * order in full on the day it was bought, so its instalments would count it twice. Groceries carry the snack share
  * (snacks, drinks, alcohol, ready meals) from the previous, complete cycle's receipts.

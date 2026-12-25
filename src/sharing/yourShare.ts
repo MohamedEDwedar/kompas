@@ -14,13 +14,14 @@ import { getClock } from '@/lib/clock';
 export interface SplitLine {
   shareId: string; payerId: string; label: string; amountCents: number; since: string; until?: string | null; mode: SplitMode; percents?: Record<string, number>;
   cadence: string; dueDay: number | null; dueMonth: number | null; categoryKey: string; attachedId: number | null;
+  reserveSince?: string; // the day from which your share of it is set aside (parseSplitData)
 }
 /** removedAt: when the member left the household (an ISO instant); a split they pay ends that day. */
 /** joinedAt: when the member joined (an ISO instant, the same on every phone); omitted: always a member. */
 export interface SplitMember { id: string; splitIncomeCents: number | null; removedAt?: string | null; joinedAt?: string | null }
 /** The commitment row a line stands for when the reader has no commitment of its own (the one place this mapping is written). */
 export const standIn = (l: SplitLine, id: number = l.attachedId ?? 0): CommitmentRow =>
-  ({ id, label: l.label, amountCents: l.amountCents, cadence: l.cadence as CommitmentRow['cadence'], dueDay: l.dueDay, dueMonth: l.dueMonth, categoryKey: l.categoryKey });
+  ({ id, label: l.label, amountCents: l.amountCents, cadence: l.cadence as CommitmentRow['cadence'], dueDay: l.dueDay, dueMonth: l.dueMonth, categoryKey: l.categoryKey, ...(l.reserveSince && { reserveSince: l.reserveSince }) });
 /** "52 / 48": each member's whole percent of `total`, in `order`. */
 export const ratioOf = (shares: Readonly<Record<string, number>>, order: readonly string[], total: number): string =>
   order.map((id) => Math.round((100 * (shares[id] ?? 0)) / (total || 1))).join(' / ');
@@ -131,6 +132,7 @@ export interface SplitData {
  */
 export const SPLIT_JSON = sql`(select case when exists (select 1 from share_splits where kind = 'commitment') then json_object(
     'me', (select my_member_id from share_household limit 1),
+    'reserveSince', (select json_extract(value, '$') from settings where key = 'reserve.since'),
     'lines', (select json_group_array(json_object('shareId', share_id, 'payerId', payer_id, 'label', label, 'amountCents', amount_cents, 'since', since, 'until', until, 'mode', mode, 'percents', percents_json,
       'cadence', cadence, 'dueDay', due_day, 'dueMonth', due_month, 'categoryKey', category_key, 'attachedId', attached_id)) from (select * from share_splits where kind = 'commitment' order by id)),
     'members', (select json_group_array(json_object('id', id, 'name', name, 'color', color, 'splitIncomeCents', split_income_cents, 'removedAt', removed_at, 'joinedAt', joined_at)) from share_members),
@@ -139,13 +141,19 @@ export const SPLIT_JSON = sql`(select case when exists (select 1 from share_spli
 export function parseSplitData(json: unknown): SplitData | null {
   if (typeof json !== 'string') return null;
   type Raw = Omit<SplitLine, 'percents'> & { percents: string | null };
-  const d = JSON.parse(json) as { me: string | null; lines: Raw[] | string; members: SplitData['members'] | string; settles: Settle[] | string };
+  const d = JSON.parse(json) as { me: string | null; reserveSince: string | null; lines: Raw[] | string; members: SplitData['members'] | string; settles: Settle[] | string };
   if (!d.me) return null;
   // An older SQLite drops the JSON subtype through a subquery, so a nested array can arrive as its text.
   const arr = <T,>(v: T[] | string): T[] => (typeof v === 'string' ? (JSON.parse(v) as T[]) : v);
   const lines = arr(d.lines).flatMap((l): SplitLine[] => l.shareId && l.since && l.cadence && l.categoryKey
     ? [{ ...l, percents: l.percents ? (JSON.parse(l.percents) as Record<string, number>) : undefined }] : []);
-  return lines.length ? { lines, members: arr(d.members), me: d.me, settles: arr(d.settles) } : null;
+  if (!lines.length) return null;
+  const members = arr(d.members);
+  // Set aside from the last of three days on: shared (an edit ends one line and starts the next that day, and the reserve goes on), you joined, the app began to set aside.
+  const first = (l: SplitLine): string => { const before = lines.find((x) => x.shareId !== l.shareId && x.until === l.since && x.since < l.since && x.label === l.label && x.payerId === l.payerId); return before ? first(before) : l.since; };
+  const joinedAt = members.find((m) => m.id === d.me)?.joinedAt;
+  const from = [d.reserveSince ?? '', joinedAt ? amsterdamDay(new Date(joinedAt)) : ''];
+  return { lines: lines.map((l) => (l.cadence === 'monthly' ? l : { ...l, reserveSince: [first(l), ...from].sort().at(-1) })), members, me: d.me, settles: arr(d.settles) };
 }
 
 /** The same, read on its own: one statement. */
