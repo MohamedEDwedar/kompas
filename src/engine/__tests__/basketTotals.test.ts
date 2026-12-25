@@ -118,15 +118,23 @@ describe('what two shops really save', () => {
     expect(split(list({ a: 300, b: 500 }, { a: 500, b: 301 }))).toBeNull(); // 8,00 at a, 6,01 at both
     expect(split(list({ a: 300, b: 500 }, { a: 500, b: 300 }))).toBe(200);
   });
-  test('a guess is never the saving: two shops look € 2,00 cheaper than a, and all of it is a\'s guessed product', () => {
-    // a: 9,00 and a guess of 3,00 for what b sells at 1,00; b alone costs 16,00, so against b the two do save, but nobody needs b
+  test('a guess is never the saving: two shops look € 3,00 cheaper than a, and all of it is a\'s guessed product', () => {
+    const items = list({ a: 300, b: 500 }, { a: 500, b: 700 }, { a: { guess: 400, low: 100, high: 400 }, b: 100 });
+    const p = plans(items, null);
+    expect([p.one_store.byStore, p.one_store.totalCents, p.two_stores.totalCents]).toEqual([{ a: [1, 2, 3] }, 1200, 900]);
+    expect(splitSaving(items, p)).toBeNull();
+  });
+  test('it is the saving on the shop that is offered as the single one, though another shop could turn out cheaper', () => {
+    // a costs 9,00 and something between 1,00 and 9,00; b costs 16,00 for certain, so b is the single shop, and going to both costs 10,00
     const items = list({ a: 300, b: 500, c: 500 }, { a: 300, b: 500, c: 500 }, { a: 300, b: 500, c: 500 }, { a: { guess: 300, low: 100, high: 900 }, b: 100, c: 900 });
-    expect(plans(items, null).two_stores.totalCents).toBe(1000);
-    expect(split(items)).toBeNull();
+    const p = plans(items, null);
+    expect([p.one_store.byStore, p.one_store.totalCents, p.two_stores.totalCents]).toEqual([{ b: [1, 2, 3, 4] }, 1600, 1000]);
+    expect(splitSaving(items, p)).toBe(600);
+    expect(best(items)).toBeNull();
   });
   test('nor may a guess hide a loss: € 2,50 on real prices is offered only if the guessed product cannot eat it up', () => {
     // two shops buy product 3 at b; a's own price for it is a guess and can be as low as `low`
-    const items = (low: number, b: number) => list({ a: 1000, b: 750 }, { a: 500, b: 900 }, { a: { guess: 300, low, high: 400 }, b, c: low });
+    const items = (low: number, b: number) => list({ a: 1000, b: 750 }, { a: 500, b: 1000 }, { a: { guess: 300, low, high: 400 }, b, c: low });
     expect(split(items(200, 400))).toBeNull(); // 2,50 saved, perhaps 2,00 lost
     expect(split(items(200, 240))).toBe(250); // 2,50 saved, at most 0,40 lost
   });
@@ -172,7 +180,7 @@ function anyList(next: () => number): { items: PlanItem[]; stores: string[] } {
 }
 const buyers = (p: Plan) => new Map(Object.entries(p.byStore).flatMap(([s, ids]) => ids.map((id): [number, string] => [id, s])));
 
-test('whatever the missing prices turn out to be within their limits, the best shop is never dearer than another shop with the whole list, and a split saves at least € 2,00 on each of them', () => {
+test('whatever the missing prices turn out to be within their limits, the best shop is never dearer than another shop with the whole list, and a split saves at least € 2,00 on the best single shop', () => {
   const next = random(20261225);
   let named = 0, namedOnGuess = 0, splits = 0, splitsOnGuess = 0;
   for (let n = 0; n < 4000; n++) {
@@ -196,7 +204,7 @@ test('whatever the missing prices turn out to be within their limits, the best s
     if (saving != null) { splits++; if (items.some((i) => i.estimated!.size > 0)) splitsOnGuess++; expect(saving).toBeGreaterThanOrEqual(200); }
     if (!top && saving == null) continue;
 
-    const at = buyers(p.two_stores);
+    const at = buyers(p.two_stores), alone = buyers(p.one_store);
     // `where` 0 is the lowest limit, 1 the highest; the two worst cases for each claim, then anything in between
     const price = (i: PlanItem, s: string, where: number) => { const g = i.estimated!.get(s); return g ? Math.round(g.low + (g.high - g.low) * where) : i.perStore.get(s)!; };
     for (let k = 0; k < 4; k++) {
@@ -206,9 +214,10 @@ test('whatever the missing prices turn out to be within their limits, the best s
         const mine = priced.reduce((a, i) => a + cost(top.store, i, 1), 0), theirs = priced.reduce((a, i) => a + cost(other, i, 0), 0);
         if (!(mine < theirs)) throw new Error(`list ${n}: ${top.store} costs ${mine}, ${other} ${theirs}`);
       }
-      if (saving != null) for (const s of whole) {
-        const left = priced.reduce((a, i) => { const b = at.get(i.itemId)!; return b === s ? a : a + cost(s, i, 0) - cost(b, i, 1); }, 0);
-        if (left < 200) throw new Error(`list ${n}: two shops save ${left} on ${s}`);
+      if (saving != null) {
+        expect([...at.keys()].sort()).toEqual([...alone.keys()].sort()); // the same products
+        const left = priced.reduce((a, i) => { const s = alone.get(i.itemId), b = at.get(i.itemId); return s === undefined || b === undefined || b === s ? a : a + cost(s, i, 0) - cost(b, i, 1); }, 0);
+        if (left < 200) throw new Error(`list ${n}: two shops save ${left}`);
       }
     }
   }
