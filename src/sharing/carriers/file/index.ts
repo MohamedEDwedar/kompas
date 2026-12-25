@@ -11,6 +11,7 @@ import { finishJoin, HouseholdFull, loadKeys, pendingJoin } from '../../househol
 import { snapshotRecords } from '../../compact';
 import { getHousehold, randomHex } from '../../repo';
 import { settleStep } from '../../settleUp';
+import { appliedBatches, noteSent } from '../../syncState';
 import { withShareLock } from '../../sync';
 import type { Carrier } from '../types';
 import { entryFrame, fromFrame, inboxCarrier, queuedFrames, storeEntries } from './entries';
@@ -46,7 +47,7 @@ export async function exportChanges(db: Db, now: Date, send: (uri: string) => Pr
     await withShareLock(() => followPayments(db, now));
     await backfillStep(db, now, Number.MAX_SAFE_INTEGER); // an export is user-initiated: everything switched on goes
   }
-  const batches: Uint8Array[] = [];
+  const batches: Uint8Array[] = [], ids: string[] = [];
   let pending: string[] = [];
   if (h && key) {
     pending = (await db.select({ id: shareOutbox.id }).from(shareOutbox)).map((r) => r.id);
@@ -54,15 +55,17 @@ export async function exportChanges(db: Db, now: Date, send: (uri: string) => Pr
     for (let i = 0; i < records.length; ) {
       let n = 0, bytes = 0; // by the plain size: the packed batch is smaller
       while (i + n < records.length && (n === 0 || bytes + JSON.stringify(records[i + n]).length <= config.limits.maxBatchBytes)) bytes += JSON.stringify(records[i + n++]).length;
-      batches.push(encodeBatch(records.slice(i, i + n), key, { householdId: h.id, keyGen: h.keyGen, batchId: randomHex(16) }));
+      ids.push(randomHex(16));
+      batches.push(encodeBatch(records.slice(i, i + n), key, { householdId: h.id, keyGen: h.keyGen, batchId: ids[ids.length - 1] }));
       i += n;
     }
   }
   const name = `kompas-${amsterdamDay(now)}-${randomHex(2)}.kompas`;
-  const uri = writeFile(name, packFile(batches, [...(h ? [fromFrame(h.myMemberId)] : []), ...queued]));
+  const uri = writeFile(name, packFile(batches, [...(h ? [fromFrame(h.myMemberId, await appliedBatches(db))] : []), ...queued]));
+  if (ids.length) await noteSent(db, { ids, at: now.toISOString() });
   for (let i = 0; i < pending.length; i += 500) await db.delete(shareOutbox).where(inArray(shareOutbox.id, pending.slice(i, i + 500)));
   await send(uri);
-  if (h) await db.update(shareHousehold).set({ lastSyncAt: now.toISOString() }).where(eq(shareHousehold.id, h.id)); // Settings → Sharing shows "last file …"
+  if (h) await db.update(shareHousehold).set({ lastSyncAt: now.toISOString() }).where(eq(shareHousehold.id, h.id));
   return { uri, mime: MIME, name };
 }
 

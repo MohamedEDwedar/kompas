@@ -16,6 +16,7 @@ import { Button } from '@/components/Button';
 import { EmptyState } from '@/components/EmptyState';
 import { AvatarStack } from '@/components/MemberAvatar';
 import { MemberRow } from '@/components/MemberRow';
+import { SyncLine } from '@/components/SyncLine';
 import { KIND_ROWS } from '@/components/shareKinds';
 import type { IconName } from '@/components/icons.gen';
 import { categoryColor, useTheme } from '@/lib/theme';
@@ -26,9 +27,10 @@ import { useQueryClient } from '@tanstack/react-query';
 import { goScan, pickShareFile } from '@/hooks/pairingFlow';
 import { fileWhen, seenWhen, useSharing, type SharingModel } from '@/hooks/useSharing';
 import { useBalanceLine } from '@/hooks/useBalanceLine';
+import { useSyncLine } from '@/hooks/useSyncLine';
 import { useLeaveHousehold } from '@/hooks/useLeaveHousehold';
 import { carrierInfo, registry } from '@/sharing/carriers/registry';
-import { changesWaiting, lastFileFailed, lastFileText, lastSeenText, membersLine, needsSignIn, sharedLists, syncedChanges } from '@/i18n/compose';
+import { lastFileFailed, lastFileText, lastSeenText, membersLine, needsSignIn, sharedLists, syncedChanges } from '@/i18n/compose';
 import { useNearby } from '@/hooks/useNearby';
 import { t, tr } from '@/i18n';
 
@@ -99,18 +101,18 @@ function Household({ model, household }: { model: SharingModel; household: NonNu
   const fileProblem = !demo && model.problems.file;
   // The share file carries no presence: its members are shown by when their last file came.
   const manual = !demo && !!registry.carrierById(household.carrier)?.manual; // the demo is the prototype's presence frame
-  const file = fileWhen(household.lastSyncAt, now);
-  const waiting = demo ? 12 : model.waiting;
+  const sync = useSyncLine();
+  const syncShown = demoProblems || carrierProblem || fileProblem ? null : sync; // a problem has its banner above
   const one = demo ? 1 : model.counts.one; // lists that are shared one at a time, by their own switch
 
   const carriers: CarrierRow[] = !demo
     ? registry.carriers().map((c) => ({
       id: c.id,
-      value: carrierProblem?.id === c.id ? (carrierProblem.error === 'auth' ? t('sign-in-expired', lang) : tr('folder is gone', lang)) : c.id === 'file' ? lastFileText(file.day, file.time, lang) : '',
+      value: carrierProblem?.id === c.id ? (carrierProblem.error === 'auth' ? t('sign-in-expired', lang) : tr('folder is gone', lang)) : '',
     }))
     : demoProblems
       ? [{ id: 'drive', value: t('sign-in-expired', lang) }, { id: 'wifi', icon: 'wifi-off', value: tr('Sara is not on this network', lang) }]
-      : [{ id: 'file', value: lastFileText('15 Sep', '21:14', lang) }, { id: 'wifi', value: t('ready-when-both-phones-are-home', lang) }];
+      : [{ id: 'file', value: '' }, { id: 'wifi', value: t('ready-when-both-phones-are-home', lang) }];
 
   return (
     <>
@@ -151,7 +153,9 @@ function Household({ model, household }: { model: SharingModel; household: NonNu
         </View>
       </Card>
 
-      <SectionHeader title={t('members', lang)} />
+      <SyncLine line={syncShown} />
+
+      <SectionHeader title={t('members', lang)} marginTop={syncShown ? 12 : undefined} />
       <List card>
         {model.members.map((m) => {
           const seen = m.isMe ? null : seenWhen(m.lastSeenAt, now);
@@ -200,11 +204,6 @@ function Household({ model, household }: { model: SharingModel; household: NonNu
           <Button label={t('open-a-share-file', lang)} variant="secondary" icon="file" onPress={() => { if (demo) openSheet('share-import'); else void pickShareFile(router, lang, client); }} />
         </View>
       </View>
-      {waiting > 0 && (
-        <Txt style="meta" color={color['ink-2']} textStyle={{ marginTop: 8, marginHorizontal: 4 }}>
-          {changesWaiting(waiting, others.length === 1 ? others[0].name : tr('the others', lang), lang)}
-        </Txt>
-      )}
 
       <SectionHeader title={t('shared-costs', lang)} />
       <List card>

@@ -15,6 +15,7 @@ import { applyBatchDetailed } from './incoming';
 import type { ChangeRecord } from './records';
 import { clearProblem, noteProblem, readProblems } from './problems';
 import { getHousehold, randomHex } from './repo';
+import { noteSent } from './syncState';
 
 const SINCE = 'share.listSince';
 const SYNCED_GEN = 'share.syncedGen'; // the key generation at the end of the last sync: a rise nobody sent me is a rotation I made
@@ -52,6 +53,7 @@ async function send(db: Db, carrier: Carrier, h: Household, now: Date, out: Shar
     await carrier.put(`members/${h.myMemberId}/${clockName({ wall: now.getTime(), counter: Math.floor(Math.random() * 100000), member: h.myMemberId })}`, encodeBatch(chunk.map((c) => c.record), key, { householdId: h.id, keyGen: h.keyGen, batchId: randomHex(16) }));
     for (const c of chunk) await db.delete(shareOutbox).where(eq(shareOutbox.id, c.id)); // only now: the carrier confirmed
     out.sent += chunk.length;
+    await noteSent(db, { ids: [], at: now.toISOString() });
     chunk = []; bytes = 0;
   };
   for (const r of rows) {

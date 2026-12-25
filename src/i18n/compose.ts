@@ -725,6 +725,9 @@ export const removeMemberAsk = (name: string, lang?: Lang) => tr(`Remove ${kept(
 export const lastSeenText = (when: string | null, lang?: Lang) => tr(when ? `last seen ${when}` : 'not seen yet', lang);
 // `day` is "today", "yesterday" or formatDay(iso, 'en'); `time` is formatTime(iso, 'en'); null day: no file yet.
 export const lastFileText = (day: string | null, time: string, lang?: Lang) => tr(day ? `last file ${day} ${time}` : 'no file yet', lang);
+// The SyncLine (kompas-ui-spec.md §5.56). `when` is an English fragment as lastSeenText's.
+export const waitingForPhone = (name: string, lang?: Lang) => tr(`Waiting for ${kept(name)}'s phone`, lang);
+export const syncedWhen = (when: string, lang?: Lang) => tr(/^\d{1,2} [A-Z]/.test(when) ? `Synced on ${when}` : `Synced ${when}`, lang);
 export const listsCount = (n: number, lang?: Lang) => tr(n === 1 ? '1 list' : `${n} lists`, lang);
 export const wishesCount = (n: number, lang?: Lang) => tr(n === 1 ? '1 wish' : `${n} wishes`, lang);
 // One switch's second line ("lists, items and ticks · 3 lists"): the words, then the count when the type has one.

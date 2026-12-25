@@ -8,6 +8,7 @@ import { clearProblem, noteProblem } from '../../problems';
 import { switchOf } from '../../records';
 import { getHousehold } from '../../repo';
 import { withShareLock } from '../../sync';
+import { GOT_LIMIT, notePeer } from '../../syncState';
 import { inboxCarrier, MAX_ENTRY, storeEntries, type Entry } from './entries';
 
 export const MIME = 'application/x-kompas';
@@ -16,7 +17,7 @@ const MAX_FILE = 32 * 1024 * 1024; // a file bigger than this is not ours
 /**
  * A `.kompas` file: frames back to back, each as `u32 length (big endian) | frame`. A frame is either an encrypted batch (starts
  * 'KSH1') or a JSON frame (starts '{'): an entry the carrier's `put` queued (`{k:'e', n:name, d:base64}`: a pairing message or an
- * invite) or the sender's member id (`{k:'from', m}`). Old files hold batches only.
+ * invite) or the sender (`{k:'from', m, got}`: the member id and the batches that phone has applied). Old files hold batches only, or no `got`.
  */
 export function packFile(batches: Uint8Array[], jsonFrames: Uint8Array[] = []): Uint8Array {
   const frames = [...jsonFrames, ...batches];
@@ -45,6 +46,7 @@ export function unpackFile(bytes: Uint8Array): Uint8Array[] | null {
 const PAIR_NAME = /^pair-(join|key)-[0-9a-f]{32}-[0-9a-f]{32}(-\d{1,6})?$/;
 const INVITE_NAME = /^pair-invite-[0-9a-f]{32}$/;
 const MEMBER_ID = /^[0-9a-f]{32}$/;
+const BATCH_ID = MEMBER_ID;
 const dec = new TextDecoder();
 const unb64 = (t: string) => Uint8Array.from(atob(t), (c) => c.charCodeAt(0));
 
@@ -60,22 +62,25 @@ function readEntry(frame: Uint8Array): Entry | null {
   } catch { return null; }
 }
 
-/** A file split into encrypted batches, pairing entries and the sender's id; null when the framing is broken or it is too big. */
-export function splitFrames(bytes: Uint8Array): { batches: Uint8Array[]; entries: Entry[]; from: string | null } | null {
+/** A file split into encrypted batches, pairing entries, the sender's id and what that phone has (null when the file does not say); null when the framing is broken or it is too big. */
+export function splitFrames(bytes: Uint8Array): { batches: Uint8Array[]; entries: Entry[]; from: string | null; got: string[] | null } | null {
   const frames = bytes.length <= MAX_FILE ? unpackFile(bytes) : null;
   if (!frames) return null;
   const batches: Uint8Array[] = [], entries: Entry[] = [];
-  let from: string | null = null;
+  let from: string | null = null, got: string[] | null = null;
   for (const f of frames) {
     if (f[0] !== 0x7b) { batches.push(f); continue; }
     try {
       const j = JSON.parse(dec.decode(f));
-      if (j?.k === 'from' && typeof j.m === 'string' && MEMBER_ID.test(j.m)) from = j.m;
+      if (j?.k === 'from' && typeof j.m === 'string' && MEMBER_ID.test(j.m)) {
+        from = j.m;
+        got = Array.isArray(j.got) ? j.got.filter((x: unknown) => typeof x === 'string' && BATCH_ID.test(x)).slice(0, GOT_LIMIT) : null;
+      }
     } catch { /* not a sender frame */ }
     const e = readEntry(f);
     if (e) entries.push(e);
   }
-  return { batches, entries, from };
+  return { batches, entries, from, got };
 }
 
 export type ImportResult = { applied: number; alreadySeen: number; error?: 'other-household' | 'unreadable' };
@@ -134,15 +139,16 @@ async function importNow(db: Db, bytes: Uint8Array, now: Date): Promise<ImportRe
   const r = await inspect(db, f.batches);
   if ('error' in r) { await noteFileProblem(db); return { applied: 0, alreadySeen: 0, error: r.error }; }
   const { batches, checks, keys } = r;
-  let applied = 0, alreadySeen = 0;
+  let applied = 0, alreadySeen = 0, fresh = false;
   for (let i = 0; i < batches.length; i++) {
     const res = await applyBatchDetailed(db, batches[i], now, keys);
     const c = checks[i];
     const n = 'records' in c && Array.isArray(c.records) ? c.records.length : 0;
-    if (res.status === 'applied') applied += res.applied;
+    if (res.status === 'applied') { applied += res.applied; fresh = true; }
     else if (res.status === 'replay') alreadySeen += n;
   }
   if (applied > 0 && f.from) await markSeen(db, f.from, now);
+  if (batches.length && f.from) await notePeer(db, f.from, f.got, fresh, now);
   if (batches.length) await clearProblem(db, 'file');
   log.info('share: file imported', { batches: batches.length, entries: f.entries.length, applied, alreadySeen });
   return { applied, alreadySeen };

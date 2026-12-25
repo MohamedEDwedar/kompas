@@ -12,7 +12,9 @@ import { switchOf } from '@/sharing/records';
 import type { SharedType } from '@/sharing/records';
 import { getHousehold, setSharedType, sharedTypes } from '@/sharing/repo';
 import { exportChanges, householdCarrier, registry } from '@/sharing/carriers/registry';
-import { readProblems, type Problems } from '@/sharing/problems';
+import type { Problems } from '@/sharing/problems';
+import { readStatus } from '@/sharing/syncState';
+import type { SyncState } from '@/sharing/syncStatus';
 import { runShareSync } from '@/sharing/sync';
 import { invalidate, qk } from './queryKeys';
 
@@ -25,12 +27,12 @@ export interface SharingModel {
   household: { id: string; name: string; carrier: string; lastSyncAt: string | null } | null;
   members: SharingMember[];
   types: Record<ShareKind, boolean>;
-  /** Changes on this phone that no file or sync has carried yet: the recorded ones, and what a switch just turned on still has to send. */
-  waiting: number;
   /** What the switches would share, for their sub lines; `one`: the lists that are shared one at a time (sharing/settings.ts shareCounts). */
   counts: { list: number; wish: number; one: number | null };
   /** What needs the owner: a file that would not open, a carrier that needs signing in or lost its folder. */
   problems: Problems;
+  /** What is known of the other phones (sharing/syncStatus.ts syncLine); null without a household. */
+  sync: Omit<SyncState, 'now'> | null;
 }
 
 // A change is one shared item with something to send (its several field records count once).
@@ -60,16 +62,22 @@ export async function loadSharing(db: Db): Promise<SharingModel> {
   const h = await getHousehold(db);
   const types = await sharedTypes(db);
   const flags = Object.fromEntries(SHARE_KINDS.map((k) => [k, types.has(k)])) as Record<ShareKind, boolean>;
-  if (!h) return { household: null, members: [], types: flags, waiting: 0, counts: { list: 0, wish: 0, one: null }, problems: { file: false, carrier: null } };
+  if (!h) return { household: null, members: [], types: flags, counts: { list: 0, wish: 0, one: null }, problems: { file: false, carrier: null }, sync: null };
   const rows = await db.select().from(shareMembers).where(isNull(shareMembers.removedAt)).orderBy(shareMembers.joinedAt);
+  // Changes that no file or sync has carried yet: the recorded ones, and what a switch just turned on still has to send.
   const waiting = (await pendingChanges(db)) + [...(await backfillWaiting(db, types)).values()].reduce((a, n) => a + n, 0);
+  const carrier = h.carrier ?? registry.defaultCarrier()?.id ?? 'file';
+  const { problems, sent, peers } = await readStatus(db);
   return {
-    household: { id: h.id, name: h.name, carrier: h.carrier ?? registry.defaultCarrier()?.id ?? 'file', lastSyncAt: h.lastSyncAt },
+    household: { id: h.id, name: h.name, carrier, lastSyncAt: h.lastSyncAt },
     members: rows.map((m) => ({ id: m.id, name: m.name, color: m.color, lastSeenAt: m.lastSeenAt, isMe: m.id === h.myMemberId })),
     types: flags,
-    waiting,
     counts: await shareCounts(db),
-    problems: await readProblems(db),
+    problems,
+    sync: {
+      manual: (registry.carrierById(carrier) ?? registry.defaultCarrier())?.manual === true, problem: problems.carrier?.error ?? (problems.file ? 'file' : null), waiting, sent, lastSyncAt: h.lastSyncAt,
+      peers: rows.filter((m) => m.id !== h.myMemberId).map((m) => ({ name: m.name, got: peers.get(m.id)?.got ?? null, openedAt: peers.get(m.id)?.at ?? null, wroteAt: m.lastSeenAt })),
+    },
   };
 }
 

@@ -20,9 +20,9 @@ interface Stored { name: string; d: string; at: string }
 const b64 = (b: Uint8Array) => btoa(String.fromCharCode(...b));
 const unb64 = (t: string) => Uint8Array.from(atob(t), (c) => c.charCodeAt(0));
 
-/** The JSON frame of one entry in a `.kompas` file, and of the sender's member id. */
+/** The JSON frame of one entry in a `.kompas` file, and of the sender: the member id and the batches that phone has applied (../../syncState.ts). */
 export const entryFrame = (name: string, data: Uint8Array): Uint8Array => enc.encode(JSON.stringify({ k: 'e', n: name, d: b64(data) }));
-export const fromFrame = (memberId: string): Uint8Array => enc.encode(JSON.stringify({ k: 'from', m: memberId }));
+export const fromFrame = (memberId: string, got: readonly string[]): Uint8Array => enc.encode(JSON.stringify({ k: 'from', m: memberId, got }));
 
 // `now` null: no pruning (the inbox is read as the pairing code asks; it is pruned when something is stored).
 async function read(db: Db, key: string, now: Date | null): Promise<Stored[]> {
