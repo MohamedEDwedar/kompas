@@ -1,0 +1,39 @@
+import { prepare } from '@/integrations/translate/mask';
+import { bankFreeText } from '../bankText';
+
+test('the Omschrijving field is the free text, up to the next label', () => {
+  expect(bankFreeText('SEPA Overboeking · IBAN: NL•• •••• 9876 · Naam: Woningstichting · Omschrijving: Huur september')).toBe('Huur september');
+  expect(bankFreeText('Naam: Woningstichting   Omschrijving: Huur september Kenmerk: 12345')).toBe('Huur september');
+  expect(bankFreeText('Omschrijving: Huur september · Kenmerk: 12345')).toBe('Huur september');
+  expect(bankFreeText('OMSCHRIJVING: HUUR SEPTEMBER KENMERK: 12345')).toBe('HUUR SEPTEMBER');
+});
+
+test.each(['Kenmerk: 12345', 'Machtiging: NL1', 'Machtiging ID: Z1', 'Incassant: NL12ZZZ1', 'IBAN: NL91ABNA0417164300', 'BIC: ABNANL2A', 'Naam: J. de Vries', 'Datum: 12-09-2026', 'Valutadatum: 12-09-2026', 'Referentie: X', 'Betalingskenmerk: 1', 'Kosten: 0,50', 'Kaartnummer: **3308', 'Land: NLD', 'Volgnummer: 012', 'Tegenrekening: NL1'])(
+  'nothing from the field after it: %s',
+  (next) => expect(bankFreeText(`SEPA Overboeking Naam: Jan de Boer Omschrijving: Huur september ${next}`)).toBe('Huur september'),
+);
+
+test('a structured line gives its /REMI/ field: ABN AMRO, ING and Rabobank', () => {
+  expect(bankFreeText('/TRTP/SEPA OVERBOEKING/IBAN/NL91ABNA0417164300/BIC/ABNANL2A/NAME/J de Vries/REMI/Huur september/EREF/NOTPROVIDED')).toBe('Huur september');
+  expect(bankFreeText('/EREF/Z-123//MARF/Z1//CNTP/NL20INGB0001234567/INGBNL2A/Ziggo Services BV///REMI/USTD//Factuur 123 mei 2026/')).toBe('Factuur 123 mei 2026');
+  expect(bankFreeText('/EREF/NOTPROVIDED//ORDP//NAME/Werkgever B.V./ADDR/Straat 1 Veghel//REMI/Salaris, mei/2026')).toBe('Salaris, mei/2026');
+});
+
+test('a CAMT row holds the text and the structured part: the structured part is read', () => {
+  expect(bankFreeText('SEPA OVERBOEKING · /TRTP/SEPA OVERBOEKING/IBAN/NL91ABNA0417164300/NAME/J de Vries/REMI/Huur september/EREF/X')).toBe('Huur september');
+});
+
+test('a payment request: the whole field, and the masking keeps the person and the account back', () => {
+  const text = bankFreeText('/TRTP/iDEAL/IBAN/NL44ABNA0000000001/NAME/AAB INZ TIKKIE/REMI/Tikkie ID 000412337781, Boodschappen huis, Sanne de Boer, NL12INGB0001234567/EREF/X');
+  expect(text).toBe('Tikkie ID 000412337781, Boodschappen huis, Sanne de Boer, NL12INGB0001234567');
+  expect(prepare('tx_text', text).source).toBe('Tikkie ID ⟦1⟧, ⟦2⟧ huis, ⟦3⟧, ⟦4⟧');
+});
+
+test('a card line has none, nor a line without a label or without the field', () => {
+  expect(bankFreeText('BEA, Betaalpas   ALBERT HEIJN 1633 VEGHEL,PAS123   NR:8H2K3L, 12.09.26/14:31   VEGHEL')).toBe('');
+  expect(bankFreeText('BEA, Google Pay  Shop 12 City   NR:87105686, 30.05.26/14:10   CITY, LAND: NLD   KAARTNUMMER: **3308')).toBe('');
+  expect(bankFreeText('Naam: Jan Jansen   IBAN: NL91ABNA0417164300')).toBe('');
+  expect(bankFreeText('/TRTP/SEPA OVERBOEKING/IBAN/NL91ABNA0417164300/NAME/J de Vries/EREF/X')).toBe('');
+  expect(bankFreeText('J de Vries huur september')).toBe(''); // no label: nobody has read such a row yet (ruling P-12)
+  expect(bankFreeText('')).toBe('');
+});
