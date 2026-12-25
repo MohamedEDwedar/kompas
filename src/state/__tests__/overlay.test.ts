@@ -33,3 +33,9 @@ test('sheetIdFromPrototype maps "sh-<id>" (and bare ids) to a real SheetId, reje
   expect(sheetIdFromPrototype('check')).toBe('check');
   expect(sheetIdFromPrototype('sh-nope')).toBeNull();
 });
+
+test("Plan's three explanations are states of the explain sheet", () => {
+  for (const kind of ['due', 'outstanding', 'health']) {
+    expect([sheetIdFromPrototype(`sh-explain-${kind}`), sheetPropsFromPrototype(`sh-explain-${kind}`)]).toEqual(['explain', { kind }]);
+  }
+});

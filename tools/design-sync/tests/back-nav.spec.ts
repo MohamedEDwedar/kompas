@@ -76,10 +76,39 @@ test('Plan > Fixed costs > a fixed cost: back, back', async ({ page }) => {
   await at(page, '/plan');
   await page.getByText('Fixed costs', { exact: true }).first().click();
   await at(page, '/plan/fixed');
-  await page.getByText('Rent', { exact: true }).first().click();
+  await page.getByTestId('screen-plan-fixed').getByText('Rent', { exact: true }).click(); // Today, still mounted under it, has a Rent of its own in Coming up
   await expect.poll(() => path(page)).toMatch(/^\/plan\/fixed\/.+/);
   await back(page); await at(page, '/plan/fixed');
   await back(page); await at(page, '/plan');
+});
+
+// Plan's pages of Clarity C6: each opens from Plan, and Back returns there.
+for (const [row, to, screen] of [['Due', '/plan/due', 'screen-plan-due'], ['Savings', '/plan/savings', 'screen-plan-savings']]) {
+  test(`Plan > ${row}: back returns to Plan`, async ({ page }) => {
+    await start(page);
+    await tab(page, 'Plan');
+    await vis(page, 'screen-plan').getByText(row, { exact: true }).first().click();
+    await at(page, to);
+    await expect(page.getByTestId(screen)).toBeVisible();
+    await back(page); await at(page, '/plan');
+  });
+}
+
+test('Plan > Due > a payment: its fixed cost, back, back', async ({ page }) => {
+  await start(page);
+  await tab(page, 'Plan');
+  await vis(page, 'screen-plan').getByText('Due', { exact: true }).first().click();
+  await vis(page, 'screen-plan-due').getByText('Odido', { exact: true }).click();
+  await expect.poll(() => path(page)).toMatch(/^\/plan\/fixed\/.+/);
+  await back(page); await at(page, '/plan/due');
+  await back(page); await at(page, '/plan');
+});
+
+test('Today > Coming up > All: the Agenda, back returns to Today', async ({ page }) => {
+  await start(page);
+  await vis(page, 'screen-today').getByText('All', { exact: true }).first().click();
+  await at(page, '/agenda');
+  await page.goBack(); await at(page, '/');
 });
 
 test('Shopping > Shops > a shop: back, back', async ({ page }) => {

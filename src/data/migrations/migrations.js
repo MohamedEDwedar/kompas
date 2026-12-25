@@ -46,6 +46,7 @@ import m0041 from './0041_agenda_tasks.sql';
 import m0042 from './0042_agenda_mail_day.sql';
 import m0043 from './0043_receipt_owner_edit.sql';
 import m0044 from './0044_task_booking_ref.sql';
+import m0045 from './0045_clarity_c6_reserve.sql';
 
   export default {
     journal,
@@ -94,7 +95,8 @@ m0040,
 m0041,
 m0042,
 m0043,
-m0044
+m0044,
+m0045
     }
   }
   

@@ -2,6 +2,7 @@
 import { sql, type SQL } from 'drizzle-orm';
 import type { PeriodWindow, ResolvedPeriod } from '@/engine/period';
 import { CATEGORY_KEY } from '@/lib/categoryKeys';
+import { amsterdamWindow } from '@/lib/dateMath';
 import { scopeSql, type Scope } from '@/sharing/scope';
 import type { Db } from '../db';
 
@@ -75,6 +76,19 @@ export async function categoryOutMany(db: Db, periods: { start: string; end: str
     group by c.idx`)) as unknown as [number, number][];
   const byPeriod = new Map(rows.map(([i, cents]) => [Number(i), Number(cents)]));
   return periods.map((_c, i) => byPeriod.get(i) ?? 0);
+}
+
+/**
+ * One category in one period: its Money row (as `categoryOutMany`), and what its budget counts that never left the account: the cash noted in it and
+ * the orders paid later, at their full price on the day they were bought. One statement.
+ */
+export async function categoryAndUnbanked(db: Db, c: { start: string; end: string }, key: string): Promise<{ moneyCents: number; unbankedCents: number }> {
+  const w = amsterdamWindow(c.start, c.end);
+  const [r] = (await db.values<[number, number, number]>(sql`select ${sumIf(COUNTED, sql`-t.amount_cents`)}, ${sumIf(sql`not ${BANKED} and t.commitment_id is null`, sql`abs(t.amount_cents)`)},
+      (select coalesce(sum(l.amount_cents), 0) from cash_log l join categories lk on lk.id = l.category_id where lk.key = ${key} and l.spent_at >= ${w.from} and l.spent_at < ${w.to})
+    from transactions t left join categories k on k.id = t.category_id
+    where t.booking_date >= ${c.start} and t.booking_date <= ${c.end} and coalesce(k.key, ${CATEGORY_KEY.other}) = ${key}`)) as unknown as [number, number, number][];
+  return { moneyCents: Number(r[0]), unbankedCents: Number(r[1]) + Number(r[2]) };
 }
 
 /** A category's share of Fixed or of Variable. A category may have both: a fixed cost paid in a variable category. */

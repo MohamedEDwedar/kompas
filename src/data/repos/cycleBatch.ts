@@ -6,6 +6,7 @@ import type { Cycle } from '@/engine/cycle';
 import type { CycleInputs } from '@/engine/budget';
 import type { CategoryActual } from '@/engine/cycleClose';
 import { incomeSources } from '../schema';
+import { commitmentOf, FIXED_COST_COLUMNS, VARIABLE_SPEND, type FixedCostRow } from './engineInputs';
 import { loadInstalmentFacts } from './liabilities';
 import { instalmentsDue } from '@/engine/outstanding';
 import { applyShares, parseSplitData, settledToPayer, SPLIT_JSON } from '@/sharing/yourShare';
@@ -33,8 +34,8 @@ const rowsOf = <T,>(r: unknown) => r as unknown as T[];
 export async function loadCycleInputsMany(db: Db, cycles: Cycle[]): Promise<CycleInputs[]> {
   if (!cycles.length) return [];
   const incomes = await db.select().from(incomeSources).where(and(eq(incomeSources.confirmed, 1), eq(incomeSources.active, 1)));
-  const fixed = rowsOf<[number, string, number, CycleInputs['commitments'][number]['cadence'], number | null, number | null, string]>(await db.values(sql`
-    select c.id, c.label, c.amount_cents, c.cadence, c.due_day, c.due_month, k.key
+  const fixed = rowsOf<FixedCostRow>(await db.values(sql`
+    select ${FIXED_COST_COLUMNS}
     from commitments c join categories k on k.id = c.category_id
     where c.confirmed = 1 and c.active = 1`));
   const [globals] = rowsOf<(number | null)[]>(await db.values(sql`select
@@ -50,7 +51,7 @@ export async function loadCycleInputsMany(db: Db, cycles: Cycle[]): Promise<Cycl
   for (const [idx, received, variable, atm] of await perChunk(cycles, async (cs, o) => rowsOf<[number, number, number, number]>(await db.values(sql`${periods(cs, o)}
     select c.idx,
       coalesce(sum(case when t.income_source_id is not null then t.amount_cents end), 0),
-      coalesce(-sum(case when k.kind = 'variable' and t.commitment_id is null and t.id not in (select transaction_id from liability_purchases where transaction_id is not null) then t.amount_cents end), 0),
+      coalesce(-sum(case when ${VARIABLE_SPEND} then t.amount_cents end), 0),
       coalesce(-sum(case when k.key = ${CATEGORY_KEY.cash} and t.commitment_id is null then t.amount_cents end), 0)
     from c join transactions t on t.booking_date >= c.s and t.booking_date <= c.e left join categories k on k.id = t.category_id
     group by c.idx`)))) sums.set(idx, [Number(received), Number(variable), Number(atm)]);
@@ -71,11 +72,12 @@ export async function loadCycleInputsMany(db: Db, cycles: Cycle[]): Promise<Cycl
       (select coalesce(sum(amount_cents), 0) from wishlist where status = 'bought' and transaction_id is null and decided_at >= c.u0 and decided_at < c.u1)
     from c`)))) other.set(idx, [Number(cash), Number(wishes)]);
 
+  const costs = fixed.map(commitmentOf);
   const facts = await loadInstalmentFacts(db);
   return cycles.map((cycle, i) => {
     const [received, variable, atm] = sums.get(i) ?? [0, 0, 0];
     const [cash, wishes] = other.get(i) ?? [0, 0];
-    let commitments: CycleInputs['commitments'] = fixed.map(([id, label, amountCents, cadence, dueDay, dueMonth, key]) => ({ id, label, amountCents, cadence, dueDay, dueMonth, categoryKey: key }));
+    let commitments: CycleInputs['commitments'] = costs;
     let paidCommitmentIds = fixed.filter(([id]) => paid.get(i)?.has(id)).map(([id]) => id);
     if (sp) {
       const a = applyShares(commitments, sp.lines, sp.members, sp.me, cycle, settledToPayer(sp.settles, sp.me, cycle));

@@ -13,6 +13,9 @@ export function slugify(name: string): string {
     .replace(/^-+|-+$/g, '');
 }
 
+/** A name as it is compared with another one: case, accents, spaces and punctuation aside. '' without a Latin letter or digit: that matches no name. */
+export const plainName = (name: string): string => slugify(name).replace(/-/g, '');
+
 export function resolveBySlug<T extends { name: string }>(items: readonly T[], slug: string): T | undefined {
   return items.find((i) => slugify(i.name) === slug);
 }

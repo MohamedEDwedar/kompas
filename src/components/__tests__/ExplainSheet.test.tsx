@@ -62,12 +62,38 @@ test('in Arabic the rest of the parts is counted in Arabic', async () => {
   expect(getByText(arText('١ أخرى'))).toBeTruthy();
 });
 
-// The rules of the frames (`.list > * + *`): Today's rows are 48 high with the rule inside, and its instalment note has one too.
-test("Today's rows carry their own rule, the first none, and so does the note under a row", async () => {
-  const { getByText } = await show({ ...model, baseline: true, lines: [{ id: 'income', label: 'Income', cents: 330000, sign: '' }, { id: 'instalments', label: 'Instalments due', cents: 10300, sign: '', details: ['Klarna note'] }] });
-  const box = (text: string) => { let n = getByText(text).parent; while (n && !StyleSheet.flatten(n.props.style)?.minHeight && !StyleSheet.flatten(n.props.style)?.paddingBottom) n = n.parent; return StyleSheet.flatten(n!.props.style); };
-  expect(box('Income')).toMatchObject({ minHeight: 48 });
-  expect(box('Income').borderTopWidth).toBeUndefined();
-  expect(box('Instalments due')).toMatchObject({ minHeight: 48, borderTopWidth: 1 });
-  expect(box('Klarna note')).toMatchObject({ borderTopWidth: 1, paddingBottom: 8 });
+// The rules of the frames (`.list > * + *`): a line that is the list's own child carries its rule inside its 48; a line with parts or
+// a quiet line sits in a box that carries the rule.
+test('a plain row carries its own rule, the first none; with a quiet line under it the box does', async () => {
+  const lines: ExplainModel['lines'] = [
+    { id: 'income', label: 'Income', cents: 330000, sign: '' },
+    { id: 'instalments', label: 'Instalments due', cents: 0, sign: '', parts: [], details: [] },
+    { id: 'klarna', label: 'Klarna', cents: 10300, sign: '', details: ['Klarna note'] },
+  ];
+  const { getByText } = await show({ ...model, lines });
+  const row = (text: string) => { let n = getByText(text).parent; while (n && !StyleSheet.flatten(n.props.style)?.minHeight) n = n.parent; return n!; };
+  const style = (n: { props: { style?: unknown } }) => (StyleSheet.flatten(n.props.style as never) ?? {}) as { borderTopWidth?: number };
+  expect(style(row('Income'))).toMatchObject({ minHeight: 48 });
+  expect(style(row('Income')).borderTopWidth).toBeUndefined();
+  // Nothing under it: an empty list of parts or of quiet lines makes no box, and no blank under the row.
+  expect(style(row('Instalments due'))).toMatchObject({ minHeight: 48, borderTopWidth: 1 });
+  expect(style(row('Instalments due').parent!).borderTopWidth).toBeUndefined();
+  expect(row('Instalments due').parent!.children).toHaveLength(1);
+  expect(style(row('Klarna')).borderTopWidth).toBeUndefined();
+  expect(style(row('Klarna').parent!)).toMatchObject({ borderTopWidth: 1 });
+  const note = getByText('Klarna note').parent!;
+  expect(style(note)).toMatchObject({ paddingBottom: 12 });
+  expect(style(note).borderTopWidth).toBeUndefined();
+});
+
+test('a long name wraps and leaves the amount its place', async () => {
+  const name = 'ABN AMRO Flexibel Krediet gezamenlijk';
+  const { getByText } = await show({ title: 'How is this calculated?', lines: [{ id: 'a', label: name, cents: 100000, sign: '+' }] });
+  expect(StyleSheet.flatten(getByText(name).props.style)).toMatchObject({ flexShrink: 1 });
+});
+
+test('a model without a total shows its lines and no total row', async () => {
+  const { getByText, queryByText } = await show({ title: 'How is this calculated?', lines: [{ id: 'a', label: 'Income received', cents: 100000, sign: '' }] });
+  expect(getByText('Income received')).toBeTruthy();
+  expect(queryByText('Kept')).toBeNull();
 });

@@ -3,6 +3,7 @@ import { makeTestDb } from '@/data/__tests__/testDb';
 import { seedTaxonomy } from '@/data/seed';
 import { accounts, alerts, commitments, shareHousehold, shareMembers, shareSplits, transactions } from '@/data/schema';
 import { categoryIdByKey } from '@/data/repos/categories';
+import { saveCommitment } from '@/data/repos/planWrite';
 import { setSetting } from '@/data/repos/settings';
 import { CATEGORY_KEY } from '@/lib/categoryKeys';
 import { buildAlertContext } from '../context';
@@ -11,6 +12,7 @@ import { evaluateAlerts } from '../evaluateAlerts';
 import { answerQuestion } from '../answers';
 import { alertCopy } from '../copy';
 import { rules } from '../rules';
+import { settleFixedCostAlerts } from '../settle';
 
 async function withNetflix(over: Partial<typeof commitments.$inferInsert> = {}) {
   const { db } = makeTestDb();
@@ -65,6 +67,21 @@ test('a fixed cost without a merchant key (hand-entered) is never missing', asyn
   const { db } = await withNetflix({ merchantKey: null });
   await bank(db, '2026-10-15');
   expect(await missingOn(db, '2026-10-15')).toEqual([]);
+});
+
+// Clarity C6 (P-1): no bank payment can be matched to a cost made from a provision or a seeded yearly one, so "Cancelled?" would be asked about
+// a bill that is paid. Not after the owner edited it either, whatever its frequency.
+test.each([
+  ['provision:3', '{"origin":"provision"}'],
+  ['provision:3', '{"origin":"provision","edited":true}'],
+  ['calendar:vakantie', '{"origin":"calendar"}'],
+  ['calendar:vakantie', '{"origin":"calendar","edited":true}'],
+])('a converted cost is never asked about: %s %s', async (merchantKey, detectedJson) => {
+  for (const cadence of ['monthly', 'quarterly', 'yearly'] as const) {
+    const { db } = await withNetflix({ merchantKey, detectedJson, cadence, dueMonth: cadence === 'monthly' ? null : 10 });
+    await bank(db, '2026-10-15');
+    expect(await missingOn(db, '2026-10-15')).toEqual([]);
+  }
 });
 
 test('a fixed cost that ended before the missed day is not asked about', async () => {
@@ -158,6 +175,38 @@ test('Yes with no debit since a week before the due day ends the cost', async ()
   await bank(db, '2026-10-02', 'camt', id); // the earlier occurrence: says nothing about this one
   await answerQuestion(db, row.id, true, at('2026-10-20'));
   expect(await activeOf(db, id)).toBe(0);
+});
+
+// Ruling T5-i: the owner reads the question, sees that the day is wrong and corrects it: a Yes on the old question must not end the cost any more.
+test('the question about the old day closes when the owner corrects the day or the month, and stays when only the name changes', async () => {
+  const ask = async (change: { label?: string; dueDay?: number; dueMonth?: number; endDate?: string }) => {
+    const { db, id } = await withNetflix({ cadence: 'yearly', dueMonth: 10 });
+    await bank(db, '2026-10-15');
+    await evaluate(db, await buildAlertContext(db, at('2026-10-15'), { newTransactionIds: [] }));
+    const [row] = await rowsOf(db);
+    const [c] = await db.select().from(commitments).where(eq(commitments.id, id));
+    await saveCommitment(db, { id, label: c.label, amountCents: c.amountCents, cadence: c.cadence, dueDay: c.dueDay, dueMonth: c.dueMonth, categoryId: c.categoryId, ...change });
+    const open = (await rowsOf(db))[0].acknowledgedAt == null;
+    await answerQuestion(db, row.id, true, at('2026-10-16'));
+    return { open, active: await activeOf(db, id) };
+  };
+  expect(await ask({ dueDay: 25 })).toEqual({ open: false, active: 1 });
+  expect(await ask({ dueMonth: 11 })).toEqual({ open: false, active: 1 });
+  expect(await ask({ endDate: '2026-10-01' })).toEqual({ open: false, active: 1 });
+  expect(await ask({ label: 'Streaming' })).toEqual({ open: true, active: 0 });
+});
+
+// Ruling T5-f: a debit pays a monthly bill from 7 days before its day on, a quarterly or yearly one from 14 days before.
+test.each([['monthly', false], ['quarterly', true], ['yearly', true]] as const)('a debit ten days before the due day, booked late, answers the question of a %s cost: %s', async (cadence, answers) => {
+  const { db, id } = await withNetflix({ cadence, dueMonth: cadence === 'monthly' ? null : 10 });
+  await bank(db, '2026-10-15');
+  await evaluate(db, await buildAlertContext(db, at('2026-10-15'), { newTransactionIds: [] }));
+  await bank(db, '2026-09-30', 'camt', id);
+  expect(await settleFixedCostAlerts(db, at('2026-10-16'))).toBe(answers ? 1 : 0);
+  // The owner says Yes on a row that was still on the screen.
+  await db.update(alerts).set({ acknowledgedAt: null });
+  await answerQuestion(db, (await rowsOf(db))[0].id, true, at('2026-10-16'));
+  expect(await activeOf(db, id)).toBe(answers ? 1 : 0);
 });
 
 test('Yes on a row that does not say which day was missed closes it without ending the cost', async () => {

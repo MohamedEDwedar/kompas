@@ -20,7 +20,7 @@ export const FEATURES: Feature[] = [
   { key: 'fixed', route: '/plan/fixed', icon: 'bank', labelId: 'fixed-costs', group: 'plan' },
   { key: 'outstanding', route: '/plan/outstanding', icon: 'coins', labelId: 'outstanding', group: 'plan' },
   { key: 'budgets', route: '/plan/budgets', icon: 'scale', labelId: 'budgets', group: 'plan' },
-  { key: 'goals', route: '/plan/goals', icon: 'star', labelId: 'savings', group: 'plan' },
+  { key: 'savings', route: '/plan/savings', icon: 'star', labelId: 'savings', group: 'plan' },
   { key: 'shared', route: '/plan/shared', icon: 'users', labelId: 'shared', group: 'plan' },
   { key: 'wishlist', route: '/plan/wishlist', icon: 'bookmark', labelId: 'wishes', group: 'plan' },
 

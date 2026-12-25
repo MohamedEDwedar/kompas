@@ -1,6 +1,6 @@
 import { makeTestDb } from '@/data/__tests__/testDb';
 import { seedTaxonomy } from '@/data/seed';
-import { categories, commitments, tasks } from '@/data/schema';
+import { calendarEvents, categories, commitments, provisions, tasks } from '@/data/schema';
 import { setSetting } from '@/data/repos/settings';
 import { insertTransactions, upsertAccount } from '@/data/repos/import';
 import { loadAgenda } from '../load';
@@ -26,13 +26,24 @@ test('loads tasks and the payments of the next 90 days', async () => {
   expect(r.payments.map((p) => [p.label, p.day])).toEqual([['Rent', '2026-11-01'], ['Rent', '2026-12-01'], ['Rent', '2027-01-01']]);
 });
 
-test('a fixed cost already paid in this cycle is left out; the next one still shows', async () => {
+test('a fixed cost already paid is left out; the next one still shows', async () => {
   const { db, cat } = await setup();
   const [rent] = await db.insert(commitments).values({ label: 'Rent', amountCents: 115000, cadence: 'monthly', dueDay: 23, categoryId: cat.id, confirmed: 1, active: 1 }).returning({ id: commitments.id });
   const accountId = await upsertAccount(db, { iban: 'NL00ABNA0000001234', provider: 'camt', currency: 'EUR' });
-  await insertTransactions(db, [{ accountId, bookingDate: '2026-10-01', amountCents: -115000, currency: 'EUR', descriptionRaw: 'Rent', merchantKey: 'name:rent', displayName: 'Rent', categoryId: cat.id, categorySource: 'manual', source: 'camt', dedupeHash: 'h1', createdAt: 'now', commitmentId: rent.id }]);
-  const r = await loadAgenda(db, NOW); // cycle 25 Sep to 24 Oct: 23 Oct is in it and paid
+  await insertTransactions(db, [{ accountId, bookingDate: '2026-10-16', amountCents: -115000, currency: 'EUR', descriptionRaw: 'Rent', merchantKey: 'name:rent', displayName: 'Rent', categoryId: cat.id, categorySource: 'manual', source: 'camt', dedupeHash: 'h1', createdAt: 'now', commitmentId: rent.id }]);
+  const r = await loadAgenda(db, NOW); // a debit within 7 days of 23 Oct pays it
   expect(r.payments.filter((p) => p.label === 'Rent').map((p) => p.day)).toEqual(['2026-11-23', '2026-12-23']);
+});
+
+test('contract facts come with the fixed costs; a provision is no payment any more, a calendar reminder still is', async () => {
+  const { db, cat } = await setup();
+  await db.insert(commitments).values({ label: 'Energy', amountCents: 14500, cadence: 'monthly', dueDay: 1, categoryId: cat.id, confirmed: 1, active: 1, endDate: '2026-12-15', noticeDays: 30 });
+  await db.insert(provisions).values({ label: 'Road tax', annualAmountCents: 40000, monthlySetAsideCents: 3333, nextDue: '2026-11-01', categoryId: cat.id, active: 1, kind: 'kosten' });
+  await db.insert(calendarEvents).values({ label: 'Tax return', month: 11, day: 3, kind: 'admin' });
+  const r = await loadAgenda(db, NOW);
+  expect(r.payments.map((p) => [p.label, p.source, p.day, p.certain])).toEqual([
+    ['Energy', 'fixed_cost', '2026-11-01', true], ['Energy', 'fixed_cost', '2026-12-01', true], ['Energy', 'contract_notice', '2026-11-15', true], ['Tax return', 'yearly_cost', '2026-11-03', undefined],
+  ]);
 });
 
 test('today is the Amsterdam day: 00:30 on 25 Oct is 25 Oct, not 24 Oct', async () => {

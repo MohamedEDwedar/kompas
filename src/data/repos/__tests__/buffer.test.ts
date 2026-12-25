@@ -1,7 +1,7 @@
 import { eq } from 'drizzle-orm';
 import { makeTestDb } from '@/data/__tests__/testDb';
 import { seedTaxonomy } from '@/data/seed';
-import { accounts, categories, goals } from '@/data/schema';
+import { accounts, categories, commitments, goals } from '@/data/schema';
 import { getSetting } from '../settings';
 import { saveCommitment, saveIncome, upsertCandidates } from '../planWrite';
 import { ensureBufferGoal } from '../buffer';
@@ -47,14 +47,26 @@ test('a detected non-primary income leaves payday alone', async () => {
   expect(await getSetting(db, 'payday')).toBeNull();
 });
 
-// Phase 2 Task 6: once there is a payday, the Dutch calendar and its potjes follow.
-test('a main income seeds the calendar and its provisions once', async () => {
+// Once there is a payday the Dutch yearly costs follow, as fixed costs with a reserve (Clarity C6). They are estimates, so the Buffer's target leaves them out (P-14).
+const seeded = async (db: Awaited<ReturnType<typeof withFixedCosts>>) => (await db.select().from(commitments)).filter((c) => c.merchantKey?.startsWith('calendar:'));
+const target = async (db: Awaited<ReturnType<typeof withFixedCosts>>) => (await db.select().from(goals)).find((g) => g.isBuffer)?.targetCents;
+test('a main income seeds the yearly costs once, and the target of the Buffer is without them', async () => {
   const db = await withFixedCosts();
   await saveIncome(db, { label: 'Salaris', amountCents: 330000, cadence: 'monthly', dayOfMonth: 25, month: null, makePrimary: true });
-  const { listProvisions } = require('../provisions');
-  expect((await listProvisions(db)).length).toBe(6);
+  expect([(await seeded(db)).length, await target(db)]).toEqual([6, 155000]);
   await saveIncome(db, { label: 'Salaris', amountCents: 330000, cadence: 'monthly', dayOfMonth: 26, month: null, makePrimary: true });
-  expect((await listProvisions(db)).length).toBe(6);
+  expect([(await seeded(db)).length, await target(db)]).toEqual([6, 155000]);
+});
+
+test('with nothing but seeded yearly costs, also one the owner edited, the Buffer waits for a real fixed cost', async () => {
+  const { db } = makeTestDb();
+  await seedTaxonomy(db);
+  const income = () => saveIncome(db, { label: 'Salaris', amountCents: 330000, cadence: 'monthly', dayOfMonth: 25, month: null, makePrimary: true });
+  await income();
+  const [first] = await seeded(db);
+  await saveCommitment(db, { id: first.id, label: first.label, amountCents: 50000, cadence: 'yearly', dueDay: 1, dueMonth: first.dueMonth, categoryId: first.categoryId });
+  await income();
+  expect(await target(db)).toBe(0);
 });
 
 // Final review: the salary usually comes before the fixed costs (the payday banner comes first).

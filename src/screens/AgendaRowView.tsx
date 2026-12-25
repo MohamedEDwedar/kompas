@@ -10,8 +10,10 @@ import { useTheme, categoryColor } from '@/lib/theme';
 import { useSession } from '@/state/session';
 import { t } from '@/i18n';
 import type { AgendaRow } from '@/hooks/agendaRows';
+import { paymentRoute } from '@/navigation/paymentRoute';
 
-// One Agenda or Past line (prototype `.row.two`): a to-do ends in its tick, a payment and an appointment in a chevron. A shared
+// One Agenda or Past line (prototype `.row.two`): a to-do ends in its tick, a payment and an appointment in a chevron (none for a
+// payment with no page to open). A shared
 // to-do's tile takes its author's colour; a past row is ink-3.
 const TILE: Record<AgendaRow['type'], 'calendar' | 'flag' | 'bank'> = { appointment: 'calendar', todo: 'flag', payment: 'bank' };
 
@@ -41,7 +43,7 @@ export const AgendaRowView = memo(function AgendaRowView({ r, index, count, onOp
   );
   return (
     <ListSlice index={index} count={count}>
-      <ListRow two autoDir chevron={!r.tick} tile={tile} title={r.title} titleColor={r.tone === 'past' ? color['ink-3'] : undefined} subNode={subNode}
+      <ListRow two autoDir chevron={!r.tick && (!r.target || paymentRoute(r.target) !== null)} tile={tile} title={r.title} titleColor={r.tone === 'past' ? color['ink-3'] : undefined} subNode={subNode}
         value={r.amount ?? undefined} chips={chips} right={right} onPress={() => onOpen(r)} />
     </ListSlice>
   );

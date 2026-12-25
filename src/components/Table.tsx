@@ -5,7 +5,12 @@ import { Platform, View, type LayoutChangeEvent } from 'react-native';
 import { Txt } from './primitives/Txt';
 import { LtrText } from './primitives/LtrText';
 import { useTheme, statusColor } from '@/lib/theme';
-import { useSession } from '@/state/session';
+import { useSession, type Lang } from '@/state/session';
+
+// `text-align:end` of a paragraph in the UI's own language, for the rows too (ListRow, DueRow). An Arabic paragraph ends at the left: the web takes textAlign
+// 'left' for it, but native reads textAlign as flow-relative in an RTL paragraph (Android TextLayoutManager.getTextAlignment: 'right' is ALIGN_OPPOSITE; iOS
+// swaps the two), so the same end is 'right' there (review m2; to confirm on a phone).
+export const textEnd = (lang: Lang): 'left' | 'right' => (lang === 'ar' && Platform.OS === 'web' ? 'left' : 'right');
 
 // weight replaces the earlier `bold?: boolean` (task-11 controller ruling AB): the prototype's own two
 // Totaal rows disagree on weight — PlanProposal's is 500 (3-scan-plan.html:196 `<b style="font-weight:
@@ -109,11 +114,8 @@ function TableBody({ head, rows, rulers, onRowPress }: TableProps) {
   const known = rowWidth > 0 && maxW.every((w) => w >= 0);
   const colWidth = (i: number) => (known ? columnWidth(maxW, minW, rowWidth, i) : {});
   // th/td `text-align:end` (only visible once a cell wraps). The numeric body cells are LTR paragraphs, where
-  // 'right' is the end on every platform. The Arabic head cells are RTL paragraphs, whose end is the left:
-  // on web that is textAlign 'left', but native treats textAlign as flow-relative in an RTL paragraph
-  // (Android TextLayoutManager.getTextAlignment: 'right' → ALIGN_OPPOSITE; iOS swaps left/right in RTL), so
-  // the same physical left is 'right' there — one flip, not two (review m2; to confirm on the kompas-p8 pass).
-  const headAlign = lang === 'ar' ? (Platform.OS === 'web' ? 'left' : 'right') : 'right';
+  // 'right' is the end on every platform. The Arabic head cells are RTL paragraphs: textEnd.
+  const headAlign = textEnd(lang);
 
   const headText = (h: string, i: number, onLayout?: OnLayout) => (
     <Txt weight="500" color={color['ink-2']} onLayout={onLayout} textStyle={{ fontSize: 12, lineHeight: headLineHeight, ...(i > 0 ? { textAlign: headAlign } : null) }}>

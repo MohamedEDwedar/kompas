@@ -1,10 +1,10 @@
-// The data behind every "how is this calculated" sheet (Left to spend, Spent, In, Out, Kept; later Due, Outstanding, Health).
+// The data behind every "how is this calculated" sheet (Left to spend, Spent, In, Out, Kept, Due, Outstanding, Health).
 // A builder fills it; ExplainSheet only draws it. Labels arrive translated; amounts stay cents.
 import type { Scope } from '@/sharing/scope';
 import type { PeriodSel } from './period';
 
 /** Every kind of explain sheet. A new one is added here; the registry then asks for its builder. */
-export type ExplainKind = 'left' | 'in' | 'out' | 'spent' | 'kept';
+export type ExplainKind = 'left' | 'in' | 'out' | 'spent' | 'kept' | 'due' | 'outstanding' | 'health';
 /** The kinds a builder of the registry makes; 'left' comes from Today's own terms. */
 export type BuiltExplainKind = Exclude<ExplainKind, 'left'>;
 /** What `openSheet('explain', …)` takes. */
@@ -27,13 +27,12 @@ export interface ExplainModel {
   title: string;
   period?: string;
   lines: ExplainLine[];
-  total: { label: string; cents: number };
+  /** Absent when the lines are not a sum (Health). */
+  total?: { label: string; cents: number };
   /** A quiet row after the total, not part of the sum. */
   foot?: { label: string; cents: number };
   /** A sentence under the list. */
   note?: string;
-  /** Today's sheet sets its rows on the text baseline with a lighter total; the others centre them. */
-  baseline?: boolean;
 }
 
 export const EXPLAIN_PARTS_SHOWN = 4;

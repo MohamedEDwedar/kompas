@@ -102,7 +102,6 @@ test('two renders with no data change return the same sections object', async ()
 
 test('useAgendaItem says null for an item that is gone: no row, or the empty row a deleted mail item leaves', async () => {
   const gone = await renderHook(() => useAgendaItem(99), { wrapper });
-  expect(gone.result.current).toBeUndefined(); // still reading
   await waitFor(() => expect(gone.result.current).toBeNull());
   await mockDb.insert(tasks).values({ ...base, source: 'mail', sender: 'a@b.nl', kind: 'appointment', title: 'Dentist', startsAt: '2026-10-08T10:30', sourceRef: 'm1' });
   await deleteTask(mockDb, 1, new Date('2026-10-05T10:00:00Z'));

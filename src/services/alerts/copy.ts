@@ -90,7 +90,7 @@ export function alertCopy(kind: AlertKind, p: AlertPayload, lang: Lang): AlertCo
     case 'liability_due':
       return { title: c.liabilityOn(str(p.label), eurExact(p.amountCents, lang), dayNl(p.date), lang), body: c.balanceShortForInstalment(lang), ...none };
     case 'calendar_upcoming':
-      return { title: c.upcomingNotCovered(str(p.label), num(p.days), lang), body: c.amountExpected(eur(p.amountCents, lang), lang), ...none };
+      return { title: c.commitmentOn(str(p.label), eur(p.amountCents, lang), dayNl(p.date), lang), body: c.amountExpected(eur(p.amountCents, lang), lang), ...none };
     case 'bank_session_expiring':
       return { title: p.expired ? t('bank-connection-expired', lang) : c.bankExpiresIn(num(p.days), lang), body: t('renew-your-consent-in-settings', lang), action: t('renew', lang) };
     case 'receipt_source_failing':

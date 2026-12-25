@@ -92,7 +92,7 @@ type OrderDebt = NewLiabilityPurchase & { receiptId: number; purchasedAt: string
 /**
  * "Reset mail" and "Reset receipts" keep what is owed, without its order: the debt of an order read again, else null. The same shop and
  * first due day (without one, the same amount), and made on or after the order's day, because orders of other days can share a due day: a
- * debt is made when its mail is read, never before the order. The same amount first, else a lower one: a refund may have lowered it.
+ * debt is made when its mail is read, never before the order. The same amount first, else the highest lower one: a refund may have lowered it.
  * A mail that names no day says less: only a debt of the same due day and amount is its own.
  */
 async function debtWithoutOrder(db: Db, i: OrderDebt): Promise<typeof liabilityPurchases.$inferSelect | null> {
@@ -101,7 +101,8 @@ async function debtWithoutOrder(db: Db, i: OrderDebt): Promise<typeof liabilityP
   const shop = storeKeyForName(i.merchant);
   const same = (await db.select().from(liabilityPurchases).where(and(eq(liabilityPurchases.liabilityId, i.liabilityId), eq(liabilityPurchases.source, 'mail'), isNull(liabilityPurchases.receiptId))).orderBy(asc(liabilityPurchases.id)))
     .filter((p) => storeKeyForName(p.merchant) === shop && p.firstDue === due && (stated ? madeOnOrAfter(p.createdAt, i.purchasedAt) : due != null));
-  return same.find((p) => p.amountCents === i.amountCents) ?? (due == null || !stated ? undefined : same.find((p) => p.amountCents < i.amountCents)) ?? null;
+  const lower = due == null || !stated ? [] : same.filter((p) => p.amountCents < i.amountCents).sort((a, b) => b.amountCents - a.amountCents || a.id - b.id);
+  return same.find((p) => p.amountCents === i.amountCents) ?? lower[0] ?? null;
 }
 
 /**
@@ -302,7 +303,10 @@ export async function loadInstalmentFacts(db: Db): Promise<LiabilityFacts[]> {
   for (const { l, p } of rows) {
     let f = byId.get(l.id);
     if (!f) byId.set(l.id, (f = { id: l.id, label: l.label, balanceKnown: l.balanceSource !== 'unknown', balanceCents: l.currentBalanceCents, instalmentCents: l.instalmentCents, dueDay: l.dueDay, schedule: [] }));
-    if (p) f.schedule.push(...scheduleFromPlan({ amountCents: p.amountCents, plan: p.plan, firstDue: p.firstDue, scheduleJson: p.scheduleJson }).map((x) => ({ merchant: p.merchant, ...x })));
+    if (!p) continue;
+    const parts = scheduleFromPlan({ amountCents: p.amountCents, plan: p.plan, firstDue: p.firstDue, scheduleJson: p.scheduleJson }).map((x) => ({ merchant: p.merchant, ...x }));
+    f.schedule.push(...parts);
+    (f.orders ??= []).push({ amountCents: p.amountCents, remainingCents: p.remainingCents, parts });
   }
   return [...byId.values()];
 }

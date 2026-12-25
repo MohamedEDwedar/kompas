@@ -19,7 +19,8 @@ export function textToCents(text: string, lang: Lang): number | null {
   return parseAmount(text, lang);
 }
 
-export function AmountInput({ valueCents, onChange, autoFocus, initialText, testID, label }: { valueCents: number | null; onChange: (cents: number | null, text: string) => void; autoFocus?: boolean; initialText?: string; testID?: string; label?: string }) {
+// `placeholderCents`: the amount an empty field stands for (what is set aside when the owner types none).
+export function AmountInput({ valueCents, onChange, autoFocus, initialText, testID, label, placeholderCents }: { valueCents: number | null; onChange: (cents: number | null, text: string) => void; autoFocus?: boolean; initialText?: string; testID?: string; label?: string; placeholderCents?: number }) {
   const lang = useSession((s) => s.lang);
   // Arabic-Indic digits take the Arabic display face (Fraunces has no Arabic-Indic figures), as Txt and MoneyText (review M4).
   const arabDigits = useSession((s) => resolveDigits(lang, s.digits) === 'arab');
@@ -44,7 +45,7 @@ export function AmountInput({ valueCents, onChange, autoFocus, initialText, test
         inputMode="decimal"
         autoFocus={autoFocus}
         {...focusProps}
-        placeholder={localizeText('0,00', lang)} // as the prototype's placeholder reads in the language ("0.00", "٠٫٠٠")
+        placeholder={placeholderCents != null ? prefillAmount(placeholderCents, { lang }) : localizeText('0,00', lang)} // as the prototype's placeholder reads in the language ("0.00", "٠٫٠٠")
         placeholderTextColor={color['ink-3']}
         accessibilityLabel={label ?? t('amount', lang)}
         testID={testID && `${testID}-input`}

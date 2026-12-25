@@ -2,7 +2,7 @@ import type { ComponentType } from 'react';
 import type { SheetId } from '@/state/overlay';
 
 // D1 content components land across several tasks of this stage (task 8: explain/check/wish/cash/
-// accounts/income; task 9/10: category/link-receipt/item-edit; task-3 (D2): candidate/decide/provision/
+// accounts/income; task 9/10: category/link-receipt/item-edit; task-3 (D2): candidate/decide/
 // goal/liability/purchase); this file is just the registry they plug into. An id still null
 // lands in a later task.
 // Each sheet's code is required when it first opens (Performance B: nothing heavy before first paint).
@@ -20,7 +20,6 @@ export const SHEETS: Record<SheetId, (() => ComponentType<any>) | null> = {
   'item-edit': () => require('./ItemEdit').ItemEdit,
   'candidate': () => require('./CandidateEdit').CandidateEdit,
   'decide': () => require('./WishDecide').WishDecide,
-  'provision': () => require('./ProvisionEdit').ProvisionEdit,
   'goal': () => require('./GoalEdit').GoalEdit,
   'liability': () => require('./LiabilityEdit').LiabilityEdit,
   'liability-add': () => require('./LiabilityAdd').LiabilityAdd,
