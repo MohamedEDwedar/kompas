@@ -295,6 +295,19 @@ describe('what the review found', () => {
     expect(next.wire).not.toContain(name);
   });
 
+  test('a fixed cost that Kompas named after its payee: a code in the list, and in the answer that goes along with the next question; "Huur" stays (K-28)', async () => {
+    const { db, bank } = await household();
+    await db.run(sql`update transactions set display_name = 'mama' where display_name = 'Mama'`);
+    await bank('iban:NL09TEST0000000009', '2026-09-18', -90000, { displayName: 'Huur', counterpartyName: 'Huur' });
+    await db.run(sql`update commitments set label = 'mama' where label = 'Les van Kees'`);
+    await db.run(sql`update commitments set label = 'Huur' where label = 'Huur Lisa Anker'`);
+    const first = await ask(db, 'wat zijn mijn vaste lasten?', once('get_commitments', {}, (x) => `${x.commitments.map((c: any) => c.label).sort().join(' en ')} per maand.`));
+    expect(first.results[0].commitments.map((c: any) => c.label).sort()).toEqual(['Huur', expect.stringMatching(CODE)]);
+    expect(first.answer).toBe('Huur en mama per maand.');
+    const next = await ask(db, 'en vorige maand?', () => ({ content: 'ok' }));
+    expect(textOf(next.sent.find((m) => m.role === 'assistant')!)).toMatch(/^Huur en \[p-\d+\] per maand\.$/);
+  });
+
   test('a payee that is renamed today: the old name in an earlier answer goes out as a code (M-6)', async () => {
     const { db } = await household();
     const first = await ask(db, 'laat zien', once('query_transactions', RANGE, (x) => `Aan ${merchants(x)[4505]} en bij ${merchants(x)[4516]}.`));

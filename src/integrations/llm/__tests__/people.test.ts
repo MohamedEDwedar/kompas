@@ -128,6 +128,13 @@ describe('what is a name here', () => {
     expect(codes.hide('J. Smit, j. smits, J. Smit Mols fiets')).toBe('[p-2], [p-1], [p-3]s fiets');
   });
 
+  test('a label that as a whole is a payee\'s name is a code, in small letters too; the word of a category is none (K-28)', () => {
+    const codes = codesFor({ ...everyday, people: [...everyday.people, 'mama', 'Huur'] });
+    const sent = codes.hideIn({ commitments: [{ label: 'mama', frequency: 'monthly' }, { label: 'Huur' }, { label: 'huur' }, { label: 'cadeau van oma' }] });
+    expect(sent).toEqual({ commitments: [{ label: '[p-1]', frequency: 'monthly' }, { label: 'Huur' }, { label: 'huur' }, { label: 'cadeau van oma' }] });
+    expect(codes.show('[p-1]')).toBe('mama');
+  });
+
   test('a payee of one word that a tool gave today counts in small letters too, in what was answered (N-1); in Arabic also when it is an everyday word (K-27)', () => {
     const codes = codesFor({ ...everyday, people: [...everyday.people, 'mama', 'oma', 'حسن', 'مايو', 'ben'], earlier: ['mama', 'حسن', 'مايو', 'ben', 'Huur', 'Albert Heijn'] });
     expect(codes.hide('Aan mama betaalde je € 45, mamas fiets, en aan oma.')).toBe('Aan [p-1] betaalde je € 45, [p-1]s fiets, en aan oma.');
