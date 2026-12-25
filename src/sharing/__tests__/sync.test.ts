@@ -10,6 +10,7 @@ import { loadKeys, confirmJoin, confirmPairing, createHousehold, inviteCode, joi
 import { emitRecords, recordLocalChange } from '../record';
 import { getHousehold, linkFor, setSharedType } from '../repo';
 import { runShareSync } from '../sync';
+import { readStatus } from '../syncState';
 import { NOW, on, pair2, pairInto, phone, type Phone } from '../testHelpers';
 import config from '../../../config/sharing.json';
 
@@ -439,4 +440,16 @@ test('a phone that wrote a snapshot does not read it back: received 0 and no dow
   const get = jest.spyOn(carrier, 'get');
   expect(await sync(a, carrier)).toMatchObject({ received: 0, rejected: 0 });
   expect(get.mock.calls.filter(([n]) => String(n).startsWith('snapshot-'))).toHaveLength(0);
+});
+
+test('C8: a sync notes when it last sent something, for the line that says whose phone is waited for', async () => {
+  const { a, b, carrier } = await pair2();
+  await addWish(a, 'Bike');
+  const later = new Date(NOW.getTime() + 60_000);
+  await sync(a, carrier, later);
+  expect((await readStatus(a.db)).sent).toEqual({ ids: [], at: later.toISOString() });
+  await sync(a, carrier, new Date(NOW.getTime() + 120_000)); // nothing left to send
+  expect((await readStatus(a.db)).sent!.at).toBe(later.toISOString());
+  await sync(b, carrier, later);
+  expect((await readStatus(b.db)).sent).toBeNull();
 });

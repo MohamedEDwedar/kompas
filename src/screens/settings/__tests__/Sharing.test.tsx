@@ -12,6 +12,7 @@ import { addMember, createHouseholdRow, getHousehold, sharedTypes, setSharedType
 import { noteProblem } from '@/sharing/problems';
 import { registry } from '@/sharing/carriers/registry';
 import { createList } from '@/data/repos/shopping';
+import { setSetting } from '@/data/repos/settings';
 import { setSplit } from '@/data/repos/split';
 import { setShared } from '@/sharing/shareTarget';
 import { settleQueries } from '@/test-utils/query';
@@ -88,7 +89,8 @@ test('a household: its card, the members with last seen, the switches (default o
   expect(r.getAllByText('off')).toHaveLength(4);
   expect(r.getAllByText('on')).toHaveLength(1);
   expect(r.getByText('Share file')).toBeTruthy();
-  expect(r.getByText('last file today 10:14')).toBeTruthy();
+  expect(r.queryByText('last file today 10:14')).toBeNull(); // whether it arrived is what the line under the household says
+  expect(r.getByText("Waiting for ⁨Sara⁩'s phone")).toBeTruthy(); // nothing was ever heard from it
   expect(r.queryByText('Same Wi-Fi')).toBeNull(); // only the enabled carriers outside the demo
   expect(r.getByText('Split and settle up')).toBeTruthy(); // a real household has the row; with nothing owed it has no value
   expect(r.queryByText(/owes you/)).toBeNull();
@@ -199,6 +201,23 @@ test('changes waiting for the other member', async () => {
   await mockDb.run(require('drizzle-orm').sql`insert into share_outbox (id, record, created_at) values ('a', '{"entity":{"type":"wish","shareId":"w"}}', 'x')`);
   const r = await renderScreen();
   expect(r.getByText(/1 change is waiting for .*Sara.*\./)).toBeTruthy();
+  await fireEvent.press(r.getByText('Send'));
+  expect(useOverlay.getState().sheet?.id).toBe('share-send');
+});
+
+test('the line under the household: synced once her file named my last one; with a problem only the banner speaks', async () => {
+  await household();
+  await setSetting(mockDb, 'share.sent', { ids: ['b1'], at: '2026-10-04T08:00:00.000Z' });
+  await setSetting(mockDb, 'share.peer.sara', { got: ['b1'], at: '2026-10-04T07:00:00.000Z' });
+  let r = await renderScreen();
+  expect(r.getByText('Synced 3 h ago')).toBeTruthy();
+  expect(r.queryByText('Send')).toBeNull();
+  await r.unmount();
+  client.clear();
+  await setSetting(mockDb, 'share.problem.file', true);
+  r = await renderScreen();
+  expect(r.getAllByText("⁨Sara⁩'s last file could not be opened.")).toHaveLength(1);
+  expect(r.queryByTestId('sync-line')).toBeNull();
 });
 
 test.each([
