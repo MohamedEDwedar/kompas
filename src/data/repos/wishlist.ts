@@ -31,7 +31,7 @@ export async function listWishes(db: Db): Promise<WishRow[]> {
   return rows.map((w) => ({ id: w.id, label: w.label, amountCents: w.amountCents, categoryId: w.categoryId, url: w.url, createdAt: w.createdAt, decideAfter: w.decideAfter, status: w.status, decidedAt: w.decidedAt, transactionId: w.transactionId }));
 }
 
-export async function addWish(db: Db, w: { label: string; amountCents: number; categoryId?: number | null; url?: string | null }, now: Date): Promise<number> {
+export async function addWish(db: Db, w: { label: string; amountCents: number; categoryId?: number | null; url?: string | null; fitsOn?: string | null; yourCents?: number | null }, now: Date): Promise<number> {
   const cooloff = (await getSetting<number>(db, 'wishlist.cooloff_days')) ?? COOLOFF_DAYS;
   const [row] = await db.insert(wishlist).values({
     label: w.label, amountCents: w.amountCents, categoryId: w.categoryId ?? null, url: w.url ?? null,
