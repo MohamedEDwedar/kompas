@@ -9,6 +9,7 @@ import { listCategories } from '@/data/repos/transactions';
 import { movers, type AnalyticsInput } from '@/engine/itemAnalytics';
 import { resolvePeriod, THIS_PERIOD, type ResolvedPeriod } from '@/engine/period';
 import { trStored } from '@/i18n';
+import { CATEGORY_KEY } from '@/lib/categoryKeys';
 import { amsterdamDay } from '@/lib/dateMath';
 import { log } from '@/lib/log';
 import { formatCents } from '@/lib/money';
@@ -57,15 +58,17 @@ export async function narrationInput(db: Db, p: ResolvedPeriod, lang: Lang = 'nl
   const m = p.compares ? movers({ ...a, transactions: a.transactions.filter(counted), items: a.items.filter(counted) }, a.current) : { up: [], down: [] };
   const mover = (r: (typeof m.up)[number]) => ({ label: trStored(r.label, lang), category: trStored(names.get(r.categoryKey!) ?? r.categoryKey!, lang), total_cents: r.totalCents, delta_cents: r.deltaPrevCents });
   const now = totals.now.outVariableCents, before = totals.before.outVariableCents;
+  const sent = rows.filter((r) => r.kind === 'variable' && (r.cents !== 0 || (p.compares && r.beforeCents !== 0))).slice(0, 8);
+  // Movers come from receipts too: one of a category that had no payment of its own is in no figure that is sent.
+  const inSent = (r: (typeof m.up)[number]) => sent.some((c) => c.key === (r.categoryKey ?? CATEGORY_KEY.other));
   return {
     cycle_start: p.cycle.start, cycle_end: p.cycle.end,
     ...(p.compares && { compared_with: p.open ? 'the same days last period' as const : 'the previous period' as const }),
     variable_cents: now,
     ...(p.compares && { previous_variable_cents: before, delta_cents: now - before }),
-    categories: rows.filter((r) => r.kind === 'variable' && (r.cents !== 0 || (p.compares && r.beforeCents !== 0))).slice(0, 8)
-      .map((r) => ({ category: trStored(r.label, lang), cents: r.cents, ...(p.compares && { previous_cents: r.beforeCents, delta_cents: r.deltaCents }) })),
-    movers_up: m.up.slice(0, 3).map(mover),
-    movers_down: m.down.slice(0, 3).map(mover),
+    categories: sent.map((r) => ({ category: trStored(r.label, lang), cents: r.cents, ...(p.compares && { previous_cents: r.beforeCents, delta_cents: r.deltaCents }) })),
+    movers_up: m.up.filter(inSent).slice(0, 3).map(mover),
+    movers_down: m.down.filter(inSent).slice(0, 3).map(mover),
   };
 }
 
