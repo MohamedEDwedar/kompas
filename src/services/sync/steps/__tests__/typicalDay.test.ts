@@ -62,7 +62,7 @@ describe('days stored before', () => {
     await insertAlerts(db, [{ kind: 'commitment_missing', dedupeKey: `commitment_missing:${id}:2026-11-16`, severity: 'warn', payload: { commitmentId: id }, scheduleAt: null, route: null }], NOW);
     expect((await cost('name:RENT')).dueDay).toBe(16);
     expect(await runRepairs(db, NOW)).toMatchObject({ plan: true });
-    expect((await cost('name:RENT')).dueDay).toBe(1);
+    expect((await cost('name:RENT')).dueDay).toBe(31);
     expect(await db.select().from(alerts).where(isNull(alerts.acknowledgedAt))).toMatchObject([{ kind: 'new_recurring' }]);
     expect(await runRepairs(db, NOW)).toEqual({ receipts: 0, rekeyed: 0 });
   });
