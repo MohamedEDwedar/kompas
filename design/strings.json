@@ -1,8 +1,8 @@
 {
-  "generated": "2026-12-25T18:48:52.884Z",
+  "generated": "2026-12-25T19:09:36.237Z",
   "source": "prototype/parts/8-ar.html, 9-i18n.html, 10-extra-i18n.html",
   "note": "English is the source: each record is { en, nl, ar } and its key is a stable slug of the English (a second translation of the same English gets \"-2\"). Patterns match English composed sentences and give Dutch (nl) and Arabic (ar). Numbers and amounts are written in the source notation (Dutch's own, € 1.234,56); `numbers` holds each language's own notation (decimal and group marks, the currency label and its place, sign spacing, default digits), which the prototype's t() and the app's formatter show them in; Arabic wraps each amount in an LRI/PDI isolate at render time.",
-  "count": 1896,
+  "count": 1898,
   "missingNl": 0,
   "missingAr": 1,
   "strings": {
@@ -2696,10 +2696,10 @@
       "nl": "bank ✓ · e-mail ✓",
       "ar": "بنك ✓ · بريد ✓"
     },
-    "bank-receipts-and-e-mail-are-processed-locally-o": {
-      "en": "Bank, receipts and e-mail are processed locally only.",
-      "nl": "Bank, bonnen en e-mail worden alleen lokaal verwerkt.",
-      "ar": "البنك والإيصالات والبريد تُعالج محليًا فقط."
+    "what-goes-to-services-you-switch-on-is-listed-un": {
+      "en": "What goes to services you switch on is listed under Assistant.",
+      "nl": "Wat naar diensten gaat die jij aanzet, staat bij Assistent.",
+      "ar": "ما يُرسل إلى الخدمات التي تفعّلها مذكور في صفحة المساعد."
     },
     "banks": {
       "en": "Banks",
@@ -3096,10 +3096,10 @@
       "nl": "maandelijks, 28e",
       "ar": "شهريًا، يوم 28"
     },
-    "your-data-stays-on-your-phone": {
-      "en": "Your data stays on your phone.",
-      "nl": "Je gegevens blijven op je telefoon.",
-      "ar": "بياناتك تبقى على هاتفك."
+    "your-data-is-stored-on-this-phone-not-on-a-serve": {
+      "en": "Your data is stored on this phone, not on a server of Kompas.",
+      "nl": "Je gegevens staan op deze telefoon, niet op een server van Kompas.",
+      "ar": "بياناتك محفوظة على هذا الهاتف، لا على خادم لـ Kompas."
     },
     "you-sign-in-at-ing-in-the-browser-kompas-only-se": {
       "en": "You sign in at ING in the browser. Kompas only sees the accounts you choose there, 180 days.",
@@ -9106,6 +9106,11 @@
       "nl": "Google vertaalt je bank- en bonteksten naar de taal van de app, met je eigen sleutel.",
       "ar": "يترجم Google نصوص البنك والإيصالات إلى لغة التطبيق، بمفتاحك الخاص."
     },
+    "translate-bank-and-receipt-texts": {
+      "en": "Translate bank and receipt texts",
+      "nl": "Bank- en bonteksten vertalen",
+      "ar": "ترجمة نصوص البنك والإيصالات"
+    },
     "nothing-is-sent-texts-stay-as-they-came-in": {
       "en": "Nothing is sent. Texts stay as they came in.",
       "nl": "Er wordt niets verstuurd. Teksten blijven zoals ze binnenkwamen.",
@@ -9270,6 +9275,11 @@
       "en": "Google refused: check key and billing",
       "nl": "Google weigert: controleer sleutel en facturering",
       "ar": "رفض Google: تحقق من المفتاح والفوترة"
+    },
+    "the-key-is-not-tested-yet": {
+      "en": "The key is not tested yet",
+      "nl": "De sleutel is nog niet getest",
+      "ar": "لم يُختبر المفتاح بعد"
     },
     "nothing-is-sent-until-a-test-works-new-texts-sta": {
       "en": "Nothing is sent until a test works. New texts stay as received.",
