@@ -15,7 +15,7 @@ export async function readProblems(db: Db): Promise<Problems> {
   // One statement for both: the screen that shows them has a budget.
   const rows = await db.select({ key: settings.key, value: settings.value }).from(settings).where(inArray(settings.key, [FILE, CARRIER]));
   const read = (key: string): unknown => { try { return JSON.parse(rows.find((r) => r.key === key)?.value ?? 'null'); } catch { return null; } };
-  return { file: !!read(FILE), carrier: (read(CARRIER) as CarrierProblem | null) ?? null };| null>(db, CARRIER)) ?? null };
+  return { file: !!read(FILE), carrier: (read(CARRIER) as CarrierProblem | null) ?? null };
 }
 
 export async function noteProblem(db: Db, p: { file: true } | { carrier: CarrierProblem }): Promise<void> {
