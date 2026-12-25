@@ -252,6 +252,16 @@ describe('the app cannot know: it asks, once, and ends nothing by itself', () =>
     expect(await run(t, '2027-01-21')).toEqual([null]);
   });
 
+  test('it was paid after all, and then its account shows nothing again: it is asked again', async () => {
+    const t = await contract({ endDate: '2026-10-31', paid: ['2026-10-01'], seen: '2026-11-06' });
+    await run(t, '2027-01-09');
+    await pay(t, '2027-01-12');
+    expect(await run(t, '2027-01-13')).toEqual([null]);
+    expect((await inbox(t.a)).map((r) => r[3])).toEqual([false]);
+    expect(await run(t, '2027-04-20')).toEqual([null]);
+    expect((await inbox(t.a)).map((r) => [r[0], r[3]])).toEqual([['share_end_question', false], ['share_end_question', true]]);
+  });
+
   test('the question goes when its cost is shared no longer, and with the household', async () => {
     const t = await contract({ endDate: '2026-10-31', paid: [], seen: '2026-12-20' });
     await run(t, '2026-11-01');
