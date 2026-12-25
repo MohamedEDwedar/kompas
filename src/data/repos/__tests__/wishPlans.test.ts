@@ -2,6 +2,8 @@ import { eq } from 'drizzle-orm';
 import { goals, shareLinks, shareOutbox, transactions, wishlist } from '@/data/schema';
 import { cycleQuantities } from '@/engine/budget';
 import { cycleForDay } from '@/engine/cycle';
+import { plannedInCents } from '@/engine/savings';
+import { addDays } from '@/lib/dateMath';
 import { goalAdapter } from '@/sharing/adapters/goal';
 import { wishAdapter } from '@/sharing/adapters/wish';
 import { setSharedType } from '@/sharing/repo';
@@ -237,3 +239,56 @@ test('no payday: a plan of before is still taken off by the calendar month', asy
   await h.db.delete(goals).where(eq(goals.id, 1));
   expect((await loadCycleInputs(h.db, c)).savingsTargetCents).toBe(0);
 });
+
+const random = (seed: number) => {
+  let a = seed;
+  const next = () => { a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+  return (from: number, to: number) => from + Math.floor(next() * (to - from + 1));
+};
+
+test('the readers in SQL take what the pure rule says, for any payday, with plans beside each other', async () => {
+  const int = random(7);
+  const h = await affordHome({});
+  for (const payday of [1, 3, 15, 28, 30, 31]) {
+    const cycles = [cycleForDay(payday, TODAY)];
+    while (cycles.length < 16) cycles.push(cycleForDay(payday, addDays(cycles[cycles.length - 1].end, 1)));
+    await h.db.delete(goals);
+    const plans = [];
+    for (let k = 0; k < 6; k++) {
+      const first = int(1, 4), periods = int(1, 10), monthlyCents = int(1, 400) * 100, targetCents = monthlyCents * periods - int(0, monthlyCents - 1);
+      const plan = { startsOn: cycles[first].start, deadline: cycles[first + periods - 1].start, monthlyCents, targetCents };
+      plans.push(plan);
+      await h.db.insert(goals).values({ label: 'x', targetCents, monthlyContributionCents: monthlyCents, startsOn: plan.startsOn, deadline: plan.deadline, active: int(0, 1) }); // one that is closed keeps what its days say
+    }
+    await h.db.insert(goals).values([{ label: 'Buffer', targetCents: 1, monthlyContributionCents: 1234, active: 1 }, { label: 'Oud', targetCents: 1, monthlyContributionCents: 99999, active: 0 }]);
+    const want = cycles.map((c) => 1234 + plans.reduce((sum, p) => sum + plannedInCents(p, c), 0));
+    expect([payday, (await loadCycleInputsMany(h.db, cycles)).map((i) => i.savingsTargetCents)]).toEqual([payday, want]);
+    for (const [k, c] of cycles.entries()) expect((await loadCycleInputs(h.db, c)).savingsTargetCents).toBe(want[k]);
+  }
+});
+
+test('forty generated plans, bought, let go or neither on any day: all periods together pay the price once', async () => {
+  const int = random(24);
+  const cycles = [cycleForDay(24, TODAY)];
+  while (cycles.length < 17) cycles.push(cycleForDay(24, addDays(cycles[cycles.length - 1].end, 1)));
+  const seen = new Map<string, number>();
+  for (let n = 0; n < 40; n++) {
+    const h = await home();
+    const price = int(80000, 300000), id = await rome(h, { yourCents: price });
+    const g = await goal(h), plan = { startsOn: g.startsOn!, deadline: g.deadline!, monthlyCents: g.monthlyContributionCents, targetCents: g.targetCents };
+    const day = addDays(TODAY, int(0, 400)), booked = addDays(day, int(-6, 20)), what = (['nothing', 'dropped', 'by hand', 'by hand, then the bank', 'the bank'] as const)[int(0, 4)];
+    seen.set(what, (seen.get(what) ?? 0) + 1);
+    if (what === 'dropped') await decideWish(h.db, id, 'dropped', at(day));
+    if (what.startsWith('by hand')) await decideWish(h.db, id, 'bought', at(day));
+    if (what.endsWith('the bank')) {
+      await h.booked(booked, -price, { categoryId: h.cat.uiteten });
+      await linkWishTransaction(h.db, id, (await h.db.select().from(transactions)).at(-1)!.id, at(addDays(booked > day ? booked : day, 1)));
+    }
+    const inputs = await loadCycleInputsMany(h.db, cycles);
+    const taken = inputs.reduce((sum, i) => sum + 70000 - cycleQuantities(i).safeCents, 0);
+    // Let go, only the periods before that day have put something aside.
+    const over = cycles.filter((c) => c.end < cycleForDay(24, day).start).reduce((sum, c) => sum + plannedInCents(plan, c), 0);
+    expect([n, what, day, booked, taken]).toEqual([n, what, day, booked, what === 'dropped' ? over : price]);
+  }
+  expect([...seen.values()].every((x) => x > 2) && seen.size).toBe(5);
+}, 120_000);
