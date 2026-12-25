@@ -1,22 +1,37 @@
 import { useMemo } from 'react';
 import { useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query';
 import { getDb } from '@/data/db';
-import { DEMO_PAST, DEMO_AGENDA, DEMO_AGENDA_DAY, oneWeekGroup } from '@/data/demo/agenda';
+import { DEMO_COMING_UP, DEMO_PAST, DEMO_AGENDA, DEMO_AGENDA_DAY, oneWeekGroup } from '@/data/demo/agenda';
 import { toAgendaTask } from '@/data/repos/agenda';
 import { addManualTask, deleteTask, editTask, getTask, listDoneTasks, setTaskStatus, taskMailLinks, type DoneCursor, type ManualTaskInput } from '@/data/repos/tasks';
-import { buildAgenda, type AgendaFilter, type AgendaTask } from '@/engine/agenda';
+import { buildAgenda, nextItems, type AgendaFilter, type AgendaTask } from '@/engine/agenda';
 import { getClock, useClock } from '@/lib/clock';
-import { amsterdamDay } from '@/lib/dates';
+import { amsterdamDay, amsterdamStamp } from '@/lib/dates';
 import { loadAgenda } from '@/services/agenda/load';
 import { alertsForTask, dropTaskAlerts } from '@/services/alerts/tasks';
 import { requestReschedule } from '@/services/notifications/Scheduler';
 import { shareView } from '@/sharing/markers';
 import { useSession } from '@/state/session';
-import { buildAgendaSections, pastRowOf, type AgendaRow, type AgendaSection, type ComingUpRow } from './agendaRows';
+import { buildAgendaSections, comingUpRowOf, pastRowOf, type AgendaRow, type AgendaSection, type ComingUpRow } from './agendaRows';
 import { invalidate, qk } from './queryKeys';
 import { closePastTasksDaily, mailUrl } from './useTasks';
 
 export interface AgendaData { sections: AgendaSection[]; empty: boolean; pastCount: number; sharing: boolean }
+
+/** The Agenda's one read. Today's Coming up is made from it too, so there is one cached list and the two cannot differ. */
+const agendaQuery = (demo: boolean) => ({
+  // No filter in the key: the filter is applied over the one loaded list, so switching it refetches nothing.
+  queryKey: [qk.agenda, demo],
+  enabled: !demo,
+  queryFn: async () => {
+    const db = getDb();
+    const now = new Date();
+    await closePastTasksDaily(db, now);
+    const src = await loadAgenda(db, now);
+    const view = await shareView(db, 'task', src.tasks.filter((k) => k.source === 'manual').map((k) => k.id));
+    return { ...src, marks: view.marks, sharing: !!view.others };
+  },
+});
 
 export function useAgenda(filter: AgendaFilter): AgendaData | undefined {
   const demo = useSession((s) => s.demo);
@@ -28,19 +43,7 @@ export function useAgenda(filter: AgendaFilter): AgendaData | undefined {
   // The demo Agenda is dated on the prototype frames' own day, not on the demo clock's.
   const today = demo ? DEMO_AGENDA_DAY : amsterdamDay(now);
   const demoSrc = useMemo(() => (demo ? DEMO_AGENDA(state) : null), [demo, state]);
-  const q = useQuery({
-    // No filter in the key: the filter is applied over the one loaded list, so switching it refetches nothing.
-    queryKey: [qk.agenda, demo],
-    enabled: !demo,
-    queryFn: async () => {
-      const db = getDb();
-      const now = new Date();
-      await closePastTasksDaily(db, now);
-      const src = await loadAgenda(db, now);
-      const view = await shareView(db, 'task', src.tasks.filter((k) => k.source === 'manual').map((k) => k.id));
-      return { ...src, marks: view.marks, sharing: !!view.others };
-    },
-  });
+  const q = useQuery(agendaQuery(demo));
   const src = demoSrc ?? q.data;
   // Rebuilt when the data, the Amsterdam day, the language or the digits change, not on every render (`digits`: the labels carry them).
   return useMemo(() => {
@@ -52,8 +55,19 @@ export function useAgenda(filter: AgendaFilter): AgendaData | undefined {
   }, [src, today, minute, lang, digits, filter]);
 }
 
+/** Today's Coming up: the next three items of the Agenda. Empty while the Agenda loads and when nothing is ahead: the block is then not drawn. */
 export function useComingUp(): ComingUpRow[] {
-  return [];
+  const demo = useSession((s) => s.demo);
+  const lang = useSession((s) => s.lang);
+  const digits = useSession((s) => s.digits);
+  const [today, time] = amsterdamStamp(useClock()).split('T');
+  const { data } = useQuery(agendaQuery(demo));
+  // `digits`: the labels carry them.
+  return useMemo(
+    () => (demo ? DEMO_COMING_UP : data ? nextItems({ today, time, tasks: data.tasks, payments: data.payments }) : []).map((i) => comingUpRowOf(i, lang)),
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `digits` is read inside the formatters
+    [demo, data, today, time, lang, digits],
+  );
 }
 
 /** Past: done to-dos and past appointments (they are closed daily), a page at a time, the latest first. */

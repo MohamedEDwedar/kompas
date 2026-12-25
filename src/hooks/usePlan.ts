@@ -2,6 +2,7 @@ import { CATEGORY_KEY } from '@/lib/categoryKeys';
 import { useQuery } from '@tanstack/react-query';
 import { currentCycle } from '@/data/repos/engineInputs';
 import { getDb } from '@/data/db';
+import { DEMO_SET_ASIDE_CENTS } from '@/data/demo/shared';
 import { getSettings } from '@/data/repos/today';
 import { listBudgetsWithSpend } from '@/data/repos/budgets';
 import { listCommitments } from '@/data/repos/commitments';
@@ -54,7 +55,8 @@ export function buildPlanHub(i: PlanHubInput): PlanHubModel {
   const bufferPercent = buffer && buffer.targetCents > 0 ? Math.round((buffer.manualBalanceCents / buffer.targetCents) * 100) : 0;
   // Outside demo: confirmed costs only (all of them since auto-record; the guard stays), each as a month's share (a yearly premium / 12).
   const monthsPer = { monthly: 1, quarterly: 3, yearly: 12 } as const;
-  const counted = i.demo ? i.commitments : i.commitments.filter((c) => c.confirmed !== false);
+  // The demo's yearly costs are not in its 1.830: they are the next row's 165.
+  const counted = i.demo ? i.commitments.filter((c) => c.cadence !== 'yearly') : i.commitments.filter((c) => c.confirmed !== false);
   const fixedTotalCents = counted.reduce((a, c) => a + (i.demo ? c.amountCents : Math.round(c.amountCents / monthsPer[c.cadence ?? 'monthly'])), 0);
   const wishlistParkedCents = i.wishlist.filter((w) => w.status === 'parked').reduce((a, w) => a + w.amountCents, 0);
 
@@ -110,7 +112,7 @@ export function usePlan() {
         incomeCents: primaryIncomeCents,
         incomeSourceCount: incomeSources.length,
         commitments: commitments.filter((c) => c.active),
-        provisionsCents: totals.provisionsMonthlyCents,
+        provisionsCents: demo ? DEMO_SET_ASIDE_CENTS : totals.provisionsMonthlyCents,
         goals: totals.buffer ? [{ targetCents: totals.buffer.targetCents, manualBalanceCents: totals.buffer.savedCents, isBuffer: true }] : [],
         wishlist,
         liabilitiesCents: totals.liabilitiesOutstandingCents,

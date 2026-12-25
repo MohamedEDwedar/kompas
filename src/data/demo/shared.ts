@@ -12,6 +12,7 @@ import { afterBufferNote, decideInDays, ofTargetPct, perMonthOnTrack } from '@/i
 import { formatCents } from '@/lib/money';
 import { formatDay } from '@/lib/dates';
 import type { Lang } from '@/state/session';
+import { fixture } from './fixture';
 
 const SARA = { name: 'Sara', hue: 'vers' } as const;
 const MOHAMED = { name: 'Mohamed', hue: 'brand' } as const;
@@ -68,5 +69,10 @@ export function demoSharedPurchases<T extends { name: string }>(rows: T[]): (T &
 // seeded rows are not tuned to reproduce it, and the real path (engine quantities) is tested on its own rows.
 export const DEMO_FIXED_VIEW = { dueCents: 115000, paidCents: 68000, next: { label: 'Huur', date: '2026-09-24', amountCents: 115000 } };
 
-export const DEMO_SET_ASIDE_CENTS = 0;
-export const DEMO_LEFT_PARTS: { fixedParts: LeftPart[]; yearlyParts: LeftPart[] } = { fixedParts: [], yearlyParts: [] };
+// What the demo sets aside each period (Today's Yearly fixed costs, 165): the reserves of the fixture's three yearly costs. A literal, as the view above.
+export const DEMO_SET_ASIDE_CENTS = 16500;
+
+const partsOf = (yearly: boolean): LeftPart[] => fixture.commitments!.filter((c) => (c.cadence === 'yearly') === yearly)
+  .map((c) => ({ id: c.id!, label: c.label, cents: yearly ? c.reserveCents! : c.amountCents })).sort((a, b) => b.cents - a.cents);
+/** What the demo's 1.830 and 165 are made of, the largest first (sh-explain): TodayModel's `explain` holds the parts for real data only. */
+export const DEMO_LEFT_PARTS = { fixedParts: partsOf(false), yearlyParts: partsOf(true) };

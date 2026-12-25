@@ -1,7 +1,7 @@
 import { fixture, type Fixture } from '@/data/demo/fixture';
 import type { TxRowRaw } from '@/data/repos/transactions';
 import { SENDERS } from '@/data/demo/senders';
-import { isFixedType } from '@/engine/fixedContract';
+import { estimateOf, isFixedType } from '@/engine/fixedContract';
 import { parseDetected, type CommitmentDetailRow } from '@/data/repos/commitments';
 import { savedCentsOf } from '@/data/repos/goals';
 import { LIABILITY_PURCHASES } from '@/data/demo/liabilities';
@@ -67,7 +67,9 @@ export function fixtureViews(f: Fixture) {
 
   const paidCommitmentIds = new Set(f.transactions!.filter((t) => t.commitmentId != null && inCycle(t.bookingDate!)).map((t) => t.commitmentId!));
   const activeCommitments = f.commitments!.filter((c) => c.active);
-  const dueTotal = activeCommitments.reduce((a, c) => a + c.amountCents, 0);
+  // The yearly costs are estimates (Clarity C6): set aside for, never due, so not in the fixed sum.
+  const yearly = activeCommitments.filter((c) => c.cadence === 'yearly' && estimateOf(c.merchantKey ?? null, c.detectedJson ?? null));
+  const dueTotal = activeCommitments.filter((c) => !yearly.includes(c)).reduce((a, c) => a + c.amountCents, 0);
   const paidCents = activeCommitments.filter((c) => paidCommitmentIds.has(c.id!)).reduce((a, c) => a + c.amountCents, 0);
   // Only Huur (id 1) has no matching in-cycle debit; its occurrence for *this* cycle is the next payday
   // (docs/DECISIONS.md ruling C), proven against the real migration in src/data/repos/__tests__/repos.test.ts.
@@ -121,6 +123,7 @@ export function fixtureViews(f: Fixture) {
         noticeDays: c.noticeDays ?? null,
         notes: c.notes ?? null,
         amountUnknown: !!c.amountUnknown,
+        ...(c.dueMonth != null && { dueMonth: c.dueMonth }),
       };
     });
 
@@ -136,25 +139,29 @@ export function fixtureViews(f: Fixture) {
     isBuffer: !!g.isBuffer,
   }));
 
-  const provisions = f.provisions!.map((p) => ({
-    id: p.id!,
-    label: p.label,
-    annualAmountCents: p.annualAmountCents,
-    monthlySetAsideCents: p.monthlySetAsideCents,
-    nextDue: p.nextDue ?? null,
-    covered: !!p.covered,
-    kind: p.kind ?? ('kosten' as const),
+  // Screen/PlanProvisions, until Clarity C6 Task 12 removes it: its three cost rows (ids 1-3, the last one "not covered") and their dots on the month strip, from the yearly costs.
+  const provisions = yearly.map((c, n) => ({
+    id: n + 1,
+    label: c.label,
+    annualAmountCents: c.amountCents,
+    monthlySetAsideCents: c.reserveCents!,
+    nextDue: `2027-${String(c.dueMonth).padStart(2, '0')}-01`,
+    covered: n < 2,
+    kind: 'kosten' as const,
   }));
 
-  const calendarEvents = (f.calendarEvents ?? []).map((e) => ({
-    id: e.id!,
-    label: e.label,
-    month: e.month,
-    day: e.day ?? null,
-    typicalAmountCents: e.typicalAmountCents ?? null,
-    kind: e.kind,
-    showInProvisions: e.showInProvisions !== 0,
-  }));
+  const calendarEvents = [
+    ...(f.calendarEvents ?? []).map((e) => ({
+      id: e.id!,
+      label: e.label,
+      month: e.month,
+      day: e.day ?? null,
+      typicalAmountCents: e.typicalAmountCents ?? null,
+      kind: e.kind,
+      showInProvisions: e.showInProvisions !== 0,
+    })),
+    ...yearly.map((c, n) => ({ id: 100 + n, label: c.label, month: c.dueMonth!, day: null, typicalAmountCents: c.amountCents, kind: 'cost' as const, showInProvisions: true })),
+  ];
 
   const incomeSources = (f.incomeSources ?? []).map((s) => {
     const detected = s.detectedJson ? (JSON.parse(s.detectedJson) as { seen?: number }) : null;
@@ -228,7 +235,7 @@ export function fixtureViews(f: Fixture) {
     cycle: cycleFor(payday, DEMO_NOW),
     budgetsTotalCents: budgets.reduce((a, b) => a + b.limitCents, 0),
     budgets,
-    provisionsCents: f.provisions!.reduce((a, p) => a + p.monthlySetAsideCents, 0),
+    provisionsCents: yearly.reduce((a, c) => a + c.reserveCents!, 0),
     savingsCents: f.goals!.reduce((a, g) => a + g.monthlyContributionCents, 0),
     liabilitiesCents: f.liabilities!.reduce((a, l) => a + l.currentBalanceCents, 0),
     balance,

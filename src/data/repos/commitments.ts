@@ -1,5 +1,5 @@
 import { and, asc, count, desc, eq, gte, isNotNull, lt, lte, sql } from 'drizzle-orm';
-import { byNextNotice, healthInsuranceEnd, isFixedType, type FixedType } from '@/engine/fixedContract';
+import { byNextNotice, estimateOf, healthInsuranceEnd, isFixedType, type FixedType } from '@/engine/fixedContract';
 import { amsterdamDay } from '@/lib/dateMath';
 import type { Cycle } from '@/engine/cycle';
 import { cycleQuantities, type CycleQuantities } from '@/engine/budget';
@@ -188,10 +188,10 @@ export async function fixedDueAndPaid(db: Db, cycle: Cycle): Promise<FixedDueAnd
   return fixedViewOf(cycleQuantities(await loadCycleInputs(db, cycle)));
 }
 
-/** The "found" total with no payday set, so no cycle to place anything in: every active fixed cost once. */
+/** The "found" total with no payday set, so no cycle to place anything in: every active fixed cost once. An estimate is no bill (cycleQuantities leaves it out too): it is only set aside for. */
 export async function fixedFound(db: Db): Promise<FixedDueAndPaid> {
-  const [r] = await db.select({ n: sql<number>`coalesce(sum(${commitments.amountCents}), 0)` }).from(commitments).where(eq(commitments.active, 1));
-  return { dueCents: Number(r.n), paidCents: 0, next: null };
+  const rows = await db.select({ cents: commitments.amountCents, key: commitments.merchantKey, detected: commitments.detectedJson }).from(commitments).where(eq(commitments.active, 1));
+  return { dueCents: rows.reduce((a, r) => a + (estimateOf(r.key, r.detected) ? 0 : r.cents), 0), paidCents: 0, next: null };
 }
 
 /** The booking day of the debit that paid each commitment in the cycle (the latest one), for the Fixed screen's "paid on". */

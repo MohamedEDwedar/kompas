@@ -44,7 +44,8 @@ export const TODAY_LIABILITY_PARTS = [
 ];
 
 // Today's explain in the prototype (sh-explain): 3300 − 1830 − 165 − 250 − 642,70 − 103 = € 309,30, € 28 a day over 11 days.
-export const DEMO_INSTALMENTS = [{ label: 'Klarna · bol.com', date: '2026-10-05', amountCents: 10300 }];
+// Zalando's part of 5 Sep: bol.com's, of 5 Oct, is in the next period.
+export const DEMO_INSTALMENTS = [{ label: 'Klarna · Zalando', date: '2026-09-05', amountCents: 10300 }];
 
 // The prototype's Outstanding frame with an unknown balance (s-plan-liabilities-unknown, s-today-outstanding-unknown): Riverty, seen on the bank only.
 export const DEMO_LIABILITY_UNKNOWN: LiabilityRow = {

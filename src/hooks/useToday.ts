@@ -11,7 +11,7 @@ import { dailySpend, firstImportAt, firstUnknownLiability, getSettings, salaryDa
 import { listRecentTransactions, type TxRowRaw } from '@/data/repos/transactions';
 import { paydayNudge } from '@/engine/payday';
 import { cycleFor, type Cycle } from '@/engine/cycle';
-import { cycleQuantities, paceStatus, safeToSpend, type PaceStatus } from '@/engine/budget';
+import { cycleQuantities, paceStatus, reserveOf, safeToSpend, type CycleInputs, type CycleQuantities, type PaceStatus } from '@/engine/budget';
 import { useClock } from '@/lib/clock';
 import { amsterdamDay, formatDay } from '@/lib/dates';
 import { daysBetween } from '@/lib/dateMath';
@@ -26,7 +26,7 @@ import type { TxRowModel } from '@/components/TransactionRow';
 import { mapTxRow } from './useTransactions';
 import { analyticsFor, getBalance7 } from '@/data/repos/analytics';
 import { listOpenPurchaseParts } from '@/data/repos/liabilities';
-import { DEMO_FIXED_VIEW } from '@/data/demo/shared';
+import { DEMO_FIXED_VIEW, DEMO_SET_ASIDE_CENTS } from '@/data/demo/shared';
 import { DEMO_INSTALMENTS, TODAY_LIABILITY_PARTS } from '@/data/demo/liabilities';
 import { qk } from './queryKeys';
 import { lastUpdateLine } from './lastUpdate';
@@ -138,7 +138,7 @@ export interface TodayInput {
   // Real data: the engine's fixed terms. `fixed` stays the Fixed costs tile's (what falls due this period, a yearly bill in full).
   leftTerms?: LeftTerms | null;
   budgets: BudgetWithSpend[];
-  provisionsCents: number;
+  provisionsCents: number; // the demo's; real data has it in leftTerms
   savingsCents: number;
   liabilitiesCents: number;
   // Pay-later instalments falling due in the cycle (engine/outstanding.ts): subtracted from the free amount and listed in the explain.
@@ -273,6 +273,18 @@ function buildBanners(
   return [...consent, ...line, ...nudge, ...backupBanner(lang, data.backup)];
 }
 
+// The costs behind one term: the largest first (Sheet/Explain draws four), without the ones that add nothing.
+const partsOf = (rows: { id: number; label: string; amountCents: number }[]): LeftPart[] =>
+  rows.filter((r) => r.amountCents !== 0).map((r) => ({ id: r.id, label: r.label, cents: r.amountCents })).sort((a, b) => b.cents - a.cents);
+
+/** From the engine's own sums and rows: no second rule here for what counts. */
+const leftTermsOf = (q: CycleQuantities, inputs: CycleInputs): LeftTerms => ({
+  fixedCents: q.fixedForLeftCents,
+  setAsideCents: q.setAsideCents,
+  fixedParts: partsOf(q.fixedForLeft),
+  yearlyParts: partsOf(inputs.commitments.map((c) => ({ id: c.id, label: c.label, amountCents: reserveOf(c, inputs.cycle) }))),
+});
+
 export function buildToday(input: TodayInput): TodayModel {
   const { now, lang, state, payday, cycle } = input;
 
@@ -281,12 +293,13 @@ export function buildToday(input: TodayInput): TodayModel {
   // Real data: the engine's figure (every variable category, cash, pending purchases), not the sum of whichever categories have a budget row.
   const variableSpentCents = input.variableSpentCents ?? input.budgets.reduce((a, b) => a + b.spentCents, 0);
   if (cycle) {
-    const fixedDueCents = input.fixed.dueCents + input.fixed.paidCents;
+    const fixedDueCents = input.leftTerms?.fixedCents ?? input.fixed.dueCents + input.fixed.paidCents;
+    const provisionsCents = input.leftTerms?.setAsideCents ?? input.provisionsCents;
     const instalmentsDueCents = input.instalmentsDueCents ?? 0;
     const { safeCents, perDayCents, perDayEuros } = safeToSpend({
       incomeCents: input.incomeCents,
       fixedDueCents,
-      provisionsCents: input.provisionsCents,
+      provisionsCents,
       savingsCents: input.savingsCents,
       variableSpentCents,
       instalmentsDueCents,
@@ -296,7 +309,7 @@ export function buildToday(input: TodayInput): TodayModel {
     explain = {
       incomeCents: input.incomeCents,
       fixedCents: fixedDueCents,
-      provisionsCents: input.provisionsCents,
+      provisionsCents,
       savingsCents: input.savingsCents,
       variableCents: variableSpentCents,
       instalmentsCents: instalmentsDueCents,
@@ -304,6 +317,7 @@ export function buildToday(input: TodayInput): TodayModel {
       freeCents: safeCents,
       perDayCents,
       days: cycle.left,
+      ...(input.leftTerms && { fixedParts: input.leftTerms.fixedParts, yearlyParts: input.leftTerms.yearlyParts }),
     };
   }
 
@@ -446,8 +460,9 @@ export async function loadToday(db: Db, o: { now: Date; lang: Lang; demo: boolea
     liabilitiesUnknown: counts.liabilitiesUnknown || (demo && state === 'outstanding-unknown'),
     unknownLiability: demo || !counts.liabilitiesUnknown ? null : await firstUnknownLiability(db),
     fixed: fixedView,
+    leftTerms: q && inputs ? leftTermsOf(q, inputs) : null,
     budgets,
-    provisionsCents: counts.provisionsCents,
+    provisionsCents: demo ? DEMO_SET_ASIDE_CENTS : 0,
     savingsCents: counts.savingsCents,
     liabilitiesCents: counts.liabilitiesCents,
     balance,

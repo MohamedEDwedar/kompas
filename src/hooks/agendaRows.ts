@@ -75,9 +75,11 @@ export function buildAgendaSections(view: AgendaView, o: { lang: Lang; today: st
   return out;
 }
 
-export function comingUpRowOf(i: ComingUpItem, _lang: Lang): ComingUpRow {
-  return { key: i.key, title: i.title, dateLabel: '', time: null, amountText: null, certainty: null };
-}
+export const comingUpRowOf = (i: ComingUpItem, lang: Lang): ComingUpRow => ({
+  key: i.key, title: trStored(i.title, lang), dateLabel: i.day ? formatDay(i.day, lang) : '', time: i.time ? agendaTime(i.time, lang) : null,
+  amountText: i.amountCents == null ? null : formatCents(i.amountCents, { lang }), certainty: i.certain == null ? null : i.certain ? 'certain' : 'likely',
+  ...(i.target ? { target: i.target } : {}), ...(i.taskId != null ? { taskId: i.taskId } : {}),
+});
 
 /**
  * A Past line (done to-dos and past appointments): greyed, an appointment names its own day and time, a to-do's ring is filled.
