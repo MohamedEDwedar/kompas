@@ -661,7 +661,6 @@ Object.assign(NL, {
 'Left to spend per day':'Vrij te besteden per dag',
 'Income & savings':'Inkomen en sparen',
 'Wishes & weekly look-ahead':'Wensen en weekoverzicht',
-'Fits what you can spend today (€ 23).':'Past binnen wat je vandaag kunt uitgeven (€ 23).',
 'Income expected today':'Inkomen verwacht vandaag',
 'Weekly look-ahead ready':'Weekoverzicht klaar',
 'Energy ends on 1 Mar':'Energie loopt af op 1 mrt',
@@ -1132,8 +1131,6 @@ RULES.push([/^(€ [\d.,]+) per day on average$/, '$1 per dag gemiddeld'], [/^Fo
   [/^Sender added, (\d+) receipts read$/, 'Afzender toegevoegd, $1 bonnen gelezen'],
   [/^Your 1 staple grocery at the latest price per shop\.$/, 'Je 1 vaste boodschap tegen de laatste prijs per winkel.'],
   [/^Your (\d+) staple groceries at the latest price per shop\.$/, 'Je $1 vaste boodschappen tegen de laatste prijs per winkel.'],
-  [/^Fits what you can spend today \((€ [\d.,]+)\)\.$/, 'Past binnen wat je vandaag kunt uitgeven ($1).'],
-  [/^Does not fit what you can spend today \((€ [\d.,]+)\)\.$/, 'Past niet binnen wat je vandaag kunt uitgeven ($1).'],
   [/^Offset against the receipt of (\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec))\.$/, 'Verrekend met de bon van $1.'],
   [/^receipts from approved senders · (\d+) this period$/, 'bonnen van goedgekeurde afzenders · $1 deze periode'],
   [/^(.+) payment of (€ [\d.,]+) seen on (\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec))\. Which receipt is it for\?$/, '$1-betaling van $2 gezien op $3. Bij welke bon hoort die?'],
@@ -1201,6 +1198,7 @@ RULES.push([/^(€ [\d.,]+) per day on average$/, '$1 per dag gemiddeld'], [/^Fo
   [/^Kompas sees this account up to (\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)(?: \d{4})?), not what you paid after that\.$/, 'Kompas ziet deze rekening tot $1, niet wat je daarna betaalde.'],
   [/^You still owe (.+) (€ [\d.,]+), so it still comes off\.$/, 'Je bent $1 nog $2 schuldig, dus dat gaat er nog af.'],
   [/^(.+) of (\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)(?: \d{4})?) is not seen on your bank yet, so it still comes off\.$/, '$1 van $2 is nog niet gezien bij je bank en gaat er dus nog af.'],
+  [/^(€ [\d.,]+) is put aside for this already\.$/, '$1 is hier al voor opzijgezet.'],
   /* RULES anchor (English first): add a new English-anchored rule that produces Dutch above this line, and its Arabic partner at the
      same place above the AR_RULES anchor (extract.mjs pairs RULES[i] with AR_RULES[i]). */
 );
@@ -1864,7 +1862,6 @@ Object.assign(AR, {
 'Left to spend per day':'المتاح للإنفاق يومياً',
 'Income & savings':'الدخل والادخار',
 'Wishes & weekly look-ahead':'الأمنيات ونظرة الأسبوع القادم',
-'Fits what you can spend today (€ 23).':'يناسب ما يمكنك إنفاقه اليوم (€ 23).',
 'Income expected today':'الدخل المتوقع اليوم',
 'Weekly look-ahead ready':'نظرة الأسبوع القادم جاهزة',
 'Energy ends on 1 Mar':'عقد الطاقة ينتهي في 1 مارس',
@@ -2322,8 +2319,6 @@ AR_RULES.push([/^(€ [\d.,]+) per day on average$/, '$1 في اليوم في ا
   [/^Sender added, (\d+) receipts read$/, 'أُضيف المرسل، الإيصالات المقروءة: $1'],
   [/^Your 1 staple grocery at the latest price per shop\.$/, 'مشترياتك الثابتة الوحيدة بآخر سعر لكل متجر.'],
   [/^Your (\d+) staple groceries at the latest price per shop\.$/, 'مشترياتك الثابتة الـ $1 بآخر سعر لكل متجر.'],
-  [/^Fits what you can spend today \((€ [\d.,]+)\)\.$/, 'يناسب ما يمكنك إنفاقه اليوم ($1).'],
-  [/^Does not fit what you can spend today \((€ [\d.,]+)\)\.$/, 'لا يناسب ما يمكنك إنفاقه اليوم ($1).'],
   [/^Offset against the receipt of (\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec))\.$/, 'تمت التسوية مع إيصال $1.'],
   [/^receipts from approved senders · (\d+) this period$/, 'إيصالات من مرسلين معتمدين · $1 هذه الفترة'],
   [/^(.+) payment of (€ [\d.,]+) seen on (\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec))\. Which receipt is it for\?$/, 'دفعة $1 بقيمة $2 ظهرت في $3. لأي إيصال هي؟'],
@@ -2391,6 +2386,7 @@ AR_RULES.push([/^(€ [\d.,]+) per day on average$/, '$1 في اليوم في ا
   [/^Kompas sees this account up to (\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)(?: \d{4})?), not what you paid after that\.$/, 'يرى كومباس هذا الحساب حتى $1، لا ما دفعته بعد ذلك.'],
   [/^You still owe (.+) (€ [\d.,]+), so it still comes off\.$/, 'ما زلت مدينًا لـ ⁨$1⁩ بمبلغ $2، لذلك ما زال يُخصم.'],
   [/^(.+) of (\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)(?: \d{4})?) is not seen on your bank yet, so it still comes off\.$/, '⁨$1⁩ بتاريخ $2 لم يظهر في حسابك البنكي بعد، لذلك ما زال يُخصم.'],
+  [/^(€ [\d.,]+) is put aside for this already\.$/, 'وُضع $1 جانبًا لهذا بالفعل.'],
   /* AR_RULES anchor (English first): add the Arabic partner of a new rule above this line, at the same index as in RULES. */
 );
 setLang(lang);

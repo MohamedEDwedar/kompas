@@ -559,7 +559,6 @@ export const amountAt = (label: string, amount: string, lang?: Lang) => named(`N
 export const twiceYourMedian = (median: string, lang?: Lang) => tr(`More than twice your median here (${median}).`, lang);
 export const largeExpense = (label: string, amount: string, lang?: Lang) => named(`Large expense: NAME ${amount}`, label, lang);
 export const wishDecideNow = (label: string, amount: string, lang?: Lang) => named(`NAME ${amount} — decide now`, label, lang);
-export const fitsDailyBudget = (euros: string, fits: boolean, lang?: Lang) => tr(fits ? `Fits what you can spend today (${euros}).` : `Does not fit what you can spend today (${euros}).`, lang);
 export const reviewTodo = (minutes: number, todo: number, lang?: Lang) => tr(`${minutes} minutes. ${todo} transactions to categorise.`, lang);
 // A fixed cost's type (an internal key) names it by the kind's own string id; a contract of another kind by its label.
 const CONTRACT_KIND_ID: Record<string, string> = { energy: 'energy', health_insurance: 'health-insurance', phone: 'phone', internet: 'internet', insurance: 'insurance-2', energie: 'energy', zorg: 'health-insurance', telefoon: 'phone', verzekering: 'insurance-2' }; // the Dutch keys stay for alerts already stored

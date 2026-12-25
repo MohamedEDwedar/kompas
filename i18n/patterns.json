@@ -2125,16 +2125,6 @@
     "ar": "مشترياتك الثابتة الـ $1 بآخر سعر لكل متجر."
   },
   {
-    "source": "/^Fits what you can spend today \\((€ [\\d.,]+)\\)\\.$/",
-    "nl": "Past binnen wat je vandaag kunt uitgeven ($1).",
-    "ar": "يناسب ما يمكنك إنفاقه اليوم ($1)."
-  },
-  {
-    "source": "/^Does not fit what you can spend today \\((€ [\\d.,]+)\\)\\.$/",
-    "nl": "Past niet binnen wat je vandaag kunt uitgeven ($1).",
-    "ar": "لا يناسب ما يمكنك إنفاقه اليوم ($1)."
-  },
-  {
     "source": "/^Offset against the receipt of (\\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec))\\.$/",
     "nl": "Verrekend met de bon van $1.",
     "ar": "تمت التسوية مع إيصال $1."
@@ -2458,5 +2448,10 @@
     "source": "/^(.+) of (\\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)(?: \\d{4})?) is not seen on your bank yet, so it still comes off\\.$/",
     "nl": "$1 van $2 is nog niet gezien bij je bank en gaat er dus nog af.",
     "ar": "\u2068$1\u2069 بتاريخ $2 لم يظهر في حسابك البنكي بعد، لذلك ما زال يُخصم."
+  },
+  {
+    "source": "/^(€ [\\d.,]+) is put aside for this already\\.$/",
+    "nl": "$1 is hier al voor opzijgezet.",
+    "ar": "وُضع $1 جانبًا لهذا بالفعل."
   }
 ]
