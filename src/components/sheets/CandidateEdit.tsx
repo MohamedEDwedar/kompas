@@ -65,6 +65,8 @@ export function CandidateEdit({
   cadence?: 'monthly' | 'quarterly' | 'yearly';
   day?: number;
   month?: number | null;
+  /** The owner's own amount set aside per month; null: calculated from the amount. */
+  reserveCents?: number | null;
   categoryLabel?: string;
   categoryKey?: string;
   // Set once the owner picked another category ("Wijzig"): Save stores it.
