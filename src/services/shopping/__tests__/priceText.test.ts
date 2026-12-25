@@ -1,6 +1,7 @@
 import { couponHint, offerChip, sourceIcons, whenLabel } from '../priceText';
 import type { StoreLine } from '@/services/shopping/prices';
 import type { Offer } from '@/engine/priceTypes';
+import { tr } from '@/i18n';
 
 const line = (offer: Offer): StoreLine => {
   const chosen = { store: 'lidl', title: 'Zoete trostomaten', sizeNorm: null, unit: null, priceCents: 200, unitPriceCents: null, kind: 'app' as const, sourceId: 'lidl', fetchedAt: '2026-10-04T08:00:00.000Z', offer };
@@ -18,6 +19,19 @@ test('a Lidl Plus coupon names itself on the chip and, until activated, the shee
 test('a store deal without its own text reads "Shop deal", never an empty chip', () => {
   const l = line({ kind: 'fixed_price', priceCents: 150, text: '', ...week } as Offer);
   expect(offerChip(l, 1, '2026-10-05', 'en')?.chip).toBe('Shop deal');
+});
+
+// Clarity C11: a text without a translation shows its English, and no other check says so.
+test.each([
+  ['Your receipts', 'Je bonnen', 'إيصالاتك'],
+  ['from your receipts', 'van je bonnen', 'من إيصالاتك'],
+  ['from your receipts only', 'alleen van je bonnen', 'من إيصالاتك فقط'],
+  ['price file and your receipts', 'prijzenbestand en je bonnen', 'ملف الأسعار وإيصالاتك'],
+  ['Lidl Plus offers · prices from your own receipts', 'Lidl Plus-aanbiedingen · prijzen van je eigen bonnen', 'عروض Lidl Plus · الأسعار من إيصالاتك'],
+  ['not counted: size unknown', 'telt niet mee: formaat onbekend', 'غير محتسب: الحجم غير معروف'],
+  ['Prices checked. No current price was found for this list.', 'Prijzen gecontroleerd. Er is geen actuele prijs gevonden voor deze lijst.', 'تم التحقق من الأسعار. لم يُعثر على سعر حالي لهذه القائمة.'],
+])('%s: in Dutch and in Arabic', (en, nl, ar) => {
+  expect([tr(en, 'en'), tr(en, 'nl'), tr(en, 'ar')]).toEqual([en, nl, ar]);
 });
 
 test('a price from the receipts names them; a day without a time shows no time', () => {
