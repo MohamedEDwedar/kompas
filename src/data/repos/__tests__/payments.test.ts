@@ -2,7 +2,9 @@ import { makeTestDb } from '@/data/__tests__/testDb';
 import { eq } from 'drizzle-orm';
 import { seedTaxonomy } from '@/data/seed';
 import { accounts, calendarEvents, categories, commitments, incomeSources, liabilities, liabilityPurchases, shareSplits, transactions } from '@/data/schema';
-import { DUE_DAYS } from '@/engine/due';
+import type { CycleQuantities } from '@/engine/budget';
+import type { Cycle } from '@/engine/cycle';
+import { DUE_DAYS, ordinaryPerDayCents } from '@/engine/due';
 import { addMember, createHouseholdRow } from '@/sharing/repo';
 import { addDays } from '@/lib/dateMath';
 import { loadAgenda } from '@/services/agenda/load';
@@ -12,6 +14,8 @@ import { setSetting } from '../settings';
 
 const at = (day: string) => new Date(`${day}T12:00:00+02:00`);
 const NOW = at('2026-09-13');
+// T7-h: the daily allowance of `before` days up to the period's end and `after` days past it.
+const allowance = ({ q, cycle }: { q: CycleQuantities; cycle: Cycle }, before: number, after: number) => q.perDayCents * before + ordinaryPerDayCents(q, cycle.days) * after;
 
 async function setup(payday: number | null = 24) {
   const { db } = makeTestDb();
@@ -73,7 +77,7 @@ test('left after counts from the balance and the daily allowance behind Left to 
   expect(balanceNowCents).toBe(500000);
   expect(cycle).toMatchObject({ start: '2026-08-24', end: '2026-09-23' });
   expect(items.map((x) => x.day)).toEqual(['2026-09-24', '2026-10-24']);
-  expect(items[0].leftAfterCents).toBe(500000 + 300000 - 100000 - q.perDayCents * 11);
+  expect(items[0].leftAfterCents).toBe(500000 + 300000 - 100000 - allowance({ q, cycle }, 10, 1));
 });
 
 test('no payday and no balance: a calendar-month period, nothing breaks', async () => {
@@ -89,8 +93,8 @@ test('no payday and no balance: a calendar-month period, nothing breaks', async 
 describe('an early salary', () => {
   const rent = async (s: Awaited<ReturnType<typeof setup>>) => { await s.cost('Huur', 100000, 'monthly', 1, null); };
   const left = async (db: Awaited<ReturnType<typeof setup>>['db'], today: string) => {
-    const { items, q } = await loadDue(db, at(today));
-    return { first: items[0].leftAfterCents, second: items[1].leftAfterCents, days: items.map((x) => x.day), perDay: q.perDayCents };
+    const r = await loadDue(db, at(today));
+    return { first: r.items[0].leftAfterCents, second: r.items[1].leftAfterCents, days: r.items.map((x) => x.day), allowance: (before: number, after = 0) => allowance(r, before, after) };
   };
 
   test.each([['2026-09-22', 9], ['2026-09-23', 8], ['2026-09-24', 7]])('booked on the 22nd, today %s: the salary of the 24th adds nothing, the next one counts', async (today, days) => {
@@ -100,8 +104,8 @@ describe('an early salary', () => {
     await s.booked('2026-09-22', 300000, { incomeSourceId: id });
     const r = await left(s.db, today);
     expect(r.days.slice(0, 2)).toEqual(['2026-10-01', '2026-11-01']);
-    expect(r.first).toBe(500000 - 100000 - r.perDay * days);
-    expect(r.second).toBe(500000 + 300000 - 200000 - r.perDay * (days + 31));
+    expect(r.first).toBe(500000 - 100000 - r.allowance(days));
+    expect(r.second).toBe(500000 + 300000 - 200000 - r.allowance(days + 22, 9)); // the period ends 23 October
   });
 
   test('not early: last month\'s salary on its day, this one not in: the payday counts', async () => {
@@ -110,7 +114,7 @@ describe('an early salary', () => {
     await rent(s);
     await s.booked('2026-08-24', 300000, { incomeSourceId: id });
     const r = await left(s.db, '2026-09-22');
-    expect(r.first).toBe(500000 + 300000 - 100000 - r.perDay * 9);
+    expect(r.first).toBe(500000 + 300000 - 100000 - r.allowance(1, 8));
   });
 
   test('no main income: nothing is left out', async () => {
@@ -119,7 +123,7 @@ describe('an early salary', () => {
     await rent(s);
     await s.booked('2026-09-22', 300000, { incomeSourceId: id });
     const r = await left(s.db, '2026-09-22');
-    expect(r.first).toBe(500000 + 300000 - 100000 - r.perDay * 9);
+    expect(r.first).toBe(500000 + 300000 - 100000 - r.allowance(1, 8));
   });
 
   test('a calendar-month period: nothing is left out', async () => {
@@ -174,30 +178,30 @@ describe('a bill that has passed and is not booked yet', () => {
     await s.income();
     const id = await s.cost('Huur', 100000, 'monthly', 24, null, o);
     if (debit) await s.booked(debit, -100000, { commitmentId: id });
-    const { items, q } = await loadDue(s.db, at(today));
-    expect(items[0].day).toBe('2026-11-24');
-    return { left: items[0].leftAfterCents, perDay: q.perDayCents };
+    const r = await loadDue(s.db, at(today));
+    expect(r.items[0].day).toBe('2026-11-24');
+    return { left: r.items[0].leftAfterCents, allowance: (before: number) => allowance(r, before, 1) };
   };
 
   test('booked on Monday, seen on Sunday: taken off', async () => {
     const r = await rent('2026-10-25');
-    expect(r.left).toBe(500000 + 300000 - 200000 - r.perDay * 30);
+    expect(r.left).toBe(500000 + 300000 - 200000 - r.allowance(29));
   });
   test('once booked it is not taken off again', async () => {
     const r = await rent('2026-10-26', { merchantKey: 'name:huur' }, '2026-10-26');
-    expect(r.left).toBe(500000 + 300000 - 100000 - r.perDay * 29);
+    expect(r.left).toBe(500000 + 300000 - 100000 - r.allowance(28));
   });
   test('after 8 days: nothing, the app asks about it then', async () => {
     const r = await rent('2026-11-01');
-    expect(r.left).toBe(500000 + 300000 - 100000 - r.perDay * 23);
+    expect(r.left).toBe(500000 + 300000 - 100000 - r.allowance(22));
   });
   test('a cost typed by hand never gets a debit: nothing', async () => {
     const r = await rent('2026-10-25', {});
-    expect(r.left).toBe(500000 + 300000 - 100000 - r.perDay * 30);
+    expect(r.left).toBe(500000 + 300000 - 100000 - r.allowance(29));
   });
   test('an estimate: nothing', async () => {
     const r = await rent('2026-10-25', { merchantKey: 'provision:1', detectedJson: '{"origin":"provision"}' });
-    expect(r.left).toBe(500000 + 300000 - 100000 - r.perDay * 30);
+    expect(r.left).toBe(500000 + 300000 - 100000 - r.allowance(29));
   });
 });
 
