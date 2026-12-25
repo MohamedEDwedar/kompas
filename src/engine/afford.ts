@@ -168,8 +168,12 @@ export function affordView(f: AffordFacts, on: string | null): AffordView {
     ...liabilityPayments(f.liabilities, today, to),
   ].sort((a, b) => (a.day < b.day ? -1 : a.day > b.day ? 1 : 0));
 
-  const inFull = new Set(q.fixedForLeft.map((x) => x.id)); // a cost with a reserve is not: Left to spend holds only its part of this period
-  const takenOff = payments.flatMap((p) => (p.day <= cycle.end && p.amountCents != null && (p.source === 'outstanding' || (p.source === 'fixed_cost' && inFull.has(p.target.id))) ? [{ label: p.label, amountCents: p.amountCents }] : []));
+  // A quarterly or yearly bill stands there for what was not set aside for it yet, or not at all (C6, F-1): never the whole bill, or more than Left to spend took is named.
+  const forLeft = new Map(q.fixedForLeft.map((x) => [x.id, x.amountCents]));
+  const takenOff = payments.flatMap((p) => {
+    const cents = p.day > cycle.end || p.amountCents == null ? undefined : p.source === 'outstanding' ? p.amountCents : p.source === 'fixed_cost' ? forLeft.get(p.target.id) : undefined;
+    return cents === undefined ? [] : [{ label: p.label, amountCents: cents }];
+  });
   const shares = cycles.map((c) => f.sharedIn?.(c)); // a share can start or stop in between (C-23)
   const periods = cycles.map((c, i) => (i === 0 ? periodOf(c, q, takenOff) : periodOf(c, cycleQuantities(projected(f, c, shares[i]?.commitments ?? inputs.commitments)))));
   const target = periods[at];
