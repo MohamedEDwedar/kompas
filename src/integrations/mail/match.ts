@@ -1,9 +1,9 @@
 import { and, asc, desc, eq, gte, inArray, isNull, lt, sql } from 'drizzle-orm';
 import type { Db } from '@/data/db';
-import { alerts, categories, commitments, receiptItems, receipts, transactions } from '@/data/schema';
+import { alerts, categories, commitments, liabilityPurchases, receiptItems, receipts, transactions } from '@/data/schema';
 import { openAlertPayload, closeAlerts, closeOpenInvoiceQuestions, closeOpenPriceRises, dropAlertByKey, raiseAlert } from '@/data/repos/alerts';
 import { priceRiseKey } from '@/services/alerts/priceRise';
-import { lowerOrder, mailReceiptsByOrder, orderNumber, removeReceiptSpend } from '@/data/repos/receipts';
+import { lowerOrder, mailArrival, mailReceiptsByOrder, orderNumber, removeReceiptSpend } from '@/data/repos/receipts';
 import { syncCommitmentSplit } from '@/data/repos/split';
 import { atomic } from '@/data/atomic';
 import { closeQuestion, raiseQuestion, saidNo, saidNoUnder, type OpenQuestion } from '@/data/repos/questions';
@@ -66,7 +66,7 @@ const OWN_NUMBER_LENGTH = 6;
 /**
  * The receipt a refund names. With an order number, the number does the work and the shop settles doubt: the order at the same
  * or a similar shop; else the only live order with that number when the number is long enough. A doubt matches nothing.
- * Without a number, the same shop and amount in the 60 days up to the refund's.
+ * Without a number, the same shop and amount in the 60 days up to the refund's; of several, likeliestRefunded.
  */
 async function findRefunded(db: Db, e: Extraction, day: string): Promise<ReceiptRow | undefined> {
   const orderId = refundOrder(e);
@@ -82,8 +82,28 @@ async function findRefunded(db: Db, e: Extraction, day: string): Promise<Receipt
     if (all.some((r) => r.shops.includes(key) || similarShop(e.merchant, r.names))) return undefined;
     return live.length === 1 && orderId.length >= OWN_NUMBER_LENGTH ? live[0] : undefined;
   }
-  return (await db.select().from(receipts).where(and(liveReceipt, eq(receipts.totalCents, e.total_cents), gte(receipts.purchasedAt, addDays(day, -60)), lt(receipts.purchasedAt, addDays(day, 1)))))
-    .find((r) => storeKeyForName(r.merchant) === key);
+  const fits = (await db.select().from(receipts).where(and(liveReceipt, eq(receipts.totalCents, e.total_cents), gte(receipts.purchasedAt, addDays(day, -60)), lt(receipts.purchasedAt, addDays(day, 1)))))
+    .filter((r) => storeKeyForName(r.merchant) === key);
+  return fits.length > 1 ? likeliestRefunded(db, e, fits) : fits[0];
+}
+
+/**
+ * Of orders at one shop for one amount, the one a refund without a number is most likely about: paid as the refund says; else with the most
+ * of its items; else charged (a debit, or paid later) before one that still waits; else the latest. For orders that were paid the same way
+ * every total is the same whichever it is.
+ */
+async function likeliestRefunded(db: Db, e: Extraction, fits: ReceiptRow[]): Promise<ReceiptRow> {
+  const ids = fits.map((r) => r.id);
+  const plain = (name: string) => name.trim().toLowerCase();
+  const back = new Set(e.items.map((i) => plain(i.name)));
+  const lines = (await db.select({ id: receiptItems.receiptId, name: receiptItems.name }).from(receiptItems).where(inArray(receiptItems.receiptId, ids))).filter((i) => back.has(plain(i.name)));
+  const debts = new Set((await db.select({ id: liabilityPurchases.receiptId }).from(liabilityPurchases).where(inArray(liabilityPurchases.receiptId, ids))).map((d) => d.id));
+  const rank = (r: ReceiptRow) => [
+    Number(e.payment_method !== 'unknown' && r.paymentMethod === e.payment_method), lines.filter((i) => i.id === r.id).length, Number(r.transactionId != null || debts.has(r.id)),
+  ];
+  const ranked = fits.map((r) => ({ r, rank: rank(r), placed: `${r.purchasedAt.slice(0, 10)} ${mailArrival(r.rawJson)}` }));
+  ranked.sort((a, b) => b.rank[0] - a.rank[0] || b.rank[1] - a.rank[1] || b.rank[2] - a.rank[2] || b.placed.localeCompare(a.placed) || b.r.id - a.r.id);
+  return ranked[0].r;
 }
 
 /**

@@ -212,6 +212,8 @@ function statedBy(rawJson: string | null): { merchant: string; totalCents: numbe
     return null;
   }
 }
+/** When the mail that wrote this receipt came in; '' when that was not kept. */
+export const mailArrival = (rawJson: string | null): string => statedBy(rawJson)?.receivedAt ?? '';
 const stamped = (r: NewMailReceipt): string => {
   if (!r.receivedAt) return r.rawJson;
   try { return JSON.stringify({ ...(JSON.parse(r.rawJson) as object), mail_received_at: r.receivedAt }); } catch { return r.rawJson; }
