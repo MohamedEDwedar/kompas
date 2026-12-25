@@ -104,6 +104,7 @@ export function fixtureViews(f: Fixture) {
     .map((c) => {
       const cat = categoriesById.get(c.categoryId)!;
       const { seen, lastSeenIso } = parseDetected(c.detectedJson ?? null);
+      const lastDebitIso = f.transactions!.filter((t) => t.commitmentId === c.id && t.amountCents < 0).map((t) => t.bookingDate).sort().at(-1);
       return {
         id: c.id!,
         label: c.label,
@@ -115,6 +116,7 @@ export function fixtureViews(f: Fixture) {
         confirmed: !!c.confirmed,
         detectedSeen: seen,
         lastSeenIso,
+        ...(lastDebitIso && { lastDebitIso }),
         showInFixed: c.showInFixed !== 0,
         provider: c.provider ?? null,
         type: isFixedType(c.type) ? c.type : null,
