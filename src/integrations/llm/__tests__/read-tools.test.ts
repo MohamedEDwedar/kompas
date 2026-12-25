@@ -128,16 +128,17 @@ describe('check_purchase', () => {
   test('a balance of more than a week ago: no answer, and of which day it is (C-19)', async () => {
     const h = await affordHome({ balance: 305000, asOf: '2026-09-26' });
     await h.paid('2026-09-24');
-    expect(await purchase(h, { amount_cents: 1000 })).toEqual({ ready: false, missing: 'balance', balance_as_of: '2026-09-26', accounts_old: 1, accounts_total: 1, connected: false, as_of: expect.any(String), cycle: expect.any(Object) });
+    expect(await purchase(h, { amount_cents: 1000 })).toEqual({ ready: false, missing: 'balance', balance_as_of: '2026-09-26', accounts_old: 1, accounts_total: 1, connection: 'none', as_of: expect.any(String), cycle: expect.any(Object) });
   });
   test('a balance of some days ago: what is counted as spent since, and no name of an account (C-32, C-33)', async () => {
     const h = await affordHome({ balance: 120000, asOf: '2026-10-07' });
     await h.paid('2026-09-24');
     await h.cost('Huur', 100000, 1, {}, '2026-10-01');
     await h.groceries('2026-10-05', 100000);
+    await h.db.insert(accounts).values({ provider: 'x', name: 'Zonder', createdAt: 't' });
     const r = await purchase(h, { amount_cents: 10000 });
     expect(r).toMatchObject({ ready: true, answer: 'yes', counted_since: { day: '2026-10-07', cents: 40000 }, sum: { left_cents: 60000 } });
-    expect(JSON.stringify(r)).not.toMatch(/account"|"R"/);
+    expect(JSON.stringify(r)).not.toMatch(/account"|"R"|Zonder/);
   });
   test('no payday: no answer, and what is missing', async () => {
     const h = await affordHome({ balance: 900000, payday: null });

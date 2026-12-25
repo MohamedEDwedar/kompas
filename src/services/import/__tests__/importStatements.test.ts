@@ -123,6 +123,12 @@ describe('the day up to which an import knows its accounts', () => {
     await read({ 'c.sta': mt('NL00ABNA0000000001', '261020') });
     expect(await days(db)).toEqual([[900, '2026-10-20'], [900, '2026-10-14']]);
   });
+  test('an old file keeps its own day: only one that ends at most 35 days earlier was taken from the bank with the newest (C-46)', async () => {
+    const { db } = makeTestDb();
+    const files: Record<string, string> = { 'a.sta': mt('NL00ABNA0000000001', '261013'), 'b.sta': mt('NL00ABNA0000000002', '251231'), 'c.sta': mt('NL00ABNA0000000003', '260908'), 'd.sta': mt('NL00ABNA0000000004', '260907') };
+    await importStatementFiles(db, Object.keys(files), () => {}, { read: async (u) => files[u], fetchImpl: offline });
+    expect(await days(db)).toEqual([[900, '2026-10-13'], [900, '2025-12-31'], [900, '2026-10-13'], [900, '2026-09-07']]);
+  });
   test('an account whose file has no balance is known up to that day too; one with a balance keeps the day of that', async () => {
     const { db } = makeTestDb();
     const a = { iban: 'NL00BUNQ0000000003', provider: 'camt', currency: 'EUR' };

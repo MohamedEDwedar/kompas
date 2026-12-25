@@ -260,27 +260,31 @@ describe('the Buffer, the balance and the household', () => {
     await h.db.insert(accounts).values({ provider: 'x', name: 'Bank', balanceCents: 1, balanceAsOf: '2026-10-11T22:30:00.000Z', createdAt: 't' });
     expect((await viewOf(h, TODAY)).balanceAsOf).toBe('2026-10-12');
   });
-  test('an account of the budget without a balance, or with one of an unknown day: the day is not known; an old one beside it still stops the answer (M-2)', async () => {
+  test('an account of the budget without a balance is named, one of an unknown day makes the day unknown; an old one beside it still stops the answer (M-2, C-48)', async () => {
     for (const other of [{ balanceCents: null, balanceAsOf: '2026-10-13' }, { balanceCents: 500, balanceAsOf: null }]) {
       const h = await home();
       await h.db.insert(accounts).values({ provider: 'x', name: 'Bank', createdAt: 't', ...other });
       const v = await viewOf(h, TODAY);
-      expect([v.money != null, v.balanceAsOf]).toEqual([true, null]);
+      expect([v.money != null, v.balanceAsOf, v.noBalance]).toEqual(other.balanceCents == null ? [true, '2026-10-13', ['Bank']] : [true, null, []]);
       await h.db.insert(accounts).values({ provider: 'x', name: 'Oud', balanceCents: 1, balanceAsOf: '2026-09-01', createdAt: 't' });
-      expect(affordView(await loadAffordFacts(h.db, at(TODAY)), null)).toEqual({ ready: false, missing: 'balance', balanceAsOf: '2026-09-01', account: 'Oud', connected: false, old: 1, total: 3 });
+      expect(affordView(await loadAffordFacts(h.db, at(TODAY)), null)).toEqual({ ready: false, missing: 'balance', balanceAsOf: '2026-09-01', account: 'Oud', bank: 'none', old: 1, total: 3 });
     }
   });
-  // C-33: which account is old, and what to do about it. The bank's own name for a connection, for that is what is connected again.
+  // C-33: which account is old, and what to do about it. The bank's own name for a connection, for that is what is connected again, once its consent has ended (C-44).
   test('two accounts, one of them old: it is named; of a bank connection it is the bank', async () => {
     const h = await home();
     const [{ id }] = await h.db.insert(accounts).values({ provider: 'x', name: 'Rekening •••• 9012', balanceCents: 1, balanceAsOf: '2026-10-05', createdAt: 't' }).returning({ id: accounts.id });
-    const old = { ready: false, missing: 'balance', balanceAsOf: '2026-10-05', account: 'Rekening •••• 9012', connected: false, old: 1, total: 2 };
+    const old = { ready: false, missing: 'balance', balanceAsOf: '2026-10-05', account: 'Rekening •••• 9012', bank: 'none', old: 1, total: 2 };
     expect(await anyView(h, TODAY)).toEqual(old);
     const [{ id: c }] = await h.db.insert(bankConnections).values({ aspspName: 'bunq', sessionIdRef: 's', validUntil: '2026-10-05', createdAt: 't' }).returning({ id: bankConnections.id });
     await h.db.update(accounts).set({ connectionId: c }).where(eq(accounts.id, id));
-    expect(await anyView(h, TODAY)).toEqual({ ...old, account: 'bunq', connected: true });
+    expect(await anyView(h, TODAY)).toEqual({ ...old, account: 'bunq', bank: 'ended' });
+    for (const [status, validUntil, bank] of [['active', '2027-01-01', 'live'], ['error', '2027-01-01', 'live'], ['expired', '2027-01-01', 'ended'], ['revoked', '2027-01-01', 'ended']] as const) {
+      await h.db.update(bankConnections).set({ status, validUntil }).where(eq(bankConnections.id, c));
+      expect(await anyView(h, TODAY)).toEqual({ ...old, account: 'bunq', bank });
+    }
     await h.db.update(accounts).set({ balanceAsOf: '2026-10-11T22:30:00.000Z' }).where(eq(accounts.id, id)); // read on the 12th here
-    expect((await viewOf(h, TODAY)).since).toEqual({ day: '2026-10-12', cents: 6667, connected: true });
+    expect((await viewOf(h, TODAY)).since).toEqual({ day: '2026-10-12', cents: 6667, account: 'bunq', connected: true });
   });
   test('an account outside the budget says nothing about it', async () => {
     const h = await home();

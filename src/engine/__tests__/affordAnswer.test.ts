@@ -12,7 +12,7 @@ const P = (start: string, end: string, days: number, leftCents: number, ordinary
 
 // The demo on 13 September: Left to spend 309,30 for 11 days (28,12 a day, usually 30,71), and what comes after it.
 const THIS = P('2026-08-24', '2026-09-23', 11, 30930, 3071, [{ label: 'Odido', amountCents: 2700 }]);
-const NEXT = P('2026-09-24', '2026-10-23', 30, 74600, 2487);
+const NEXT = P('2026-09-24', '2026-10-23', 30, 74600, 3517); // 309 of it goes to Klarna, which is not usual (C-37)
 const OCT = P('2026-10-24', '2026-11-23', 31, 105500, 3403);
 const NOV = P('2026-11-24', '2026-12-23', 30, 105500, 3517);
 const REST = (['12', '01', '02', '03', '04', '05', '06', '07', '08'] as const).map((m, i) => {
@@ -30,7 +30,7 @@ function view(o: Partial<Omit<AffordReady, 'money' | 'ready'>> & Money = {}): Af
   const target = rest.target ?? THIS, today = rest.today ?? TODAY;
   const now = target.start <= today ? target : THIS, ahead = rest.ahead ?? AHEAD.filter((p) => p.start > now.start);
   return {
-    ready: true, today, day: today, target, later: [NEXT, OCT, NOV], ahead, periods: [now, ...ahead], beyondDue: [], since: null, incomePendingCents: 0, payday: 24, buffer: null, balanceAsOf: '2026-09-12', unknown: [],
+    ready: true, today, day: today, target, later: [NEXT, OCT, NOV], ahead, periods: [now, ...ahead], beyondDue: [], since: null, noBalance: [], incomePendingCents: 0, payday: 24, buffer: null, balanceAsOf: '2026-09-12', unknown: [],
     money: balance == null ? null : moneyAhead({ payments, today, incomes, balanceNowCents: balance, perDayCents: Math.round(Math.max(0, now.leftCents) / Math.max(1, now.days)), periodEnd: now.end, nextPerDayCents: 3071, openCents }),
     ...rest,
   };
@@ -43,16 +43,17 @@ describe('the table of the amendments, on the demo', () => {
     expect(ask(12000)).toEqual({
       answer: 'yes', reason: 'fits', period: { start: '2026-08-24', end: '2026-09-23', isLater: false },
       sum: { leftCents: 30930, thisCents: 12000, remainingCents: 18930, days: 11, perDayAfterCents: 1720, usualPerDayCents: 3071 },
-      fullCents: 12000, takenOff: [{ label: 'Odido', amountCents: 2700 }], short: null, laterShort: null, fitsOn: null, plan: null, balance: 'known', balanceAsOf: '2026-09-12', since: null, unknown: [],
+      fullCents: 12000, takenOff: [{ label: 'Odido', amountCents: 2700 }], short: null, laterShort: null, fitsOn: null, plan: null, balance: 'known', balanceAsOf: '2026-09-12', since: null, noBalance: [], unknown: [],
     });
   });
   test('140,39 is yes, 140,40 not yet: tight, on 24 September', () => {
     expect(ask(14039)).toMatchObject({ answer: 'yes', fitsOn: null });
     expect(ask(14040)).toMatchObject({ answer: 'notYet', reason: 'tight', fitsOn: '2026-09-24', plan: null });
   });
-  test('249,00: not yet, tight, 24 September; 350,00: not yet, below zero, 24 September', () => {
-    expect(ask(24900)).toMatchObject({ answer: 'notYet', reason: 'tight', fitsOn: '2026-09-24', short: null, sum: { remainingCents: 6030, perDayAfterCents: 548 } });
-    expect(ask(35000)).toMatchObject({ answer: 'notYet', reason: 'below_zero', fitsOn: '2026-09-24', sum: { remainingCents: -4070, perDayAfterCents: 0 } }); // 746 - 350 = 396, 373,05 must stay
+  test('249,00: not yet, tight, 24 October; 350,00: not yet, below zero, 24 October', () => {
+    // 746 - 249 = 497 in the next period, and 527,55 must stay
+    expect(ask(24900)).toMatchObject({ answer: 'notYet', reason: 'tight', fitsOn: '2026-10-24', short: null, sum: { remainingCents: 6030, perDayAfterCents: 548 } });
+    expect(ask(35000)).toMatchObject({ answer: 'notYet', reason: 'below_zero', fitsOn: '2026-10-24', sum: { remainingCents: -4070, perDayAfterCents: 0 } }); // 1.055 - 350 = 705, 527,47 must stay
   });
   test('2.000,00: no, below zero, with a plan of five times 334 and once 330', () => {
     expect(ask(200000)).toMatchObject({ answer: 'no', reason: 'below_zero', fitsOn: null, plan: { perPeriodCents: 33400, periods: 6, lastCents: 33000, startsOn: '2026-09-24', readyOn: '2027-02-24' } });
@@ -159,7 +160,7 @@ describe('payday, and the income is not in (P-3)', () => {
 describe('no balance known (P-4)', () => {
   test('the budget alone answers, and says that it does', () => {
     expect(ask(12000, { balance: null, balanceAsOf: null })).toMatchObject({ answer: 'yes', balance: 'unknown', balanceAsOf: null, short: null });
-    expect(ask(24900, { balance: null })).toMatchObject({ answer: 'notYet', reason: 'tight', fitsOn: '2026-09-24', balance: 'unknown' });
+    expect(ask(24900, { balance: null })).toMatchObject({ answer: 'notYet', reason: 'tight', fitsOn: '2026-10-24', balance: 'unknown' });
     expect(ask(200000, { balance: null }).plan).toMatchObject({ periods: 6 });
   });
   test('no balance and an income that is not in: nothing says the money is there, so not yet', () => {

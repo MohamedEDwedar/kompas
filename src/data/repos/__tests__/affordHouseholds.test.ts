@@ -162,7 +162,7 @@ test('6b. a shared cost that your partner pays: your 25 comes off both, and noth
 describe('7. two incomes: 2.000 on the 24th and 1.000 on the 1st, which is a Sunday in November', () => {
   // Friday 30 October. The period runs from 24 October to 23 November: 31 days, 25 left. Left 3.000 - 1.000 - 1.500 = 500: 20 a day.
   const two = async (balance: number, early: boolean) => {
-    const h = await affordHome({ balance, salary: 200000 });
+    const h = await affordHome({ balance, salary: 200000, read: 0 }); // the bank was read this morning
     await h.paid('2026-09-24', '2026-10-24');
     const second = await h.income({ label: 'Bijbaan', amountCents: 100000, dayOfMonth: 1, isPrimary: 0 });
     if (early) await h.booked('2026-10-30', 100000, { incomeSourceId: second });
@@ -188,7 +188,7 @@ test('8. no payday, or no income: no answer, whatever is on the account', async 
 });
 
 test('9. the day before payday: 40 left, 45 on the account, the rent of the 24th debited a day early', async () => {
-  const h = await affordHome({ balance: 4500 });
+  const h = await affordHome({ balance: 4500, read: 0 });
   await h.paid('2026-09-24');
   await h.cost('Huur', 100000, 24, {}, '2026-09-24', '2026-10-23');
   await h.groceries('2026-10-05', 196000);
@@ -202,7 +202,7 @@ test('9. the day before payday: 40 left, 45 on the account, the rent of the 24th
 describe('10. payday, Saturday 24 October', () => {
   // The new period: 3.000 - 1.000 = 2.000 for 31 days. 150 leaves 1.850.
   const payday = async (balance: number, ...salary: string[]) => {
-    const h = await affordHome({ balance, read: 0 }); // the bank was read this morning
+    const h = await affordHome({ balance }); // as a statement has it that ends yesterday: on payday there is no newer one
     await h.paid('2026-09-24', ...salary);
     await h.cost('Huur', 100000, 1, {}, '2026-10-01');
     return h;
@@ -212,12 +212,19 @@ describe('10. payday, Saturday 24 October', () => {
     expect(await ask(await payday(6000), '2026-10-24', 15000)).toMatchObject({ answer: 'notYet', reason: 'income_not_in', fitsOn: null, sum: { leftCents: 200000, days: 31 }, short: { day: '2026-10-24', cents: 9000 } });
     expect((await ask(await payday(306000), '2026-10-24', 15000)).answer).toBe('yes'); // savings on the account carry it
   });
+  test('a bank that is read by itself: the same, also on Monday with the balance of Friday night (C-44)', async () => {
+    const h = await payday(6000);
+    await h.connect();
+    expect(await ask(h, '2026-10-24', 15000)).toMatchObject({ answer: 'notYet', reason: 'income_not_in' });
+    await h.db.update(accounts).set({ balanceAsOf: '2026-10-23T20:00:00.000Z' }).where(eq(accounts.id, 1));
+    expect(affordView(await loadAffordFacts(h.db, at('2026-10-26')), null)).toMatchObject({ ready: true, incomePendingCents: 300000 });
+  });
   test('it came late, on Monday the 26th: yes', async () => {
-    expect((await ask(await payday(306000, '2026-10-26'), '2026-10-26', 15000)).answer).toBe('yes'); // 3.060 - 150 - 1.000 - 1.850 = 60
+    expect((await ask(await payday(6000, '2026-10-26'), '2026-10-26', 15000)).answer).toBe('yes'); // 60 + 3.000 - 150 - 1.000 - 1.850 = 60
   });
   test('it came a day early, on Friday the 23rd: the period starts then, and the 24th does not bring it again', async () => {
-    expect(await ask(await payday(300000, '2026-10-23'), '2026-10-23', 15000)).toMatchObject({ answer: 'yes', period: { start: '2026-10-23', isLater: false }, sum: { days: 32 } }); // 3.000 - 150 - 1.000 - 1.850 = 0
-    expect(await ask(await payday(299999, '2026-10-23'), '2026-10-23', 15000)).toMatchObject({ reason: 'short', short: { day: '2026-11-23', cents: 1 } });
+    expect(await ask(await payday(0, '2026-10-23'), '2026-10-23', 15000)).toMatchObject({ answer: 'yes', period: { start: '2026-10-23', isLater: false }, sum: { days: 32 } }); // 0 + 3.000 - 150 - 1.000 - 1.850 = 0
+    expect(await ask(await payday(-1, '2026-10-23'), '2026-10-23', 15000)).toMatchObject({ reason: 'short', short: { day: '2026-11-23', cents: 1 } });
   });
 });
 
@@ -285,7 +292,7 @@ test('15. a statement up to 26 September: no answer before a newer one is in (C-
     await h.groceries('2026-09-25', 4000);
     return affordView(await loadAffordFacts(h.db, at(TODAY)), null);
   };
-  expect(await old('2026-09-26')).toEqual({ ready: false, missing: 'balance', balanceAsOf: '2026-09-26', account: 'R', connected: false, old: 1, total: 1 });
+  expect(await old('2026-09-26')).toEqual({ ready: false, missing: 'balance', balanceAsOf: '2026-09-26', account: 'R', bank: 'none', old: 1, total: 1 });
   expect(await old('2026-10-06')).toMatchObject({ ready: false, missing: 'balance', balanceAsOf: '2026-10-06' }); // eight days
   expect(await old('2026-10-07')).toMatchObject({ ready: true, balanceAsOf: '2026-10-07' }); // a week
 });
@@ -327,7 +334,7 @@ test('17. 900 to Klarna now, an insurance of 600 in December: 700 on 11 December
 });
 
 test('18. a sofa of 800 marked bought on Monday 23 November; the salary of Tuesday does not make it free (C-18)', async () => {
-  const h = await affordHome({ balance: 310000 });
+  const h = await affordHome({ balance: 310000, read: 0 });
   await h.paid('2026-09-24', '2026-10-24', '2026-11-24');
   await h.cost('Huur', 100000, 1, {}, '2026-10-01', '2026-11-01');
   await h.bought(80000, '2026-11-23');
@@ -373,8 +380,9 @@ describe('20. a rent of 1.000 typed by hand, due Saturday 24 October (C-12)', ()
     expect(await off('2026-10-28')).toEqual([{ day: '2026-10-28', cents: 100000, returns: false }]);
     expect(await off('2026-10-29')).toEqual([]);
     expect((await viewOf((await typed(300000, '2026-10-23')).h, '2026-10-30')).beyondDue).toEqual([
-      { day: '2026-10-30', cents: 100000, returns: false }, // the balance is from before the rent
-      { day: '2026-10-30', cents: 32258, returns: false }, // and the salary of the 24th is the newest row: five days of 2.000 / 31 (C-32)
+      { day: '2026-10-30', cents: 100000, returns: false }, // the bank is known up to the day of the rent, and it is not there
+      { day: '2026-10-30', cents: -300000, returns: false }, // the salary of that day is newer than the balance (C-40)
+      { day: '2026-10-30', cents: 32258, returns: false }, // and five days of 2.000 / 31 are not in it (C-32)
     ]);
     await h.booked('2026-10-26', -100000, { commitmentId: id });
     expect(await off('2026-10-28')).toEqual([]);
@@ -443,7 +451,7 @@ describe('24. an owner who imports every week: 1.000 left, 1.000 there (C-32)', 
   test('the statement ends on 8 October: the 9th to the 13th are not in it, 333,33 of the usual 2.000', async () => {
     // 666,67 left; 600 leaves 66,67, and 333,35 must stay. On payday: 1.000 - 333,33 - 666,67 + 3.000 - 600 - 1.000 - 1.400 = 0.
     expect(await ask(await weekly('2026-10-08'), TODAY, 60000)).toMatchObject({
-      answer: 'notYet', reason: 'tight', fitsOn: '2026-10-24', since: { day: '2026-10-08', cents: 33333, connected: false }, sum: { leftCents: 66667, remainingCents: 6667, usualPerDayCents: 6667 },
+      answer: 'notYet', reason: 'tight', fitsOn: '2026-10-24', since: { day: '2026-10-08', cents: 33333, account: 'R', connected: false }, sum: { leftCents: 66667, remainingCents: 6667, usualPerDayCents: 6667 },
     });
   });
   test('on 7 October: 400 is counted as spent since, on both sides', async () => {
@@ -456,12 +464,12 @@ describe('24. an owner who imports every week: 1.000 left, 1.000 there (C-32)', 
   test('on 6 October: no answer; on 12 October one day; from yesterday nothing', async () => {
     expect(await anyView(await weekly('2026-10-06'), TODAY)).toMatchObject({ ready: false, missing: 'balance' });
     const since = async (asOf: string) => (await viewOf(await weekly(asOf), TODAY)).since;
-    expect([await since('2026-10-12'), await since('2026-10-13'), await since(TODAY)]).toEqual([{ day: '2026-10-12', cents: 6667, connected: false }, null, null]);
+    expect([await since('2026-10-12'), await since('2026-10-13'), await since(TODAY)]).toEqual([{ day: '2026-10-12', cents: 6667, account: 'R', connected: false }, null, null]);
   });
   test('rows of the bank that are newer than the balance: only the days after them', async () => {
     const h = await weekly('2026-10-07');
     await h.booked('2026-10-12', -1);
-    expect((await viewOf(h, TODAY)).since).toEqual({ day: '2026-10-12', cents: 6667, connected: false });
+    expect((await viewOf(h, TODAY)).since).toEqual({ day: '2026-10-12', cents: 6667, account: 'R', connected: false });
   });
 });
 
@@ -497,6 +505,29 @@ describe('25. a cost typed by hand whose day has passed, and what the bank shows
     await early.booked('2026-09-24', -100000); // seven days before it is due
     expect(await off(early)).toEqual([]);
   });
+  test('a statement that ends within three days after its day cannot say that it is not paid', async () => {
+    // Today the 14th. The statement ends on the 9th: the 6th is off, the 5th is paid somehow. Four days are in no statement: usually 1.800, 60 a day.
+    const off = async (dueDay: number) => {
+      const h = await home({ balance: 110000, spent: 80000, asOf: '2026-10-09' });
+      await h.cost('Verzekering', 20000, dueDay, { merchantKey: null });
+      return (await viewOf(h, TODAY)).beyondDue.map((x) => x.cents);
+    };
+    expect([await off(5), await off(6), await off(9)]).toEqual([[24000], [20000, 24000], [20000, 24000]]);
+  });
+  test('money moved to your own savings, or spent on daily life, has not paid it (C-49)', async () => {
+    // Friday 2 October. The rent of 1.000 of Thursday is booked on Monday. Left 3.000 - 1.000 = 2.000; 2.000 there after 1.000 went to savings.
+    const h = await affordHome({ balance: 200000 });
+    await h.paid('2026-09-24');
+    await h.cost('Huur', 100000, 1, { merchantKey: null });
+    await h.db.insert(accounts).values({ provider: 'x', name: 'Spaar', role: 'savings', iban: 'NL00SPAR0000000009', inBudget: 0, createdAt: 't' });
+    await h.booked('2026-09-25', -100000, { counterpartyIban: 'NL00SPAR0000000009' });
+    // 2.000 - 1.000 - 900 - 1.100 = -1.000
+    expect(await ask(h, '2026-10-02', 90000)).toMatchObject({ reason: 'short', sum: { leftCents: 200000 }, short: { mostCents: 100000, mostDay: '2026-10-23', beyondDueCents: 100000 } });
+    await h.groceries('2026-09-28', 100000);
+    expect((await viewOf(h, '2026-10-02')).beyondDue).toEqual([{ day: '2026-10-02', cents: 100000, returns: false }]);
+    await h.booked('2026-09-29', -100000); // a debit nobody sorted
+    expect((await viewOf(h, '2026-10-02')).beyondDue).toEqual([]);
+  });
   test('a shared cost that you pay is compared at its whole amount', async () => {
     const h = await rent(180000, 100000);
     await h.share({ id: 1, label: 'Huur 0', cents: 100000, dueDay: 1, payer: 'me' });
@@ -512,7 +543,7 @@ test('26. your partner pays 1.000 on the 1st, shared since 10 October; 700 left,
   expect((await ask(h, TODAY, 130000, { on: '2026-11-30' })).reason).toBe('tight');
 });
 
-test('27. the same cost shared since February: the 1st has passed and your 500 is not settled (C-35)', async () => {
+test('27. the same cost shared since this period began: the 1st has passed and your 500 is not settled (C-35)', async () => {
   const h = await home({ balance: 120000, spent: 150000, rent: false });
   await h.share({ id: null, label: 'Huur', cents: 100000, dueDay: 1, payer: 'sa' });
   // Left 3.000 - 500 - 1.500 = 1.000. The account: 1.200 - 500 - 550 - 450 = -300.
@@ -521,6 +552,48 @@ test('27. the same cost shared since February: the 1st has passed and your 500 i
   await h.settled('2026-10-03', 50000); // and then it is off the balance
   expect((await viewOf(h, TODAY)).beyondDue).toEqual([]);
   expect((await ask(h, TODAY, 55000)).answer).toBe('yes'); // 1.200 - 550 - 450 = 200
+});
+
+describe('27b. what you still owe your partner is what the household\'s own balance says (C-45)', () => {
+  const owing = async () => { const h = await home({ balance: 100000, spent: 150000, rent: false }); await h.share({ id: null, label: 'Huur', cents: 100000, dueDay: 1, payer: 'sa' }); return h; };
+  const off = async (h: Awaited<ReturnType<typeof owing>>, day = TODAY) => (await viewOf(h, day)).beyondDue.filter((x) => x.day === day).map((x) => x.cents);
+  test('their rent of 1.000, your energy of 200: you owe 400, and when that is paid nothing comes off', async () => {
+    const h = await home({ balance: 100000, spent: 140000, rent: false });
+    await h.share({ id: null, label: 'Huur', cents: 100000, dueDay: 1, payer: 'sa' });
+    const id = await h.cost('Energie', 20000, 3, {}, '2026-10-03');
+    await h.share({ id, label: 'Energie', cents: 20000, dueDay: 3, payer: 'me' });
+    expect(await off(h)).toEqual([40000]);
+    await h.settled('2026-10-06', 40000);
+    // Left 3.000 - 500 - 100 - 1.400 = 1.000. The account: 1.000 - 550 - 450 = 0.
+    expect(await ask(h, TODAY, 55000)).toMatchObject({ answer: 'yes', short: null, sum: { leftCents: 100000 } });
+  });
+  test('300 of the 500 paid: 200 comes off; it still does after payday', async () => {
+    const h = await owing();
+    await h.settled('2026-10-06', 30000);
+    expect(await off(h)).toEqual([20000]);
+    await h.paid('2026-10-24');
+    expect(await off(h, '2026-10-26')).toEqual([20000]);
+  });
+  test('all of it paid and your partner did not record it: the bank shows it, from the day of the bill on', async () => {
+    const h = await owing();
+    await h.booked('2026-09-28', -50000); // from before the bill
+    expect(await off(h)).toEqual([50000]);
+    await h.booked('2026-10-02', -50000);
+    expect(await off(h)).toEqual([]);
+  });
+  test('a debit that is recorded as settled does not pay the next thing too', async () => {
+    const h = await owing();
+    await h.partnerBought('2026-10-02', 100000);
+    await h.booked('2026-10-03', -50000);
+    await h.settled('2026-10-04', 50000);
+    expect(await off(h)).toEqual([50000]);
+  });
+  test('and one debit does not pay your partner and a cost typed by hand', async () => {
+    const h = await owing();
+    await h.cost('Sport', 50000, 12, { merchantKey: null });
+    await h.booked('2026-10-12', -50000);
+    expect(await off(h)).toEqual([50000]);
+  });
 });
 
 test('28. Wednesday 23 December: 85 from the employer on the 15th, the salary on the 22nd, two days early', async () => {
@@ -549,7 +622,9 @@ test('30. payday was Saturday the 24th, the statement ends on Friday the 23rd: n
   const h = await affordHome({ balance: 6000, asOf: '2026-10-23' });
   await h.paid('2026-09-24');
   await h.cost('Huur', 100000, 1, {}, '2026-10-01');
-  expect(await anyView(h, '2026-10-28')).toMatchObject({ ready: false, missing: 'balance', balanceAsOf: '2026-10-23' });
+  expect(await anyView(h, '2026-10-28')).toMatchObject({ ready: false, missing: 'balance', balanceAsOf: '2026-10-23', bank: 'none' });
+  expect(await anyView(h, '2026-10-25')).toMatchObject({ ready: false, missing: 'balance' });
+  expect(await anyView(h, '2026-10-24')).toMatchObject({ ready: true, incomePendingCents: 300000 }); // on payday itself nobody has a newer one (C-44)
   expect(await anyView(h, '2026-10-23')).toMatchObject({ ready: true, incomePendingCents: 0 }); // before payday there is nothing to miss
   const read = await affordHome({ balance: 6000, read: 0 });
   await read.paid('2026-09-24');
@@ -566,7 +641,7 @@ describe('31. a bank without a balance: the day of its newest row stands in for 
   };
   test('up to 26 September, today 14 October: no answer, also with an account of yesterday beside it', async () => {
     const h = await csv();
-    expect(await anyView(h, TODAY)).toEqual({ ready: false, missing: 'balance', balanceAsOf: '2026-09-26', account: 'R', connected: false, old: 1, total: 1 });
+    expect(await anyView(h, TODAY)).toEqual({ ready: false, missing: 'balance', balanceAsOf: '2026-09-26', account: 'R', bank: 'none', old: 1, total: 1 });
     await h.db.insert(accounts).values({ provider: 'x', name: 'Bank', balanceCents: 90000, balanceAsOf: '2026-10-13', createdAt: 't' });
     expect(await anyView(h, TODAY)).toMatchObject({ ready: false, missing: 'balance', account: 'R', old: 1, total: 2 });
   });
@@ -624,6 +699,12 @@ describe('35. rows of the bank that are newer than its balance come off it, or o
     await h.booked('2026-10-10', -30000);
     expect(await ask(h, TODAY, 40000)).toMatchObject({ answer: 'yes', short: null, sum: { leftCents: 100000 }, since: null });
   });
+  test('the week goes by the newest row: a balance of 1 October with the rows up to the 12th is known up to the 12th (C-47)', async () => {
+    const old = async (balance: number) => { const h = await home({ balance, spent: 80000, asOf: '2026-10-01' }); await h.groceries('2026-10-12', 20000); return h; };
+    // 2.000 - 800 - 200 = 1.000, and the 13th at 66,67: as above.
+    expect(await ask(await old(200000), TODAY, 40000)).toMatchObject({ answer: 'yes', short: null, sum: { leftCents: 93333 }, balanceAsOf: '2026-10-12' });
+    expect((await ask(await old(199999), TODAY, 40000)).short).toMatchObject({ cents: 1 });
+  });
   test('the salary of Monday is newer than the balance of Friday: it is in, and it is there', async () => {
     const h = await affordHome({ balance: 6000, asOf: '2026-10-23' });
     await h.paid('2026-09-24', '2026-10-26');
@@ -678,10 +759,11 @@ test('forty generated households, asked in this period and the next two', async 
     const left = PERIODS.map(([from, to], k) => 300000 + second - 100000 - aside - half - typed - missing(from, to, k) - (order.day >= from && order.day <= to ? order.cents : 0) - (k === 0 ? spent + bought : 0));
     // Usual is what a period has without the bill that was not set aside for (C-30) and without what was paid later (C-37). The days that no statement shows go at that pace (C-32).
     const usually = PERIODS.map(([from, to], k) => Math.max(0, left[k] + missing(from, to, k) + (order.day >= from && order.day <= to ? order.cents : 0) + (k === 0 ? spent + bought : 0)));
-    const since = Math.round((usually[0] * (daysBetween(newer ? typedOn : asOf, TODAY) - 1)) / 30);
+    const known = newer ? typedOn : asOf; // up to which day
+    const since = Math.round((usually[0] * (daysBetween(known, TODAY) - 1)) / 30);
     left[0] -= since;
     // Gone, or not yours, and still in the balance; Due knows of the thing only.
-    const open = typedOn < TODAY && !paid && (typedOn >= '2026-10-10' || typedOn > asOf) ? typed : 0;
+    const open = typedOn < TODAY && !paid && typedOn >= addDays(known, -3) ? typed : 0;
     const unseen = since + open + (newer ? typed : 0) + (halfDay === 20 ? 0 : half);
     // What the bank does on a day from tomorrow on; today is in the balance.
     const bank = (day: string) => (day === TODAY ? 0

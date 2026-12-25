@@ -1,7 +1,7 @@
 import { and, eq, isNotNull } from 'drizzle-orm';
 import { makeTestDb } from '@/data/__tests__/testDb';
 import { seedTaxonomy } from '@/data/seed';
-import { accounts, categories, commitments, incomeSources, liabilities, liabilityPurchases, shareSettlements, shareSplits, transactions, wishlist } from '@/data/schema';
+import { accounts, bankConnections, categories, commitments, incomeSources, liabilities, liabilityPurchases, shareSettlements, shareSplits, transactions, wishlist } from '@/data/schema';
 import { loadAffordFacts } from '@/data/repos/afford';
 import { loadDue } from '@/data/repos/payments';
 import { setSetting } from '@/data/repos/settings';
@@ -41,7 +41,14 @@ export async function affordHome(o: { balance?: number | null; payday?: number |
     bought: async (cents: number, day: string) => { await db.insert(wishlist).values({ label: 'Bank', amountCents: cents, createdAt: '2026-09-01T10:00:00.000Z', decideAfter: '2026-09-08', status: 'bought', decidedAt: `${day}T10:00:00.000Z` }); },
     /** The salary, booked on these days. */
     paid: async (...days: string[]) => { for (const d of days) await booked(d, salary!, { incomeSourceId: salaryId }); },
-    /** You paid your partner your part. */
+    /** The account is read from a bank, whose consent runs to `validUntil`. */
+    connect: async (validUntil = '2027-01-01') => {
+      const [{ id }] = await db.insert(bankConnections).values({ aspspName: 'bunq', sessionIdRef: 's', validUntil, createdAt: 't' }).returning({ id: bankConnections.id });
+      await db.update(accounts).set({ connectionId: id }).where(eq(accounts.id, accountId));
+    },
+    /** Your partner paid for a thing that is half yours. */
+    partnerBought: async (day: string, cents: number) => { await db.insert(shareSplits).values({ shareId: `k${day}`, kind: 'purchase', label: 'Bank', amountCents: cents, payerId: 'sa', mode: 'equal', sharesJson: JSON.stringify({ me: cents / 2, sa: cents / 2 }), since: day }); },
+    /** You paid your partner your part, and they recorded it. */
     settled: async (day: string, cents: number) => { await db.insert(shareSettlements).values({ shareId: `p${day}`, fromId: 'me', toId: 'sa', amountCents: cents, day, createdAt: 't' }); },
     groceries: (day: string, cents: number) => booked(day, -cents, { categoryId: cat.boodschappen }),
     /** A fixed cost the bank knows, with its debits. A quarterly or yearly one is set aside from the update on, 1 October; `reserveSince: null`: for a whole year already. */
@@ -55,13 +62,13 @@ export async function affordHome(o: { balance?: number | null; payday?: number |
       const [{ id }] = await db.insert(liabilities).values({ label: 'Klarna', provider: 'klarna', openingBalanceCents: cents, currentBalanceCents: cents, updatedAt: 't' }).returning({ id: liabilities.id });
       await db.insert(liabilityPurchases).values({ liabilityId: id, merchant: 'Zalando', amountCents: cents, plan: 'pay_later_30', firstDue: due, instalments: 1, remainingCents: cents, source: 'mail', createdAt: 't' });
     },
-    /** A household with a partner; `cost` shared in half, paid by `payer`. */
+    /** A household with a partner; `cost` shared in half since this period began, paid by `payer`. */
     share: async (cost: { id: number | null; label: string; cents: number; dueDay: number; payer: 'me' | 'sa'; since?: string; until?: string; cadence?: 'monthly' | 'quarterly' | 'yearly'; dueMonth?: number }) => {
       if (!shares++) {
         await createHouseholdRow(db, { name: 'Thuis', myMemberId: 'me', now: at('2026-01-01') });
         for (const id of ['me', 'sa']) await addMember(db, { id, name: id, color: 'brand', publicKey: 'AAAA', joinedAt: '2026-01-01T09:00:00.000Z' });
       }
-      await db.insert(shareSplits).values({ shareId: `s${shares}`, kind: 'commitment', label: cost.label, amountCents: cost.cents, payerId: cost.payer, attachedId: cost.id, mode: 'equal', since: cost.since ?? '2026-02-01', until: cost.until ?? null, cadence: cost.cadence ?? 'monthly', dueDay: cost.dueDay, dueMonth: cost.dueMonth ?? null, categoryKey: 'wonen' });
+      await db.insert(shareSplits).values({ shareId: `s${shares}`, kind: 'commitment', label: cost.label, amountCents: cost.cents, payerId: cost.payer, attachedId: cost.id, mode: 'equal', since: cost.since ?? '2026-09-24', until: cost.until ?? null, cadence: cost.cadence ?? 'monthly', dueDay: cost.dueDay, dueMonth: cost.dueMonth ?? null, categoryKey: 'wonen' });
     },
   };
 }
