@@ -1,6 +1,6 @@
 import { inArray } from 'drizzle-orm';
 import type { Db } from '@/data/db';
-import { cachedQuotesFor, clearPlanned, getList, listItems, setPlanned, setPlannedDays, updateList, usualSizes, type ItemRow, type List } from '@/data/repos/shopping';
+import { cachedQuotesFor, clearPlanned, getList, listItems, setPlanned, setPlannedDays, updateList, usualSizes, type ItemRow, type List, type Outcome } from '@/data/repos/shopping';
 import { products } from '@/data/schema';
 import { shopTotals, splitSaving, type ShopTotal } from '@/engine/basketTotals';
 import { crossCheck, type CheckState } from '@/engine/crossCheck';
@@ -79,7 +79,7 @@ const comparable = (q: Quote, pack: Pack): boolean =>
   q.sizeNorm == null || q.unit == null || (q.unit === pack.unit && q.sizeNorm >= pack.sizeNorm! / 2 && q.sizeNorm <= pack.sizeNorm! * 2);
 const cheapestFirst = (a: StoreLine, b: StoreLine) => a.cents - b.cents || Number(!!a.estimated) - Number(!!b.estimated) || (a.store < b.store ? -1 : 1);
 
-export function buildPriceModel(items: { id: number; qty: number; unit?: Quote['unit'] }[], judged: Map<number, Judged[]>, usualKey: string | null, shoppingDay: string, wanted?: Map<number, Wanted>, o: { whole?: boolean } = {}): PriceModel {
+export function buildPriceModel(items: { id: number; qty: number; unit?: Quote['unit'] }[], judged: Map<number, Judged[]>, usualKey: string | null, shoppingDay: string, wanted?: Map<number, Wanted>, o: { whole?: boolean; complete?: boolean; blocked?: ReadonlyMap<number, ReadonlySet<string>> } = {}): PriceModel {
   const whole = o.whole ?? SHOW_WHOLE_LIST;
   const usual = usualKey != null ? priceStoreOf(usualKey) ?? usualKey : null;
   const priced = items.map(({ id, qty, unit }) => {
@@ -126,10 +126,11 @@ export function buildPriceModel(items: { id: number; qty: number; unit?: Quote['
       chosen: { store, title: wanted?.get(id)?.name ?? '', sizeNorm: null, unit: null, priceCents: g.cents, unitPriceCents: null, kind: 'file', sourceId: 'estimate', fetchedAt: best.chosen.fetchedAt },
     }))].sort(cheapestFirst);
     out.set(id, { itemId: id, lines: all, best, alternatives });
-    planItems.push({ itemId: id, perStore: new Map(all.map((l) => [l.store, l.cents])), estimated: guessed });
+    planItems.push({ itemId: id, perStore: new Map(all.map((l) => [l.store, l.cents])), estimated: guessed && new Set(guessed.keys()), limits: guessed });
   }
   const p = plans(planItems, usual, whole);
-  return { items: out, plans: p, usual, pricedAt, totals: whole ? shopTotals(planItems) : [], splitSavingCents: whole ? splitSaving(planItems, p) : null };
+  const claims = o.complete ?? true;
+  return { items: out, plans: p, usual, pricedAt, totals: !whole ? [] : shopTotals(planItems).map((t) => ({ ...t, best: claims && t.best })), splitSavingCents: whole && claims ? splitSaving(planItems, p) : null };
 }
 
 /** What the list wants and what the cache holds for it (quotes within their time to live), per item. `askedAt`: when the oldest of those was asked. */
@@ -172,15 +173,15 @@ const current = (q: Quote, today: string): boolean => { const days = MAX_AGE_DAY
  * (listBest.ts). `usual` is asked for only when there is a price. `skipped`: how many questions the last check left out; what was not
  * asked can be the cheaper one, so then no shop is the best and no saving is named. The model is null when nothing is kept.
  */
-export async function listPriceModel(db: Db, list: List, now: Date, usual: () => Promise<string | null>, o: { whole?: boolean; skipped?: number } = {}): Promise<{ items: ItemRow[]; model: PriceModel | null; askedAt: string | null }> {
+export async function listPriceModel(db: Db, list: List, now: Date, usual: () => Promise<string | null>, o: { whole?: boolean; outcome?: Outcome } = {}): Promise<{ items: ItemRow[]; model: PriceModel | null; askedAt: string | null }> {
   const whole = o.whole ?? SHOW_WHOLE_LIST;
   const today = amsterdamDay(now);
   const { items, wanted, found: kept, askedAt } = await cachedListQuotes(db, list.id, now, list);
   const found = !whole ? kept : new Map([...kept].map(([id, qs]): [number, Quote[]] => [id, qs.filter((q) => current(q, today))]).filter(([, qs]) => qs.length > 0));
   if (!found.size) return { items, model: null, askedAt };
   const judged = await readVerdicts(db, wanted, found);
-  const model = buildPriceModel(items.map((i) => ({ id: i.id, qty: i.qty, unit: i.unit })), judged, await usual(), list.shoppingDay ?? today, wanted, { whole });
-  return { items, askedAt, model: o.skipped ? { ...model, totals: model.totals.map((t) => ({ ...t, best: false })), splitSavingCents: null } : model };
+  const model = buildPriceModel(items.map((i) => ({ id: i.id, qty: i.qty, unit: i.unit })), judged, await usual(), list.shoppingDay ?? today, wanted, { whole, complete: o.outcome?.complete });
+  return { items, askedAt, model };
 }
 
 /** Choosing a plan: the list remembers it and each item its store, cost, source ('estimate' for a guess) and the day of its price (items the plan leaves out lose theirs). */

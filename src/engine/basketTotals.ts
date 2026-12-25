@@ -37,7 +37,7 @@ export function splitSaving(items: PlanItem[], p: Record<PlanKind, Plan>): numbe
   for (const it of items) {
     const a = from.get(it.itemId), b = to.get(it.itemId);
     if (a === undefined || b === undefined || a === b) continue;
-    const pa = it.perStore.get(a)!, pb = it.perStore.get(b)!, ga = it.estimated?.get(a), gb = it.estimated?.get(b);
+    const pa = it.perStore.get(a)!, pb = it.perStore.get(b)!, ga = it.estimated?.has(a) ? it.limits?.get(a) : undefined, gb = it.estimated?.has(b) ? it.limits?.get(b) : undefined;
     if (ga || gb) loss += Math.min(0, (ga?.low ?? pa) - (gb?.high ?? pb));
     else cents += pa - pb;
   }

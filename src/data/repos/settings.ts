@@ -32,8 +32,8 @@ function parsed<T>(key: string, value: string): T | null {
 }
 
 /** The best shop a price check found for a list (services/shopping/listBest.ts). It can rest on receipts, so it goes with them. */
-export const listBestKey = (listId: number): string => `list.best.${listId}`;
-export const forgetListBests = async (db: Db): Promise<void> => { await db.delete(settings).where(like(settings.key, 'list.best.%')); };
+export const listCheckKey = (listId: number): string => `list.check.${listId}`;
+export const forgetListChecks = async (db: Db): Promise<void> => { await db.delete(settings).where(like(settings.key, 'list.check.%')); };
 
 /** When the newest mail invoice used for a fixed cost was received (integrations/mail/match.ts). */
 export const invoiceNewestKey = (commitmentId: number): string => `invoice.newest:${commitmentId}`;

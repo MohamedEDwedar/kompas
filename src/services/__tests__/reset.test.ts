@@ -104,7 +104,7 @@ describe('shopping lists', () => {
 
   test('resetting the plan empties the lists, items, word links and quotes, and what the settings keep about lists', async () => {
     const { db, raw } = await seedItem();
-    for (const key of ['list.skipped.2026-09-28', 'list.best.1', 'list.planned.1']) await setSetting(db, key, true);
+    for (const key of ['list.skipped.2026-09-28', 'list.check.1', 'list.planned.1']) await setSetting(db, key, true);
     await resetArea(db, 'plan');
     for (const t of ['shopping_items', 'shopping_lists', 'shopping_word_links', 'price_quotes']) expect([t, count(raw, t)]).toEqual([t, 0]);
     expect(count(raw, 'settings', "where key like 'list.%'")).toBe(0);
@@ -195,13 +195,13 @@ describe('mail and receipt orders', () => {
   test.each(['receipts', 'mail'] as const)('resetting %s takes the receipt lines kept as prices; the shops\' own prices stay', async (area) => {
     const { db, raw } = await seeded();
     raw.exec(`insert into price_quotes (query_norm, store_key, source_id, kind, title, price_cents, fetched_at) values ('melk', 'lidl', 'receipts', 'receipt', 'HUISMERK MELK', 99, '2026-09-03')`);
-    await setSetting(db, 'list.best.1', { store: 'lidl' }); // worked out from them, perhaps
+    await setSetting(db, 'list.check.1', { store: 'lidl' }); // worked out from them, perhaps
     const others = count(raw, 'price_quotes', `where kind <> 'receipt'`);
     expect(others).toBeGreaterThan(0);
     await resetArea(db, area);
     expect(count(raw, 'price_quotes', `where kind = 'receipt'`)).toBe(0);
     expect(count(raw, 'price_quotes')).toBe(others);
-    expect(count(raw, 'settings', `where key like 'list.best.%'`)).toBe(0);
+    expect(count(raw, 'settings', `where key like 'list.check.%'`)).toBe(0);
   });
   test('resetting transactions works each liability balance out again from its purchases (a payment that went with its bank row is not kept)', async () => {
     const { db, raw } = await seeded();

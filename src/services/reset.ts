@@ -2,7 +2,7 @@ import { sql } from 'drizzle-orm';
 import type { Db } from '@/data/db';
 import { listBankConnections } from '@/data/repos/banks';
 import { listMailAccounts } from '@/data/repos/mail';
-import { forgetListBests } from '@/data/repos/settings';
+import { forgetListChecks } from '@/data/repos/settings';
 import { afterLiabilityChange } from '@/data/repos/liabilityLedger';
 import { getClock } from '@/lib/clock';
 import { disconnect } from '@/integrations/bank/connect';
@@ -96,7 +96,7 @@ async function resetPlan(db: Db) {
     sql`delete from cash_log`,
     sql`delete from alerts`,
   ]);
-  await dropSettings(db, 'payday', 'paydayBannerDismissed', 'householdType', 'nibud.%', 'recurring.%', 'liability.%', 'paylater.%', 'list.skipped.%', 'list.best.%', 'list.planned.%', 'invoice.%');
+  await dropSettings(db, 'payday', 'paydayBannerDismissed', 'householdType', 'nibud.%', 'recurring.%', 'liability.%', 'paylater.%', 'list.skipped.%', 'list.check.%', 'list.planned.%', 'invoice.%');
 }
 
 /** Every store sign-in (its tokens go with the logout) and the source rows; a store that cannot log out is logged and skipped. */
@@ -134,7 +134,7 @@ async function resetReceipts(db: Db) {
     FORGET_REFUNDS,
   ]);
   await dropSettings(db, 'receipt.dismissed.%');
-  await forgetListBests(db);
+  await forgetListChecks(db);
   await deleteReceiptPhotos(...photos); // failures (already gone, or web) are logged there
   clearLogFiles();
 }
@@ -160,7 +160,7 @@ async function resetMail(db: Db) {
     FORGET_REFUNDS,
   ]);
   await dropSettings(db, 'mailTriage%');
-  await forgetListBests(db);
+  await forgetListChecks(db);
 }
 
 const STEPS: Record<ResetArea, (db: Db) => Promise<void>> = { transactions: resetTransactions, banks: resetBanks, shops: resetShops, plan: resetPlan, receipts: resetReceipts, mail: resetMail };

@@ -12,7 +12,6 @@ test.each([
   ['10+2 gratis', { kind: 'n_plus_m', n: 10, m: 2 }],
   ['2e Halve Prijs', { kind: 'nth_half' }],
   ['VOOR 1.99', { kind: 'fixed_price', priceCents: 199 }],
-  ['voor 4,49 per 350 gram', { kind: 'fixed_price', priceCents: 449 }],
   ['NU €1,69 Van €2,69', { kind: 'fixed_price', priceCents: 169 }],
   ['-25%', { kind: 'percent', percent: 25 }],
   ['20% KORTING', { kind: 'percent', percent: 20 }],
@@ -23,5 +22,6 @@ test.each([
 });
 
 // Never a wrong price: volume discounts (priced elsewhere), amounts off, conditions and delivery deals stay unknown.
-test.each(['5% volume voordeel', '13.5% volume voordeel', '44% volumevoordeel', '€1 KORTING Van €5,99 voor €4,99', 'GRATIS', '€ 1,50 bezorgkorting', 'Gratis bezorging', 'Elders €2.79', '12-pack', 'Actie', ''])(
+test.each(['5% volume voordeel', '13.5% volume voordeel', '44% volumevoordeel', '€1 KORTING Van €5,99 voor €4,99', 'GRATIS', '€ 1,50 bezorgkorting', 'Gratis bezorging', 'Elders €2.79', '12-pack', 'Actie', '',
+  'voor 4,49 per 350 gram' /* what a pack costs is not said: Jumbo's own promo price counts then */])(
   'unknown: %s', (text) => expect(parseOffer(text, null, null).kind).toBe('unknown'));

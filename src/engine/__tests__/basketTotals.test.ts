@@ -3,11 +3,12 @@ import { estimateMissing, type EstimateItem, type Limits } from '../estimate';
 import { plans, type Plan, type PlanItem } from '../plans';
 
 // Clarity C11 step 4: the total of a whole list per shop, which shop may be called the best, and what two shops really save.
-type Price = number | { guess: number; low: number; high: number };
+type Price = number | { guess: number; low: number; high: number } | { real: number; low: number };
 const pi = (itemId: number, per: Record<string, Price>): PlanItem => ({
   itemId,
-  perStore: new Map(Object.entries(per).map(([s, c]) => [s, typeof c === 'number' ? c : c.guess])),
-  estimated: new Map(Object.entries(per).flatMap(([s, c]): [string, Limits][] => (typeof c === 'number' ? [] : [[s, { low: c.low, high: c.high }]]))),
+  perStore: new Map(Object.entries(per).map(([s, c]) => [s, typeof c === 'number' ? c : 'guess' in c ? c.guess : c.real])),
+  estimated: new Set(Object.entries(per).filter(([, c]) => typeof c !== 'number' && 'guess' in c).map(([s]) => s)),
+  limits: new Map(Object.entries(per).flatMap(([s, c]): [string, Limits][] => (typeof c === 'number' ? [] : [[s, { low: c.low, high: 'guess' in c ? c.high : c.real }]]))),
 });
 const list = (...rows: Record<string, Price>[]) => rows.map((r, n) => pi(n + 1, r));
 const best = (items: PlanItem[]) => shopTotals(items).find((t) => t.best)?.store ?? null;
@@ -63,6 +64,13 @@ describe('which shop may be called the best', () => {
     const items = (low: number) => list({ a: 100, b: 110 }, { a: 200, b: 210 }, { a: 300, b: 310 }, { a: 400, b: { guess: 420, low, high: 450 } });
     expect(best(items(371))).toBe('a'); // b costs 10,01 at the least
     expect(best(items(370))).toBeNull();
+  });
+
+  test('a rival that has a cheaper product nobody judged yet counts at that price (S-22); the totals stay', () => {
+    const items = (low: number) => list({ a: { real: 129, low }, b: 115 }, { a: 2000, b: 2000 });
+    expect(best(items(95))).toBeNull(); // a can turn out 20,95 against 21,15
+    expect(best(items(116))).toBe('b');
+    expect(shopTotals(items(95)).map((t) => [t.store, t.totalCents])).toEqual([['b', 2115], ['a', 2129]]);
   });
 
   test('two shops equal to the cent: neither; one cent apart: the cheaper', () => {
@@ -132,11 +140,22 @@ describe('what two shops really save', () => {
     expect(splitSaving(items, p)).toBe(600);
     expect(best(items)).toBeNull();
   });
-  test('nor may a guess hide a loss: € 2,50 on real prices is offered only if the guessed product cannot eat it up', () => {
+  test('nor may a guess hide a loss: what is named is what is left when the guess turns out against it (S-20)', () => {
     // two shops buy product 3 at b; a's own price for it is a guess and can be as low as `low`
     const items = (low: number, b: number) => list({ a: 1000, b: 750 }, { a: 500, b: 1000 }, { a: { guess: 300, low, high: 400 }, b, c: low });
     expect(split(items(200, 400))).toBeNull(); // 2,50 saved, perhaps 2,00 lost
-    expect(split(items(200, 240))).toBe(250); // 2,50 saved, at most 0,40 lost
+    expect(split(items(200, 240))).toBe(210); // 2,50 saved, 0,40 of it perhaps lost: 17,00 against 14,90
+  });
+  test('a cheaper product of the single shop that nobody judged yet comes off the saving (S-22)', () => {
+    const items = (low: number) => list({ a: 300, b: 900 }, { a: { real: 800, low }, b: 300 });
+    expect(split(items(800))).toBe(500);
+    expect(split(items(550))).toBe(250);
+    expect(split(items(499))).toBeNull();
+  });
+  test('what a plan saves on the usual shop is less what its guess can cost (S-20)', () => {
+    // a is the usual shop: 14,00. b asks 9,00 for three products and its guess for the fourth is 2,29, at most 4,50
+    const items = list({ a: 400, b: 300, c: 450 }, { a: 400, b: 300, c: 450 }, { a: 400, b: 300, c: 450 }, { a: 200, b: { guess: 229, low: 200, high: 450 }, c: 450 });
+    expect(plans(items, 'a').one_store).toMatchObject({ totalCents: 1129, estimatedItems: 1, savingCents: 50 }); // 14,00 against 13,50
   });
   test('two shops that have more, or other, products than one shop has: there is no saving to name', () => {
     expect(split(list({ a: 1000, b: 500 }, { a: 1000 }, { b: 1000 }))).toBeNull();
@@ -174,15 +193,17 @@ function anyList(next: () => number): { items: PlanItem[]; stores: string[] } {
     stores,
     items: found.map((f) => {
       const g = [...(guesses.get(f.itemId) ?? [])];
-      return { itemId: f.itemId, perStore: new Map([...[...f.real].map(([s, r]): [string, number] => [s, r.cents]), ...g.map(([s, x]): [string, number] => [s, x.cents])]), estimated: new Map<string, Limits>(g) };
+      // now and then a shop has a cheaper product that was not judged yet
+      const unjudged = [...f.real].filter(() => next() < 0.03).map(([s, r]): [string, Limits] => [s, { low: Math.round(r.cents * (0.5 + next() * 0.5)), high: r.cents }]);
+      return { itemId: f.itemId, perStore: new Map([...[...f.real].map(([s, r]): [string, number] => [s, r.cents]), ...g.map(([s, x]): [string, number] => [s, x.cents])]), estimated: new Set(g.map(([s]) => s)), limits: new Map<string, Limits>([...unjudged, ...g]) };
     }),
   };
 }
 const buyers = (p: Plan) => new Map(Object.entries(p.byStore).flatMap(([s, ids]) => ids.map((id): [number, string] => [id, s])));
 
-test('whatever the missing prices turn out to be within their limits, the best shop is never dearer than another shop with the whole list, and a split saves at least € 2,00 on the best single shop', () => {
+test('whatever the missing prices turn out to be within their limits, the best shop is never dearer than another shop with the whole list, and a split and a plan save at least what is named', () => {
   const next = random(20261225);
-  let named = 0, namedOnGuess = 0, splits = 0, splitsOnGuess = 0;
+  let named = 0, namedOnGuess = 0, splits = 0, splitsOnGuess = 0, savesOnGuess = 0;
   for (let n = 0; n < 4000; n++) {
     const { items, stores } = anyList(next);
     const priced = items.filter((i) => i.perStore.size > 0);
@@ -202,11 +223,9 @@ test('whatever the missing prices turn out to be within their limits, the best s
     const saving = splitSaving(items, p);
     if (top) { named++; if (top.estimated > 0) namedOnGuess++; expect(whole.length).toBeGreaterThan(1); expect(whole).toContain(top.store); expect(top).toBe(totals[0]); }
     if (saving != null) { splits++; if (items.some((i) => i.estimated!.size > 0)) splitsOnGuess++; expect(saving).toBeGreaterThanOrEqual(200); }
-    if (!top && saving == null) continue;
-
     const at = buyers(p.two_stores), alone = buyers(p.one_store);
     // `where` 0 is the lowest limit, 1 the highest; the two worst cases for each claim, then anything in between
-    const price = (i: PlanItem, s: string, where: number) => { const g = i.estimated!.get(s); return g ? Math.round(g.low + (g.high - g.low) * where) : i.perStore.get(s)!; };
+    const price = (i: PlanItem, s: string, where: number) => { const g = i.limits!.get(s); return g ? Math.round(g.low + (g.high - g.low) * where) : i.perStore.get(s)!; };
     for (let k = 0; k < 4; k++) {
       const luck = new Map(items.flatMap((i) => stores.map((s): [string, number] => [`${i.itemId}${s}`, next()])));
       const cost = (s: string, i: PlanItem, worst: number) => price(i, s, k === 0 ? worst : luck.get(`${i.itemId}${s}`)!);
@@ -217,10 +236,18 @@ test('whatever the missing prices turn out to be within their limits, the best s
       if (saving != null) {
         expect([...at.keys()].sort()).toEqual([...alone.keys()].sort()); // the same products
         const left = priced.reduce((a, i) => { const s = alone.get(i.itemId), b = at.get(i.itemId); return s === undefined || b === undefined || b === s ? a : a + cost(s, i, 0) - cost(b, i, 1); }, 0);
-        if (left < 200) throw new Error(`list ${n}: two shops save ${left}`);
+        if (left < saving) throw new Error(`list ${n}: two shops save ${left}, named is ${saving}`);
+      }
+      for (const kind of ['one_store', 'two_stores', 'per_item'] as const) {
+        const plan = p[kind];
+        if (plan.estimatedItems > 0 && plan.savingCents! > 0) savesOnGuess++;
+        // against the shelf prices of the usual shop, or the lowest there is
+        const real = (i: PlanItem) => (i.perStore.has('a') && !i.estimated!.has('a') ? i.perStore.get('a')! : Math.min(...[...i.perStore].filter(([s]) => !i.estimated!.has(s)).map(([, c]) => c)));
+        const saves = [...buyers(plan)].reduce((a, [id, s]) => { const i = items[id - 1]; return a + real(i) - (i.estimated!.has(s) ? cost(s, i, 1) : i.perStore.get(s)!); }, 0);
+        if (saves < plan.savingCents!) throw new Error(`list ${n}: ${kind} saves ${saves}, named is ${plan.savingCents}`);
       }
     }
   }
   // the lists do put the claims to the test, with guesses and without
-  expect(Math.min(named, namedOnGuess, splits, splitsOnGuess)).toBeGreaterThan(100);
+  expect(Object.entries({ named, namedOnGuess, splits, splitsOnGuess, savesOnGuess }).filter(([, count]) => count < 100)).toEqual([]);
 });

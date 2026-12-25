@@ -79,6 +79,15 @@ test('no usual size: the size in the words on the list decides about a receipt l
   expect(await verdicts('Cola')).toEqual(['use', 'use', 'use']);
 });
 
+// Clarity C11 (S-22): a first check judges about a third of what it finds. A product that was not judged is told apart from one that is another product.
+test('readVerdicts marks what nobody judged yet, and nothing else', async () => {
+  const d = db();
+  await judgeEquivalence(d, wanted1, new Map([[1, [quote('AH Halfvolle melk')]]]), { fetch: classifierFetch(() => ({ yes: 0.6 }), []) });
+  const line: Quote = { ...quote('HV MELK', 2), store: 'lidl', kind: 'receipt', sourceId: 'receipts' };
+  const read = await readVerdicts(d, wanted1, new Map([[1, [quote('AH Halfvolle melk'), quote('Zaanse melk'), quote('Halfvolle melk'), line]]]));
+  expect(read.get(1)!.map((j) => [j.verdict, j.unjudged ?? false])).toEqual([['alternative', false], ['alternative', true], ['use', false], ['alternative', false]]);
+});
+
 test('more than 120 pairs: the surplus falls back to the rule', async () => {
   const f = new Map([[1, Array.from({ length: MAX_EQUIVALENCE_PAIRS + 5 }, (_, i) => quote(`Melk ${i}`))]]);
   const sent: Sent[] = [];

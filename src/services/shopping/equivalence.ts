@@ -12,7 +12,7 @@ import { EQUIVALENCE_VERSION, MAX_EQUIVALENCE_PAIRS, PRODUCT_EQUIVALENCE_TASK, e
 // and the owner's own receipts, which are never asked about.
 
 export interface Wanted { name: string; unit: 'kg' | 'l' | 'pc' | null; sizeNorm: number | null }
-export type Judged = { quote: Quote; verdict: 'use' | 'alternative' | 'drop'; yes: number | null };
+export type Judged = { quote: Quote; verdict: 'use' | 'alternative' | 'drop'; yes: number | null; unjudged?: true };
 
 export const exact = (w: Wanted, q: Quote) => itemNorm(w.name) === itemNorm(q.title) && w.unit === q.unit && w.sizeNorm === q.sizeNorm;
 /** The size the list asks for: the one usually bought, else the one in the words on the list ("Cola 1,5 L"); null when neither is known. */

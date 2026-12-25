@@ -58,7 +58,7 @@ export function useListPrices(idParam: string, enabled = true) {
       if (!list) return { model: null, check: null, nothing: false };
       const now = getClock()();
       const check = last.get(id) ?? null;
-      const { items, model } = await listPriceModel(db, list, now, () => usualStoreCached(client, db, amsterdamDay(now)), { skipped: check?.skipped });
+      const { items, model } = await listPriceModel(db, list, now, () => usualStoreCached(client, db, amsterdamDay(now)));
       const asked = check != null && !check.offline && asksOf(list, items).every((k) => check.asked?.includes(k)) && now.getTime() - Date.parse(check.at) <= config.limits.quoteTtlHours * 3_600_000;
       return { model, check, nothing: asked && !(model && [...model.items.values()].some((x) => x.best)) };
     },
@@ -97,7 +97,7 @@ export function usePriceCheck(idParam: string, o: { sources?: PriceSource[] } = 
       const now = getClock()();
       if (await offlineNow()) { // the offline frame at once, no requests
         last.set(id, { failed: [], skipped: 0, at: now.toISOString(), offline: true });
-        return { quotes: new Map(), failed: [], skipped: 0, requests: 0 };
+        return { quotes: new Map(), failed: [], skipped: 0, requests: 0, unanswered: {} };
       }
       const list = await getList(db, id);
       const asked = list ? asksOf(list, await listItems(db, id)) : [];
@@ -120,7 +120,7 @@ export function usePriceCheck(idParam: string, o: { sources?: PriceSource[] } = 
       const offline = apps.length > 0 && apps.every((p) => failed.some((f) => f.store === p.store && f.sourceId !== '' && f.kind !== 'file'))
         && failed.some((f) => f.kind !== 'file' && noConnection(f.reason));
       last.set(id, { failed, skipped: r.skipped, at: now.toISOString(), offline, asked });
-      await refreshListBest(db, id, now, r.skipped).catch((e) => log.warn('priceCheck: best shop not kept', safeErr(e))); // the check itself is done
+      await refreshListBest(db, id, now, { complete: r.skipped === 0, failed: r.unanswered }).catch((e) => log.warn('priceCheck: best shop not kept', safeErr(e))); // the check itself is done
       return { ...r, failed };
     },
     onSettled: () => { if (refresh.current) { clearTimeout(refresh.current); refresh.current = null; } return invalidate(client, 'priceCheck'); },

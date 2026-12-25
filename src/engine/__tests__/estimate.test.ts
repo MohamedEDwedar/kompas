@@ -39,9 +39,22 @@ test('a shop is guessed for only when it has 70 % of the list, at least three pr
 test('the price level needs three products to compare, and stays between 0,6 and 1,4', () => {
   // s2 asks half of s1 for the two they share: too little to go by, so its guess is the other price as it is
   const two = [item(1, { s1: 100 }), item(2, { s1: 100, s2: 50 }), item(3, { s1: 100, s2: 50 }), item(4, { s2: 50 }), item(5, { s2: 50 })];
-  expect(estimateMissing(two, ['s1', 's2']).get(1)?.get('s2')).toEqual({ cents: 100, low: 100, high: 100 });
+  expect(estimateMissing(two, ['s1', 's2']).get(1)?.get('s2')).toEqual({ cents: 100, low: 60, high: 140 });
   const dear = [item(1, { s1: 100, s2: 300 }), item(2, { s1: 100, s2: 300 }), item(3, { s1: 100, s2: 300 }), item(4, { s1: 100 })];
-  expect(estimateMissing(dear, ['s1', 's2']).get(4)?.get('s2')).toEqual({ cents: 140, low: 100, high: 140 }); // 3 times as dear, held at 1,4
+  expect(estimateMissing(dear, ['s1', 's2']).get(4)?.get('s2')).toEqual({ cents: 140, low: 60, high: 140 }); // 3 times as dear, held at 1,4
   const cheap = [item(1, { s1: 100, s2: 30 }), item(2, { s1: 100, s2: 30 }), item(3, { s1: 100, s2: 30 }), item(4, { s1: 100 })];
-  expect(estimateMissing(cheap, ['s1', 's2']).get(4)?.get('s2')).toEqual({ cents: 60, low: 60, high: 100 });
+  expect(estimateMissing(cheap, ['s1', 's2']).get(4)?.get('s2')).toEqual({ cents: 60, low: 60, high: 140 });
+});
+
+test('with one other price to go by it lies between 0,6 and 1,4 times that price (S-19), its offer at the bottom and its normal price at the top', () => {
+  const same = [item(1, { s1: 100, s2: 100 }), item(2, { s1: 100, s2: 100 }), item(3, { s1: 100, s2: 100 })];
+  expect(estimateMissing([...same, item(4, { s1: 1000 })], ['s1', 's2']).get(4)?.get('s2')).toEqual({ cents: 1000, low: 600, high: 1400 });
+  expect(estimateMissing([...same, item(4, { s1: [500, 1000] })], ['s1', 's2']).get(4)?.get('s2')).toEqual({ cents: 1000, low: 300, high: 1400 });
+});
+
+test('a price of which the size is not known sets no limit: the guess can be anything', () => {
+  const same = [1, 2, 3].map((id) => item(id, { s1: 100, s2: 100, s3: 100 }));
+  const unsure: EstimateItem = { itemId: 4, real: new Map([['s1', { cents: 200, normal: 200 }], ['s3', { cents: 300, normal: 300, unsure: true }]]) };
+  const g = estimateMissing([...same, unsure], ['s1', 's2', 's3']).get(4)!.get('s2')!;
+  expect([g.cents, g.low, g.high > 1_000_000]).toEqual([250, 0, true]);
 });

@@ -12,7 +12,7 @@ import { likeEscape } from './transactions';
 import { SHARED_TX, type Scope } from '@/sharing/scope';
 import { nameNorm } from '@/normalise/item';
 import { storeKeyForName } from '@/normalise/merchant';
-import { forgetListBests, getSetting, setSetting } from './settings';
+import { forgetListChecks, getSetting, setSetting } from './settings';
 import { recordLocalChange } from '@/sharing/record';
 import { recordVariant } from './stores';
 import { afterLiabilityChange } from './liabilityLedger';
@@ -464,7 +464,7 @@ export async function deleteReceipt(db: Db, id: number): Promise<{ imagePath: st
     await db.delete(receiptItems).where(eq(receiptItems.receiptId, id));
     await db.delete(receipts).where(eq(receipts.id, id));
     await db.delete(priceQuotes).where(eq(priceQuotes.kind, 'receipt')); // the lines a price check kept: the next check reads what is left
-    await forgetListBests(db);
+    await forgetListChecks(db);
     for (const l of new Set(debts.map((d) => d.liabilityId))) await afterLiabilityChange(db, l, getClock()());
   });
   return { imagePath: r.imagePath };

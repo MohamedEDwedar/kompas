@@ -52,7 +52,7 @@ test('a failing source is named and the others still count; it is not asked agai
   const bad = fakeSource({ id: 'jumbo', stores: ['jumbo'], search: async (q) => { calls.push(q.text); throw new PriceSourceUnavailable('down'); } });
   const r = await runPriceCheck(db, listId, { fetch: fetchStub, now: NOW, sources: [src('ah', []), src('lidl', []), bad] });
   expect(r.failed).toEqual([{ store: 'jumbo', sourceId: 'jumbo', reason: 'down' }]); // named once
-  expect(calls.length).toBeLessThan(8); // only the first concurrent wave was asked
+  expect(calls.length).toBe(5); // the first four at once, and one more at the end of the check
   expect(r.quotes.get(ids[0])!.map((q) => q.store).sort()).toEqual(['ah', 'lidl']);
 });
 
@@ -77,7 +77,7 @@ test('progress arrives in store order, busy then ok/failed; no source for a stor
   const bad = fakeSource({ id: 'lidl', stores: ['lidl'], search: async () => { throw new PriceSourceUnavailable('down'); } });
   const r = await runPriceCheck(db, listId, { fetch: fetchStub, now: NOW, sources: [src('ah', []), bad], onProgress: (p) => seen.push(p) });
   expect(r.failed).toEqual([{ store: 'lidl', sourceId: 'lidl', reason: 'down' }, { store: 'jumbo', sourceId: '', reason: 'no source' }]);
-  expect(r.requests).toBe(2); // the store with no source is not counted
+  expect(r.requests).toBe(3); // Lidl is asked once more at the end; the store with no source is not counted
   expect(seen.map((p) => p.map((s) => `${s.store}:${s.state}`).join(','))).toEqual([
     'ah:busy', 'ah:ok', 'ah:ok,lidl:busy', 'ah:ok,lidl:failed', 'ah:ok,lidl:failed,jumbo:busy', 'ah:ok,lidl:failed,jumbo:failed',
   ]);
@@ -200,4 +200,63 @@ test('C7: a quote keeps the date of its source; the cache ages from when we aske
   const r2 = await runPriceCheck(db, listId, { fetch: fetchStub, now: new Date(NOW.getTime() + 3_600_000), sources: [fakeSource({ id: 's-ah', stores: ['ah'], search: async () => { n++; return []; } })] });
   expect(n).toBe(0); // 1 h since we asked: a hit, although the file is 30 h old
   expect(r2.quotes.get(ids[0])![0].fetchedAt).toBe(old);
+});
+
+// Clarity C11, ruling S-21: a question that failed is asked once more at the end of the same check.
+describe('a question that failed', () => {
+  const texts = Array.from({ length: 9 }, (_, i) => `item ${i}`);
+  /** Jumbo answers from its `from`-th question on, or stops after `until` of them. */
+  const jumbo = (calls: string[], answers: (nth: number) => boolean, kind: 'app' | 'file' = 'app') => fakeSource({ id: `jumbo-${kind}`, kind, stores: ['jumbo'], search: async (q) => {
+    calls.push(q.text);
+    if (!answers(calls.length)) throw new PriceSourceUnavailable('network');
+    return [fakeQuote('jumbo', q.text)];
+  } });
+  const run = async (sources: ReturnType<typeof fakeSource>[], retryMs?: number) => {
+    const { db } = makeTestDb();
+    const { listId, ids } = await listWith(db, texts, ['ah', 'jumbo']);
+    const seen: CheckProgress[] = [];
+    return { ids, seen, r: await runPriceCheck(db, listId, { fetch: fetchStub, now: NOW, sources, onProgress: (p) => seen.push(p), retryMs }) };
+  };
+
+  test('a shop that answers the second time is complete after one check, and is not named as failed', async () => {
+    const calls: string[] = [];
+    const { r, ids, seen } = await run([src('ah', []), jumbo(calls, (n) => n > 4)]); // its page was not loaded yet for the first four
+    expect([r.failed, r.unanswered, r.skipped]).toEqual([[], {}, 0]);
+    expect(ids.every((id) => r.quotes.get(id)!.some((q) => q.store === 'jumbo'))).toBe(true);
+    expect([calls.length, r.requests]).toEqual([13, 22]); // 4 and then all 9; Albert Heijn's 9
+    expect(seen.at(-1)).toEqual([{ store: 'ah', state: 'ok' }, { store: 'jumbo', state: 'ok' }]);
+  });
+  test('one that fails again is asked no further, and every product it did not answer about is named', async () => {
+    const calls: string[] = [];
+    const { r, ids } = await run([src('ah', []), jumbo(calls, () => false)]);
+    expect(calls).toHaveLength(5);
+    expect(r.failed).toEqual([{ store: 'jumbo', sourceId: 'jumbo-app', reason: 'network' }]);
+    expect(r.unanswered).toEqual({ jumbo: ids });
+  });
+  test('one that stops halfway: only the rest is asked again', async () => {
+    const calls: string[] = [];
+    const { r, ids } = await run([src('ah', []), jumbo(calls, (n) => n <= 6)]);
+    const answered = ids.filter((id) => r.quotes.get(id)!.some((q) => q.store === 'jumbo'));
+    expect(answered).toHaveLength(6);
+    expect(r.unanswered.jumbo.sort()).toEqual(ids.filter((id) => !answered.includes(id)).sort());
+  });
+  test('the price file that fails says nothing where the shop\'s app answered; where it is the only source it does', async () => {
+    const beside = await run([src('ah', []), src('jumbo', []), jumbo([], () => false, 'file')]);
+    expect([beside.r.failed.map((f) => f.sourceId), beside.r.unanswered]).toEqual([['jumbo-file'], {}]);
+    const alone = await run([src('ah', []), jumbo([], () => false, 'file')]);
+    expect(alone.r.unanswered).toEqual({ jumbo: alone.ids });
+  });
+  test('no session and prices that are too old are no failures: not asked again', async () => {
+    for (const e of [new PriceNotLoggedIn(), new PriceTooOld(20)]) {
+      let asked = 0;
+      const { r } = await run([src('ah', []), fakeSource({ id: 'jumbo', stores: ['jumbo'], search: async () => { asked++; throw e; } })]);
+      expect([asked <= 4, r.failed, r.unanswered]).toEqual([true, [], {}]);
+    }
+  });
+  test('the second round has a time limit: a shop that then never answers does not hold the check', async () => {
+    let asked = 0;
+    const slow = fakeSource({ id: 'jumbo', stores: ['jumbo'], search: () => { asked++; return asked <= 4 ? Promise.reject(new PriceSourceUnavailable('network')) : new Promise(() => {}); } });
+    const { r, ids } = await run([src('ah', []), slow], 20);
+    expect([r.unanswered, r.failed.map((f) => f.store)]).toEqual([{ jumbo: ids }, ['jumbo']]);
+  });
 });

@@ -4,8 +4,10 @@ export interface PlanItem {
   itemId: number;
   /** shop -> cents for the quantity on the list, a guess included */
   perStore: ReadonlyMap<string, number>;
-  /** the shops whose price is a guess (engine/estimate.ts), each with the limits of the real one */
-  estimated?: ReadonlyMap<string, Limits>;
+  /** the shops whose price is a guess (engine/estimate.ts) */
+  estimated?: ReadonlySet<string>;
+  /** where a price is not certain: between which amounts it lies */
+  limits?: ReadonlyMap<string, Limits>;
 }
 export type PlanKind = 'per_item' | 'one_store' | 'two_stores';
 export interface Plan { totalCents: number; priced: number; unpriced: number; savingCents: number | null; byStore: Record<string, number[]>; notHere: number[]; /** items bought on a guess */ estimatedItems: number }
@@ -35,7 +37,7 @@ export function buyAt(priced: PlanItem[], unpriced: number, stores: string[], us
     let pick: string | null = null;
     for (const s of order) if (from.includes(s) && (pick === null || it.perStore.get(s)! < it.perStore.get(pick)!)) pick = s;
     if (pick === null) { notHere.push(it.itemId); gap += realLow(it); continue; }
-    const cents = it.perStore.get(pick)!, guess = it.estimated?.get(pick);
+    const cents = it.perStore.get(pick)!, guess = isGuess(it, pick) ? it.limits?.get(pick) : undefined;
     total += cents;
     low += guess?.low ?? cents;
     high += guess?.high ?? cents;

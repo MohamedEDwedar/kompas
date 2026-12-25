@@ -3,7 +3,7 @@ import { act, renderHook, waitFor } from '@testing-library/react-native';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { makeTestDb } from '@/data/__tests__/testDb';
 import type { Db } from '@/data/db';
-import { addItem, createList, getList, listItems, readListBests, setListBest, setPlanned } from '@/data/repos/shopping';
+import { addItem, createList, getList, listItems, readListChecks, setListCheck, setPlanned, type ListCheck } from '@/data/repos/shopping';
 import { PriceSourceUnavailable } from '@/integrations/prices/types';
 import { fakeQuote, fakeSource } from '@/integrations/prices/testing';
 import { useSession } from '@/state/session';
@@ -13,6 +13,12 @@ import { forgetChecks, useListPrices, usePriceCheck } from '../usePriceCheck';
 // prices read back from the cache choose, cross-check and plan; choosing a plan persists it on the list and its items.
 let mockDb: Db;
 jest.mock('@/data/db', () => ({ getDb: () => mockDb }));
+let mockKeep: (() => Promise<never>) | null = null;
+jest.mock('@/services/shopping/listBest', () => {
+  const actual = jest.requireActual('@/services/shopping/listBest');
+  return { ...actual, refreshListBest: (...a: unknown[]) => (mockKeep ? mockKeep() : actual.refreshListBest(...a)) };
+});
+const OLD: ListCheck = { complete: true, failed: {}, sig: 'x', until: '2027-01-01T00:00:00.000Z', best: { store: 'lidl', cents: 1, estimated: false } };
 let mockNet: { isConnected?: boolean; isInternetReachable?: boolean } = { isConnected: true, isInternetReachable: true };
 jest.mock('expo-network', () => ({ getNetworkStateAsync: jest.fn(async () => mockNet) }));
 const NOW = new Date('2026-09-23T10:00:00Z');
@@ -21,7 +27,7 @@ jest.mock('@/lib/clock', () => {
   return { ...actual, getClock: () => () => new Date('2026-09-23T10:00:00Z'), useClock: () => new Date('2026-09-23T10:00:00Z') };
 });
 
-beforeEach(() => { mockNet = { isConnected: true, isInternetReachable: true }; useSession.setState({ lang: 'en', demo: false, state: null }); forgetChecks(); });
+beforeEach(() => { mockKeep = null; mockNet = { isConnected: true, isInternetReachable: true }; useSession.setState({ lang: 'en', demo: false, state: null }); forgetChecks(); });
 afterAll(() => useSession.setState({ lang: 'en', demo: false, state: null }));
 
 const PRICES: Record<string, Record<string, number>> = { ah: { melk: 150, brood: 200 }, lidl: { melk: 120, brood: 220, kaas: 300 } };
@@ -184,7 +190,7 @@ test('a check keeps the best shop of the whole list; one that left products out 
   const r = await mount(list, [], undefined, [shop('ah', 100), shop('lidl', 90)]);
   await act(async () => { r.result.current.check.start(); });
   await waitFor(() => expect(r.result.current.check.running).toBe(false));
-  expect((await readListBests(db, [list])).get(list)).toMatchObject({ store: 'lidl', cents: 270, estimated: false });
+  expect((await readListChecks(db, [list])).get(list)).toMatchObject({ complete: true, best: { store: 'lidl', cents: 270, estimated: false } });
   expect(refreshed.mock.calls.map(([f]) => f?.queryKey?.[0])).toContain('lists');
   refreshed.mockRestore();
   // what the list's own screen reads has no guess and no total yet (step 8)
@@ -192,12 +198,32 @@ test('a check keeps the best shop of the whole list; one that left products out 
   expect(r.result.current.prices.model!.totals).toEqual([]);
 
   const long = await fixture(Array.from({ length: 31 }, (_, i) => `Item ${i}`));
-  await setListBest(long.db, long.list, { store: 'lidl', cents: 1, estimated: false, sig: 'x', until: '2027-01-01T00:00:00.000Z' });
+  await setListCheck(long.db, long.list, OLD);
   const many = await mount(long.list);
   await act(async () => { many.result.current.check.start(); });
   await waitFor(() => expect(many.result.current.check.running).toBe(false));
   await waitFor(() => expect(many.result.current.check.skipped).toBeGreaterThan(0));
-  expect((await readListBests(long.db, [long.list])).size).toBe(0);
+  expect((await readListChecks(long.db, [long.list])).get(long.list)).toMatchObject({ complete: false, best: null });
+});
+
+test('a shop that does not answer, twice: no best shop is kept, although the others are complete', async () => {
+  const { db, list, ids } = await fixture();
+  const shop = (store: string, cents: number) => fakeSource({ id: `${store}-app`, stores: [store], search: async (q) => [fakeQuote(store, q.text, { priceCents: cents, sourceId: `${store}-app` })] });
+  const r = await mount(list, [], undefined, [shop('ah', 100), shop('lidl', 90), fakeSource({ id: 'jumbo-app', stores: ['jumbo'], search: async () => { throw new PriceSourceUnavailable('HTTP 403'); } })]);
+  await act(async () => { r.result.current.check.start(); });
+  await waitFor(() => expect(r.result.current.check.running).toBe(false));
+  expect((await readListChecks(db, [list])).get(list)).toMatchObject({ complete: false, failed: { jumbo: ids }, best: null });
+});
+
+test('when the outcome cannot be kept, the older one goes too', async () => {
+  const { db, list } = await fixture();
+  await setListCheck(db, list, OLD);
+  mockKeep = async () => { throw new Error('disk'); };
+  const r = await mount(list);
+  await act(async () => { r.result.current.check.start(); });
+  await waitFor(() => expect(r.result.current.check.running).toBe(false));
+  expect((await readListChecks(db, [list])).size).toBe(0);
+  expect(r.result.current.check.progress).toHaveLength(3); // the check itself is done
 });
 
 test('a plan is written in chunks of one UPDATE, not one per item, and every item gets its own values', async () => {

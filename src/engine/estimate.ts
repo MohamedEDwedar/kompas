@@ -11,7 +11,7 @@ export const LEVEL_MAX = 1.4;
 export interface Limits { low: number; high: number }
 export interface Guess extends Limits { cents: number }
 /** What the quantity on the list costs at a shop: on the shopping day, offers applied, and without any offer. */
-export interface RealPrice { cents: number; normal: number }
+export interface RealPrice { cents: number; normal: number; unsure?: boolean }
 export interface EstimateItem {
   itemId: number;
   /** shop -> its counted price */

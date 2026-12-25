@@ -1,4 +1,4 @@
-import { parseOffer, priceFor } from '../offers';
+import { buyingDay, parseOffer, priceFor } from '../offers';
 import type { Offer, Quote } from '../priceTypes';
 
 const q = (priceCents: number, offer?: Offer, unit: Quote['unit'] = 'pc'): Quote => ({ store: 'x', title: 't', sizeNorm: 1, unit, priceCents, unitPriceCents: priceCents, kind: 'app', sourceId: 'x', fetchedAt: '2026-10-01T00:00:00Z', offer });
@@ -66,4 +66,19 @@ test('an amount that cannot be read with certainty makes an offer that is shown 
   for (const text of ['nu € 0.999', 'voor 1.29.99', '2 voor € 1,2345']) expect(parseOffer(text, null, null)).toMatchObject({ kind: 'unknown', text });
   expect(priceFor(q(149900, parseOffer('nu € 1.299,00', null, null)), 1, '2026-10-03')).toEqual({ cents: 129900, offerApplied: true });
   expect(priceFor(q(149900, parseOffer('nu € 0.999', null, null)), 1, '2026-10-03')).toEqual({ cents: 149900, offerApplied: false, offerIgnored: 'unknown' });
+});
+// The review of C11 steps 4 and 5: texts that gave a wrong amount, or an amount for something else.
+test.each([
+  'nu € 1 299,00', 'nu € 1\u00a0299,00', '2 voor € 1 299,00', 'voor 4,49 350 gram', // a space inside the amount, or after it a number of something else
+  'voor 1,29 per 100 gram', '2 voor 3,00 per kilo', 'nu 0,99 per 100g', 'voor 1,10 per liter', // not the price of a pack
+  'Van €12 voor €9', 'van 12 voor 9', '€12 voor €9', // the price it was, not a number of packs
+])('unknown, so shown and not counted: %s', (text) => expect(parseOffer(text, null, null)).toMatchObject({ kind: 'unknown', text }));
+test('what stays: a price per piece, and a number of packs in the middle of a text', () => {
+  expect(parseOffer('voor 1,29 per stuk', null, null)).toMatchObject({ kind: 'fixed_price', priceCents: 129 });
+  expect(parseOffer('Bonus 3 voor 5,00', null, null)).toMatchObject({ kind: 'x_for_y', x: 3, yCents: 500 });
+  expect(parseOffer('nu 2,69 van 3,49', null, null)).toMatchObject({ kind: 'fixed_price', priceCents: 269 });
+});
+test('offers are judged on the shopping day, or on today once that day is past (S-23)', () => {
+  expect([buyingDay('2026-10-07', '2026-10-05'), buyingDay('2026-10-07', '2026-10-07'), buyingDay('2026-10-07', '2026-10-10'), buyingDay(null, '2026-10-10')])
+    .toEqual(['2026-10-07', '2026-10-07', '2026-10-10', '2026-10-10']);
 });

@@ -1,7 +1,7 @@
 import { and, asc, desc, eq, gte, inArray, isNull, lt, or, sql } from 'drizzle-orm';
 import type { Db } from '../db';
 import type { RhythmInput } from '@/engine/shopping';
-import { deleteSetting, getSetting, getSettings, listBestKey, setSetting } from './settings';
+import { deleteSetting, getSetting, getSettings, listCheckKey, setSetting } from './settings';
 import { chainOf } from './products';
 import { recordLocalChange } from '@/sharing/record';
 import { onlyShareable } from '@/sharing/shareable';
@@ -102,7 +102,7 @@ export async function deleteList(db: Db, id: number, now: Date = new Date()): Pr
   await db.delete(shoppingItems).where(eq(shoppingItems.listId, id));
   await db.delete(shoppingLists).where(eq(shoppingLists.id, id));
   await setPlannedDays(db, id, null);
-  await setListBest(db, id, null);
+  await setListCheck(db, id, null);
 }
 
 export async function removeItem(db: Db, id: number, now: Date = new Date()): Promise<void> {
@@ -230,18 +230,18 @@ export async function setPlanned(db: Db, listId: number, itemIds: number[], plan
       where list_id = ${listId} and id in (${sql.join(ids.map((id) => sql`${id}`), sql`, `)})`);
   }
 }
-/** The best shop for a whole list as the last price check found it. `estimated`: a guess is in the amount. `sig`: the list it was worked out for (listSig). `until`: from then on the list itself no longer has these prices. A setting: small, and it stays on this phone. */
-export interface ListBest { store: string; cents: number; estimated: boolean; sig: string; until: string }
+export interface Outcome { complete: boolean; failed: Record<string, number[]> }
+export interface ListCheck extends Outcome { sig: string; until: string; best: { store: string; cents: number; estimated: boolean } | null }
 /** What a list's prices depend on: its shops, its shopping day and what each item asks for. A tick or a new name is not in it. */
 export const listSig = (l: Pick<List, 'storeKeys' | 'shoppingDay'>, p: ListProgress | undefined): string =>
   JSON.stringify([[...l.storeKeys].sort(), l.shoppingDay, (p?.items ?? '').split('\n').sort()]);
-/** The kept best shops of these lists: one statement. */
-export async function readListBests(db: Db, ids: number[]): Promise<Map<number, ListBest>> {
-  const kept = await getSettings<ListBest>(db, ids.map(listBestKey));
-  return new Map(ids.flatMap((id): [number, ListBest][] => { const b = kept.get(listBestKey(id)); return b ? [[id, b]] : []; }));
+/** What was kept of the last check of these lists: one statement. */
+export async function readListChecks(db: Db, ids: number[]): Promise<Map<number, ListCheck>> {
+  const kept = await getSettings<ListCheck>(db, ids.map(listCheckKey));
+  return new Map(ids.flatMap((id): [number, ListCheck][] => { const c = kept.get(listCheckKey(id)); return c ? [[id, c]] : []; }));
 }
-export async function setListBest(db: Db, id: number, best: ListBest | null): Promise<void> {
-  if (best) await setSetting(db, listBestKey(id), best); else await deleteSetting(db, listBestKey(id));
+export async function setListCheck(db: Db, id: number, check: ListCheck | null): Promise<void> {
+  if (check) await setSetting(db, listCheckKey(id), check); else await deleteSetting(db, listCheckKey(id));
 }
 
 const plannedDaysKey = (listId: number) => `list.planned.${listId}`;

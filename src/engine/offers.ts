@@ -24,6 +24,8 @@ export function parseOffer(text: string, validFrom: string | null, validUntil: s
   return unknown;
 }
 
+export const buyingDay = (shoppingDay: string | null | undefined, today: string): string => shoppingDay ?? today;
+
 interface PricedItem { cents: number; offerApplied: boolean; offerIgnored?: 'expired' | 'qty' | 'unknown' }
 
 // Cents for the whole quantity. A kg/l item against a pack of the same unit is priced by weight: its quantity is that many

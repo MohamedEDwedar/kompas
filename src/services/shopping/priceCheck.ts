@@ -9,8 +9,8 @@ import { itemNorm } from '@/normalise/item';
 import config from '../../../config/prices.json';
 
 export type CheckProgress = { store: string; state: 'busy' | 'ok' | 'failed' }[];
-export interface PriceCheckResult { quotes: Map<number, Quote[]>; failed: { store: string; sourceId: string; /** Short and safe to keep (reasonOf). */ reason: string }[]; skipped: number; requests: number }
-export interface PriceCheckDeps { fetch: typeof fetch; now: Date; sources?: PriceSource[]; onProgress?: (p: CheckProgress) => void; /** An item is finished when its lookup at every store has finished (answered, cached, skipped or its source dead): "7 of 12". */ onItem?: (done: number, total: number, itemId: number) => void; /** Items finished at the store being asked, out of all items; restarts at 0 for each store: the bar of the store's own pass. */ onPass?: (store: string, done: number, total: number) => void }
+export interface PriceCheckResult { quotes: Map<number, Quote[]>; failed: { store: string; sourceId: string; /** Short and safe to keep (reasonOf). */ reason: string }[]; skipped: number; requests: number; unanswered: Record<string, number[]> }
+export interface PriceCheckDeps { fetch: typeof fetch; now: Date; sources?: PriceSource[]; onProgress?: (p: CheckProgress) => void; /** An item is finished when its lookup at every store has finished (answered, cached, skipped or its source dead): "7 of 12". */ onItem?: (done: number, total: number, itemId: number) => void; /** Items finished at the store being asked, out of all items; restarts at 0 for each store: the bar of the store's own pass. */ onPass?: (store: string, done: number, total: number) => void; /** How long the second round of failed questions may take, over all shops together. */ retryMs?: number }
 
 const CONCURRENCY = 4;
 /** Why a source failed, short and safe to keep: the adapters' own fixed messages ("HTTP 406", "network"), else only the error's class. */
@@ -36,7 +36,7 @@ async function pool<T>(items: T[], n: number, fn: (t: T) => Promise<void>): Prom
 
 /** Off the render path: the caller starts it from a mutation and shows `onProgress`. A source failing never throws. */
 export async function runPriceCheck(db: Db, listId: number, deps: PriceCheckDeps): Promise<PriceCheckResult> {
-  const result: PriceCheckResult = { quotes: new Map(), failed: [], skipped: 0, requests: 0 };
+  const result: PriceCheckResult = { quotes: new Map(), failed: [], skipped: 0, requests: 0, unanswered: {} };
   const list = await getList(db, listId);
   if (!list) return result;
   const monthAgo = new Date(deps.now.getTime() - 30 * 86_400_000).toISOString();
