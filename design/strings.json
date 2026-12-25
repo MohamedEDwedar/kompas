@@ -1,5 +1,5 @@
 {
-  "generated": "2026-12-25T17:54:44.148Z",
+  "generated": "2026-12-25T19:18:59.257Z",
   "source": "prototype/parts/8-ar.html, 9-i18n.html, 10-extra-i18n.html",
   "note": "English is the source: each record is { en, nl, ar } and its key is a stable slug of the English (a second translation of the same English gets \"-2\"). Patterns match English composed sentences and give Dutch (nl) and Arabic (ar). Numbers and amounts are written in the source notation (Dutch's own, € 1.234,56); `numbers` holds each language's own notation (decimal and group marks, the currency label and its place, sign spacing, default digits), which the prototype's t() and the app's formatter show them in; Arabic wraps each amount in an LRI/PDI isolate at render time.",
   "count": 1825,
@@ -2696,11 +2696,6 @@
       "nl": "bank ✓ · e-mail ✓",
       "ar": "بنك ✓ · بريد ✓"
     },
-    "bank-receipts-and-e-mail-are-processed-locally-o": {
-      "en": "Bank, receipts and e-mail are processed locally only.",
-      "nl": "Bank, bonnen en e-mail worden alleen lokaal verwerkt.",
-      "ar": "البنك والإيصالات والبريد تُعالج محليًا فقط."
-    },
     "banks": {
       "en": "Banks",
       "nl": "Banken",
@@ -3095,11 +3090,6 @@
       "en": "monthly, 28th",
       "nl": "maandelijks, 28e",
       "ar": "شهريًا، يوم 28"
-    },
-    "your-data-stays-on-your-phone": {
-      "en": "Your data stays on your phone.",
-      "nl": "Je gegevens blijven op je telefoon.",
-      "ar": "بياناتك تبقى على هاتفك."
     },
     "you-sign-in-at-ing-in-the-browser-kompas-only-se": {
       "en": "You sign in at ING in the browser. Kompas only sees the accounts you choose there, 180 days.",
@@ -9060,6 +9050,16 @@
       "en": "Switch \"Count\" off for money that is not for daily life, such as savings. Your balance and Due then leave it out.",
       "nl": "Zet \"Meetellen\" uit voor geld dat niet voor elke dag is, zoals spaargeld. Je saldo en Te betalen laten het dan weg.",
       "ar": "أوقف \"احتساب\" للمال غير المخصص للحياة اليومية، مثل المدخرات. عندها لا يُحسب في رصيدك ولا في \"مستحق الدفع\"."
+    },
+    "your-data-is-stored-on-this-phone-not-on-a-serve": {
+      "en": "Your data is stored on this phone, not on a server of Kompas.",
+      "nl": "Je gegevens staan op deze telefoon, niet op een server van Kompas.",
+      "ar": "بياناتك محفوظة على هذا الهاتف، لا على خادم لـ Kompas."
+    },
+    "what-goes-to-services-you-switch-on-is-listed-un": {
+      "en": "What goes to services you switch on is listed under Assistant.",
+      "nl": "Wat naar diensten gaat die jij aanzet, staat bij Assistent.",
+      "ar": "ما يُرسل إلى الخدمات التي تفعّلها مذكور في صفحة المساعد."
     },
     "paid-1-sep": {
       "en": "paid 1 Sep",
