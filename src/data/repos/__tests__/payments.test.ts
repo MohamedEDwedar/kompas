@@ -53,9 +53,10 @@ test('the Due list and the Agenda show the same payments on the same days with t
   const rows = (l: { key: string; day: string; amountCents: number | null }[]) => l.map((p) => [p.key, p.day, p.amountCents]).sort((a, b) => String(a[0]).localeCompare(String(b[0])));
   const { items } = await loadDue(db, NOW);
   expect(rows(items)).toEqual(rows(agenda.payments.filter((p) => p.target.type !== 'calendar' && p.day <= until)));
-  // not vacuous: every kind of row is there, the ended and the paid one are not
+  // not vacuous: every kind of row is there, the ended cost is not, nor the paid day
   expect(agenda.payments.some((p) => p.target.type === 'calendar')).toBe(true);
-  expect([...new Set(items.map((x) => x.label))].sort()).toEqual(['Energie', 'Huur', 'Internet', 'Klarna', 'Lening', 'Opstal', 'Vakantie', 'Water']);
+  expect([...new Set(items.map((x) => x.label))].sort()).toEqual(['Energie', 'Huur', 'Internet', 'Klarna', 'Lening', 'Odido', 'Opstal', 'Vakantie', 'Water']);
+  expect(items.find((x) => x.label === 'Odido')!.day).toBe('2026-10-15'); // 15 Sep is paid by the debit of the 10th
   expect(items.some((x) => x.source === 'contract_notice')).toBe(true);
   expect(items.find((x) => x.label === 'Internet')).toMatchObject({ amountCents: 2500, target: { id: expect.any(Number) } });
   expect(items.find((x) => x.label === 'Internet')!.target.id).toBeLessThan(0);

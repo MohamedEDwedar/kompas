@@ -15,9 +15,10 @@ const items = (commitments: CommitmentRow[], balanceNowCents: number | null, per
 
 test('rows carry the certainty word, the date, the amount and what is left after; totals split this period from the rest', () => {
   const m = buildDue({ items: items([{ ...monthly(1, 'Huur', 100000, 24), certain: true }, { ...monthly(3, 'Netflix', 1200, 6), certain: false }], 181240, 1000), cycleEnd: '2026-09-23', lang: 'en', hasBalance: true });
-  expect(m.rows[0]).toMatchObject({ kind: 'fixed_cost', title: 'Netflix', certainty: 'likely', certaintyLabel: 'Likely' });
-  expect(m.rows[1]).toMatchObject({ id: 'pay:fixed_cost:1:2026-09-24', title: 'Huur', dateLabel: '24 Sep', certainty: 'certain', certaintyLabel: 'Certain', short: false, target: { type: 'commitment', id: 1 } });
-  expect(m.rows[1].amountText).toContain('1,000');
+  // by day: the rent of 24 Sep, then Netflix on 6 Oct; a stored Dutch label is shown in the language
+  expect(m.rows[0]).toMatchObject({ kind: 'fixed_cost', id: 'pay:fixed_cost:1:2026-09-24', title: 'Rent', dateLabel: '24 Sep', certainty: 'certain', certaintyLabel: 'Certain', short: false, target: { type: 'commitment', id: 1 } });
+  expect(m.rows[1]).toMatchObject({ title: 'Netflix', certainty: 'likely', certaintyLabel: 'Likely' });
+  expect(m.rows[0].amountText).toContain('1,000');
   expect(m.totalCents).toBe(2 * (100000 + 1200));
   expect(m.periodDueCents).toBe(0);
   expect(m.hasBalance).toBe(true);
