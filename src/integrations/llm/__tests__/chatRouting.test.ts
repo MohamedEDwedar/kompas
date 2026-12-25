@@ -63,6 +63,13 @@ test.each([
   expect(llm.seen[0][0].some((m) => m.role === 'tool')).toBe(prefetched);
 });
 
+// Clarity C7: the amount alone would be answered for today and in full. With a day or somebody to share with, the model calls the tool itself, with both.
+test.each(['Kan ik € 350 uitgeven in maart?', 'Can I afford € 350 next Saturday?', 'هل أقدر على ٣٥٠ يورو الشهر القادم؟', 'Past € 350 als ik het deel met Sara, samen dus?'])('no answer for now is prefetched for: %s', async (question) => {
+  const llm = scripted([{ content: 'ok' }]);
+  await runChat(db, question, { ctx, onEvent: () => {}, llm, classifierFetch: classifierFetch(route('fits_purchase', 0.95), []) });
+  expect(llm.seen[0][0].some((m) => m.role === 'tool')).toBe(false);
+});
+
 test('a question that wants a change prefetches nothing; the write still asks the owner', async () => {
   const add = { content: null, toolCalls: [{ id: 'w1', name: 'add_to_wishlist', arguments: JSON.stringify({ label: 'Koptelefoon', amount_cents: 24900 }) }] };
   const llm = scripted([add, { content: 'Niet toegevoegd.' }]);

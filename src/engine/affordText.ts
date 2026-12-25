@@ -96,3 +96,6 @@ export function parseWhen(text: string, today: string): When {
   const [y, m, d] = today.split('-').map(Number);
   return day <= monthlyOn(y, m + 12, d) ? { on: day, understood: true } : { understood: false, tooFar: day };
 }
+
+export const mentionsWhen = (_question: string): boolean => { throw new Error('not built yet'); };
+export const mentionsSharing = (_question: string): boolean => { throw new Error('not built yet'); };

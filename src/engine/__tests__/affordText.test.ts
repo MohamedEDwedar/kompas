@@ -1,6 +1,6 @@
 import { monthlyOn } from '@/lib/dateMath';
 import { formatDay, monthName } from '@/lib/dates';
-import { parseWhen } from '../affordText';
+import { mentionsSharing, mentionsWhen, parseWhen } from '../affordText';
 
 const MONDAY = '2026-10-05', SATURDAY = '2026-10-10', SUNDAY = '2026-10-11';
 const on = (text: string, today = MONDAY) => { const r = parseWhen(text, today); return r.understood ? r.on : 'not understood'; };
@@ -214,5 +214,31 @@ describe('what cannot be read gives nothing', () => {
     }
     expect(wrong).toEqual([]);
     expect(read).toBeGreaterThan(100); // it does read something
+  });
+});
+
+// The Assistant looks these up before it answers for today: a question about another day must not start from today's answer.
+describe('a question that names a day, or somebody to share with', () => {
+  const says = (f: (s: string) => boolean, texts: string[]) => texts.map((s) => [s, f(s)]);
+  const yes = (texts: string[]) => texts.map((s) => [s, true]);
+  const no = (texts: string[]) => texts.map((s) => [s, false]);
+
+  test('a day, a month, a while from now, in three languages', () => {
+    const en = ['Can I afford € 350 in March?', '€ 350 next Saturday?', 'Is € 80 ok on 12 December?', 'Can I spend € 20 tomorrow?', '€ 90 after payday?', '€ 90 after my salary?', 'Can I buy it for € 300 in 3 weeks?', '€ 300 in two months?', '€ 300 next month?',
+      '€ 300 in May?', '€ 300 on May 3?', '€ 300 on the 3rd of May?', '€ 300 on 12-12?', '€ 300 on 2026-12-12?', '€ 60 this weekend?', '€ 200 for Christmas?', '€ 2.000 in 2027?', '€ 40 on Jan 12?', '€ 800 this summer?'];
+    const nl = ['Kan ik € 350 betalen in maart?', 'Past € 40 volgende week?', 'Past € 40 zaterdag?', 'Past € 40 morgen?', 'Past € 40 overmorgen?', 'Past € 40 over twee weken?', 'Past € 40 na mijn salaris?', 'Past € 2.000 volgend jaar?', 'Past € 40 op 3 mei?', 'Past € 200 met kerst?', 'Past € 40 komende maand?', 'Past € 40 eind jan?', 'Past € 40 over een maand?'];
+    const ar = ['هل أقدر على ٣٥٠ يورو في مارس؟', '٤٠ يورو السبت القادم؟', '٤٠ يورو غدًا؟', '٤٠ يورو بعد غد؟', '٤٠ يورو الشهر القادم؟', '٤٠ يورو بعد الراتب؟', '٤٠ يورو يوم ١٢ ديسمبر؟', '٤٠ يورو بعد أسبوعين؟', '٤٠ يورو نهاية الأسبوع؟'];
+    for (const list of [en, nl, ar]) expect(says(mentionsWhen, list)).toEqual(yes(list));
+  });
+  test('not the words that only look like it', () => {
+    const list = ['May I spend € 50?', 'A present for Jan of € 20?', 'Een cadeau voor Jan van € 20?', 'Goedemorgen, past € 30?', 'Goede morgen, past € 30?', 'Can I buy this in the shop for € 20?', 'Past een aankoop van € 249 nog deze maand? Mail me op jan@example.com',
+      'Is € 12.12 ok today?', 'Is € 12,12 ok?', 'Past een maandkaart van € 60?', 'Is my salary enough for € 50?', 'Past € 2027?', 'هل أقدر على ٥٠ يورو اليوم؟', 'Can we march on with € 20?', ''];
+    expect(says(mentionsWhen, list)).toEqual(no(list));
+  });
+  test('somebody to share with', () => {
+    const list = ['Can we split € 80?', '€ 80, shared with Sara?', '€ 80 with my partner?', '€ 80, half each?', '€ 80 50/50?', 'Past € 80 als we het delen?', 'Past € 80 samen met Sara?', 'Past € 80, ieder de helft?', '٨٠ يورو مع زوجتي؟', '٨٠ يورو، النصف علي؟', '٨٠ يورو معًا؟'];
+    expect(says(mentionsSharing, list)).toEqual(yes(list));
+    const none = ['Can I afford € 80?', 'Past € 80?', 'هل أقدر على ٨٠ يورو؟', 'A coat of € 80 for work?', ''];
+    expect(says(mentionsSharing, none)).toEqual(no(none));
   });
 });
