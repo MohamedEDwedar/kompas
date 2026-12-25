@@ -1,9 +1,12 @@
 import { addWish } from '@/data/repos/wishlist';
-import { transactions } from '@/data/schema';
+import { setSetting } from '@/data/repos/settings';
+import { commitments, transactions } from '@/data/schema';
 import { descriptionSamples, withheldName } from '@/integrations/ai/samples';
 import { categoriseMerchants } from '@/integrations/llm/tasks/categorise';
 import { runTool } from '@/integrations/llm/tools';
 import '@/integrations/llm/tools/read';
+import type { Extraction } from '@/integrations/mail/extract';
+import { matchInvoice } from '@/integrations/mail/match';
 import { setTaskConfig } from '@/integrations/model';
 import { detectRecurringCandidates } from '@/services/sync/steps/detectRecurring';
 import { matchWishes } from '@/services/sync/steps/matchWishes';
@@ -122,4 +125,51 @@ test('a payment that can be a wish', async () => {
   const wire = JSON.stringify(sent);
   expect(wire).toContain('(name withheld)');
   expect(wire).not.toMatch(LEAK);
+});
+
+// K-2: a payee known by name only (a payment service collected, or the file has no account numbers). A person cannot collect a direct debit, so that is a company's name;
+// of a transfer or a payment request it may be a person's.
+describe('a payee known by its name only', () => {
+  const FRIEND = { name: 'Kees Voorbeeld', key: 'name:KEES VOORBEELD', text: '/TRTP/iDEAL/IBAN/NL13ABNA0506417344/BIC/ABNANL2A/NAME/Kees Voorbeeld via Tikkie/REMI/huis' };
+  const LANDLORD = { name: 'Q. Zwartkruis', key: 'name:Q. ZWARTKRUIS', text: 'SEPA Overboeking   Naam: Q. Zwartkruis   Omschrijving: incasso huur' }; // the word in the owner's own text is no direct debit
+  const DIRECT = [
+    { name: 'Netflix', key: 'name:NETFLIX', text: 'SEPA Incasso Naam: Netflix International B.V. Omschrijving: Netflix Monthly' },
+    { name: 'Vattenfall', key: 'name:VATTENFALL', text: '/TRTP/SEPA Incasso algemeen doorlopend/CSID/NL12ZZZ000000000000/NAME/Vattenfall/MARF/1/REMI/termijn' },
+    { name: 'Odido', key: 'name:ODIDO', text: 'Incasso · Naam: Odido Omschrijving: factuur Incassant ID: NL34ZZZ111111111111' },
+  ];
+  const payees = [FRIEND, LANDLORD, ...DIRECT];
+  const PRIVATE = /kees|voorbeeld|zwartkruis/i;
+  const all = (wire: string) => { expect(wire).not.toMatch(PRIVATE); expect(wire).toContain('(name withheld)'); for (const d of DIRECT) expect(wire).toContain(`"${d.name}"`); };
+
+  test('a payment that comes back every month', async () => {
+    const { db, bank } = await storeDb();
+    for (const [i, p] of payees.entries()) for (const m of [4, 5, 6, 7, 8, 9]) await bank(p.key, `2026-0${m}-1${i}`, -5000 - i * 1000, { descriptionRaw: p.text, displayName: p.name });
+    const sent: Sent[] = [];
+    await detectRecurringCandidates(db, NOW, undefined, { fetchImpl: classifierFetch(() => undefined, sent) });
+    all(JSON.stringify(sent.map((r) => r.state)));
+  });
+
+  test('a payment that can be a wish', async () => {
+    const { db, bank } = await storeDb();
+    const ids: number[] = [];
+    for (const p of payees) ids.push(await bank(p.key, '2026-09-05', -4500, { descriptionRaw: p.text, displayName: p.name }));
+    await addWish(db, { label: 'Lamp', amountCents: 4500 }, new Date('2026-08-20T10:00:00Z'));
+    const sent: Sent[] = [];
+    await matchWishes(db, ids, NOW, { fetchImpl: classifierFetch(() => undefined, sent) });
+    all(JSON.stringify(sent.map((r) => r.state)));
+  });
+
+  test('the fixed costs an invoice can belong to', async () => {
+    const { db, bank, catId } = await storeDb();
+    await setSetting(db, 'mailTriage', true);
+    for (const p of [...payees, { name: 'Sportclub', key: 'name:SPORTCLUB', text: '' }]) { // the last one never had a payment: nothing says that it is a person
+      if (p.text) await bank(p.key, '2026-09-05', -4500, { descriptionRaw: p.text, displayName: p.name });
+      await db.insert(commitments).values({ label: p.name, amountCents: 4500, cadence: 'monthly', dueDay: 5, categoryId: await catId('wonen'), confirmed: 1, active: 1, merchantKey: p.key });
+    }
+    const invoice = { kind: 'invoice', merchant: 'Voorbeeldwinkel', order_id: 'F-1', purchased_at: '2026-09-18', total_cents: 9700, currency: 'EUR', payment_method: 'unknown', items: [], bnpl: null, subscription: null } as unknown as Extraction;
+    const sent: Sent[] = [];
+    await matchInvoice(db, invoice, 'Afzender', { fetch: classifierFetch(() => undefined, sent) });
+    const labels = Object.values((sent[0].questions.invoice as unknown as { options: Record<string, { facts?: { label: string } }> }).options).flatMap((o) => (o.facts ? [o.facts.label] : []));
+    expect(labels.sort()).toEqual(['(name withheld)', '(name withheld)', 'Netflix', 'Odido', 'Sportclub', 'Vattenfall']);
+  });
 });
