@@ -1,6 +1,9 @@
 import { addDays, daysBetween, monthlyOn } from '@/lib/dateMath';
 import { leftAfterOn, perDayOn, type MoneyAhead } from './due';
 import { shareOf } from './split';
+import type { CycleInputs } from './budget';
+import type { Cycle } from './cycle';
+import type { LiabilityFacts } from './outstanding';
 
 // Can I afford it? (Clarity C7, spec section 6). Pure, integer cents. Yes needs both halves: the budget (what is left to spend) and the money (what
 // is on the accounts, as Plan → Due counts it). A wrong yes is the worst answer there is, so in doubt it is not yes.
@@ -86,6 +89,13 @@ export interface AffordResult {
   short: { day: string; cents: number; beyondDueCents: number } | null;
   fitsOn: string | null; plan: SavingPlan | null; balance: 'known' | 'unknown'; balanceAsOf: string | null; unknown: string[];
 }
+
+export interface AffordFacts {
+  today: string; payday: number | null; cycle: Cycle; salaryDates: string[]; inputs: CycleInputs; liabilities: LiabilityFacts[]; debitDays: ReadonlyMap<number, readonly string[]>;
+  openCents: number; received?: { incomeId: number; until: string }; buffer: { balanceCents: number } | null; balanceAsOf: string | null; split: AffordSplit | null;
+  atBank: readonly { commitmentId: number; cents: number }[]; credits: readonly { incomeId: number; day: string }[];
+}
+export const affordView = (_f: AffordFacts, _on: string | null): AffordView => { throw new Error('not built yet'); };
 
 /** An amount that a period pays from its own amount per day. */
 interface Spend { period: AffordPeriod; cents: number }
