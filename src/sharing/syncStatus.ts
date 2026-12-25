@@ -13,7 +13,7 @@ export type SyncLine =
 /** Another member who is in the household now. */
 export interface SyncPeer {
   name: string;
-  /** Share file: the batches their last file says their phone has applied; null without a file, or from a version that does not say. */
+  /** Share file: the batches their last file says their phone has applied (not merely seen: a refused one is not in it); null without a file, or from a version that does not say. */
   got: readonly string[] | null;
   /** Share file: when that file was opened on this phone. */
   openedAt: string | null;
@@ -25,7 +25,7 @@ export interface SyncState {
   /** The share file: the owner carries it. False for a folder that both phones reach by themselves. */
   manual: boolean;
   problem: SyncProblem | null;
-  /** Changes recorded since the last file or upload. */
+  /** Changes since the last file or upload: the recorded ones, and the rows a switch just turned on still has to send (sharing/backfill.ts backfillWaiting). */
   waiting: number;
   /** The last file made here with its batch ids, or the last upload to the folder; null when nothing ever went out. */
   sent: { ids: readonly string[]; at: string } | null;
@@ -44,10 +44,11 @@ export function syncLine(s: SyncState): SyncLine {
   if (s.waiting > 0) return { kind: 'toSend', n: s.waiting };
   const at = (p: SyncPeer) => time(s.manual ? p.openedAt : p.wroteAt);
   const behind = [...s.peers].sort((a, b) => at(a) - at(b));
+  if (at(behind[0]) === -Infinity) return { kind: 'waiting', name: behind[0].name }; // nothing was ever heard from this phone, so nothing says that it has anything
   if (s.manual) {
     const ids = s.sent?.ids ?? [];
     if (!ids.length) return { kind: 'none' }; // nothing went out that they could confirm
-    const open = behind.find((p) => !p.openedAt || !ids.every((id) => p.got?.includes(id)));
+    const open = behind.find((p) => !ids.every((id) => p.got?.includes(id)));
     return open ? { kind: 'waiting', name: open.name } : { kind: 'synced', minutes: minutesSince(s.now, at(behind[0])) };
   }
   if (!s.lastSyncAt) return { kind: 'none' };
