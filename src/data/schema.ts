@@ -857,6 +857,7 @@ export const shareSplits = sqliteTable('share_splits', {
   dueMonth: integer('due_month'),
   categoryKey: text('category_key'),
   updatedAt: text('updated_at'),
+  countedOn: text('counted_on'),                       // purchase, correction: the day it counts here when its own day lay in a period that was closed by then; this phone only, never shared
 });
 
 export const shareSettlements = sqliteTable('share_settlements', {

@@ -1,0 +1,1 @@
+ALTER TABLE `share_splits` ADD `counted_on` text;
