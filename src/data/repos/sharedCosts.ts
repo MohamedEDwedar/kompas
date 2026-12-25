@@ -9,9 +9,9 @@ import type { DefaultSplit } from '@/sharing/defaults';
 import { getHousehold } from '@/sharing/repo';
 import { withShareLock } from '@/sharing/sync';
 import { closeAlerts, raiseAlert } from './alerts';
-import { onJoint } from './jointRows';
+import { ANY_JOINT, onJoint } from './jointRows';
 import { deleteSetting, getSetting, setSetting } from './settings';
-import { billOf, liveOf, startWindow, stopOn, type SplitRow } from './split';
+import { againFrom, billOf, liveOf, startWindow, stopOn, type SplitRow } from './split';
 
 // The end of a shared fixed cost of mine whose contract is over (3b point 6, G-2, H-3). A contract often runs on, so its last day ends nothing: the debits say it.
 // - It was paid before, and then its bills came without a debit: shared no longer, from the first of them, so that nobody owes a part of a bill that never came.
@@ -62,7 +62,7 @@ export async function endExpiredSplits(db: Db, now: Date): Promise<{ ended: numb
 }
 
 type Window = SplitRow & { since: string; cadence: NonNullable<SplitRow['cadence']> };
-interface PaidBill { due: string; /** The window that shares it. */ window: Window | null; /** The debit that paid it, null while nobody saw one. */ debit: { day: string; joint: boolean } | null }
+interface PaidBill { due: string; /** The window that shares it. */ window: Window | null; /** The debit that paid it, null while nobody saw one. `joint`: on an account that was joint then, or was marked later. */ debit: { day: string; joint: boolean } | null }
 /** The bills of a shared cost of mine from its first window up to the coming days, the oldest first, each with the debit that paid it (engine/paidWindow.ts debitsOfBills). */
 async function billsPaid(db: Db, costId: number, today: string): Promise<PaidBill[]> {
   const windows = (await db.select().from(shareSplits).where(and(eq(shareSplits.kind, 'commitment'), eq(shareSplits.attachedId, costId)))).flatMap((w) => (w.since && w.cadence ? [{ ...w, since: w.since, cadence: w.cadence }] : []));
@@ -73,24 +73,37 @@ async function billsPaid(db: Db, costId: number, today: string): Promise<PaidBil
   const bills = billsOf<Window>(windows, first, addDays(today, days)), paid = debitsOfBills(debits, bills);
   return bills.map((b) => ({ due: b.due, window: b.window, debit: paid.get(b) ?? null })).sort((a, b) => a.due.localeCompare(b.due));
 }
-/** The costs of mine that have a window (`live`: one that runs) and a debit from a joint account, with the day that account was marked. */
-async function costsOfJoint(db: Db, live: boolean): Promise<{ id: number; label: string; since: string }[]> {
-  const rows = (await db.values<[number, string, string]>(sql`select c.id, c.label, min(a.joint_since) from (select distinct attached_id as id from share_splits where kind = 'commitment' and attached_id is not null and payer_id = (select my_member_id from share_household limit 1)${live ? sql` and until is null` : sql``}) s
-    cross join commitments c on c.id = s.id cross join transactions t on t.commitment_id = c.id cross join accounts a on a.id = t.account_id where ${onJoint()} and t.amount_cents < 0 group by c.id order by c.id`)) as unknown as [number, string, string][];
-  return rows.map(([id, label, since]) => ({ id: Number(id), label, since }));
+interface JointCost {
+  id: number;
+  label: string;
+  /** The day the account that paid it was marked; null: none of its debits is on such an account. */
+  since: string | null;
+  /** That account is joint now, and not the owner's alone again. */
+  now: boolean;
+  /** The owner said that the joint account pays it (M-10), whatever the bank has shown. */
+  said: boolean;
+}
+/** The costs of mine that have a window (`live`: one that runs) and are the joint account's: it paid one of their bills, or the owner said so. */
+async function costsOfJoint(db: Db, live: boolean): Promise<JointCost[]> {
+  const rows = (await db.values<[number, string, number, string]>(sql`select c.id, c.label, c.on_joint = 1 and ${ANY_JOINT}, (select json_array(min(a.joint_since), max(a.joint_until is null)) from transactions t cross join accounts a on a.id = t.account_id
+        where t.commitment_id = c.id and t.amount_cents < 0 and ${onJoint()})
+    from (select distinct attached_id as id from share_splits where kind = 'commitment' and attached_id is not null and payer_id = (select my_member_id from share_household limit 1)${live ? sql` and until is null` : sql``}) s
+    cross join commitments c on c.id = s.id order by c.id`)) as unknown as [number, string, number, string][];
+  return rows.map(([id, label, said, paid]) => { const [since, now] = JSON.parse(paid) as [string | null, number | null]; return { id: Number(id), label, since, now: !!now, said: !!said }; }).filter((c) => c.said || c.since != null);
 }
 
 /**
  * A shared cost of mine that a joint account pays: nobody owes a part of what both pay. It is shared no longer from the first bill that account paid since it was marked; when it had
- * paid the last one already, from the day of the mark (what was shared before that is the owner's to take back: endJointBills). `said`: the rows it put in the Inbox. For a caller that holds the lock.
+ * paid the last one already, from the day of the mark; and when only the owner says that it pays the cost, from today (what was shared before that is the owner's to take back: endJointBills).
+ * `said`: the rows it put in the Inbox. For a caller that holds the lock.
  */
 export async function endCostsOfJoint(db: Db, now: Date): Promise<{ ended: number; said: number }> {
   const today = amsterdamDay(now), out = { ended: 0, said: 0 };
-  for (const { id, label, since } of await costsOfJoint(db, true)) {
+  for (const { id, label, since, now: still, said } of await costsOfJoint(db, true)) {
     const row = await liveOf(db, id), bills = await billsPaid(db, id, today);
     if (!row?.since) continue;
-    const taken = bills.find((b) => b.window?.id === row.id && b.debit?.joint && b.debit.day >= since);
-    const until = taken?.due ?? (bills.filter((b) => b.debit).at(-1)?.debit?.joint ? since : null);
+    const taken = since ? bills.find((b) => b.window?.id === row.id && b.debit?.joint && b.debit.day >= since)?.due : undefined;
+    const until = taken ?? (still && bills.filter((b) => b.debit).at(-1)?.debit?.joint ? since : said ? today : null);
     if (!until) continue;
     await stopOn(db, row, until, now);
     await setSetting(db, `${ENDED}${id}`, markOf(row, until, true));
@@ -100,26 +113,33 @@ export async function endCostsOfJoint(db: Db, now: Date): Promise<{ ended: numbe
   return out;
 }
 
-/** The bills that were shared though a joint account paid them, by window: only the last ones in a row, since a window can end earlier but not leave one bill out. `from`: the first of them. */
-async function jointBills(db: Db, today: string): Promise<{ window: Window; from: string; count: number }[]> {
-  const out: { window: Window; from: string; count: number }[] = [];
-  for (const { id } of await costsOfJoint(db, false)) {
-    const bills = await billsPaid(db, id, today), own = bills.map((b) => !!b.debit && !b.debit.joint).lastIndexOf(true);
-    for (const b of bills.slice(own + 1)) {
-      if (!b.window || !b.debit) continue;
-      const have = out.find((x) => x.window.id === b.window!.id);
-      if (have) have.count++;
-      else out.push({ window: b.window, from: b.due, count: 1 });
-    }
+/** A bill of a shared cost of mine that is shared though the joint account paid it. */
+export interface JointBill { costId: number; due: string }
+/** All of them. When the owner said that the joint account pays the cost, also those behind us that no debit was seen for. */
+export async function jointBills(db: Db, now: Date): Promise<JointBill[]> {
+  const today = amsterdamDay(now), out: JointBill[] = [];
+  for (const { id, said } of await costsOfJoint(db, false)) {
+    for (const b of await billsPaid(db, id, today)) if (b.window && (b.debit ? b.debit.joint : said && b.due < today)) out.push({ costId: id, due: b.due });
   }
   return out;
 }
-export const countJointBills = async (db: Db, now: Date): Promise<number> => (await jointBills(db, amsterdamDay(now))).reduce((a, x) => a + x.count, 0);
-/** The owner takes them back: each window ends before the first of them. How many bills. For a caller that holds the lock and has ended the live ones (endCostsOfJoint). */
-export async function endJointBills(db: Db, now: Date): Promise<number> {
-  const over = await jointBills(db, amsterdamDay(now));
-  for (const x of over) await stopOn(db, x.window, x.from, now);
-  return over.reduce((a, x) => a + x.count, 0);
+/**
+ * The owner takes these back (M-9): the window ends at the first of them, and the bills after it that are not among them are shared again as they were, from the next one on. For a caller that
+ * holds the lock and has ended the live ones (endCostsOfJoint).
+ */
+export async function endJointBills(db: Db, back: readonly JointBill[], now: Date): Promise<void> {
+  for (const costId of new Set(back.map((b) => b.costId))) {
+    const over = new Set(back.filter((b) => b.costId === costId).map((b) => b.due)), bills = await billsPaid(db, costId, amsterdamDay(now));
+    for (const window of new Set(bills.flatMap((b) => (b.window ? [b.window] : [])))) {
+      const days = bills.filter((b) => b.window === window).map((b) => b.due), first = days.findIndex((d) => over.has(d));
+      if (first < 0) continue;
+      await stopOn(db, window, days[first], now);
+      for (let i = first; i < days.length; i++) {
+        if (over.has(days[i]) || !over.has(days[i - 1])) continue; // only where it goes on after one that was taken back
+        await againFrom(db, window, days[i], days.slice(i).find((d) => over.has(d)) ?? window.until, now);
+      }
+    }
+  }
 }
 
 /**

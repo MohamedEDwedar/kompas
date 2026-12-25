@@ -55,7 +55,7 @@ async function resetBanks(db: Db) {
   for (const c of await listBankConnections(db)) await disconnect(db, null, c.id);
   await resetTransactions(db);
   await run(db, [sql`update goals set savings_account_id = null`, sql`delete from accounts`]);
-  await dropSettings(db, 'bank.calls.%', pendingConnectKey());
+  await dropSettings(db, 'bank.calls.%', pendingConnectKey(), 'joint.%', 'share.joint.asked'); // the mark of a joint account went with its account: with the next one the owner is asked again
 }
 
 /** Shop names, merges and what Kompas learned; every row the owner did not file opens again for the classifier. */

@@ -16,8 +16,8 @@ import { categoryAndUnbanked, categoryOutMany, categoryTotals, explainFigures, m
 import { shareDeltas } from '../repos/myShare';
 import { getPurchaseByTransaction } from '../repos/purchases';
 import { listSettleCredits, paidPairs, paymentsInPlan, receivedPairs, settledOnJoint } from '../repos/settleRows';
-import { countJointBills, endCostsOfJoint, endExpiredSplits, followEndedCosts } from '../repos/sharedCosts';
-import { countJointPayments, endPaymentsOfCosts } from '../repos/split';
+import { endCostsOfJoint, endExpiredSplits, followEndedCosts, jointBills } from '../repos/sharedCosts';
+import { endPaymentsOfCosts, jointPayments } from '../repos/split';
 import { dailySpend } from '../repos/today';
 import { listTransactionsLite } from '../repos/transactions';
 import { schema } from '../schema';
@@ -121,21 +121,22 @@ const READS: Record<string, (db: Db) => Promise<unknown>> = {
 };
 
 const JOINT_READS: Record<string, (db: Db) => Promise<unknown>> = {
-  'shared payments from a joint account': countJointPayments, 'bills it paid': (db) => countJointBills(db, NOW), 'settle-ups on it': (db) => settledOnJoint(db, 'me'),
+  'shared payments from a joint account': jointPayments, 'bills it paid': (db) => jointBills(db, NOW), 'settle-ups on it': (db) => settledOnJoint(db, 'me'),
   'which are its': async (db) => { const of = await jointAmong(db, { transactions: [1, 4, 20, 22], commitments: [1, 2] }); return [[...of.transactions], [...of.commitments]]; }, 'shared costs it pays': (db) => endCostsOfJoint(db, NOW),
 };
 const CORRECTIONS = [['2026-10-02', -5000], ['2026-10-14', 2000], ['2026-10-05', -15450], ['2026-10-08', 3000], ['2026-10-09', 1000], ['2026-10-12', 5000]];
 
-test('the same with a joint account, whose rows are never corrected', async () => {
+test.each([null, '2026-10-20'])('the same with a joint account, whose rows are never corrected, also when it is joint no more (%s)', async (jointUntil) => {
   const web = await webDb(), here = makeTestDb().db;
-  for (const db of [web, here]) { await fill(db); await fillJoint(db); }
+  for (const db of [web, here]) { await fill(db); await fillJoint(db); await db.update(s.accounts).set({ jointUntil }).where(eq(s.accounts.id, 2)); }
   const got: unknown[] = [];
   for (const [name, read] of Object.entries({ ...JOINT_READS, ...READS })) {
     const value = await read(here);
     expect([name, await read(web)]).toEqual([name, value]);
     if (name in JOINT_READS) got.push(value);
   }
-  expect(got).toEqual([1, 1, ['k'], [[20, 22], [2]], { ended: 1, said: 1 }]);
+  // A cost is asked for what comes: with the account the owner's alone again it is theirs, and its sharing is not ended.
+  expect(got).toEqual([[{ purchaseId: 3, late: false }], [{ costId: 2, due: '2026-10-05' }], ['k'], [[20, 22], jointUntil ? [] : [2]], jointUntil ? { ended: 0, said: 0 } : { ended: 1, said: 1 }]);
   expect((await shareDeltas(web, OCT.start, OCT.end)).map((d) => [d.day, d.cents])).toEqual(CORRECTIONS);
 });
 

@@ -2,6 +2,7 @@ import { and, asc, eq, inArray, isNull, ne } from 'drizzle-orm';
 import type { Db } from '../db';
 import { accounts, bankConnections, goals } from '../schema';
 import { maskIban as mask } from './accounts';
+import { isJoint } from './jointRows';
 import { getClock } from '@/lib/clock';
 
 export type ConnectionStatus = 'active' | 'expiring' | 'expired' | 'revoked' | 'error';
@@ -84,13 +85,13 @@ async function linkBufferToSavings(db: Db, ids: number[], list: { accountKind: A
 }
 
 /** The accounts that one Count switch goes for: this one, and when it is a joint one every other joint one too (C8). A joint savings account goes by itself. */
-export function countsTogether(all: readonly { id: number; role: string; jointSince: string | null }[], accountId: number): number[] {
-  const joint = all.filter((a) => a.jointSince != null && a.role !== 'savings').map((a) => a.id);
+export function countsTogether(all: readonly { id: number; role: string; jointSince: string | null; jointUntil: string | null }[], accountId: number): number[] {
+  const joint = all.filter((a) => isJoint(a) && a.role !== 'savings').map((a) => a.id);
   return joint.includes(accountId) ? joint : [accountId];
 }
 
 export async function setAccountInBudget(db: Db, accountId: number, inBudget: boolean): Promise<void> {
-  const all = await db.select({ id: accounts.id, role: accounts.role, jointSince: accounts.jointSince }).from(accounts);
+  const all = await db.select({ id: accounts.id, role: accounts.role, jointSince: accounts.jointSince, jointUntil: accounts.jointUntil }).from(accounts);
   await db.update(accounts).set({ inBudget: inBudget ? 1 : 0 }).where(inArray(accounts.id, countsTogether(all, accountId)));
 }
 

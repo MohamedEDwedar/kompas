@@ -96,6 +96,12 @@ export async function stopOn(db: Db, row: Row, until: string, now: Date): Promis
 export const startWindow = async (db: Db, input: SplitInput, now: Date): Promise<number> =>
   insertRow(db, valuesOf(validatedSplit({ ...input, until: null }, await knownMemberIds(db), amsterdamDay(now)), now), input.attachedId, now);
 
+/** The same sharing as in `row`, from a later bill of it (`since`) until `until` (null: it runs). For a caller that holds the lock and has ended `row` before that. */
+export async function againFrom(db: Db, row: Row, since: string, until: string | null, now: Date): Promise<void> {
+  const { id: _id, shareId: _share, attachedId, private: priv, countedOn: _counted, ...terms } = row;
+  await insertRow(db, { ...terms, since, until, updatedAt: now.toISOString() }, attachedId!, now, priv);
+}
+
 /** The live window of a commitment: the row not ended yet. */
 export const liveOf = async (db: Db, commitmentId: number): Promise<Row | undefined> =>
   (await db.select().from(shareSplits).where(and(eq(shareSplits.kind, 'commitment'), eq(shareSplits.attachedId, commitmentId), isNull(shareSplits.until))).orderBy(asc(shareSplits.id)).limit(1))[0];
@@ -326,17 +332,14 @@ async function paysSharedBill(db: Db, t: { transactionId: number; commitmentId: 
 }
 
 /** The payments of mine that are shared though a joint account paid them (C8). `late`: booked since it was marked, so nobody could know when it was shared: a receipt that waited for its debit. */
-async function jointPayments(db: Db): Promise<{ purchaseId: number; late: boolean }[]> {
+export async function jointPayments(db: Db): Promise<{ purchaseId: number; late: boolean }[]> {
   const rows = (await db.values<[number, number]>(sql`select p.id, t.booking_date >= a.joint_since from ${SHARED_NOW} x join purchases p on p.id = x.pid join transactions t on t.id = ${BANK_ROW} join accounts a on a.id = t.account_id
     where p.origin = 'own' and ${onJoint()} order by p.id`)) as unknown as [number, number][];
   return rows.map(([purchaseId, late]) => ({ purchaseId: Number(purchaseId), late: !!late }));
 }
-export const countJointPayments = async (db: Db): Promise<number> => (await jointPayments(db)).length;
-/** Stops sharing them, from today: the `late` ones by itself, `all` when the owner takes back what was shared before the mark. How many. For a caller that holds the lock. */
-export async function endJointPayments(db: Db, which: 'late' | 'all', now: Date): Promise<number> {
-  const over = (await jointPayments(db)).filter((p) => which === 'all' || p.late);
+/** Stops sharing these, from today: the late ones by itself (settleStep), the others when the owner takes them back (sharing/joint.ts). For a caller that holds the lock. */
+export async function endJointPayments(db: Db, over: readonly { purchaseId: number }[], now: Date): Promise<void> {
   for (const p of over) await stopPurchase(db, p.purchaseId, now);
-  return over.length;
 }
 
 /**
