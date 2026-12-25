@@ -39,8 +39,8 @@ Object.assign(NOTES, {
   'plan-fixed-yearly':'Every cost that is not monthly, with what is set aside for it per month.',
   'plan-savings':'The buffer, the goals and the financial health on one page.',
   'insights-category-differs':'Shown only when the budget and the Money row of the category differ.',
-  'insights-health-nopayday':'No payday set, so there are no pay cycles to measure: one sentence and one button that opens the payday setting. The Insights Health card shows the same sentence and button in place of the four figures.',
-  'insights-health-empty':'A payday is set but there is no booking yet: one sentence and one button to import. The Insights Health card shows the same in place of the four figures.',
+  'plan-savings-nopayday':'No payday set, so there are no periods to measure: under Health one sentence and one button that opens the payday setting. The goals stand.',
+  'plan-savings-empty':'A payday is set but there is no booking yet: under Health one sentence and one button to the sources.',
   'today-payday':'Payday banner and syncing status. Hero is day 1 of the new period.',
   'today-negative':'Negative Left to spend, income-missing banner (over), bank-unreachable banner and stale SyncStatus (tight).',
   'plan-liabilities-unknown':'A provider with no known purchases and no typed balance: no question, “balance unknown · Edit”, counted as 0 in totals.',
@@ -71,7 +71,6 @@ function openDialog(id){ $$('#sheets .sheet').forEach(s=>s.hidden=true); $$('#sh
 const _closeSheet = closeSheet; closeSheet = function(){ _closeSheet(); $$('#sheets .dialog').forEach(d=>d.hidden=true); };
 const _openSheet = openSheet; openSheet = function(id){ $$('#sheets .dialog').forEach(d=>d.hidden=true); _openSheet(id); };
 function segPress(b){ $$('button', b.parentElement).forEach(x=>x.removeAttribute('aria-pressed')); b.setAttribute('aria-pressed','true'); }
-function provCalc(inp){ const v = inputAmount(inp.value); $('#prov-monthly').textContent = eur(v/12); }
 
 /* Brand mark in chat answers and the chat intro */
 $$('.mark-slot').forEach(sl => { sl.outerHTML = MARK; });
@@ -248,8 +247,9 @@ const DUE_ROWS = [
   { n:'Netflix', d:'6 Oct', in:23, a:12, go:'plan-fixed-detail' },
 ];
 const DUE_NOTICE = { n:'Energy · Eneco', d:'8 Oct', in:25, notice:true, go:'plan-fixed-detail-contract' };
-/* The days up to the end of the period (10: 14 to 23 Sep) take this period's amount per day; later days the ordinary one: (left to spend + spent so far) / days. */
-const DUE_DAYS_LEFT = 10, DUE_PER_DAY_LATER = Math.round((309.30 + 642.70) / 31 * 100) / 100; // 952,00 / 31 = 30,71
+/* The days before a payment run from today up to the day before it. Those up to the end of the period (11: 13 to 23 Sep) take this period's amount per day; later days
+   the ordinary one: (left to spend + spent so far) / days. */
+const DUE_DAYS_LEFT = 11, DUE_PER_DAY_LATER = Math.round((309.30 + 642.70) / 31 * 100) / 100; // 952,00 / 31 = 30,71
 function dueRows(rows, { balance, perDay, perDayLater, income }){
   let paid = 0;
   return rows.map(r => {

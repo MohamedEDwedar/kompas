@@ -15,7 +15,7 @@ export type DataArea =
   | 'receipts' // receipts, receipt items, products, purchases
   | 'alerts' // the inbox rows and their notifications
   | 'tasks' // mail triage's "To do"
-  | 'plan' // commitments, income, budgets, provisions, goals, liabilities, contracts, wishlist, cash, candidates
+  | 'plan' // commitments, income, budgets, goals, liabilities, contracts, wishlist, cash, candidates
   | 'cycles' // closed periods, health scores, medians
   | 'accounts' // accounts, balances, bank connections
   | 'settings' // the settings table
@@ -51,7 +51,6 @@ export const QUERY_READS = {
   fixed: ['plan', 'transactions', 'settings'],
   fixedDetail: ['plan', 'transactions', 'settings'],
   income: ['plan', 'transactions', 'settings'],
-  provisions: ['plan'],
   goals: ['plan', 'accounts', 'sharing'],
   liabilities: ['plan', 'transactions', 'sharing', 'settings', 'mail'], // 'mail': an order mail alone brings a pay-later debt
   contracts: ['plan', 'alerts'],

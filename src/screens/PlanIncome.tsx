@@ -27,11 +27,12 @@ export function PlanIncome() {
   const { color, space, size } = useTheme();
   const openSheet = useOverlay((s) => s.openSheet);
   const { data: model } = useIncome();
+  const frame = useSession((s) => (s.demo && s.state === 'nomonth' ? '-nomonth' : ''));
 
   if (!model) return null;
 
   return (
-    <View testID="screen-plan-income" style={{ flex: 1, backgroundColor: color.paper }}>
+    <View testID={`screen-plan-income${frame}`} style={{ flex: 1, backgroundColor: color.paper }}>
       <ScreenHeader back={{ label: t('plan', lang), onPress: () => goBack(router, '/plan') }} />
       <ScrollView contentContainerStyle={{ paddingHorizontal: space.screen, paddingBottom: 24 }}>
         <Txt style="title" textStyle={{ marginTop: 4 }}>{t('income', lang)}</Txt>
@@ -42,7 +43,8 @@ export function PlanIncome() {
           {model.sources.map((s) => (
             <Press
               key={s.id}
-              onPress={() => openSheet('income', demo || !s.edit ? undefined : { edit: s.edit })}
+              // The demo's rows open the frame's own sheet; the one without a month opens on itself (sh-income-nomonth).
+              onPress={() => openSheet('income', !s.edit || (demo && !s.monthUnknown) ? undefined : { edit: demo ? { ...s.edit, label: s.name } : s.edit })}
               style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: size['row-2'], paddingVertical: 8, width: '100%' }}
             >
               {/* prototype/parts/4b-extra-screens.html:173-175: the primary source's avatar is the
@@ -59,6 +61,7 @@ export function PlanIncome() {
                   {s.primary && <Chip label={t('payday', lang)} variant="status" status="fine" sm />}
                 </View>
                 <Txt style="meta" color={color['ink-2']} textStyle={{ marginTop: 2 }}>{s.meta}</Txt>
+                {s.monthUnknown && <Txt weight="500" color={color.brand} textStyle={{ marginTop: 2, fontSize: 14, lineHeight: 20 }}>{t('month-unknown-edit', lang)}</Txt>}
               </View>
               <MoneyText cents={s.amountCents} size="m" sign="plus" color={s.amountMuted ? color['ink-2'] : undefined} />
               <RowChevron />

@@ -57,7 +57,7 @@ export function PlanDue() {
   const renderItem = useCallback<ListRenderItem<DueRowModel>>(({ item, index }) => <Line r={item} index={index} count={count} onOpen={open} />, [count, open]);
 
   if (!data) return null;
-  const left = data.leftCents ?? today?.hero?.safeCents; // Today's own figure; none without a payday
+  const left = data.leftCents ?? (today?.setup ? undefined : today?.hero?.safeCents); // Today's own figure; none without a payday or in its first run
 
   return (
     <View testID={`screen-plan-due${demo && (state === 'short' || state === 'empty') ? `-${state}` : ''}`} style={{ flex: 1, backgroundColor: color.paper }}>

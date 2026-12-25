@@ -30,10 +30,10 @@ export const rules: Record<AlertKind, Rule> = {
   payday_save: (c) => {
     if (!c.goal || !c.cycle) return [];
     const d = daysBetween(c.today, c.cycle.nextPayday);
-    return d >= 0 && d <= 7 ? [draft({ kind: 'payday_save', dedupeKey: `payday_save:${c.cycle.nextPayday}`, scheduleAt: at(c.cycle.nextPayday, '08:00'), route: '/plan/goals', payload: { saveCents: c.goal.monthlyCents, goal: c.goal.label } })] : [];
+    return d >= 0 && d <= 7 ? [draft({ kind: 'payday_save', dedupeKey: `payday_save:${c.cycle.nextPayday}`, scheduleAt: at(c.cycle.nextPayday, '08:00'), route: '/plan/savings', payload: { saveCents: c.goal.monthlyCents, goal: c.goal.label } })] : [];
   },
   savings_not_moved: (c) => (c.goal && c.cycle && daysBetween(c.cycle.start, c.today) >= 3 && c.goal.transferredSincePaydayCents < c.goal.monthlyCents)
-    ? [draft({ kind: 'savings_not_moved', severity: 'warn', dedupeKey: `savings_not_moved:${c.cycle.start}`, route: '/plan/goals', payload: { saveCents: c.goal.monthlyCents, goal: c.goal.label, since: c.cycle.start } })] : [],
+    ? [draft({ kind: 'savings_not_moved', severity: 'warn', dedupeKey: `savings_not_moved:${c.cycle.start}`, route: '/plan/savings', payload: { saveCents: c.goal.monthlyCents, goal: c.goal.label, since: c.cycle.start } })] : [],
   income_missing: (c) => (c.primaryIncome && c.cycle && !c.primaryIncome.receivedThisCycle && daysBetween(c.cycle.start, c.today) >= 2)
     ? [draft({ kind: 'income_missing', severity: 'critical', dedupeKey: `income_missing:${c.cycle.start}`, route: '/plan/income', payload: { expectedCents: c.primaryIncome.expectedCents, expectedDay: c.primaryIncome.expectedDay } })] : [],
   // Retired (C10): budget_alert's 80/95/100 replace "ahead of pace" and "over budget"; stored rows still read.

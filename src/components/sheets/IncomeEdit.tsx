@@ -52,7 +52,9 @@ export function IncomeEdit({ edit }: { edit?: IncomeEditRow } = {}) {
   const [name, setName] = useState(edit ? edit.label : demo ? 'Employer B.V.' : '');
   const [amountCents, setAmountCents] = useState<number | null>(edit ? edit.amountCents : model?.explain?.incomeCents || (demo ? 330000 : null)); // 0 = no income seen: no € 0,00 prefill (review M7)
   const [frequency, setFrequency] = useState<number>(edit ? FREQ_OF[edit.cadence] : 0);
-  const [month, setMonth] = useState(edit?.month ?? 5); // 1–12; mei, as the prototype shows
+  // 1–12. A new income starts on May, as the prototype shows; one in the plan without a month opens with none chosen, so Save cannot store a month nobody
+  // knows (Clarity C6, Screen sh-income-nomonth).
+  const [month, setMonth] = useState<number | null>(edit ? edit.month : 5);
   const payday = edit ? edit.dayOfMonth : model?.payday ?? (demo ? 24 : null);
   const [day, setDay] = useState(payday != null ? dayOrdinal(payday, lang) : '');
   // Main by default only for the current main income, or a first income (no payday yet): a second
@@ -122,7 +124,7 @@ export function IncomeEdit({ edit }: { edit?: IncomeEditRow } = {}) {
   return (
     <>
       <Txt style="title">{t('income', lang)}</Txt>
-      {demo && <Txt style="meta" color={color['ink-2']} textStyle={{ marginTop: 4 }}>{t('found-6-last-24-aug', lang)}</Txt>}
+      {demo && !edit && <Txt style="meta" color={color['ink-2']} textStyle={{ marginTop: 4 }}>{t('found-6-last-24-aug', lang)}</Txt>}
       <TextField label={t('name', lang)} value={name} onChangeText={setName} />
       <View style={{ marginTop: 16 }}>
         <Txt style="meta" color={color['ink-2']} textStyle={{ marginBottom: 6 }}>{t('amount', lang)}</Txt>

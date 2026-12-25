@@ -9,12 +9,14 @@ import { FIXED_DETAIL_HISTORY, FIXED_DETAIL_INITIALS } from '@/data/demo/fixedDe
 import { t, tr, trStored } from '@/i18n';
 import { commitmentMonthlyOnDay, expectedOn, noLongerActiveQuestion, paidOn, setInactive } from '@/i18n/compose';
 import { initials } from '@/components/Avatar';
-import { formatDay } from '@/lib/dates';
+import { amsterdamDay, formatDay, monthName } from '@/lib/dates';
+import { dueDate, reserveOf } from '@/engine/budget';
+import { occurrenceFrom } from '@/engine/occurrence';
 import { contractStatus, DEFAULT_NOTICE_DAYS, healthInsuranceEnd, noticeDeadline, type FixedType } from '@/engine/fixedContract';
 import { typeLabelId } from '@/i18n/fixedTypes';
 import { useClock } from '@/lib/clock';
 import { useSession, type Lang } from '@/state/session';
-import type { CommitmentDetail } from './useFixed';
+import { cadenceInMonth, costOf, type CommitmentDetail } from './useFixed';
 import type { SplitCost } from '@/components/sheets/ShareSplit';
 import { qk } from './queryKeys';
 import { FORMATTED } from '@/lib/queryMeta';
@@ -45,6 +47,7 @@ export interface FixedDetailModel {
   provider: string;
   meta: string;
   amountCents: number;
+  /** This period: paid, or the day it is expected. Empty for a cost that is neither due nor paid in it: the row is not drawn. */
   status: { text: string; tone: 'fine' };
   categoryKey: string;
   categoryLabel: string;
@@ -54,8 +57,12 @@ export interface FixedDetailModel {
   contract: FixedDetailContract | null;
   // Household sharing S2: null when there is nobody to share with; `shared` is set once the cost is split.
   household: null | { shared: { shareId: string; yourShareCents: number; ratio: string; others: { name: string; hue: string }[] } | null; cost: SplitCost | null };
+  /** Only a quarterly or yearly cost. `dueMonth` null: not known. `calculated`: what is set aside is its share of the amount, not a figure the owner typed. */
+  yearly?: { dueMonth: string | null; reserveCents: number; calculated: boolean };
+  /** Only a quarterly or yearly cost: whether the bank has shown a payment of it (else there is no History and no Seen). */
+  bankSeen?: boolean;
   // The "Bewerken" sheet's props (CandidateEdit; Dutch-source name/category, it tr()s them itself).
-  candidate: { name: string; amountCents: number; cadence: 'monthly' | 'quarterly' | 'yearly'; day: number; month: number | null; categoryLabel: string; categoryKey: string; seen: { date: string; cents: number }[]; type: FixedType | null; provider: string | null; startDate: string | null; endDate: string | null; noticeDays: number | null; notes: string | null };
+  candidate: { name: string; amountCents: number; cadence: 'monthly' | 'quarterly' | 'yearly'; day: number; month: number | null; categoryLabel: string; categoryKey: string; seen: { date: string; cents: number }[]; type: FixedType | null; provider: string | null; startDate: string | null; endDate: string | null; noticeDays: number | null; notes: string | null; reserveCents?: number | null };
 }
 
 export interface FixedDetailInput {
@@ -68,12 +75,18 @@ export interface FixedDetailInput {
   // The real "did this land in the current cycle" check (task-5-fix2.md fix #6) — computed by the hook
   // via getCommitmentPaidThisCycle, real for demo and non-demo alike.
   paidThisCycle: { iso: string; cents: number } | null;
+  /** The day it falls due in this period, null when it does not. Not given (the demo): the next due day from today on. */
+  dueThisPeriod?: string | null;
 }
 
 export function buildFixedDetail(i: FixedDetailInput, id: number): FixedDetailModel | null {
   const c = i.commitments.find((x) => x.id === id);
   if (!c) return null;
-  const expectedIso = `${i.now.getFullYear()}-${String(i.now.getMonth() + 1).padStart(2, '0')}-${String(c.dueDay).padStart(2, '0')}`;
+  const cost = costOf(c);
+  const today = amsterdamDay(i.now);
+  // Real data gives the day in this period, the one the Fixed costs list shows. The demo's rent is expected on the payday after it (the frame), so there it is the next day from today on;
+  // a quarterly or yearly cost is only expected in the period that holds its day.
+  const expectedIso = i.dueThisPeriod !== undefined ? i.dueThisPeriod : c.cadence === 'monthly' ? occurrenceFrom(cost, today, 1) : null;
   // "Housing association · monthly, 24th" (prototype/parts/4b-extra-screens.html:191). Huur's own explicit
   // `provider` field wins (its label "Huur" carries no "·" — task-5-fix1.md ruling R4/minors); a
   // commitment without one falls back to splitting a compound label like "Energie · Eneco".
@@ -84,7 +97,7 @@ export function buildFixedDetail(i: FixedDetailInput, id: number): FixedDetailMo
   // "betaald" reuses the same `fine` tone rather than inventing a new one (task-5-fix3.md item 5).
   const status = i.paidThisCycle
     ? { text: paidOn(formatDay(i.paidThisCycle.iso, 'en'), i.lang), tone: 'fine' as const }
-    : { text: expectedOn(formatDay(expectedIso, 'en'), i.lang), tone: 'fine' as const };
+    : { text: expectedIso ? expectedOn(formatDay(expectedIso, 'en'), i.lang) : '', tone: 'fine' as const };
   const history = i.demo ? FIXED_DETAIL_HISTORY[c.id] ?? [] : []; // ponytail: no real per-commitment history query yet outside demo
   // A health insurance without an end date runs to 31 December (the suggestion is shown, not stored).
   const endDate = c.endDate ?? (c.type === 'health_insurance' ? healthInsuranceEnd(i.now) : null);
@@ -92,13 +105,18 @@ export function buildFixedDetail(i: FixedDetailInput, id: number): FixedDetailMo
     ? { type: c.type, typeLabel: c.type ? t(typeLabelId(c.type), i.lang) : null, provider: c.provider, startDate: c.startDate, endDate, noticeBy: endDate ? noticeDeadline(endDate, c.noticeDays ?? DEFAULT_NOTICE_DAYS) : null, noticeDays: c.noticeDays, notes: c.notes, status: contractStatus({ endDate, noticeDays: c.noticeDays }, i.now) }
     : null;
   const label = trStored(c.label, i.lang);
+  // A quarterly cost is due four times a year: the month it is due in next. One that is over keeps the month it had.
+  const dueMonth = c.dueMonth == null ? null : Number((occurrenceFrom(cost, today, 1) ?? `0000-${c.dueMonth}`).split('-')[1]);
+  const named = c.provider != null || c.label.includes('·');
+  const now = { start: today, end: today }; // nothing is set aside for a contract that is over
+  const reserveCents = reserveOf(cost, now);
   return {
     label,
     initials: (i.demo && FIXED_DETAIL_INITIALS[c.id]) || initials(label),
     inactiveTitle: noLongerActiveQuestion(c.label, i.lang),
     inactiveToast: setInactive(c.label, i.lang),
     provider,
-    meta: commitmentMonthlyOnDay(provider, c.dueDay, i.lang),
+    meta: c.cadence === 'monthly' ? commitmentMonthlyOnDay(provider, c.dueDay, i.lang) : [...(named ? [trStored(provider, i.lang)] : []), cadenceInMonth(c, i.lang)].join(' · '),
     amountCents: c.amountCents,
     status,
     categoryKey: c.categoryKey,
@@ -111,8 +129,13 @@ export function buildFixedDetail(i: FixedDetailInput, id: number): FixedDetailMo
     seriesCaption: i.demo && FIXED_DETAIL_HISTORY[c.id] ? t('12-months-eur-1-100-eur-1-150-since-july-4-5', i.lang) : '', // ponytail: no real caption formula yet
     history: history.map((h) => ({ date: formatDay(h.iso, i.lang), amountCents: h.amountCents })),
     contract,
-    // The demo shows the section only in its own frames (?state=household and ?state=shared); a real phone when it has someone to share with.
-    household: (i.demo ? i.state === 'household' || i.state === 'shared' : !!(c.householdOn || c.share)) ? {
+    ...(c.cadence !== 'monthly' && {
+      yearly: { dueMonth: dueMonth == null ? null : monthName(dueMonth, i.lang), reserveCents, calculated: reserveCents === reserveOf({ ...cost, reserveCents: null }, now) },
+      bankSeen: history.length > 0 || c.lastSeenIso != null || i.paidThisCycle != null,
+    }),
+    // The demo shows the section only in its own frames (?state=household and ?state=shared); a real phone when it has someone to share with. An estimate is no bill
+    // yet: the others would see one, and half of it would enter the balance although nobody paid (ruling T4-g). The owner's edit makes it a cost to share.
+    household: (i.demo ? i.state === 'household' || i.state === 'shared' : !!((c.householdOn && !c.estimate) || c.share)) ? {
       shared: c.share ? { shareId: c.share.shareId, yourShareCents: c.share.yourShareCents, ratio: c.share.ratio, others: c.share.others.map((o) => ({ name: o.name, hue: o.color })) } : null,
       // A cost another member shared (a negative id) has no commitment here to split again.
       cost: c.id > 0 ? { attachedId: c.id, label: c.label, amountCents: c.amountCents, cadence: c.cadence, dueDay: c.dueDay, dueMonth: c.dueMonth ?? null, categoryKey: c.categoryKey, ...(c.share && { current: { mode: c.share.mode, percents: c.share.percents, since: c.share.since } }) } : null,
@@ -121,6 +144,7 @@ export function buildFixedDetail(i: FixedDetailInput, id: number): FixedDetailMo
       name: c.label, amountCents: c.amountCents, cadence: c.cadence, day: c.dueDay, month: c.dueMonth ?? null, categoryLabel: c.categoryLabel, categoryKey: c.categoryKey,
       seen: history.map((h) => ({ date: formatDay(h.iso, 'en'), cents: h.amountCents })),
       type: c.type, provider: c.provider, startDate: c.startDate, endDate: c.endDate, noticeDays: c.noticeDays, notes: c.notes,
+      ...(c.cadence !== 'monthly' && { reserveCents: c.reserveCents ?? null }),
     },
   };
 }
@@ -149,7 +173,8 @@ export function useFixedDetail(id: number) {
       // series (a new install has no earlier cycle with spend) stays empty rather than
       // silently substituting the demo's own numbers (task-5-fix3.md item 4).
       const filledSeries = series.length ? series : demo && FIXED_DETAIL_HISTORY[id] ? demoAnalytics.fixedSeries : [];
-      return buildFixedDetail({ now, lang, demo, state, commitments, series: filledSeries, paidThisCycle }, id);
+      const cost = commitments.find((c) => c.id === id);
+      return buildFixedDetail({ now, lang, demo, state, commitments, series: filledSeries, paidThisCycle, ...(!demo && cost && { dueThisPeriod: dueDate(costOf(cost), cycle) }) }, id);
     },
   });
 }

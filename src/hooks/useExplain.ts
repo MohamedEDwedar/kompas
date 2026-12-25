@@ -95,7 +95,8 @@ const outstanding: ExplainBuilder = async ({ now, lang }) => {
 
 // Health: the amounts its four figures are made of, after the income three of them are shares of. They are no sum, so no total.
 function healthModel(h: typeof DEMO_HEALTH, period: PeriodWindow, lang: Lang): ExplainModel {
-  const line = (id: string, label: string, cents: number, route: string, detail?: string): ExplainLine => ({ id, label: t(label, lang), cents, sign: '', link: { route }, ...(detail && { details: [detail] }) });
+  const line = (id: string, label: string, cents: number, route: string, ...details: string[]): ExplainLine => ({ id, label: t(label, lang), cents, sign: '', link: { route }, ...(details.length > 0 && { details }) });
+  const amount = (label: string, cents: number) => `${t(label, lang)} · ${formatCents(cents, { lang })}`;
   const share = (bps: number) => `${tr(`${Math.round(bps / 100)} %`, lang)} ${t('of-income-received', lang)}`;
   return {
     title: t('how-is-this-calculated', lang),
@@ -103,7 +104,9 @@ function healthModel(h: typeof DEMO_HEALTH, period: PeriodWindow, lang: Lang): E
     lines: [
       line('income', 'income-received', h.incomeCents, '/plan/income'),
       line('savings-rate', 'moved-to-savings', h.movedCents, '/plan/savings', share(h.row.savingsRateBps)),
-      line('buffer', 'buffer-2', h.bufferCents, '/plan/savings', `${tr(sourceNumber(h.row.bufferMonthsX100 / 100, 1), lang)} ${t('months-of-fixed-costs', lang)}`),
+      // The Buffer is measured against a usual month: both parts of it are named, so that the number can be followed.
+      line('buffer', 'buffer-2', h.bufferCents, '/plan/savings', `${tr(sourceNumber(h.row.bufferMonthsX100 / 100, 1), lang)} ${t('months-of-usual-costs', lang)}`,
+        amount('fixed-costs', h.fixedCents), amount('usual-variable-spending', h.usualVariableCents)),
       line('fixed-ratio', 'fixed-costs', h.fixedCents, '/plan/fixed', share(h.row.fixedRatioBps)),
       line('discretionary', 'discretionary-2', h.discretionaryCents, '/money', share(h.row.discretionaryRatioBps)),
     ],
@@ -114,8 +117,8 @@ const health: ExplainBuilder = async ({ now, lang, demo }) => {
   if (demo) return healthModel(DEMO_HEALTH, demoWindow(now), lang);
   const db = getDb();
   const { cycle } = await currentCycle(db, now);
-  const { summary, row, bufferCents } = await currentHealth(db, cycle);
-  return healthModel({ incomeCents: summary.income.receivedCents, movedCents: summary.savings.movedCents, bufferCents, fixedCents: summary.fixed.dueCents, discretionaryCents: discretionaryOf(summary), row }, cycle, lang);
+  const { summary, row, bufferCents, usualVariableCents } = await currentHealth(db, cycle);
+  return healthModel({ incomeCents: summary.income.receivedCents, movedCents: summary.savings.movedCents, bufferCents, usualVariableCents, fixedCents: summary.fixed.dueCents, discretionaryCents: discretionaryOf(summary), row }, cycle, lang);
 };
 
 /** The registry, by `props.kind`. Today's 'left' is `leftModel`: it needs no query of its own.

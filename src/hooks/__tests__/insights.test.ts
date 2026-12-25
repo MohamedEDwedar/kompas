@@ -46,11 +46,14 @@ test('groceries subcategories render in the prototype order (7b-extra-js.html SU
 test('health cards: tone and glyph can disagree (Discretionair, 7-js.html HEALTH)', () => {
   const m = buildHealth({ now: DEMO_NOW, lang: 'nl', cards: demoAnalytics.health });
   expect(m.map((c) => [c.label, c.value, c.tone, c.glyph])).toEqual([
-    ['Spaarquote', '6 %', 'up', 'up'],
+    ['Spaarquote', '8 %', 'up', 'up'],
     ['Buffer', '0,4 mnd', 'up', 'up'],
-    ['Vaste lasten', '75 %', 'flat', 'flat'],
-    ['Discretionair', '18 %', 'up', 'down'],
+    ['Vaste lasten', '55 %', 'up', 'down'],
+    ['Discretionair', '9 %', 'up', 'down'],
   ]);
+  // Clarity C6: this period's own figures, those of sh-explain-health; the last point is that figure.
+  expect(m.map((c) => c.series.at(-1))).toEqual([8, 0.4, 55, 9]);
+  expect(m[1].meaning).toBe('maanden gewone kosten die je buffer dekt');
   // R3 fix #2.
   const en = buildHealth({ now: DEMO_NOW, lang: 'en', cards: demoAnalytics.health });
   expect(en.map((c) => c.label)).toEqual(['Savings rate', 'Buffer', 'Fixed costs', 'Discretionary']);

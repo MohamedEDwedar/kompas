@@ -168,17 +168,17 @@ describe('the daily allowance past the period', () => {
     expect(ordinaryPerDayCents({ safeCents: -70000, variableSpentCents: 60000 }, 30)).toBe(0);
   });
 
-  test('the period\'s last day takes this period\'s amount, the day after it one ordinary day', () => {
-    const list = dueList({ payments: [pay('2026-10-23', 0, 'a'), pay('2026-10-24', 0, 'b')], today: '2026-10-22', incomes: [], balanceNowCents: 100000, perDayCents: 12750, periodEnd: '2026-10-23', nextPerDayCents: 3000 });
-    expect(list.map((x) => x.leftAfterCents)).toEqual([100000 - 12750, 100000 - 12750 - 3000]);
+  test('up to the day before a payment: this period\'s amount for at most the days it has left, today included', () => {
+    const list = dueList({ payments: [pay('2026-10-23', 0, 'a'), pay('2026-10-24', 0, 'b'), pay('2026-10-25', 0, 'c')], today: '2026-10-22', incomes: [], balanceNowCents: 100000, perDayCents: 12750, periodEnd: '2026-10-23', nextPerDayCents: 3000 });
+    expect(list.map((x) => x.leftAfterCents)).toEqual([100000 - 12750, 100000 - 25500, 100000 - 25500 - 3000]);
   });
 
-  test('the demo\'s nine rows: 28,12 a day to 23 Sep, then 30,71', () => {
+  test('the demo\'s nine rows: 11 days of 28,12, then 30,71', () => {
     const next = ordinaryPerDayCents({ safeCents: 30930, variableSpentCents: 64270 }, 31);
     const payments = ([['Odido', '2026-09-15', 2700], ['Rent', '2026-09-24', 115000], ['Health insurance', '2026-09-28', 14200], ['Klarna', '2026-09-28', 20600],
       ['Energy', '2026-10-01', 14500], ['Gym', '2026-10-01', 2900], ['Car insurance', '2026-10-03', 6800], ['Klarna', '2026-10-05', 10300], ['Netflix', '2026-10-06', 1200]] as const)
       .map(([label, day, cents]) => pay(day, cents, label));
     const list = dueList({ payments, today: TODAY, incomes: [income({ amountCents: 330000 })], balanceNowCents: 205255, perDayCents: 2812, periodEnd: '2026-09-23', nextPerDayCents: next });
-    expect(list.map((x) => [x.label, x.leftAfterCents])).toEqual([['Odido', 196931], ['Rent', 386364], ['Health insurance', 359880], ['Klarna', 339280], ['Energy', 315567], ['Gym', 312667], ['Car insurance', 299725], ['Klarna', 283283], ['Netflix', 279012]]);
+    expect(list.map((x) => [x.label, x.leftAfterCents])).toEqual([['Odido', 196931], ['Rent', 386623], ['Health insurance', 360139], ['Klarna', 339539], ['Energy', 315826], ['Gym', 312926], ['Car insurance', 299984], ['Klarna', 283542], ['Netflix', 279271]]);
   });
 });

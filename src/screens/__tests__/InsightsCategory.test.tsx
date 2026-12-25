@@ -2,6 +2,7 @@ import { render } from '@testing-library/react-native';
 import { InsightsCategory } from '../InsightsCategory';
 import { useCategory, type CategoryModel } from '@/hooks/useCategory';
 import { useSession } from '@/state/session';
+import { t } from '@/i18n';
 import { arText } from '@/test-utils/arabic';
 
 jest.mock('expo-router', () => ({ useRouter: () => ({ back: jest.fn(), canGoBack: () => true, push: jest.fn() }) }));
@@ -75,6 +76,17 @@ test('shows the median chip and shop rows with avatars and their share of the ca
   expect(getByText('5 visits · 54 %')).toBeTruthy();
   expect(getByText('1 visit · 10 %')).toBeTruthy();
   expect(getAllByTestId('barshare-fill')).toHaveLength(3);
+});
+
+// Clarity C6 (Screen/InsightsCategory-Differs): the budget and the Money row count differently; one quiet line says so, only when they differ.
+test.each([
+  ['en', /^This budget counts cash, and what you still owe in full on the day you bought it\. Money shows what left your account\.$/],
+  ['nl', /^Dit budget telt ook contant geld mee/], ['ar', /[\u0600-\u06FF]/],
+] as const)('a budget that differs from its Money row says why (%s)', async (lang, text) => {
+  const line = t('this-budget-counts-cash-and-what-you-still-owe-i', lang);
+  expect(line).toMatch(text);
+  expect((await renderScreen(baseModel({ differs: true }), lang)).getByText(line)).toBeTruthy();
+  expect((await renderScreen(baseModel(), lang)).queryAllByText(line)).toHaveLength(0);
 });
 
 test('the back label reads Money', async () => {

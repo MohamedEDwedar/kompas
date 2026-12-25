@@ -124,6 +124,8 @@ export function fixtureViews(f: Fixture) {
         notes: c.notes ?? null,
         amountUnknown: !!c.amountUnknown,
         ...(c.dueMonth != null && { dueMonth: c.dueMonth }),
+        ...(c.reserveCents != null && { reserveCents: c.reserveCents }),
+        ...(estimateOf(c.merchantKey ?? null, c.detectedJson ?? null) && { estimate: true as const }),
       };
     });
 
@@ -138,30 +140,6 @@ export function fixtureViews(f: Fixture) {
     savedCents: savedCentsOf({ isBuffer: g.isBuffer ?? 0, manualBalanceCents: g.manualBalanceCents ?? null, accountConnectionId: g.savingsAccountId != null ? (accountsById.get(g.savingsAccountId)?.connectionId ?? null) : null, accountBalanceCents: g.savingsAccountId != null ? (accountsById.get(g.savingsAccountId)?.balanceCents ?? null) : null }),
     isBuffer: !!g.isBuffer,
   }));
-
-  // Screen/PlanProvisions, until Clarity C6 Task 12 removes it: its three cost rows (ids 1-3, the last one "not covered") and their dots on the month strip, from the yearly costs.
-  const provisions = yearly.map((c, n) => ({
-    id: n + 1,
-    label: c.label,
-    annualAmountCents: c.amountCents,
-    monthlySetAsideCents: c.reserveCents!,
-    nextDue: `2027-${String(c.dueMonth).padStart(2, '0')}-01`,
-    covered: n < 2,
-    kind: 'kosten' as const,
-  }));
-
-  const calendarEvents = [
-    ...(f.calendarEvents ?? []).map((e) => ({
-      id: e.id!,
-      label: e.label,
-      month: e.month,
-      day: e.day ?? null,
-      typicalAmountCents: e.typicalAmountCents ?? null,
-      kind: e.kind,
-      showInProvisions: e.showInProvisions !== 0,
-    })),
-    ...yearly.map((c, n) => ({ id: 100 + n, label: c.label, month: c.dueMonth!, day: null, typicalAmountCents: c.amountCents, kind: 'cost' as const, showInProvisions: true })),
-  ];
 
   const incomeSources = (f.incomeSources ?? []).map((s) => {
     const detected = s.detectedJson ? (JSON.parse(s.detectedJson) as { seen?: number }) : null;
@@ -245,8 +223,6 @@ export function fixtureViews(f: Fixture) {
     commitments,
     senders: SENDERS,
     goals,
-    provisions,
-    calendarEvents,
     incomeSources,
     incomeSeen,
     wishlist,

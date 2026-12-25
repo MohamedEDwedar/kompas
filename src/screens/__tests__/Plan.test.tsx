@@ -29,7 +29,7 @@ function baseModel(overrides: Partial<PlanHubModel> = {}): PlanHubModel {
       { key: 'fixed', label: 'Fixed costs', icon: 'bank', colorKey: 'wonen', value: '€ 1.830 per month, 14 items', route: '/plan/fixed' },
       { key: 'liabilities', label: 'Outstanding', icon: 'tx', colorKey: 'openstaand', value: '€ 412', route: '/plan/outstanding' },
       { key: 'budgets', label: 'Budgets', icon: 'scale', colorKey: 'brand', value: '€ 1.120 per period', route: '/plan/budgets' },
-      { key: 'savings', label: 'Savings', icon: 'star', colorKey: 'sparen', value: 'Buffer 32 %', route: '/plan/goals' },
+      { key: 'savings', label: 'Savings', icon: 'star', colorKey: 'sparen', value: 'Buffer 32 %', route: '/plan/savings' },
       { key: 'shared', label: 'Shared', icon: 'users', colorKey: 'vers', value: 'Sara owes you € 86,40', route: '/plan/shared' },
       { key: 'wishlist', label: 'Wishes', icon: 'bookmark', colorKey: 'bezorgd', value: '€ 384 in wishes', route: '/plan/wishlist' },
     ],
@@ -102,7 +102,7 @@ test('state=empty shows the empty state and the four rows (Income, Fixed costs, 
 
 test.each([
   ['Due', '/plan/due'], ['Income', '/plan/income'], ['Fixed costs', '/plan/fixed'], ['Outstanding', '/plan/outstanding'],
-  ['Budgets', '/plan/budgets'], ['Savings', '/plan/goals'], ['Shared', '/plan/shared'], ['Wishes', '/plan/wishlist'],
+  ['Budgets', '/plan/budgets'], ['Savings', '/plan/savings'], ['Shared', '/plan/shared'], ['Wishes', '/plan/wishlist'],
 ])('the %s row opens %s', async (label, route) => {
   const { getByText } = await renderScreen(baseModel());
   await fireEvent.press(getByText(label));
@@ -137,6 +137,16 @@ test('without a payday Left to spend is a dash, as on Today, and opens nothing',
   await fireEvent.press(getByText('Left to spend'));
   expect(useOverlay.getState().sheet).toBeNull();
   expect(mockPush).not.toHaveBeenCalled();
+});
+
+// Review of Task 11, M-1: a new phone with an income and a payday, but no transaction yet. Today shows its checklist and withholds the figure.
+test('while Today is in its first run Left to spend is a dash too, though the model has a figure', async () => {
+  useOverlay.setState({ sheet: null });
+  const { getByText, queryByText } = await renderScreen(baseModel(), null, { ...TODAY, setup: true });
+  expect(getByText('—')).toBeTruthy();
+  expect(queryByText('€309.30')).toBeNull();
+  await fireEvent.press(getByText('Left to spend'));
+  expect(useOverlay.getState().sheet).toBeNull();
 });
 
 test('the empty hub lists its rows in the frame\'s own order, Savings before Budgets', async () => {

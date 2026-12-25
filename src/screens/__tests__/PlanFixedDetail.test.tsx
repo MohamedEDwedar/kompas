@@ -226,3 +226,49 @@ test('in demo a fixed cost with contract facts is the contract frame', async () 
   expect(getByTestId('screen-plan-fixed-detail-contract')).toBeTruthy();
   useSession.setState({ demo: false });
 });
+
+// Clarity C6: a quarterly or yearly cost has a month it is due in and an amount set aside (Screen/PlanFixedDetail-Yearly, -NoMonth).
+const HOLIDAY: FixedDetailModel = {
+  ...MODEL, label: 'Holiday', initials: 'V', meta: 'yearly, July', amountCents: 120000, status: { text: '', tone: 'fine' }, categoryKey: 'overig', categoryLabel: 'Other', series: [], seriesCaption: '', history: [], contract: null,
+  yearly: { dueMonth: 'July', reserveCents: 10000, calculated: true }, bankSeen: false,
+  candidate: { ...MODEL.candidate, name: 'Vakantie', amountCents: 120000, cadence: 'yearly', day: 1, month: 7, reserveCents: null },
+};
+
+test('a yearly cost shows its month and what is set aside, which opens the sheet; nothing about a payment the bank has not shown', async () => {
+  const { getByText, queryByText } = await renderScreen(HOLIDAY);
+  expect(getByText('Due month')).toBeTruthy();
+  expect(getByText('July')).toBeTruthy();
+  expect(getByText('€100.00')).toBeTruthy();
+  expect(getByText('Calculated automatically; adjust if you like')).toBeTruthy();
+  for (const absent of ['This period', 'History', 'Seen']) expect(queryByText(absent)).toBeNull();
+  await fireEvent.press(getByText('Set aside per month'));
+  expect(useOverlay.getState().sheet).toMatchObject({ id: 'candidate', props: { id: 1, month: 7, reserveCents: null } });
+});
+
+test('an amount the owner typed is not called calculated', async () => {
+  const { getByText, queryByText } = await renderScreen({ ...HOLIDAY, yearly: { dueMonth: 'July', reserveCents: 0, calculated: false } });
+  expect(getByText('€0.00')).toBeTruthy();
+  expect(queryByText('Calculated automatically; adjust if you like')).toBeNull();
+});
+
+test('without a month it says so, and the words open the sheet', async () => {
+  const { getByText } = await renderScreen({ ...HOLIDAY, meta: 'yearly', yearly: { dueMonth: null, reserveCents: 10000, calculated: true }, candidate: { ...HOLIDAY.candidate, month: null } });
+  await fireEvent.press(getByText('month unknown · Edit'));
+  expect(useOverlay.getState().sheet).toMatchObject({ id: 'candidate', props: { id: 1, month: null } });
+});
+
+test('due or paid in this period, and seen at the bank: the status, History and Seen are there', async () => {
+  const { getByText } = await renderScreen({ ...HOLIDAY, status: { text: 'paid 1 Sep', tone: 'fine' }, bankSeen: true });
+  for (const text of ['This period', 'paid 1 Sep', 'History', 'Seen']) expect(getByText(text)).toBeTruthy();
+});
+
+test("another member's yearly cost opens no sheet: it is not on this phone to edit, so a missing month is a dash", async () => {
+  useSession.setState({ lang: 'en' });
+  useOverlay.setState({ sheet: null, dialog: null, toast: null });
+  mockUseFixedDetail.mockReturnValue({ data: { ...HOLIDAY, meta: 'yearly', yearly: { dueMonth: null, reserveCents: 10000, calculated: true } } });
+  const { getByText, queryByText } = await render(<PlanFixedDetail id={-2} />);
+  await fireEvent.press(getByText('Set aside per month'));
+  expect(useOverlay.getState().sheet).toBeNull();
+  expect(getByText('—')).toBeTruthy();
+  expect(queryByText(/month unknown/)).toBeNull();
+});

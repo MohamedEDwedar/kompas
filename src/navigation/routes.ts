@@ -3,8 +3,8 @@
 export const APP_ROUTES = [
   '/', '/money', '/money/transactions', '/money/transactions/:id', '/money/receipts', '/money/receipts/:id',
   '/money/category/:id', '/money/changed', '/money/product/:key',
-  '/plan', '/plan/due', '/plan/income', '/plan/fixed', '/plan/fixed/:id', '/plan/provisions', '/plan/goals', '/plan/budgets', '/plan/proposal',
-  '/plan/wishlist', '/plan/outstanding', '/plan/shared', '/plan/health',
+  '/plan', '/plan/due', '/plan/income', '/plan/fixed', '/plan/fixed/:id', '/plan/savings', '/plan/budgets', '/plan/proposal',
+  '/plan/wishlist', '/plan/outstanding', '/plan/shared',
   '/agenda', '/agenda/past',
   '/shopping', '/shopping/lists/:id', '/shopping/products', '/shopping/products/:sub', '/shopping/products/:sub/:product',
   '/shopping/shops', '/shopping/shops/:key',

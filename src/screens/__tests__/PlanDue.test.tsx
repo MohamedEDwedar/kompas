@@ -70,6 +70,12 @@ test('without a payday there is no Left to spend, so the card leaves it out', as
   expect(r.queryByText('Left to spend')).toBeNull();
 });
 
+test('nor while Today is in its first run and withholds it (review of Task 11, M-1)', async () => {
+  const r = await show(model(), { setup: true, hero: { safeCents: 313500, perDayEuros: 100, negative: false } });
+  expect(r.getByText('Due this period')).toBeTruthy();
+  expect(r.queryByText('Left to spend')).toBeNull();
+});
+
 test('the short frame brings the figure of the negative Today', async () => {
   const r = await show(model({ leftCents: -8410 }));
   expect(r.getByText('−€84.10')).toBeTruthy();

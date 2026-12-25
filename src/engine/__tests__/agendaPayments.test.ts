@@ -108,7 +108,7 @@ describe('a purchase table against what is still open of its order', () => {
   // One order with these parts, of which `remainingCents` is still open.
   const parts = (remainingCents: number, ...schedule: [string, number][]) => {
     const rows = schedule.map(([due, amountCents]) => ({ merchant: '', due, amountCents }));
-    return liabilityPayments([L({ balanceCents: remainingCents, schedule: rows, orders: [{ remainingCents, parts: rows }] })], '2026-10-09', '2026-12-31').map((x) => [x.day, x.amountCents]);
+    return liabilityPayments([L({ balanceCents: remainingCents, schedule: rows, orders: [{ amountCents: rows.reduce((a, r) => a + r.amountCents, 0), remainingCents, parts: rows }] })], '2026-10-09', '2026-12-31').map((x) => [x.day, x.amountCents]);
   };
 
   test('paid early in full: nothing, and no learned instalment in its place', () => {
@@ -133,16 +133,35 @@ describe('paid parts are found per order', () => {
 
   test('a balance of 0, typed by the owner or eaten by older payments, hides no open order', () => {
     const p = [part('2026-11-07', 10000)];
-    expect(rows({ balanceCents: 0, schedule: p, orders: [{ remainingCents: 10000, parts: p }] })).toEqual([['2026-11-07', 10000, true]]);
+    expect(rows({ balanceCents: 0, schedule: p, orders: [{ amountCents: 10000, remainingCents: 10000, parts: p }] })).toEqual([['2026-11-07', 10000, true]]);
   });
   test('two orders at one provider, one paid: only the open one', () => {
     const paid = [part('2026-10-20', 5000, 'A')], open = [part('2026-10-20', 7000, 'B'), part('2026-11-20', 7000, 'B')];
-    expect(rows({ balanceCents: 0, schedule: [...paid, ...open], orders: [{ remainingCents: 0, parts: paid }, { remainingCents: 14000, parts: open }] }))
+    expect(rows({ balanceCents: 0, schedule: [...paid, ...open], orders: [{ amountCents: 5000, remainingCents: 0, parts: paid }, { amountCents: 14000, remainingCents: 14000, parts: open }] }))
       .toEqual([['2026-10-20', 7000, true], ['2026-11-20', 7000, true]]);
   });
   // An order without a table (no first date) has no parts: the learned instalment stands for it, as before, also when the balance is unknown.
   test('an order without a table and an unknown balance: the learned instalment on its due day, likely', () => {
-    expect(rows({ balanceKnown: false, balanceCents: 0, orders: [{ remainingCents: 30000, parts: [] }] }))
+    expect(rows({ balanceKnown: false, balanceCents: 0, orders: [{ amountCents: 30000, remainingCents: 30000, parts: [] }] }))
       .toEqual([['2026-11-06', 4000, false], ['2026-12-06', 4000, false]]);
+  });
+});
+
+// T7-k: what is paid of an order is its amount less its remainder, whatever its table adds up to.
+describe('a table that does not add up to its order', () => {
+  // Financing with costs: € 300, the mail's table 12 × € 27 = € 324.
+  const table = Array.from({ length: 12 }, (_, i) => ({ merchant: '', due: `2027-${String(i + 1).padStart(2, '0')}-05`, amountCents: 2700 }));
+  const rows = (amountCents: number, remainingCents: number) =>
+    liabilityPayments([L({ balanceCents: remainingCents, schedule: table, orders: [{ amountCents, remainingCents, parts: table }] })], '2027-01-01', '2027-03-31').map((x) => x.amountCents);
+
+  test('nothing paid: every part in full, also after the owner lowered the amount', () => {
+    expect(rows(30000, 30000)).toEqual([2700, 2700, 2700]);
+    expect(rows(24000, 24000)).toEqual([2700, 2700, 2700]);
+  });
+  test('one part paid: the first is gone', () => {
+    expect(rows(30000, 27300)).toEqual([2700, 2700]);
+  });
+  test('paid off: no part, though the table adds up to more', () => {
+    expect(rows(30000, 0)).toEqual([]);
   });
 });

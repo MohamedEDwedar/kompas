@@ -45,13 +45,16 @@ function FixedRowItem({ row, onPress }: { row: FixedRow; onPress?: () => void })
   return onPress ? <Press onPress={onPress} style={{ width: '100%' }}>{body}</Press> : body;
 }
 
+type Filter = 'all' | 'ending' | 'yearly';
+const filterOf = (v: string | undefined): Filter => (v === 'ending' || v === 'yearly' ? v : 'all');
+
 // What a fixed cost is, for its tile in the end-date list.
 const TYPE_ICON: Record<string, IconName> = { energy: 'zap', phone: 'chat', internet: 'wifi', insurance: 'shield', health_insurance: 'shield', rent: 'bank', subscription: 'repeat' };
 
 export function PlanFixed() {
   const router = useRouter();
   const params = useLocalSearchParams<{ filter?: string }>();
-  const [filter, setFilter] = useState<'all' | 'ending'>(params.filter === 'ending' ? 'ending' : 'all');
+  const [filter, setFilter] = useState<Filter>(filterOf(params.filter));
   const lang = useSession((s) => s.lang);
   const demoShared = useSession((s) => s.demo && s.state === 'shared');
   const { color, space } = useTheme();
@@ -60,31 +63,37 @@ export function PlanFixed() {
 
   if (!model) return null;
 
+  const open = (r: FixedRow) => router.push(`/plan/fixed/${r.id}`);
   return (
-    <View testID={`screen-plan-fixed${filter === 'ending' ? '-ending' : demoShared ? '-shared' : ''}`} style={{ flex: 1, backgroundColor: color.paper }}>
-      <ScreenHeader back={filter === 'ending' ? { label: t('fixed-costs', lang), onPress: () => setFilter('all') } : { label: t('plan', lang), onPress: () => goBack(router, '/plan') }} right={<Button label={t('add', lang)} variant="text" onPress={() => openSheet('candidate')} />} />
+    <View testID={`screen-plan-fixed${filter !== 'all' ? `-${filter}` : demoShared ? '-shared' : ''}`} style={{ flex: 1, backgroundColor: color.paper }}>
+      <ScreenHeader back={filter !== 'all' ? { label: t('fixed-costs', lang), onPress: () => setFilter('all') } : { label: t('plan', lang), onPress: () => goBack(router, '/plan') }} right={<Button label={t('add', lang)} variant="text" onPress={() => openSheet('candidate')} />} />
       <ScrollView contentContainerStyle={{ paddingHorizontal: space.screen, paddingBottom: 24 }}>
         <Txt style="title" textStyle={{ marginTop: 4 }}>{t('fixed-costs', lang)}</Txt>
-        <Txt style="meta" color={color['ink-2']}>{filter === 'ending' ? endingSummary(model.ending.length, model.ending.filter((r) => r.status.text).length, lang) : model.summary}</Txt>
-        {/* prototype: FilterChips — All / With an end date (what the Contracts screen was) */}
+        <Txt style="meta" color={color['ink-2']}>{filter === 'ending' ? endingSummary(model.ending.length, model.ending.filter((r) => r.status.text).length, lang) : filter === 'yearly' ? model.yearlySummary : model.summary}</Txt>
+        {/* prototype: FilterChips — All / With an end date (what the Contracts screen was) / Yearly and quarterly (what Yearly fixed costs was) */}
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 12 }}>
           <Chip label={t('all', lang)} variant="filter" pressed={filter === 'all'} onPress={() => setFilter('all')} />
           <Chip label={t('with-an-end-date', lang)} variant="filter" pressed={filter === 'ending'} onPress={() => setFilter('ending')} />
+          <Chip label={t('yearly-and-quarterly', lang)} variant="filter" pressed={filter === 'yearly'} onPress={() => setFilter('yearly')} />
         </View>
 
         {filter === 'ending' ? (
           <View style={{ marginTop: 16 }}><List card>
             {model.ending.map((r) => (
               <ListRow key={r.id} two title={r.label} sub={r.cadenceLabel} chip={r.status.text ? { label: r.status.text, status: 'tight' } : undefined}
-                tile={{ icon: TYPE_ICON[r.type ?? ''] ?? 'file', color: categoryColor(r.categoryKey ?? 'contracten') }} chevron onPress={() => router.push(`/plan/fixed/${r.id}`)} />
+                tile={{ icon: TYPE_ICON[r.type ?? ''] ?? 'file', color: categoryColor(r.categoryKey ?? 'contracten') }} chevron onPress={() => open(r)} />
             ))}
+          </List></View>
+        ) : filter === 'yearly' ? (
+          <View style={{ marginTop: 16 }}><List card>
+            {model.yearly.map((r) => <FixedRowItem key={r.id} row={r} onPress={() => open(r)} />)}
           </List></View>
         ) : model.groups.map((g) => (
           <View key={g.categoryKey}>
             <SectionHeader title={g.title} />
             <List card>
               {g.rows.map((r) => (
-                <FixedRowItem key={r.id} row={r} onPress={() => router.push(`/plan/fixed/${r.id}`)} />
+                <FixedRowItem key={r.id} row={r} onPress={() => open(r)} />
               ))}
             </List>
           </View>

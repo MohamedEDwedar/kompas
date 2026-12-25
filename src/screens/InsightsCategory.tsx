@@ -22,6 +22,7 @@ import { formatCents, formatPercent } from '@/lib/money';
 export function InsightsCategory({ categoryKey }: { categoryKey: string }) {
   const router = useRouter();
   const lang = useSession((s) => s.lang);
+  const demo = useSession((s) => s.demo);
   const { color, space } = useTheme();
   const { data: model } = useCategory(categoryKey);
 
@@ -31,7 +32,7 @@ export function InsightsCategory({ categoryKey }: { categoryKey: string }) {
   const storesTotal = model.stores.reduce((a, x) => a + x.cents, 0);
 
   return (
-    <View testID="screen-insights-category" style={{ flex: 1, backgroundColor: color.paper }}>
+    <View testID={`screen-insights-category${demo && model.differs ? '-differs' : ''}`} style={{ flex: 1, backgroundColor: color.paper }}>
       <ScreenHeader back={{ label: t('money', lang), onPress: () => goBack(router, '/money') }} />
       <ScrollView contentContainerStyle={{ paddingHorizontal: space.screen, paddingBottom: 24 }}>
         {/* Title with the category dot, the amount in amount-xl, and the period line under it. */}
@@ -43,6 +44,7 @@ export function InsightsCategory({ categoryKey }: { categoryKey: string }) {
           <MoneyText cents={model.spentCents} size="xl" whole />
         </View>
         <Txt style="meta" color={color['ink-2']}>{thisPeriodDays(model.cycle.elapsed, model.cycle.days, lang)}</Txt>
+        {model.differs && <Txt style="meta" color={color['ink-2']} textStyle={{ marginTop: 8 }}>{t('this-budget-counts-cash-and-what-you-still-owe-i', lang)}</Txt>}
 
         <Card padded={false} style={{ marginTop: 16, paddingTop: 6, paddingHorizontal: 16, paddingBottom: 14 }}>
           <CycleBars

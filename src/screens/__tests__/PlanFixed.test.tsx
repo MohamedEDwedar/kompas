@@ -6,7 +6,8 @@ import { formatCents } from '@/lib/money';
 
 const mockPush = jest.fn();
 const mockBack = jest.fn();
-jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush, back: mockBack, canGoBack: () => true }), useLocalSearchParams: () => ({}) }));
+let mockParams: { filter?: string } = {};
+jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush, back: mockBack, canGoBack: () => true }), useLocalSearchParams: () => mockParams }));
 jest.mock('@/hooks/useFixed', () => ({ useFixed: jest.fn() }));
 const mockUseFixed = useFixed as unknown as jest.Mock;
 
@@ -31,6 +32,8 @@ const MODEL: FixedModel = {
     },
   ],
   ending: [],
+  yearly: [],
+  yearlySummary: '€0 per month set aside',
 };
 
 function renderScreen(model: FixedModel | undefined = MODEL) {
@@ -110,4 +113,44 @@ test('a row whose amount is unknown opens its detail, where Edit is', async () =
   await fireEvent.press(getByText('With an end date'));
   await fireEvent.press(getByText('Mobile · Odido'));
   expect(mockPush).toHaveBeenCalledWith('/plan/fixed/8');
+});
+
+// Clarity C6: every cost that is not monthly, with what is set aside for it (Screen/PlanFixed-Yearly).
+const YEARLY: FixedModel = {
+  ...MODEL,
+  yearlySummary: '€165 per month set aside',
+  yearly: [
+    { id: 15, label: 'Holiday', amountCents: 120000, day: null, cadenceLabel: 'yearly, July', amountUnknown: false, status: { text: '€100 per month set aside', tone: 'ink-2' } },
+    { id: 6, label: 'Municipality', amountCents: 9500, day: null, cadenceLabel: 'quarterly', amountUnknown: false, status: { text: 'not seen for 2 periods', tone: 'tight' } },
+  ],
+};
+afterEach(() => { mockParams = {}; });
+
+test('"Yearly and quarterly" lists the costs that are not monthly with their month and what is set aside; "All" brings the groups back', async () => {
+  const { getByText, queryByText, getByTestId } = await renderScreen(YEARLY);
+  await fireEvent.press(getByText('Yearly and quarterly'));
+  expect(getByTestId('screen-plan-fixed-yearly')).toBeTruthy(); // the frame's own id
+  expect(getByText('€165 per month set aside')).toBeTruthy();
+  expect(queryByText('Rent')).toBeNull();
+  for (const text of ['Holiday', 'yearly, July', '€1,200.00', '€100 per month set aside', 'Municipality', 'quarterly', 'not seen for 2 periods']) expect(getByText(text)).toBeTruthy();
+  await fireEvent.press(getByText('Holiday'));
+  expect(mockPush).toHaveBeenLastCalledWith('/plan/fixed/15');
+  await fireEvent.press(getByText('All'));
+  expect(getByText('Rent')).toBeTruthy();
+  expect(queryByText('Holiday')).toBeNull();
+});
+
+test('?filter=yearly opens on that list, and Back goes to all fixed costs', async () => {
+  mockParams = { filter: 'yearly' };
+  mockBack.mockClear();
+  const { getByTestId, getAllByText } = await renderScreen(YEARLY);
+  expect(getByTestId('screen-plan-fixed-yearly')).toBeTruthy();
+  await fireEvent.press(getAllByText('Fixed costs')[0]); // the header's Back; the second is the title
+  expect(getByTestId('screen-plan-fixed')).toBeTruthy();
+  expect(mockBack).not.toHaveBeenCalled();
+});
+
+test('an unknown filter in a link shows all fixed costs', async () => {
+  mockParams = { filter: 'weekly' };
+  expect((await renderScreen(YEARLY)).getByTestId('screen-plan-fixed')).toBeTruthy();
 });

@@ -1,5 +1,8 @@
 import { fireEvent, render } from '@testing-library/react-native';
+import { StyleSheet } from 'react-native';
 import { ComingUp } from '../ComingUp';
+import { DueRow } from '../DueRow';
+import { t } from '@/i18n';
 import { comingUpRowOf, type ComingUpRow } from '@/hooks/agendaRows';
 import { useSession } from '@/state/session';
 
@@ -25,6 +28,17 @@ test('a likely payment says so', async () => {
   const r = await show([{ ...RENT, certainty: 'likely' }]);
   expect(r.getByText('Likely')).toBeTruthy();
   expect(r.queryByText('Certain')).toBeNull();
+});
+
+// Review of Task 11, M-2: at 200 % text "Left after €3,866.23" took the whole row. The end column is limited, and its text wraps at the end edge.
+test('the amounts take at most a part of the row, so a long name stays readable at large text', async () => {
+  const r = await render(<DueRow title="Inboedel- & aansprakelijkheidsverzekering" when="24 Sep" certainty="Certain" amount="€1,150.00" leftAfter="€3,866.23" />);
+  const end = StyleSheet.flatten(r.getByTestId('due-row-end').props.style);
+  expect(end).toMatchObject({ maxWidth: '55%', flexShrink: 1, alignItems: 'flex-end' });
+  expect(StyleSheet.flatten(r.getByText(/^Left after/).props.style)).toMatchObject({ textAlign: 'right' });
+  useSession.setState({ lang: 'ar' });
+  const ar = await render(<DueRow title="إيجار" when="24" amount="1" leftAfter="2" />);
+  expect(StyleSheet.flatten(ar.getByText(new RegExp(`^${t('left-after', 'ar')}`)).props.style)).toMatchObject({ textAlign: 'left' });
 });
 
 test('nothing ahead: no block', async () => {

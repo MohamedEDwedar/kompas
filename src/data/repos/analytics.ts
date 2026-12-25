@@ -23,6 +23,7 @@ import { categorySpendMany } from './cycleBatch';
 import { cycleQuantities } from '@/engine/budget';
 import { closeCycle, type CycleSummary } from '@/engine/cycleClose';
 import { healthOfSummary, healthTrend, type HealthRow } from '@/engine/health';
+import { median } from '@/lib/stats';
 
 // Demo mode returns a slice of the demo analytics module (the prototype's exact figures, which the visual gate checks)
 // regardless of `db`; outside demo every function reads real rows (A1, DECISIONS: two paths, each tested). EMPTY_ANALYTICS
@@ -296,7 +297,7 @@ export function healthCardsOf(rows: StoredHealth[]): typeof demoAnalytics.health
 }
 
 /** The open period's health as a close would measure it now, with what it was measured from: the card's last point and its explanation. */
-export async function currentHealth(db: Db, cycle: Cycle): Promise<{ summary: CycleSummary; row: HealthRow; bufferCents: number }> {
+export async function currentHealth(db: Db, cycle: Cycle): Promise<{ summary: CycleSummary; row: HealthRow; bufferCents: number; usualVariableCents: number }> {
   const [q, actuals, moved, goals, lastSix] = await Promise.all([
     loadCycleInputs(db, cycle).then(cycleQuantities),
     categoryActuals(db, cycle),
@@ -307,7 +308,9 @@ export async function currentHealth(db: Db, cycle: Cycle): Promise<{ summary: Cy
   const buffer = goals.find((g) => g.isBuffer);
   const bufferCents = buffer ? buffer.savedCents : goals.reduce((a, g) => a + g.savedCents, 0);
   const summary = closeCycle(q, cycle, actuals, moved);
-  return { summary, bufferCents, row: healthOfSummary(bufferCents, lastSix.flatMap((c) => (c.summary ? [c.summary.variable.spentCents] : [])), summary) };
+  const variable = lastSix.flatMap((c) => (c.summary ? [c.summary.variable.spentCents] : []));
+  // The Buffer's months are counted in fixed costs and the usual variable spending together; the explanation names both.
+  return { summary, bufferCents, usualVariableCents: median(variable), row: healthOfSummary(bufferCents, variable, summary) };
 }
 
 /** Insights/Health outside demo: the stored health of the last eleven closed cycles (written at close, or backfilled from

@@ -30,6 +30,7 @@ import { log } from '@/lib/log';
 const CADENCE_OPTIONS = ['monthly', 'quarterly', 'yearly'] as const;
 const CADENCE_INDEX: Record<'monthly' | 'quarterly' | 'yearly', number> = { monthly: 0, quarterly: 1, yearly: 2 };
 const CADENCES = ['monthly', 'quarterly', 'yearly'] as const;
+const MONTHS_PER = { monthly: 1, quarterly: 3, yearly: 12 } as const;
 const ISO_DAY = /^\d{4}-\d{2}-\d{2}$/;
 const DEFAULT_SEEN = [
   { date: '11 Sep', cents: 899 },
@@ -47,6 +48,8 @@ export function CandidateEdit({
   cadence: initialCadence,
   day: initialDay,
   month: initialMonth = null,
+  reserveCents: initialReserve = null,
+  reserveText: initialReserveText,
   categoryLabel: initialCategoryLabel,
   categoryKey: initialCategoryKey,
   categoryId,
@@ -65,6 +68,10 @@ export function CandidateEdit({
   cadence?: 'monthly' | 'quarterly' | 'yearly';
   day?: number;
   month?: number | null;
+  /** The owner's own amount set aside per month; null: calculated from the amount. */
+  reserveCents?: number | null;
+  // The set-aside field as typed, kept across the category picker (an empty one too).
+  reserveText?: string;
   categoryLabel?: string;
   categoryKey?: string;
   // Set once the owner picked another category ("Wijzig"): Save stores it.
@@ -105,8 +112,13 @@ export function CandidateEdit({
   const [amountCents, setAmountCents] = useState<number | null>(initialAmountCents ?? dflt.amountCents);
   const [frequency, setFrequency] = useState(CADENCE_INDEX[initialCadence ?? dflt.cadence]);
   const [day, setDay] = useState((initialDay ?? dflt.day) != null ? dayOrdinal((initialDay ?? dflt.day)!, lang) : '');
-  // A quarterly or yearly cost is due in one month: the one it has (detected), else this month until the owner picks.
-  const [month, setMonth] = useState<number>(initialMonth ?? Number(amsterdamDay(now).slice(5, 7)));
+  // A quarterly or yearly cost is due in one month: the one it has. A cost in the plan without one opens with none chosen, so Save cannot store a month nobody
+  // knows (Clarity C6); a new cost starts on this month.
+  const [month, setMonth] = useState<number | null>(initialMonth ?? (id != null ? null : Number(amsterdamDay(now).slice(5, 7))));
+  // What is set aside per month. Empty: calculated from the amount; a typed 0 is an answer of its own (nothing is set aside, the cost counts in full when it is due).
+  const [reserveCents, setReserveCents] = useState<number | null>(initialReserve);
+  const [reserveText, setReserveText] = useState<string | undefined>(initialReserveText);
+  const [reserveError, setReserveError] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   // The demo's bare sheet shows the prototype's own contract values; a real row shows its own, a new one nothing.
   const [contract, setContract] = useState<ContractValue>(initialContract ?? (demo && id == null && initialName == null
@@ -132,7 +144,9 @@ export function CandidateEdit({
     if ((contract.end.trim() && !endIso) || (contract.start.trim() && !startIso)) return setContractError(t('enter-a-date-like-1-3-2027', lang));
     const cadence = CADENCES[frequency];
     const dueMonth = cadence === 'monthly' ? null : month;
-    await run(saveMut.mutateAsync({ ...(id != null && { id }), label: name.trim() || name0 || t('fixed-costs', 'en'), amountCents, cadence, dueDay: parseDayOfMonth(day) ?? initialDay ?? null, dueMonth, categoryId, categoryKey, type: contract.type, provider: contract.provider.trim() || null, startDate: startIso, endDate: endIso, noticeDays: contract.notice.trim() ? parseWholeNumber(contract.notice) : null, notes: contract.notes.trim() || null }), 'saved');
+    // Text that is no amount is not the same as an empty field.
+    if (cadence !== 'monthly' && ((reserveCents == null && reserveText?.trim()) || (reserveCents ?? 0) < 0)) return setReserveError(t('enter-an-amount', lang));
+    await run(saveMut.mutateAsync({ ...(id != null && { id }), label: name.trim() || name0 || t('fixed-costs', 'en'), amountCents, cadence, dueDay: parseDayOfMonth(day) ?? initialDay ?? null, dueMonth, reserveCents: cadence === 'monthly' ? null : reserveCents, categoryId, categoryKey, type: contract.type, provider: contract.provider.trim() || null, startDate: startIso, endDate: endIso, noticeDays: contract.notice.trim() ? parseWholeNumber(contract.notice) : null, notes: contract.notes.trim() || null }), 'saved');
   }
   // Delete asks first; the safe choice (Cancel) has the focus. The demo only closes and toasts.
   function onDelete() {
@@ -148,7 +162,7 @@ export function CandidateEdit({
   // "Wijzig": the category sheet's pick mode with the fixed-cost categories; a pick (or a dismiss) reopens this
   // sheet with what the owner typed so far (§5.10, §12 item 17).
   function pickCategory() {
-    const current = { id, name, amountCents: amountCents ?? undefined, cadence: CADENCES[frequency], day: parseDayOfMonth(day) ?? initialDay, month, categoryLabel, categoryKey, categoryId, seen, contract };
+    const current = { id, name, amountCents: amountCents ?? undefined, cadence: CADENCES[frequency], day: parseDayOfMonth(day) ?? initialDay, month, reserveCents, reserveText, categoryLabel, categoryKey, categoryId, seen, contract };
     openSheet('category-pick', {
       group: 'fixed',
       selectedKey: categoryKey,
@@ -184,6 +198,14 @@ export function CandidateEdit({
         </FieldShell>
       )}
       <TextField label={t('day', lang)} value={day} onChangeText={setDay} />
+      {frequency > 0 && (
+        <FieldShell label={t('set-aside-per-month', lang)}>
+          <AmountInput label={t('set-aside-per-month', lang)} valueCents={reserveCents} initialText={reserveText} placeholderCents={Math.round((amountCents ?? 0) / MONTHS_PER[CADENCES[frequency]])}
+            onChange={(c, text) => { setReserveCents(c); setReserveText(text); setReserveError(null); }} />
+          <Txt style="meta" color={color['ink-2']} textStyle={{ marginTop: 4 }}>{t('calculated-automatically-adjust-if-you-like', lang)}</Txt>
+          {reserveError ? <Txt style="meta" color={color.over} textStyle={{ marginTop: 6 }}>{reserveError}</Txt> : null}
+        </FieldShell>
+      )}
       <FieldShell label={t('category', lang)}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
           <Chip label={trStored(categoryLabel, lang)} />

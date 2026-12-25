@@ -162,7 +162,7 @@ describe('the demo', () => {
     expect(m.explain!.instalments.every((i) => i.date >= m.cycle!.start && i.date <= m.cycle!.end)).toBe(true);
   });
 
-  test('Plan still says 1.830 in 14 items and 165 set aside', async () => {
+  test('Plan still says 1.830 in 14 items', async () => {
     mockDb = makeTestDb().db;
     await seedDemo(mockDb, null);
     useSession.setState({ demo: true, state: null, lang: 'en' });
@@ -171,7 +171,7 @@ describe('the demo', () => {
       const { result } = await renderHook(() => usePlan(), { wrapper: ({ children }: { children: ReactNode }) => createElement(QueryClientProvider, { client }, children) });
       await waitFor(() => expect(result.current.data).toBeDefined());
       const value = (key: string) => result.current.data!.rows.find((r) => r.key === key)?.value;
-      expect([value('fixed'), value('provisions')]).toEqual(['€1,830 per month, 14 items', '€165 per month']);
+      expect(value('fixed')).toBe('€1,830 per month, 14 items');
     } finally {
       useSession.setState({ demo: false, state: null, lang: 'en' });
     }

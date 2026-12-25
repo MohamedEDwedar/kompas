@@ -8,16 +8,22 @@ import { SectionHeader } from '@/components/SectionHeader';
 import { List } from '@/components/List';
 import { ListRow } from '@/components/ListRow';
 import { ProgressBar } from '@/components/charts/ProgressBar';
-import { PrivateChip, SharedMarker } from '@/components/SharedMarker';
-import { useTheme } from '@/lib/theme';
+import { SharedMarker } from '@/components/SharedMarker';
+import { HealthBlock } from '@/components/HealthBlock';
+import { HealthEmpty } from '@/components/HealthEmpty';
+import { useTheme, categoryColor } from '@/lib/theme';
 import { useSession } from '@/state/session';
 import { useOverlay } from '@/state/overlay';
 import { useGoals } from '@/hooks/useGoals';
+import { useHealth } from '@/hooks/useHealth';
 import { t } from '@/i18n';
 import { formatCents } from '@/lib/money';
 
-// prototype/parts/3-scan-plan.html:155-167 Screen/PlanGoals.
-export function PlanGoals() {
+const FRAMES = ['shared', 'nopayday', 'empty'];
+
+// prototype Screen/PlanSavings, -Shared, -NoPayday, -Empty (Clarity C6): the Buffer, the goals after it and, under them, the financial health (the old
+// Goals and Health pages in one). Health without figures says why, with one button.
+export function PlanSavings() {
   const router = useRouter();
   const lang = useSession((s) => s.lang);
   const demo = useSession((s) => s.demo);
@@ -25,11 +31,12 @@ export function PlanGoals() {
   const { color, category, radius, space } = useTheme();
   const openSheet = useOverlay((s) => s.openSheet);
   const { data: model } = useGoals();
+  const { data: health } = useHealth();
 
   if (!model) return null;
 
   return (
-    <View testID={`screen-plan-goals${demo && state === 'shared' ? '-shared' : ''}`} style={{ flex: 1, backgroundColor: color.paper }}>
+    <View testID={`screen-plan-savings${demo && state && FRAMES.includes(state) ? `-${state}` : ''}`} style={{ flex: 1, backgroundColor: color.paper }}>
       <ScreenHeader back={{ label: t('plan', lang), onPress: () => goBack(router, '/plan') }} />
       <ScrollView contentContainerStyle={{ paddingHorizontal: space.screen, paddingBottom: 24 }}>
         <Txt style="title" textStyle={{ marginTop: 4 }}>{t('savings', lang)}</Txt>
@@ -69,6 +76,16 @@ export function PlanGoals() {
               onPress={g.marker || g.priv ? () => openSheet('share-item', { type: 'goal', localId: g.id, edit: g.edit ? { sheet: 'goal', props: { edit: g.edit } } : undefined }) : undefined} />
           ))}
         </List>
+
+        {health && (
+          <>
+            {/* The explanation is of the figures, so only with them. */}
+            <SectionHeader title={t('health', lang)} link={health.cards.length > 0 ? { label: t('how-is-this-calculated', lang), onPress: () => openSheet('explain', { kind: 'health' }) } : undefined} />
+            {health.empty ? <HealthEmpty reason={health.empty} /> : health.cards.map((c) => (
+              <HealthBlock key={c.label} value={c.value} glyph={c.glyph} tone={c.tone} title={c.label} meaning={c.meaning} points={c.series} color={categoryColor(c.colorKey)} />
+            ))}
+          </>
+        )}
       </ScrollView>
     </View>
   );

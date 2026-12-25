@@ -1,22 +1,7 @@
-import { eq } from 'drizzle-orm';
 import type { Db } from '../db';
-import { calendarEvents, provisions } from '../schema';
+import { calendarEvents } from '../schema';
 
-export interface ProvisionRow {
-  id: number;
-  label: string;
-  annualAmountCents: number;
-  monthlySetAsideCents: number;
-  nextDue: string | null;
-  covered: boolean;
-  kind: 'kosten' | 'inkomen' | 'admin'; // not a category key
-}
-
-export async function listProvisions(db: Db): Promise<ProvisionRow[]> {
-  const rows = await db.select().from(provisions).where(eq(provisions.active, 1));
-  return rows.map((p) => ({ id: p.id, label: p.label, annualAmountCents: p.annualAmountCents, monthlySetAsideCents: p.monthlySetAsideCents, nextDue: p.nextDue, covered: !!p.covered, kind: p.kind }));
-}
-
+// The table `provisions` itself has no reader or writer here any more: migration 0045 made its rows yearly fixed costs and incomes (Clarity C6).
 export interface CalendarEventRow {
   id: number;
   label: string;
@@ -24,12 +9,10 @@ export interface CalendarEventRow {
   day: number | null;
   typicalAmountCents: number | null;
   kind: 'cost' | 'income' | 'admin';
-  showInProvisions: boolean;
 }
 
-// PlanProvisions' MonthStrip dots and "Gebeurtenissen" list (income rows like Vakantiegeld sit here,
-// not in `provisions` — fixture.ts's calendarEvents table).
+/** The seeded Dutch calendar: what is left of it are the income and admin reminders (get_calendar). */
 export async function listCalendarEvents(db: Db): Promise<CalendarEventRow[]> {
   const rows = await db.select().from(calendarEvents);
-  return rows.map((e) => ({ id: e.id, label: e.label, month: e.month, day: e.day, typicalAmountCents: e.typicalAmountCents, kind: e.kind, showInProvisions: !!e.showInProvisions }));
+  return rows.map((e) => ({ id: e.id, label: e.label, month: e.month, day: e.day, typicalAmountCents: e.typicalAmountCents, kind: e.kind }));
 }
