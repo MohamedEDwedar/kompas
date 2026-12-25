@@ -139,3 +139,7 @@ export const linkPayment = (db: Db, shareId: string, transactionId: number): Pro
   await setSettleRow(db, p.settleId, transactionId);
   return true;
 });
+
+/** 3b, point 5: not built yet. */
+export const settlesUp = async (_db: Db, _p: { kind: 'income' | 'commitment'; id: number }, _now: Date): Promise<boolean> => false;
+export const keepInPlan = async (_db: Db, _p: { kind: 'income' | 'commitment'; id: number }): Promise<void> => {};

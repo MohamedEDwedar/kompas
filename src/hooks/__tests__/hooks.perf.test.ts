@@ -57,6 +57,9 @@ import { slugify } from '@/lib/slug';
 import { loadAnalyticsInput } from '@/data/repos/analytics';
 import { loadCycleInputs } from '@/data/repos/engineInputs';
 import { categoryActualsMany, loadCycleInputsMany } from '@/data/repos/cycleBatch';
+import { moneySharesJson } from '@/data/repos/moneyShare';
+import { shareDeltasJson, SHARED_ORDERS } from '@/data/repos/myShare';
+import { sql } from 'drizzle-orm';
 import { cycleFor } from '@/engine/cycle';
 import { useSession, type Lang } from '@/state/session';
 import type { Db } from '@/data/db';
@@ -525,8 +528,8 @@ test('your share with 2 000 shared purchases: Today, Plan, Due, a budget and Mon
       return sum;
     });
   };
-  const alone = new Map<string, number>();
-  for (const [name, hook, budgetMs] of screens) alone.set(name, (await read(name, hook, budgetMs)).stmts);
+  const alone = new Map<string, Timing>();
+  for (const [name, hook, budgetMs] of screens) alone.set(name, await read(name, hook, budgetMs));
   await clearHousehold(seed.db);
   await createHouseholdRow(seed.db, { name: 'Thuis', myMemberId: 'me', now: NOW });
   await addMember(seed.db, { id: 'me', name: 'Mo', color: 'brand', publicKey: 'AAAA', joinedAt: '2021-01-01T00:00:00.000Z' });
@@ -546,12 +549,19 @@ test('your share with 2 000 shared purchases: Today, Plan, Due, a budget and Mon
     if (i % 33 === 2) settle.run(`s${i}`, c, d, id);
   }))();
   try {
+    // Measured all before anything is judged: a failure names every read, and what the corrections alone cost.
+    const slow: string[] = [], told: string[] = [];
+    const judge = (name: string, t: Timing, budgetMs: number) => { const line = `${name}: ${t.cost.toFixed(1)} of ${(budgetMs * SCALE * t.load).toFixed(1)} ms`; told.push(line); if (t.cost > budgetMs * SCALE * t.load) slow.push(line); };
+    const { window: w } = resolvePeriod(LAST, { payday: 24, today: '2026-09-28', firstBooking: '2021-10-01' });
+    for (const [name, value] of [['purchases', shareDeltasJson(w.start, w.end)], ['orders', SHARED_ORDERS], ['Money', moneySharesJson(w.start, w.end)], ['Money, a year', moneySharesJson(addDays(w.end, -365), w.end)]] as const) judge(`corrections (${name})`, await timeFn(name, () => seed.db.values(sql`select ${value}`)), BUDGET.pageMs);
     for (const [name, hook, budgetMs] of screens) {
       const t = await read(name, hook, budgetMs);
-      record(`${name} (2 000 shared purchases)`, 'en', t, budgetMs, { budgetStmts: alone.get(name) });
-      expect([name, t.stmts]).toEqual([name, alone.get(name)]);
-      expect(t.cost).toBeLessThanOrEqual(budgetMs * SCALE * t.load);
+      record(`${name} (2 000 shared purchases)`, 'en', t, budgetMs, { budgetStmts: alone.get(name)!.stmts });
+      expect([name, t.stmts]).toEqual([name, alone.get(name)!.stmts]);
+      judge(`${name}, ${alone.get(name)!.cost.toFixed(1)} alone`, t, budgetMs);
     }
+    if (slow.length) printReport(told.join('\n'));
+    expect(slow).toEqual([]);
     // The rollover reads all periods at once.
     const all = Array.from({ length: 60 }, (_, n) => { const d = new Date(NOW); d.setUTCDate(10); d.setUTCMonth(d.getUTCMonth() - n); return cycleFor(24, d); });
     const t = await within(BUDGET.rolloverMs, () => timeFn('loadCycleInputsMany', async () => { await loadCycleInputsMany(seed.db, all); await categoryActualsMany(seed.db, all); }, 3));

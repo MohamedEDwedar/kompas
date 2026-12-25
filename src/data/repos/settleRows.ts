@@ -117,3 +117,7 @@ export async function forgetPayer(db: Db, memberId: string, transactionId: numbe
   const left = known.filter((a) => !undone(a)).map((a) => ({ ...a, by: a.by.filter((x) => x !== shareId) })).filter((a) => a.by.length);
   if (left.length) await setSetting(db, PAYER + memberId, left); else await deleteSetting(db, PAYER + memberId);
 }
+
+/** 3b, point 5: not built yet. */
+export interface PlannedPayment { kind: 'income' | 'commitment'; id: number; label: string; amountCents: number; cadence: string; members: { id: string; name: string }[] }
+export const paymentsInPlan = async (_db: Db): Promise<PlannedPayment[]> => [];
