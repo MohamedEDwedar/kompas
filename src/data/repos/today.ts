@@ -5,6 +5,7 @@ import { log } from '@/lib/log';
 import { getClock } from '@/lib/clock';
 import { daysBetween, monthsAgo } from '@/lib/dateMath';
 import type { Cycle } from '@/engine/cycle';
+import { inDayBars, parseShareDeltas, shareDeltasJson } from './myShare';
 import { setSetting } from './settings';
 
 /*
@@ -81,21 +82,27 @@ export async function firstUnknownLiability(db: Db): Promise<UnknownLiability | 
 
 /**
  * The DayBars: variable spend per day of the cycle up to `today` — debits in a budgeted category that are neither
- * income nor a fixed cost (engine/daily.ts dailySpendCents, as one GROUP BY instead of every cycle row into JS).
+ * income nor a fixed cost (engine/daily.ts dailySpendCents, as one GROUP BY instead of every cycle row into JS), at your
+ * share of what is shared. A day on which less came to count than before has no bar.
  */
 export async function dailySpend(db: Db, cycleStart: string, today: string): Promise<number[]> {
   const days = Math.max(0, daysBetween(cycleStart, today) + 1);
   const out = new Array<number>(days).fill(0);
   if (!days) return out;
-  const rows = await db.values<[string, number]>(sql`select substr(t.booking_date, 1, 10), -sum(t.amount_cents) from transactions t join categories c on c.id = t.category_id
+  const rows = await db.values<[string | null, unknown]>(sql`select substr(t.booking_date, 1, 10), -sum(t.amount_cents) from transactions t join categories c on c.id = t.category_id
     where t.booking_date >= ${cycleStart} and t.booking_date <= ${`${today}￿`} and t.amount_cents < 0 and t.income_source_id is null and t.commitment_id is null
       and c.kind = 'variable'
-    group by substr(t.booking_date, 1, 10)`);
-  for (const [day, cents] of rows as unknown as [string, number][]) {
+    group by substr(t.booking_date, 1, 10)
+    union all select null, ${shareDeltasJson(cycleStart, today)}`);
+  const add = (day: string, cents: number) => {
     const i = daysBetween(cycleStart, day);
-    if (i >= 0 && i < days) out[i] += Number(cents);
+    if (i >= 0 && i < days) out[i] += cents;
+  };
+  for (const [day, value] of rows as unknown as [string | null, unknown][]) {
+    if (day != null) add(day, Number(value));
+    else for (const d of parseShareDeltas(value).filter(inDayBars)) add(d.day, d.cents);
   }
-  return out;
+  return out.map((cents) => Math.max(0, cents));
 }
 
 /**

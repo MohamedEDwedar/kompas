@@ -126,23 +126,68 @@ export function deriveRemaining(orders: OwedOrder[], payments: Payment[], refund
 /** Every payment is explained by an order that was refunded: with no order left, nothing is owed, and that is known. */
 export const allRefunded = (payments: Payment[], refunded: RefundedOrder[]): boolean => payments.length > 0 && divide([], payments, refunded).lost === 0;
 
-export interface PartsChange { day: string; amountCents: number; othersCents: number }
-/** C8, not built yet. */
-export const yourParts = (parts: readonly Instalment[], _changes: readonly PartsChange[]): (Instalment & { bankCents: number })[] => parts.map((p) => ({ ...p, bankCents: p.amountCents }));
+// ---- A shared order: your part of each instalment (Clarity C8) -----------------------------------------
 
+/** What one entry of a shared order's split changed, on its day: the amount that is shared, and what the others have of it. The first is the split it was shared with. */
+export interface PartsChange { day: string; amountCents: number; othersCents: number }
+/** An instalment of a shared order: your part of it, and what the bank takes. */
+export interface SharedPart extends Instalment { bankCents: number }
+
+const total = (cents: readonly number[]): number => cents.reduce((a, c) => a + c, 0);
+/** `cents` over the parts in proportion to them, to the cent (largest remainder, the earliest first). Never more than a part holds, for at most their sum. */
+function inProportion(cents: number, parts: readonly number[]): number[] {
+  const all = total(parts);
+  if (all <= 0) return parts.map(() => 0);
+  const out = parts.map((p) => Math.floor((cents * p) / all)), rest = parts.map((p, i) => cents * p - out[i] * all);
+  let left = cents - total(out);
+  for (const i of parts.map((_, n) => n).sort((a, b) => rest[b] - rest[a] || a - b)) if (left-- > 0) out[i]++;
+  return out;
+}
+
+/**
+ * Your part of each instalment: the instalment less what the others have of it, in proportion. The parts add up to the order less what the others owe of it as it
+ * stands now. Another division, or no longer shared, changes only the parts from its own day on: those before it stay as they were counted. What those cannot hold
+ * (the others had more of the earlier parts than they have of the whole now) is an entry of its own on the day of the change, which the bank knows nothing of.
+ * Money back leaves the division as it is; the table was lowered with the order.
+ */
+export function yourParts(parts: readonly Instalment[], changes: readonly PartsChange[]): SharedPart[] {
+  const bank = parts.map((p) => p.amountCents);
+  const price = total(changes.map((c) => c.amountCents)); // of the split as it stands: the order as the table has it
+  let off: number[] | null = null; // the others' part of each instalment
+  const apart: SharedPart[] = [];
+  let shared = 0, others = 0;
+  for (const c of changes) {
+    shared += c.amountCents;
+    others += c.othersCents;
+    if (shared <= 0) continue; // cancelled: when it goes on after all, the others have the part they had
+    const owed = Math.min(total(bank), Math.max(0, Math.round((others * price) / shared)));
+    if (!off) { off = inProportion(owed, bank); continue; }
+    const have = total(off) - total(apart.map((x) => x.amountCents));
+    if (owed === have) continue;
+    const next = parts.flatMap((p, i) => (p.due >= c.day ? [i] : [])), room = next.map((i) => bank[i]);
+    const held = total(next.map((i) => off![i])) + owed - have;
+    const fits = Math.max(0, Math.min(held, total(room)));
+    const spread = inProportion(fits, room);
+    next.forEach((i, n) => { off![i] = spread[n]; });
+    if (held !== fits) apart.push({ due: c.day, amountCents: fits - held, bankCents: 0 });
+  }
+  return [...parts.map((p, i) => ({ ...p, amountCents: p.amountCents - (off?.[i] ?? 0), bankCents: p.amountCents })), ...apart];
+}
+
+interface OrderPart extends Instalment { merchant: string; /** Of a shared order: what the bank takes, where `amountCents` is your part of it. */ bankCents?: number }
 export interface LiabilityFacts {
   id: number; label: string;
   balanceKnown: boolean; balanceCents: number;
   instalmentCents: number | null; dueDay: number | null;
-  schedule: { merchant: string; due: string; amountCents: number; bankCents?: number }[];
+  schedule: OrderPart[];
   /** The same parts per order, with what is still open of it: Due and the Agenda list what has not been paid. */
-  orders?: { amountCents: number; remainingCents: number; parts: { merchant: string; due: string; amountCents: number; bankCents?: number }[] }[];
+  orders?: { amountCents: number; remainingCents: number; parts: OrderPart[] }[];
 }
 export interface DueInstalment { liabilityId: number; label: string; date: string; amountCents: number }
 
 /**
- * Every instalment due inside the cycle, paid or not (like the fixed costs due): the purchases' tables; for a liability with no table the
- * learned instalment on its due day, while something is owed or the balance is unknown. A table wins over the learned amount.
+ * Every instalment due inside the cycle, paid or not (like the fixed costs due): the purchases' tables, a shared order's at your part; for a liability with no table
+ * the learned instalment on its due day, while something is owed or the balance is unknown. A table wins over the learned amount.
  */
 export function instalmentsDue(ls: LiabilityFacts[], cycle: Cycle): DueInstalment[] {
   const out: DueInstalment[] = [];

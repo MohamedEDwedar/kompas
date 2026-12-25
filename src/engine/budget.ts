@@ -43,7 +43,8 @@ export interface CommitmentRow {
   certain?: boolean;
   estimate?: boolean; // a yearly cost no bank payment can be matched to: set aside for, never a bill due
   matchable?: boolean; // the bank can link a debit to it: it has a bank's merchant key (not a typed, converted or seeded cost, nor a partner's line)
-  othersCents?: number; // C8, not read yet
+  // C8: what the others have of its debits in this period that were shared as payments by themselves (repos/myShare.ts withOthers); below zero when they gave a part back. Of this period only: the amount above is what the next bill takes.
+  othersCents?: number;
 }
 export interface CycleInputs {
   cycle: Cycle;
@@ -63,12 +64,12 @@ export interface CycleInputs {
 export interface CycleQuantities {
   incomeExpectedCents: number;
   incomeReceivedCents: number;
-  fixedDueCents: number;
+  fixedDueCents: number; // less the others' part of what was paid (othersCents)
   fixedPaidCents: number;
   fixedRemainingCents: number;
   fixedForLeftCents: number; // what Left to spend takes off in full: the sum of fixedForLeft
-  fixedForLeft: { id: number; label: string; amountCents: number }[]; // the monthly costs due, and of the quarterly and yearly ones what no reserve covers, by due date
-  unreservedCents: number; // of fixedForLeftCents: what bills due in this period need beside their reserves (unreservedOf)
+  fixedForLeft: { id: number; label: string; amountCents: number }[]; // the monthly costs due, and of the quarterly and yearly ones what no reserve covers, by due date; each less the others' part of what was paid, so it can be below zero
+  unreservedCents: number; // of fixedForLeftCents: what only this period has. What bills due in it need beside their reserves (unreservedOf), less the others' part of what was paid
   reserveCents: number; // of the quarterly and yearly fixed costs
   setAsideCents: number; // reserveCents and provisionsMonthlyCents
   remaining: { id: number; label: string; amountCents: number; dueDate: string; categoryKey: string }[]; // unpaid, by due date
@@ -206,17 +207,22 @@ export function cycleQuantities(i: CycleInputs): CycleQuantities {
       : null);
     return d ? [{ c, d }] : [];
   }).sort((a, b) => a.d.localeCompare(b.d));
-  const fixedDueCents = due.reduce((a, x) => a + x.c.amountCents, 0);
+  const off = (c: CommitmentRow) => c.othersCents ?? 0;
+  const othersCents = i.commitments.reduce((a, c) => a + off(c), 0);
+  const fixedDueCents = due.reduce((a, x) => a + x.c.amountCents, 0) - othersCents;
   // Left to spend takes a quarterly or yearly cost as its reserve. One that sets nothing aside this period (its contract
   // is over, or the owner typed 0) counts in full instead, else it would be in no term at all. A bill also counts, in its own
   // period, for what its reserves do not cover, in its first year or with less typed than its share: else Left to spend offers money that a known bill needs.
-  let unreservedCents = 0;
+  let unreservedCents = 0 - othersCents; // never -0
   const fixedForLeft = due.flatMap(({ c }) => {
-    if (c.cadence === 'monthly' || reserveOf(c, i.cycle) === 0) return [{ id: c.id, label: c.label, amountCents: c.amountCents }];
+    if (c.cadence === 'monthly' || reserveOf(c, i.cycle) === 0) return [{ id: c.id, label: c.label, amountCents: c.amountCents - off(c) }];
     const amountCents = unreservedOf(c, i.cycle);
     unreservedCents += amountCents;
-    return amountCents > 0 ? [{ id: c.id, label: c.label, amountCents }] : [];
+    return amountCents !== off(c) ? [{ id: c.id, label: c.label, amountCents: amountCents - off(c) }] : [];
   });
+  // What the others have of a payment comes off its cost in the period of the payment, also when no bill of that cost falls due in it.
+  const dueIds = new Set(due.map((x) => x.c.id));
+  fixedForLeft.push(...i.commitments.filter((c) => off(c) !== 0 && !dueIds.has(c.id)).map((c) => ({ id: c.id, label: c.label, amountCents: -off(c) })));
   const fixedForLeftCents = fixedForLeft.reduce((a, r) => a + r.amountCents, 0);
   const reserveCents = i.commitments.reduce((a, c) => a + reserveOf(c, i.cycle), 0);
   const setAsideCents = reserveCents + i.provisionsMonthlyCents;

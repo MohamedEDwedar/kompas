@@ -16,7 +16,8 @@ import { endSplitOf } from './split';
 import { deleteSetting, getSetting, setSetting } from './settings';
 import { atomic } from '../atomic';
 import { afterLiabilityChange } from './liabilityLedger';
-import { scheduleOf as scheduleFromPlan, spreadOver, type LiabilityFacts } from '@/engine/outstanding';
+import { scheduleOf as scheduleFromPlan, spreadOver, yourParts, type LiabilityFacts } from '@/engine/outstanding';
+import { parseSharedOrders, SHARED_ORDERS } from './myShare';
 
 export interface LiabilityRow {
   id: number;
@@ -297,16 +298,18 @@ export async function deletePurchase(db: Db, id: number): Promise<void> {
   });
   await afterLiabilityChange(db, p.liabilityId, getClock()());
 }
-/** What the engine needs per liability to count the instalments due in a cycle. */
+/** What the engine needs per liability to count the instalments due in a cycle: a shared order's at your part of them, and what the bank takes beside it. */
 export async function loadInstalmentFacts(db: Db): Promise<LiabilityFacts[]> {
-  // One statement (it runs inside every cycle read): the active liabilities with their purchases.
-  const rows = await db.select({ l: liabilities, p: liabilityPurchases }).from(liabilities).leftJoin(liabilityPurchases, eq(liabilityPurchases.liabilityId, liabilities.id)).where(eq(liabilities.active, 1)).orderBy(liabilities.id);
+  // One statement (it runs inside every cycle read): the active liabilities with their purchases, and what was shared of those.
+  const rows = await db.select({ l: liabilities, p: liabilityPurchases, shared: sql<string | null>`${SHARED_ORDERS}` }).from(liabilities).leftJoin(liabilityPurchases, eq(liabilityPurchases.liabilityId, liabilities.id)).where(eq(liabilities.active, 1)).orderBy(liabilities.id);
+  const shared = new Map(parseSharedOrders(rows[0]?.shared).map((o) => [o.id, o.changes]));
   const byId = new Map<number, LiabilityFacts>();
   for (const { l, p } of rows) {
     let f = byId.get(l.id);
     if (!f) byId.set(l.id, (f = { id: l.id, label: l.label, balanceKnown: l.balanceSource !== 'unknown', balanceCents: l.currentBalanceCents, instalmentCents: l.instalmentCents, dueDay: l.dueDay, schedule: [] }));
     if (!p) continue;
-    const parts = scheduleFromPlan({ amountCents: p.amountCents, plan: p.plan, firstDue: p.firstDue, scheduleJson: p.scheduleJson }).map((x) => ({ merchant: p.merchant, ...x }));
+    const table = scheduleFromPlan({ amountCents: p.amountCents, plan: p.plan, firstDue: p.firstDue, scheduleJson: p.scheduleJson }), changes = shared.get(p.id);
+    const parts = (changes && table.length ? yourParts(table, changes) : table).map((x) => ({ merchant: p.merchant, ...x }));
     f.schedule.push(...parts);
     (f.orders ??= []).push({ amountCents: p.amountCents, remainingCents: p.remainingCents, parts });
   }

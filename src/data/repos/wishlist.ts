@@ -1,4 +1,4 @@
-import { and, asc, eq, gte, lte } from 'drizzle-orm';
+import { and, asc, eq, gte, lte, sql, type SQL } from 'drizzle-orm';
 import { COOLOFF_DAYS, decideAfter, extendDecide, type WishRow } from '@/engine/wishlist';
 import { amsterdamDay } from '@/lib/dates';
 import { getSetting } from './settings';
@@ -16,6 +16,14 @@ export interface WishlistRow {
   status: 'parked' | 'bought' | 'dropped';
   createdAt: string;
 }
+
+/**
+ * A condition on `wishlist`: not a wish that another member of the household marked as bought. They pay for it, so it is no spending here. The clock of the row's
+ * `status` says who wrote it last; one from before the wish was decided is of an earlier status, and the decision is this phone's own (sharing was off then).
+ */
+export const OWN_WISH: SQL = sql`not exists (select 1 from share_links l join share_fields f on f.share_id = l.share_id and f.field = 'status'
+  where l.entity_type = 'wish' and l.local_id = wishlist.id and substr(f.hlc, 21) <> (select my_member_id from share_household limit 1)
+    and cast(substr(f.hlc, 1, 13) as integer) >= 1000 * strftime('%s', wishlist.decided_at))`;
 
 export async function listWishlist(db: Db): Promise<WishlistRow[]> {
   const rows = await db

@@ -43,15 +43,17 @@ type Order = NonNullable<LiabilityFacts['orders']>[number];
 /**
  * One order's parts by day, each with what of it is still open: what was paid of the order (its amount less its remainder) comes off
  * its earliest parts, and an order with no remainder has nothing open, whatever its table adds up to (costs, a lowered amount). It
- * goes by the order's own remainder, never the provider's balance, which a typed figure or an older payment can bring to 0.
+ * goes by the order's own remainder, never the provider's balance, which a typed figure or an older payment can bring to 0. Of a
+ * shared order it is what the bank takes: the provider wants all of it from whoever ordered.
  */
-function openParts(o: Order): Order['parts'] {
+export function openParts(o: Order): Order['parts'] {
   const parts = [...o.parts].sort((a, b) => a.due.localeCompare(b.due));
   let paid = o.remainingCents > 0 ? Math.max(0, o.amountCents - o.remainingCents) : Infinity;
-  return parts.map((p) => {
-    const cut = Math.min(paid, p.amountCents);
+  return parts.map(({ bankCents, ...p }) => {
+    const whole = bankCents ?? p.amountCents;
+    const cut = Math.min(paid, whole);
     paid -= cut;
-    return { ...p, amountCents: p.amountCents - cut };
+    return { ...p, amountCents: whole - cut };
   });
 }
 

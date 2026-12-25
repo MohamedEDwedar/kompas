@@ -13,6 +13,8 @@ import { loadInstalmentFacts } from './liabilities';
 import { instalmentsDue } from '@/engine/outstanding';
 import type { CategoryActual } from '@/engine/cycleClose';
 import { listBudgetsWithSpend } from './budgets';
+import { parseShareDeltas, shareDeltasJson, shareTerms, withOthers } from './myShare';
+import { OWN_WISH } from './wishlist';
 import { getClock } from '@/lib/clock';
 import { applyShares, parseSplitData, settledToPayer, SPLIT_JSON } from '@/sharing/yourShare';
 
@@ -80,12 +82,12 @@ export async function loadCycleInputs(db: Db, cycle: Cycle): Promise<CycleInputs
     (select coalesce(-sum(t.amount_cents), 0) from transactions t join categories k on k.id = t.category_id where t.booking_date >= ${s} and t.booking_date <= ${e} and ${VARIABLE_SPEND}),
     (select coalesce(sum(amount_cents), 0) from cash_log where spent_at >= ${w.from} and spent_at < ${w.to}),
     (select coalesce(-sum(t.amount_cents), 0) from transactions t join categories k on k.id = t.category_id where t.booking_date >= ${s} and t.booking_date <= ${e} and k.key = ${CATEGORY_KEY.cash} and t.commitment_id is null),
-    (select coalesce(sum(amount_cents), 0) from wishlist where status = 'bought' and transaction_id is null and decided_at >= ${w.from} and decided_at < ${w.to}),
+    (select coalesce(sum(amount_cents), 0) from wishlist where status = 'bought' and transaction_id is null and decided_at >= ${w.from} and decided_at < ${w.to} and ${OWN_WISH}),
     (select sum(balance_cents) from accounts where in_budget = 1 and balance_cents is not null),
     (select coalesce(sum(monthly_set_aside_cents), 0) from provisions where active = 1),
     (select coalesce(sum(monthly_contribution_cents), 0) from goals where active = 1),
     (select coalesce(sum(current_balance_cents), 0) from liabilities where active = 1),
-    ${SPLIT_JSON}`);
+    ${SPLIT_JSON}, ${shareDeltasJson(s, e)}`);
   const [received, variable, cash, atm, boughtWishes, balance, provisionsMonthly, savingsMonthly, liabilitiesOutstanding] = (v as unknown as (number | null)[]).slice(0, 9).map((x) => (x == null ? null : Number(x)));
   let commitments: CycleInputs['commitments'] = fixed.map(commitmentOf);
   let paidCommitmentIds = fixed.filter((r) => !!r[14]).map((r) => r[0]);
@@ -96,20 +98,22 @@ export async function loadCycleInputs(db: Db, cycle: Cycle): Promise<CycleInputs
     commitments = a.commitments;
     paidCommitmentIds = [...paidCommitmentIds, ...a.paidSyntheticIds];
   }
+  // The same for the shared purchases and the settle-ups (C8): the rows count in full above, the corrections come on top.
+  const share = shareTerms(parseShareDeltas((v as unknown as unknown[])[10]));
   return {
     cycle,
     incomes: incomes.map((r) => ({ id: r.id, amountCents: r.amountCents, cadence: r.cadence, anchorDate: r.anchorDate, dayOfMonth: r.dayOfMonth, month: r.month, isPrimary: !!r.isPrimary })),
-    commitments,
+    commitments: withOthers(commitments, share.ofCosts),
     paidCommitmentIds,
-    receivedIncomeCents: received ?? 0,
+    receivedIncomeCents: (received ?? 0) + share.receivedCents,
     provisionsMonthlyCents: provisionsMonthly ?? 0,
     savingsTargetCents: savingsMonthly ?? 0,
     // Variable spend: debits in variable categories that are not a fixed cost; a refund there, or one filed under Refund, lowers it. §15.14: once
     // the cycle has cash logs, the ATM withdrawals (category contant) that paid for them leave variable spend — the
     // logs say where the cash went; without logs the withdrawal is the only trace and stays.
-    variableSpentCents: Math.max(0, (variable ?? 0) - (cash ? atm ?? 0 : 0)),
+    variableSpentCents: Math.max(0, (variable ?? 0) + share.variableCents - (cash ? (atm ?? 0) + share.cashCents : 0)),
     cashCents: cash ?? 0,
-    // A wish marked bought (6b), until its bank debit arrives.
+    // A wish the owner marked bought (6b), until its bank debit arrives.
     pendingWishesCents: boughtWishes ?? 0,
     // Pay-later instalments falling due in the cycle count like fixed costs; the purchase's own spend row no longer counts in variable spend (above).
     instalments: instalmentsDue(await loadInstalmentFacts(db), cycle).map(({ label, date, amountCents }) => ({ label, date, amountCents })),

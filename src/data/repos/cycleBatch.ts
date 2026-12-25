@@ -8,6 +8,9 @@ import type { CategoryActual } from '@/engine/cycleClose';
 import { incomeSources } from '../schema';
 import { commitmentOf, FIXED_COST_COLUMNS, VARIABLE_SPEND, type FixedCostRow } from './engineInputs';
 import { loadInstalmentFacts } from './liabilities';
+import { onFirstBudget } from './budgets';
+import { budgetShare, categoryShare, parseShareDeltas, shareDeltasJson, shareTerms, within, withOthers, type ShareDelta } from './myShare';
+import { OWN_WISH } from './wishlist';
 import { instalmentsDue } from '@/engine/outstanding';
 import { applyShares, parseSplitData, settledToPayer, SPLIT_JSON } from '@/sharing/yourShare';
 
@@ -29,6 +32,8 @@ async function perChunk<T>(cycles: Cycle[], read: (cs: Cycle[], offset: number) 
   return out;
 }
 const rowsOf = <T,>(r: unknown) => r as unknown as T[];
+/** The first and the last day of these periods. */
+const spanOf = (cs: Cycle[]): [string, string] => [cs.reduce((a, c) => (c.start < a ? c.start : a), cs[0].start), cs.reduce((a, c) => (c.end > a ? c.end : a), cs[0].end)];
 
 /** loadCycleInputs for many periods: six statements whatever their number. */
 export async function loadCycleInputsMany(db: Db, cycles: Cycle[]): Promise<CycleInputs[]> {
@@ -43,9 +48,10 @@ export async function loadCycleInputsMany(db: Db, cycles: Cycle[]): Promise<Cycl
     (select coalesce(sum(monthly_set_aside_cents), 0) from provisions where active = 1),
     (select coalesce(sum(monthly_contribution_cents), 0) from goals where active = 1),
     (select coalesce(sum(current_balance_cents), 0) from liabilities where active = 1),
-    ${SPLIT_JSON}`));
+    ${SPLIT_JSON}, ${shareDeltasJson(...spanOf(cycles))}`));
   const [balance, provisions, savings, liabilities] = globals.slice(0, 4).map((v) => (v == null ? null : Number(v)));
-  const sp = parseSplitData(globals[4]); // ruling 12: the splits ride on this row, no further statement
+  const sp = parseSplitData(globals[4]); // ruling 12: the splits ride on this row, no further statement; so do the corrections of the shared purchases
+  const deltas = parseShareDeltas(globals[5]);
 
   const sums = new Map<number, [number, number, number]>();
   for (const [idx, received, variable, atm] of await perChunk(cycles, async (cs, o) => rowsOf<[number, number, number, number]>(await db.values(sql`${periods(cs, o)}
@@ -69,7 +75,7 @@ export async function loadCycleInputsMany(db: Db, cycles: Cycle[]): Promise<Cycl
   for (const [idx, cash, wishes] of await perChunk(cycles, async (cs, o) => rowsOf<[number, number, number]>(await db.values(sql`${periods(cs, o)}
     select c.idx,
       (select coalesce(sum(amount_cents), 0) from cash_log where spent_at >= c.u0 and spent_at < c.u1),
-      (select coalesce(sum(amount_cents), 0) from wishlist where status = 'bought' and transaction_id is null and decided_at >= c.u0 and decided_at < c.u1)
+      (select coalesce(sum(amount_cents), 0) from wishlist where status = 'bought' and transaction_id is null and decided_at >= c.u0 and decided_at < c.u1 and ${OWN_WISH})
     from c`)))) other.set(idx, [Number(cash), Number(wishes)]);
 
   const costs = fixed.map(commitmentOf);
@@ -84,15 +90,16 @@ export async function loadCycleInputsMany(db: Db, cycles: Cycle[]): Promise<Cycl
       commitments = a.commitments;
       paidCommitmentIds = [...paidCommitmentIds, ...a.paidSyntheticIds];
     }
+    const share = shareTerms(within(deltas, cycle));
     return {
       cycle,
       incomes: incomes.map((r) => ({ id: r.id, amountCents: r.amountCents, cadence: r.cadence, anchorDate: r.anchorDate, dayOfMonth: r.dayOfMonth, month: r.month, isPrimary: !!r.isPrimary })),
-      commitments,
+      commitments: withOthers(commitments, share.ofCosts),
       paidCommitmentIds,
-      receivedIncomeCents: received,
+      receivedIncomeCents: received + share.receivedCents,
       provisionsMonthlyCents: provisions ?? 0,
       savingsTargetCents: savings ?? 0,
-      variableSpentCents: Math.max(0, variable - (cash ? atm : 0)),
+      variableSpentCents: Math.max(0, variable + share.variableCents - (cash ? atm + share.cashCents : 0)),
       cashCents: cash,
       pendingWishesCents: wishes,
       instalments: instalmentsDue(facts, cycle).map(({ label, date, amountCents }) => ({ label, date, amountCents })),
@@ -106,19 +113,26 @@ export async function loadCycleInputsMany(db: Db, cycles: Cycle[]): Promise<Cycl
 export async function categoryActualsMany(db: Db, cycles: Cycle[]): Promise<CategoryActual[][]> {
   if (!cycles.length) return [];
   // The Nibud line is not part of an actual: the budget rows, in their order, and their spend.
-  const budgets = rowsOf<[number, string, string, number]>(await db.values(sql`select b.category_id, c.key, c.name, b.limit_cents from budgets b join categories c on c.id = b.category_id order by b.id`));
-  const spent = new Map<string, number>();
-  const add = (idx: number, cat: number | null, cents: number) => spent.set(`${idx}:${cat}`, (spent.get(`${idx}:${cat}`) ?? 0) + Number(cents));
+  const budgets = rowsOf<[number, string, string, number, unknown]>(await db.values(sql`select b.category_id, c.key, c.name, b.limit_cents, ${onFirstBudget(shareDeltasJson(...spanOf(cycles)))}
+    from budgets b join categories c on c.id = b.category_id order by b.id`));
+  const deltas = parseShareDeltas(budgets.find((b) => b[4] != null)?.[4]);
+  const spent = new Map<string, number>(), cash = new Map<string, number>();
   for (const [idx, cat, cents] of await perChunk(cycles, async (cs, o) => rowsOf<[number, number | null, number]>(await db.values(sql`${periods(cs, o)}
-    select c.idx, t.category_id, max(0, -coalesce(sum(t.amount_cents), 0))
+    select c.idx, t.category_id, -coalesce(sum(t.amount_cents), 0)
     from c join transactions t on t.booking_date >= c.s and t.booking_date <= c.e
     where t.commitment_id is null
-    group by c.idx, t.category_id`)))) add(idx, cat, cents);
+    group by c.idx, t.category_id`)))) spent.set(`${idx}:${cat}`, Number(cents));
   for (const [idx, cat, cents] of await perChunk(cycles, async (cs, o) => rowsOf<[number, number, number]>(await db.values(sql`${periods(cs, o)}
     select c.idx, l.category_id, coalesce(sum(l.amount_cents), 0)
     from c join cash_log l on l.spent_at >= c.u0 and l.spent_at < c.u1
-    group by c.idx, l.category_id`)))) add(idx, cat, cents);
-  return cycles.map((_c, i) => budgets.map(([categoryId, key, label, limitCents]) => ({ categoryKey: key, label, limitCents, spentCents: spent.get(`${i}:${categoryId}`) ?? 0 })));
+    group by c.idx, l.category_id`)))) cash.set(`${idx}:${cat}`, Number(cents));
+  return cycles.map((cycle, i) => {
+    const mine = within(deltas, cycle);
+    return budgets.map(([categoryId, key, label, limitCents]) => {
+      const at = `${i}:${categoryId}`;
+      return { categoryKey: key, label, limitCents, spentCents: Math.max(0, (spent.get(at) ?? 0) + budgetShare(mine, key)) + (cash.get(at) ?? 0) };
+    });
+  });
 }
 
 /** savingsMoved for many periods: one statement. */
@@ -133,19 +147,20 @@ export async function savingsMovedMany(db: Db, cycles: Cycle[]): Promise<number[
   return cycles.map((_c, i) => moved.get(i) ?? 0);
 }
 
-/** One category's spend in each period (debits less refunds, floored at 0, plus the cash noted in it): two statements per chunk. */
+/** One category's spend in each period (debits less refunds, your share of what is shared, floored at 0, plus the cash noted in it): two statements per chunk. */
 export async function categorySpendMany(db: Db, cycles: Cycle[], categoryKey: string): Promise<number[]> {
   if (!cycles.length) return [];
-  const spent = new Map<number, number>();
-  const add = (idx: number, cents: number) => spent.set(idx, (spent.get(idx) ?? 0) + Number(cents));
-  for (const [idx, cents] of await perChunk(cycles, async (cs, o) => rowsOf<[number, number]>(await db.values(sql`${periods(cs, o)}
-    select c.idx, max(0, -coalesce(sum(t.amount_cents), 0))
+  const spent = new Map<number, number>(), cash = new Map<number, number>();
+  const deltas: ShareDelta[] = [];
+  for (const [idx, cents] of await perChunk(cycles, async (cs, o) => rowsOf<[number, number | string | null]>(await db.values(sql`${periods(cs, o)}
+    select c.idx, -coalesce(sum(t.amount_cents), 0)
     from c join transactions t on t.booking_date >= c.s and t.booking_date <= c.e join categories k on k.id = t.category_id and k.key = ${categoryKey}
     where k.kind <> 'variable' or t.commitment_id is null
-    group by c.idx`)))) add(idx, cents);
+    group by c.idx
+    union all select -1, ${shareDeltasJson(...spanOf(cs))}`)))) if (idx < 0) deltas.push(...parseShareDeltas(cents)); else spent.set(idx, Number(cents));
   for (const [idx, cents] of await perChunk(cycles, async (cs, o) => rowsOf<[number, number]>(await db.values(sql`${periods(cs, o)}
     select c.idx, coalesce(sum(l.amount_cents), 0)
     from c join cash_log l on l.spent_at >= c.u0 and l.spent_at < c.u1 join categories k on k.id = l.category_id and k.key = ${categoryKey}
-    group by c.idx`)))) add(idx, cents);
-  return cycles.map((_c, i) => spent.get(i) ?? 0);
+    group by c.idx`)))) cash.set(idx, Number(cents));
+  return cycles.map((cycle, i) => Math.max(0, (spent.get(i) ?? 0) + categoryShare(within(deltas, cycle), categoryKey)) + (cash.get(i) ?? 0));
 }
