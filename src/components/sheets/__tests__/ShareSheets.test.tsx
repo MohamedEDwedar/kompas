@@ -141,6 +141,21 @@ test('Send file exports through the file carrier and closes; a phone without a k
   await waitFor(() => expect(useOverlay.getState().toast?.text).toBe("Couldn't make the file. Try again."));
 });
 
+test.each([
+  ['en', '3 changes for \u2068Sara\u2069', 'Shared costs', '2 changes', 'Settle-ups', 'Nothing new.'],
+  ['nl', '3 wijzigingen voor \u2068Sara\u2069', 'Gedeelde kosten', '2 wijzigingen', 'Afrekeningen', 'Niets nieuws.'],
+] as [Lang, string, string, string, string, string][])('C8: Send changes names a shared cost and a settle-up that wait (%s)', async (lang, total, costs, two, settles, nothing) => {
+  await household();
+  useSession.setState({ lang });
+  await mockDb.insert(shareOutbox).values(([['split', 's1'], ['split', 's2'], ['settle', 'p1']] as const).map(([type, shareId], i) => ({ id: `o${i}`, record: JSON.stringify({ entity: { type, shareId } }), createdAt: 'x' })));
+  const r = await renderSheet(<ShareSend />);
+  expect(r.getByText(total)).toBeTruthy();
+  expect(r.getByText(costs)).toBeTruthy();
+  expect(r.getByText(two)).toBeTruthy();
+  expect(r.getByText(settles)).toBeTruthy();
+  expect(r.queryByText(nothing)).toBeNull();
+});
+
 test('a member: Save renames and recolours; Remove asks first, then removes with a new key', async () => {
   await household();
   const id = 'a'.repeat(32);

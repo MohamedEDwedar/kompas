@@ -6,6 +6,7 @@ import { decodeBatch, encodeBatch } from '../../../batch';
 import { confirmJoin, confirmPairing, createHousehold, inviteCode, joinFromQr, loadKeys, pendingJoin } from '../../../household';
 import { recordLocalChange } from '../../../record';
 import { getHousehold, setSharedType } from '../../../repo';
+import { withShareLock } from '../../../sync';
 import { NOW } from '../../../testHelpers';
 import { exportChanges, importFile } from '..';
 import { importBytes, packFile, unpackFile } from '../receive';
@@ -87,6 +88,22 @@ test('C12: a file with new batch ids but nothing new applies nothing (the count 
   mockFiles.set('mem:///again.kompas', packFile(again));
   const rr = await on(b, () => importBytes(b.db, packFile(again), NOW));
   expect(rr).toMatchObject({ applied: 0, alreadySeen: 0 });
+});
+
+test('C8: an opened file waits for whoever is writing shared records, then applies', async () => {
+  const { a, b } = await twoPairedPhones();
+  await addWish(a, 'Bike');
+  const file = (await exportOf(a))!;
+  let release = () => {};
+  const gate = new Promise<void>((r) => { release = r; });
+  const writer = withShareLock(() => gate);
+  const opened = importInto(b, file.uri);
+  await new Promise((r) => setTimeout(r, 200));
+  expect(await labels(b)).toEqual([]);
+  release();
+  await writer;
+  expect((await opened).applied).toBeGreaterThan(0);
+  expect(await labels(b)).toEqual(['Bike']);
 });
 
 test("another household's file is refused and changes nothing", async () => {
