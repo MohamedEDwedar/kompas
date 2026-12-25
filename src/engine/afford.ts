@@ -98,8 +98,8 @@ export interface AffordFacts {
   atBank: readonly { commitmentId: number; cents: number }[]; // the shared costs that this member pays: what the bank debits, where `inputs` has their share
   credits: readonly { incomeId: number; day: string }[]; // the incomes booked in the last EARLY_DAYS
 }
-/** How early an income may come and still be the one of its day (engine/cycle.ts takes an early salary the same way). */
-export const EARLY_DAYS = 3;
+/** An income booked this many days before its day is that day's: before Christmas a salary comes about a week early. An income of the month before is further away. */
+export const EARLY_DAYS = 10;
 
 /** A period as the budget sees it, from the terms of Left to spend. A later one has all its days left. */
 const periodOf = (c: Cycle, q: CycleQuantities, takenOff: AffordPeriod['takenOff'] = []): AffordPeriod =>
@@ -109,7 +109,7 @@ const periodOf = (c: Cycle, q: CycleQuantities, takenOff: AffordPeriod['takenOff
 const projected = (f: AffordFacts, cycle: Cycle): CycleInputs =>
   ({ ...f.inputs, cycle, paidCommitmentIds: [], receivedIncomeCents: 0, variableSpentCents: 0, cashCents: 0, pendingWishesCents: 0, instalments: instalmentsDue(f.liabilities, cycle) });
 
-/** Incomes that came up to EARLY_DAYS before their day: they are in the balance, and Due counts their day again (of the main salary it knows). */
+/** Incomes that came up to EARLY_DAYS before their day: they are in the balance, and Due counts their day again (but for a main salary of at most 3 days early). */
 function earlyIncomes(f: AffordFacts): AffordReady['beyondDue'] {
   const tomorrow = addDays(f.today, 1);
   const out = new Map<string, AffordReady['beyondDue'][number]>();
@@ -163,7 +163,7 @@ export function affordView(f: AffordFacts, on: string | null): AffordView {
   const partnersPart = (id: number, when: string) => (others.has(id) ? [{ day: when, cents: others.get(id)!, returns: true }] : []);
 
   const main = inputs.incomes.find((i) => i.isPrimary && i.cadence === 'monthly');
-  const missing = main && f.salaryDates.length > 0 && !f.salaryDates.some((s) => s >= cycle.start && s <= cycle.end) && incomeBetween([main], addDays(today, 1), cycle.end) === 0;
+  const missing = main && f.salaryDates.length > 0 && !f.salaryDates.some((s) => s >= addDays(cycle.start, -EARLY_DAYS) && s <= cycle.end) && incomeBetween([main], addDays(today, 1), cycle.end) === 0;
 
   return {
     ready: true, today, day, target, later: periods.slice(at + 1, at + 1 + LATER_PERIODS), ahead: periods.slice(1, 1 + PLAN_MAX_PERIODS), payday: f.payday,
