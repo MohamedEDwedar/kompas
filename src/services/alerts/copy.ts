@@ -134,6 +134,13 @@ export function alertCopy(kind: AlertKind, p: AlertPayload, lang: Lang): AlertCo
       return { title: c.refundBelongsTo(eurShort(p.cents, lang), str(p.shop), dayNl(p.purchasedAt), lang), body: t('if-so-it-is-offset-against-that-receipt', lang), ...none };
     case 'wish_match_question':
       return { title: c.paymentIsYourWish(str(p.payee), str(p.wish), lang), body: t('if-so-the-wish-is-marked-as-bought', lang), ...none };
+    // Household sharing: a shared cost whose contract is over (src/data/repos/sharedCosts.ts).
+    case 'share_ended':
+      return { title: c.noLongerShared(str(p.label), lang), body: t(p.cadence === 'monthly' ? 'it-was-not-paid-for-two-months' : 'it-was-not-paid-when-it-was-due', lang), ...none };
+    case 'share_again_question':
+      return { title: c.paidAgain(str(p.label), dayNl(p.day), lang), body: t('share-it-again-from-that-bill-on', lang), ...none };
+    case 'share_end_question':
+      return { title: c.hasItEnded(str(p.label), lang), body: t('it-is-still-shared', lang), ...none };
     case 'valid_until':
     case 'decide_after':
       return { title: trStored(kind, lang), body: '', ...none };

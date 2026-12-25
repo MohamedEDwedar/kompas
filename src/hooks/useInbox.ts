@@ -15,7 +15,7 @@ import { FORMATTED } from '@/lib/queryMeta';
 
 // Task 8b: a question alert answers in its row (the pay-later question's Yes / No; Jev everywhere's questions the same
 // way). `yes` is the answer the button gives (src/services/alerts/answers.ts).
-export type InboxActionKey = 'paylater-yes' | 'paylater-no' | 'yes' | 'no' | 'paid-now' | 'pay-later' | 'end-it' | 'wait' | 'update-amount';
+export type InboxActionKey = 'paylater-yes' | 'paylater-no' | 'yes' | 'no' | 'paid-now' | 'pay-later' | 'end-it' | 'wait' | 'update-amount' | 'stop-sharing' | 'keep';
 export interface InboxAction { key: InboxActionKey; label: string; yes: boolean }
 
 export interface InboxAlertModel {
@@ -35,7 +35,7 @@ export interface InboxAlertModel {
 // stays under its filter once answered. Questions are the kinds of QUESTION_KINDS; Payments are the money-due kinds (the bol.com
 // "Outstanding ... due" row is liability_due); everything else is Recorded.
 export type InboxFilter = 'all' | 'payments' | 'recorded' | 'questions';
-export const QUESTION_KINDS: ReadonlySet<string> = new Set(['paylater_question', 'payment_method_question', 'invoice_match_question', 'refund_match_question', 'wish_match_question', 'commitment_missing', 'commitment_price_rise']);
+export const QUESTION_KINDS: ReadonlySet<string> = new Set(['paylater_question', 'payment_method_question', 'invoice_match_question', 'refund_match_question', 'wish_match_question', 'commitment_missing', 'commitment_price_rise', 'share_again_question', 'share_end_question']);
 export const PAYMENT_KINDS: ReadonlySet<string> = new Set(['commitment_due', 'commitment_risk', 'liability_due', 'calendar_upcoming', 'contract_expiring', 'income_missing', 'payday_save', 'savings_not_moved']);
 export const inboxFilterOf = (a: { kind: string }): Exclude<InboxFilter, 'all'> => (QUESTION_KINDS.has(a.kind) ? 'questions' : PAYMENT_KINDS.has(a.kind) ? 'payments' : 'recorded');
 
@@ -43,7 +43,7 @@ export const inboxFilterOf = (a: { kind: string }): Exclude<InboxFilter, 'all'> 
 export const inboxKindsOf = (f: InboxFilter): InboxKinds | undefined =>
   f === 'all' ? undefined : f === 'questions' ? { in: [...QUESTION_KINDS] } : f === 'payments' ? { in: [...PAYMENT_KINDS] } : { notIn: [...QUESTION_KINDS, ...PAYMENT_KINDS] };
 
-const YES_NO_QUESTIONS: ReadonlySet<string> = new Set(['invoice_match_question', 'refund_match_question', 'wish_match_question']);
+const YES_NO_QUESTIONS: ReadonlySet<string> = new Set(['invoice_match_question', 'refund_match_question', 'wish_match_question', 'share_again_question']);
 // A missing-payment row stored before C10 names no fixed cost, so there is nothing its buttons could end.
 const namesCommitment = (a: AlertRow): boolean => {
   try { return typeof JSON.parse(a.payloadJson).commitmentId === 'number'; } catch { return false; }
@@ -52,6 +52,7 @@ export function actionsOf(a: AlertRow, lang: Lang): InboxAction[] {
   if (a.readAt != null) return [];
   if (a.kind === 'commitment_price_rise') return [{ key: 'update-amount', label: t('update-amount', lang), yes: true }];
   if (a.kind === 'commitment_missing') return namesCommitment(a) ? [{ key: 'end-it', label: t('yes-end-it', lang), yes: true }, { key: 'wait', label: t('no-wait', lang), yes: false }] : [];
+  if (a.kind === 'share_end_question') return [{ key: 'stop-sharing', label: t('stop-sharing', lang), yes: true }, { key: 'keep', label: t('keep', lang), yes: false }];
   if (YES_NO_QUESTIONS.has(a.kind)) return [{ key: 'yes', label: t('yes', lang), yes: true }, { key: 'no', label: t('no', lang), yes: false }];
   return [];
 }

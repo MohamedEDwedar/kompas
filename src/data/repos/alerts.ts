@@ -139,7 +139,7 @@ async function closeOpenOfCost(db: Db, starts: string[], commitmentId: number, n
 export async function endCommitmentAlerts(db: Db, commitmentId: number, now: Date): Promise<void> {
   await dropPendingAlerts(db, `commitment_due:${commitmentId}:`, now);
   await dropPendingAlerts(db, `contract_expiring:${commitmentId}:`, now);
-  await closeOpenOfCost(db, ['commitment_missing:', 'commitment_price_rise:', 'invoice_match_question:', 'calendar_upcoming:c'], commitmentId, now);
+  await closeOpenOfCost(db, ['commitment_missing:', 'commitment_price_rise:', 'invoice_match_question:', 'calendar_upcoming:c', 'share_again_question:', 'share_end_question:'], commitmentId, now);
 }
 /**
  * A fixed cost's day moved, or it ends on `after`: its 30-day notices and "did not come through" about a later day are settled, and its reminders of such a day that were not

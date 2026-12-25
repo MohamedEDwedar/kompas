@@ -15,6 +15,8 @@ import { categoryAndUnbanked, categoryOutMany, categoryTotals, explainFigures, m
 import { shareDeltas } from '../repos/myShare';
 import { getPurchaseByTransaction } from '../repos/purchases';
 import { listSettleCredits, paidPairs, paymentsInPlan, receivedPairs } from '../repos/settleRows';
+import { endExpiredSplits, followEndedCosts } from '../repos/sharedCosts';
+import { endPaymentsOfCosts } from '../repos/split';
 import { dailySpend } from '../repos/today';
 import { listTransactionsLite } from '../repos/transactions';
 import { schema } from '../schema';
@@ -85,6 +87,7 @@ async function fill(db: Db): Promise<void> {
   for (const k of [CATEGORY_KEY.groceries, CATEGORY_KEY.clothing]) await db.insert(s.budgets).values({ categoryId: cat(k), limitCents: 50000, createdAt: 't' });
 }
 
+const NOW = new Date('2026-10-22T10:00:00Z');
 const OCT = cycleFor(24, new Date('2026-10-04T10:00:00Z')), NOV = cycleFor(24, new Date('2026-11-04T10:00:00Z'));
 const W = { start: OCT.start, end: OCT.end, days: 30 }, P = { window: W, compare: { start: '2026-08-24', end: '2026-09-23', days: 31 } } as ResolvedPeriod;
 const READS: Record<string, (db: Db) => Promise<unknown>> = {
@@ -95,6 +98,7 @@ const READS: Record<string, (db: Db) => Promise<unknown>> = {
   'a row of Money over the periods': (db) => categoryOutMany(db, [OCT, NOV], CATEGORY_KEY.groceries), 'a row of Money and its budget': (db) => categoryAndUnbanked(db, OCT, CATEGORY_KEY.clothing),
   'credits to settle with': (db) => listSettleCredits(db, OCT.start, OCT.end), 'credits of a settle-up': (db) => receivedPairs(db, 'me', 3), 'debits of a settle-up': (db) => paidPairs(db, 'me'),
   'payments between members in the plan': paymentsInPlan, 'what detection reads': listTransactionsLite, 'the purchase of a payment': (db) => getPurchaseByTransaction(db, 1),
+  'payments whose cost is shared': (db) => endPaymentsOfCosts(db, NOW), 'shared costs past their last day': (db) => endExpiredSplits(db, NOW), 'the questions about them': (db) => followEndedCosts(db, NOW),
 };
 
 test('every statement of your share runs on the oldest SQLite the app meets, and gives the same there', async () => {

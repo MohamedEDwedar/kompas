@@ -18,7 +18,9 @@ export type AlertKind =
   // Task 8b: raised by categorise when a pay-later guess falls in the check band (src/data/repos/payLater.ts).
   | 'paylater_question'
   // Jev everywhere: an answer in the ask band (0.50–0.80) asks the owner in the Inbox (src/data/repos/questions.ts).
-  | 'invoice_match_question' | 'payment_method_question' | 'refund_match_question' | 'wish_match_question';
+  | 'invoice_match_question' | 'payment_method_question' | 'refund_match_question' | 'wish_match_question'
+  // Household sharing (C8): raised by the settle step for a shared fixed cost of mine whose contract is over (src/data/repos/sharedCosts.ts).
+  | 'share_ended' | 'share_again_question' | 'share_end_question';
 
 export type AlertPayload = Record<string, string | number | boolean | null>;
 export interface AlertDraft {

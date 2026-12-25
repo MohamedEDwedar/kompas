@@ -1,7 +1,7 @@
-import { eq, and, isNull, ne, sql } from 'drizzle-orm';
+import { eq, and, inArray, isNull, ne, sql } from 'drizzle-orm';
 import { randomBytes } from '@noble/hashes/utils.js';
 import type { Db } from '@/data/db';
-import { goals, purchases, receipts, shareFields, shareHousehold, shareSettlements, shareSplits, shareMembers, shareLinks, shoppingItems, shoppingLists, tasks, wishlist } from '@/data/schema';
+import { alerts, goals, purchases, receipts, shareFields, shareHousehold, shareSettlements, shareSplits, shareMembers, shareLinks, shoppingItems, shoppingLists, tasks, wishlist } from '@/data/schema';
 import { deleteSetting, getSetting, setSetting } from '@/data/repos/settings';
 import { secretStore } from '@/integrations/secrets/registry';
 import { secretKey } from '@/integrations/secrets/keys';
@@ -125,6 +125,7 @@ export async function clearHousehold(db: Db, knownKeyGens = 0): Promise<void> {
   const gens = Math.min(Math.max((await getHousehold(db))?.keyGen ?? 1, knownKeyGens, 1), MAX_KEY_GENS);
   for (const t of TABLES) await db.run(sql.raw(`delete from ${t}`));
   await db.run(sql`delete from settings where key like 'share.%'`);
+  await db.update(alerts).set({ acknowledgedAt: new Date().toISOString() }).where(and(inArray(alerts.kind, ['share_again_question', 'share_end_question']), isNull(alerts.acknowledgedAt))); // what they ask is about nobody now
   for (const t of SHARED_TABLES) await db.update(t).set({ shareId: null });
   for (const k of [...Array.from({ length: gens }, (_, i) => secretKey.shareKey(i + 1)), secretKey.sharePrivate, ...tokenKeys]) {
     try { await secretStore().delete(k); } catch (e) { log.warn('share: key delete failed', String(e)); }

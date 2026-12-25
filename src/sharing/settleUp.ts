@@ -2,7 +2,8 @@ import { eq } from 'drizzle-orm';
 import type { Db } from '@/data/db';
 import { deleteCommitment, deleteIncomeSource } from '@/data/repos/planWrite';
 import { forgetPayer, keepPlanned, knownPayers, listSettleCredits, paidPairs, paymentsInPlan, receivedPairs, refuseSettleRow, setSettleRow, type PlannedPayment, type SettlePair } from '@/data/repos/settleRows';
-import { endExpiredSplits, followPayments, insertSettlement } from '@/data/repos/split';
+import { endExpiredSplits, followEndedCosts } from '@/data/repos/sharedCosts';
+import { followPayments, insertSettlement } from '@/data/repos/split';
 import { shareMembers, shareSettlements } from '@/data/schema';
 import { addDays, amsterdamDay } from '@/lib/dateMath';
 import { MATCH_WINDOW_DAYS } from '@/match/receipt';
@@ -19,17 +20,26 @@ import { withShareLock } from './sync';
 /** The app records a payment without asking only when it can say so in the Inbox (E-10). The text comes with C8's Task 14, and this constant goes with it. */
 const RECORDS_BY_ITSELF = false;
 
+export interface Settled {
+  linked: number;
+  /** Splits that ended: of a cost that ran out, or a payment's own when its cost has one. */
+  ended?: number;
+  /** Rows of the Inbox that are new or closed. */
+  said?: number;
+}
 /**
  * After a sync, an import and an opened file: finds the credit of each settle-up received here, records what came in from a known account, and
- * finds my own debit of each settle-up I paid. A shared cost of mine that has run out stops being shared. Idempotent. One select without a household.
+ * finds my own debit of each settle-up I paid. A shared cost of mine that has run out stops being shared (repos/sharedCosts.ts). Idempotent. One select without a household.
  */
-export const settleStep = (db: Db, now: Date, byItself = RECORDS_BY_ITSELF): Promise<{ linked: number; /** Splits that ended: of a cost that ran out, or a payment's own when its cost has one. */ ended?: number }> => withShareLock(async () => {
+export const settleStep = (db: Db, now: Date, byItself = RECORDS_BY_ITSELF): Promise<Settled> => withShareLock(async () => {
   const h = await getHousehold(db);
   if (!h) return { linked: 0 };
-  const ended = (await followPayments(db, now)) + (await endExpiredSplits(db, now)); // what the app filed or linked since: counted as waiting, not only found when a file is made
+  const double = await followPayments(db, now); // what the app filed or linked since: counted as waiting, not only found when a file is made
+  const costs = await endExpiredSplits(db, now);
+  const ended = double + costs.ended, said = costs.said + (await followEndedCosts(db, now));
   let linked = await matchReceived(db, h.myMemberId);
   while (byItself && (await recordKnown(db, now))) linked++; // one at a time: with three members a payment can move what another one owes
-  return { linked: linked + (await matchPaid(db, h.myMemberId)), ...(ended && { ended }) };
+  return { linked: linked + (await matchPaid(db, h.myMemberId)), ...(ended && { ended }), ...(said && { said }) };
 });
 
 /** The credit of the same amount within MATCH_WINDOW_DAYS: from the member's own account first, then one that nobody's account is known for, then another member's (two can share one). The nearest of each. */

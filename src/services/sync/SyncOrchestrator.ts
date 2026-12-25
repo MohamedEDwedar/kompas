@@ -58,7 +58,7 @@ export interface SyncDeps {
     /** Household sharing: send and receive through the carrier (one indexed select without a household). `areas` say what arrived; `error` is a carrier problem, not a failed step. */
     share?: (db: Db, now: Date) => Promise<unknown>;
     /** Household sharing: a bank credit that paid a settle-up this phone received is linked to it (after post-processing, so the new rows are categorised). */
-    settle?: (db: Db, now: Date) => Promise<{ linked: number; ended?: number }>;
+    settle?: (db: Db, now: Date) => Promise<{ linked: number; ended?: number; said?: number }>;
     /** Winkels: Jev's store checks (name matching, payee type, best name and label) over what post-processing left. */
     refineStores?: (db: Db, now: Date) => Promise<unknown>;
     /** Agenda: the agenda alerts equal what the open tasks call for (after the share step, which can bring tasks in). Returns how many tasks it fixed. */
@@ -172,6 +172,7 @@ export function createOrchestrator(deps: SyncDeps) {
       if (num(field(pp, 'candidates')) || num(field(pp, 'wishesBought')) || num(field(liab, 'created')) || num(field(liab, 'payments'))) changes.plan = true;
       if (deps.steps.settle) {
         const st = await run('settle', () => deps.steps.settle!(db, deps.now()));
+        if (num(field(st, 'said'))) changes.alertsClosed = true;
         if (num(field(st, 'linked')) || num(field(st, 'ended'))) { changes.transactions += num(field(st, 'linked')); changes.plan = true; changes.share = true; }
       }
       if (deps.steps.backfillHealth) {
@@ -182,6 +183,7 @@ export function createOrchestrator(deps: SyncDeps) {
         const sh = await run('share', () => deps.steps.share!(db, deps.now()));
         const areas = field(sh, 'areas');
         const got = (a: string) => areas instanceof Set && areas.has(a);
+        if (num(field(sh, 'said'))) changes.alertsClosed = true;
         if (got('plan')) changes.plan = true;
         if (num(field(sh, 'linked')) || num(field(sh, 'ended'))) { changes.transactions += num(field(sh, 'linked')); changes.plan = true; }
         if (got('lists')) changes.lists = true;

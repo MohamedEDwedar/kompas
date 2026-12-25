@@ -131,8 +131,8 @@ export const WRITE_AREAS = {
   acknowledgeAlert: ['alerts'],
   muteNotifications: ['settings'],
   // An Inbox question's answer (Task 8b, Jev everywhere): a merchant to Openstaand, a fixed cost's amount, a refund, a wish
-  // bought, a debt — transactions, Plan and Today.
-  answerQuestion: ['alerts', 'plan', 'transactions', 'reviewFlags', 'outbox'],
+  // bought, a debt, a shared cost — transactions, Plan and Today.
+  answerQuestion: ['alerts', 'plan', 'transactions', 'reviewFlags', 'outbox', 'sharing'],
   // Confirming or editing a fixed cost, income, goal… also relabels its transactions ("fixed cost Rent"), and a fixed cost's end date or delete moves its reminders.
   planEdit: ['plan', 'transactions', 'alerts', 'outbox'],
   // An income may set the payday and so backfill the history's health rows (cycles).

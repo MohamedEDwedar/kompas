@@ -108,6 +108,10 @@ export const rules: Record<AlertKind, Rule> = {
   payment_method_question: () => [],
   refund_match_question: () => [],
   wish_match_question: () => [],
+  // Household sharing: raised by the settle step (src/data/repos/sharedCosts.ts).
+  share_ended: () => [],
+  share_again_question: () => [],
+  share_end_question: () => [],
 };
 
 export function runRules(c: AlertContext): AlertDraft[] {

@@ -15,7 +15,7 @@ import { withShareLock } from '@/sharing/sync';
 import { addDays, amsterdamDay } from '@/lib/dateMath';
 import { dueDate, type CommitmentRow } from '@/engine/budget';
 import { occurrencesBetween } from '@/engine/occurrence';
-import { debitOfBill, debitPays, paidWindowDays } from '@/engine/paidWindow';
+import { debitOfBill, paidWindowDays } from '@/engine/paidWindow';
 import { behind, inRatio, othersPart, sumSplits, type SplitSum } from '@/engine/split';
 import { incomeMonthlyCents } from '@/engine/income';
 import type { Cycle } from '@/engine/cycle';
@@ -24,6 +24,7 @@ import type { Cycle } from '@/engine/cycle';
 // through recordLocalChange with shareable keys only (attachedId and transactionId never reach a change object).
 
 type Row = typeof shareSplits.$inferSelect;
+export type SplitRow = Row;
 export interface SplitInput {
   kind: 'commitment' | 'purchase';
   /** The local commitment or purchase this split belongs to on this phone. */
@@ -65,7 +66,7 @@ export function hasPastOccurrence(row: Pick<Row, 'since' | 'until' | 'cadence' |
 }
 
 /** What a window says of its bills, for the engine: their days only. */
-const billOf = (w: Pick<Row, 'cadence' | 'dueDay' | 'dueMonth'>): CommitmentRow => ({ id: 0, label: '', amountCents: 0, cadence: w.cadence!, dueDay: w.dueDay, dueMonth: w.dueMonth, categoryKey: '' });
+export const billOf = (w: Pick<Row, 'cadence' | 'dueDay' | 'dueMonth'>): CommitmentRow => ({ id: 0, label: '', amountCents: 0, cadence: w.cadence!, dueDay: w.dueDay, dueMonth: w.dueMonth, categoryKey: '' });
 
 const MONEY = ['amountCents', 'payerId', 'mode', 'percentsJson', 'sharesJson', 'cadence', 'dueDay', 'dueMonth'] as const;
 const moneyChanged = (a: Row, b: Partial<Pick<Row, (typeof MONEY)[number]>>) => MONEY.some((k) => k in b && JSON.stringify(a[k] ?? null) !== JSON.stringify(b[k] ?? null));
@@ -82,6 +83,15 @@ async function endWindow(db: Db, row: Row, until: string, now: Date): Promise<vo
   await db.update(shareSplits).set({ until, updatedAt: now.toISOString() }).where(eq(shareSplits.id, row.id));
   await recordLocalChange(db, 'split', row.id, { until }, now);
 }
+
+/** Ends a window on `until`, and leaves no trace of one in which nothing fell due. For a caller that holds the lock. */
+export async function stopOn(db: Db, row: Row, until: string, now: Date): Promise<void> {
+  if (hasPastOccurrence({ ...row, until }, amsterdamDay(now))) await endWindow(db, row, until, now);
+  else if (row.shareId) await deleteSplit(db, row.shareId, now);
+}
+/** A window that starts on the day it says, also a day behind us. For a caller that holds the lock and has seen that the cost has no live one. */
+export const startWindow = async (db: Db, input: SplitInput, now: Date): Promise<number> =>
+  insertRow(db, valuesOf(validatedSplit({ ...input, until: null }, await knownMemberIds(db), amsterdamDay(now)), now), input.attachedId, now);
 
 /** The live window of a commitment: the row not ended yet. */
 export const liveOf = async (db: Db, commitmentId: number): Promise<Row | undefined> =>
@@ -318,9 +328,7 @@ export async function removeSplit(db: Db, shareId: string, now: Date): Promise<v
   const row = (await db.select().from(shareSplits).where(eq(shareSplits.shareId, shareId)).limit(1))[0];
   if (!row || row.until) return;
   if (row.kind !== 'commitment') return row.attachedId == null ? undefined : stopPurchase(db, row.attachedId, now);
-  const today = amsterdamDay(now);
-  if (!hasPastOccurrence(row, today)) return deleteSplit(db, shareId, now);
-  await endWindow(db, row, today, now);
+  await stopOn(db, row, amsterdamDay(now), now);
 }
 
 /**
@@ -330,37 +338,6 @@ export async function removeSplit(db: Db, shareId: string, now: Date): Promise<v
 export async function endCommitmentSplits(db: Db, now: Date): Promise<void> {
   const live = await db.select({ shareId: shareSplits.shareId }).from(shareSplits).where(and(eq(shareSplits.kind, 'commitment'), isNotNull(shareSplits.attachedId), isNull(shareSplits.until))).orderBy(asc(shareSplits.id));
   for (const s of live) if (s.shareId) await removeSplit(db, s.shareId, now);
-}
-
-/**
- * A shared cost whose contract is over stops being shared (3b, point 6), so that the others stop paying and setting aside for it. Not on its last day: a contract
- * often runs on, and as long as the debits come it stays shared. It stops when a bill fell due after that day and no debit came in the days one may be off
- * (engine/paidWindow.ts); the window ends on that due day, so nobody owes a part of a bill that never came. A quarterly or yearly one stops those days after its
- * last day already: its next bill can be a year away, and the others would set aside for it until then, while the owner's phone does so no longer.
- * It goes by the days the bank has shown of the account that paid it, not by today: a bank that is behind says nothing. One select when there is none.
- */
-export async function endExpiredSplits(db: Db, now: Date): Promise<number> {
-  const today = amsterdamDay(now);
-  const rows = (await db.values<[number, string, string | null, string | null]>(sql`select s.id, c.end_date,
-      (select max(t.booking_date) from transactions t where t.commitment_id = c.id and t.amount_cents < 0),
-      (select n.booking_date from transactions n where n.source <> 'manual' and n.account_id = coalesce((select t.account_id from transactions t where t.commitment_id = c.id and t.amount_cents < 0 order by t.booking_date desc limit 1), n.account_id) order by n.booking_date desc limit 1)
-    from share_splits s join commitments c on c.id = s.attached_id
-    where s.kind = 'commitment' and s.until is null and s.payer_id = (select my_member_id from share_household limit 1) and c.end_date < ${today} order by s.id`)) as unknown as [number, string, string | null, string | null][];
-  let ended = 0;
-  for (const [id, endDate, last, shown] of rows) {
-    const [row] = await db.select().from(shareSplits).where(eq(shareSplits.id, Number(id)));
-    if (!row?.shareId || !row.since || !row.cadence) continue;
-    const { cadence, since } = row, ranOn = last != null && last > endDate, seen = shown && shown < today ? shown : today;
-    const bill = { id: 0, label: '', amountCents: 0, cadence, dueDay: row.dueDay, dueMonth: row.dueMonth, categoryKey: '' };
-    const missed = occurrencesBetween(bill, addDays(ranOn ? last : endDate, 1), addDays(today, -1)).find((d) => d >= since && !(last != null && debitPays(last, d, cadence)));
-    if (!missed && (cadence === 'monthly' || ranOn)) continue;
-    if (seen <= addDays(missed ?? endDate, paidWindowDays(cadence))) continue;
-    const until = missed ?? today;
-    if (hasPastOccurrence({ ...row, until }, today)) await endWindow(db, row, until, now);
-    else await deleteSplit(db, row.shareId, now);
-    ended++;
-  }
-  return ended;
 }
 
 /** A real delete, only for a mark that never had a due occurrence: a tombstone for the others, then the row goes. */

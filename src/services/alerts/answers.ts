@@ -3,6 +3,7 @@ import type { Db } from '@/data/db';
 import { commitments, transactions } from '@/data/schema';
 import { deactivateCommitment, setCommitmentAmount } from '@/data/repos/planWrite';
 import { closeQuestion, openQuestion, type OpenQuestion } from '@/data/repos/questions';
+import { keepShared, leaveEnded, shareAgain, stopEnded } from '@/data/repos/sharedCosts';
 import { answerInvoiceQuestion, answerRefundQuestion } from '@/integrations/mail/match';
 import { answerWishQuestion } from '@/services/sync/steps/matchWishes';
 import { aliveSince } from './context';
@@ -11,7 +12,7 @@ import type { AlertKind } from './types';
 // The Inbox's question rows (Jev everywhere) answer in the row itself: `yes` is the answer the pressed button gives. Each kind
 // carries out its own answer and marks the row read; an answered row, or another kind's id, does nothing. The pay-later and
 // payment-method questions are gone (C1 decision 7.2): stored rows render read-only, and a repair settles an open pay-later one.
-export const QUESTION_KINDS: readonly AlertKind[] = ['invoice_match_question', 'refund_match_question', 'wish_match_question', 'commitment_missing', 'commitment_price_rise'];
+export const QUESTION_KINDS: readonly AlertKind[] = ['invoice_match_question', 'refund_match_question', 'wish_match_question', 'commitment_missing', 'commitment_price_rise', 'share_again_question', 'share_end_question'];
 
 /**
  * "Netflix did not come through. Cancelled?": Yes ends the fixed cost (its history and links stay); No keeps it, for this
@@ -39,6 +40,19 @@ export async function answerPriceRise(db: Db, q: OpenQuestion, yes: boolean, now
   await closeQuestion(db, q, yes, now);
 }
 
+/** "Netflix was paid again on 12 Sep. Share it again, from that bill on?" */
+async function answerShareAgain(db: Db, q: OpenQuestion, yes: boolean, now: Date): Promise<void> {
+  const { commitmentId: id, bill } = q.payload;
+  if (typeof id === 'number' && typeof bill === 'string') await (yes ? shareAgain(db, id, bill, now) : leaveEnded(db, id));
+  await closeQuestion(db, q, yes, now);
+}
+/** "Has Netflix ended? It is still shared.": Stop sharing, or Keep. */
+async function answerShareEnd(db: Db, q: OpenQuestion, stop: boolean, now: Date): Promise<void> {
+  const { commitmentId: id, endDate } = q.payload;
+  if (typeof id === 'number' && typeof endDate === 'string') await (stop ? stopEnded(db, id, now) : keepShared(db, id, endDate));
+  await closeQuestion(db, q, stop, now);
+}
+
 export async function answerQuestion(db: Db, alertId: number, yes: boolean, now: Date): Promise<void> {
   const q = await openQuestion(db, alertId, QUESTION_KINDS);
   if (!q) return;
@@ -53,5 +67,9 @@ export async function answerQuestion(db: Db, alertId: number, yes: boolean, now:
       return answerMissing(db, q, yes, now);
     case 'commitment_price_rise':
       return answerPriceRise(db, q, yes, now);
+    case 'share_again_question':
+      return answerShareAgain(db, q, yes, now);
+    case 'share_end_question':
+      return answerShareEnd(db, q, yes, now);
   }
 }
