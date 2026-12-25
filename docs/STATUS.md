@@ -124,7 +124,8 @@ visual gate passes for every shopping frame and sheet in en/nl/ar. Owner-gated a
 in the Lidl Plus app, to see the "activate" hint disappear on a real coupon.
 Known and left as it is (C11):
 - An item of "10 st" eggs is counted as ten packs of eggs, at every shop alike, so its amounts and what is saved on it are ten times too
-  high. Kilos and litres are counted by what is in the pack.
+  high. Kilos and litres are counted by what is in the pack; "4 kg" of apples that every shop sells by the number ("6 stuks") is counted as
+  four bags.
 - When the usual size is 800 g and every shop sells its bread "per stuk", there is no price by weight to hold the loaves against: bread is
   left out for every shop alike.
 - "12 plakjes" beside "150 g" is another unit, so the two are not compared. Only a single piece is held against a weight.
