@@ -22,7 +22,7 @@ import { translateIncoming } from '../step';
 // by the masking and the gate (integrations/translate). Every name is made up.
 const NOW = new Date('2026-10-10T09:00:00Z');
 type Db = ReturnType<typeof makeTestDb>['db'];
-const DUTCH: [RegExp, string][] = [[/Huur/, 'Rent'], [/huur/, 'rent'], [/september/, 'September'], [/oktober/, 'October'], [/Verse volle melk/, 'Fresh whole milk'], [/Zwarte leren jas/, 'Black leather coat'], [/Contributie/, 'Contribution']];
+const DUTCH: [RegExp, string][] = [[/Huur/, 'Rent'], [/huur/, 'rent'], [/september/, 'September'], [/januari/, 'January'], [/oktober/, 'October'], [/Verse volle melk/, 'Fresh whole milk'], [/Zwarte leren jas/, 'Black leather coat'], [/Contributie/, 'Contribution']];
 const english = (h: string) => DUTCH.reduce((s, [re, to]) => s.replace(re, to), h);
 const better = (items: { id: number; ORIGINAL: string }[]) => items.map((i) => ({ id: i.id, text: `${english(i.ORIGINAL)}.` }));
 
@@ -52,7 +52,7 @@ async function setup(o: { key?: boolean; model?: boolean } = {}) {
 describe('the switch', () => {
   test('without a key: no request, no row written, no statement', async () => {
     const { db, raw, tx, run, sources, stored, sent } = await setup({ key: false, model: true });
-    await tx('Huur september');
+    await tx('Huur januari');
     const spy = jest.spyOn(raw, 'prepare');
     expect(await run()).toEqual({ stored: 0 });
     expect(spy).not.toHaveBeenCalled();
@@ -61,7 +61,7 @@ describe('the switch', () => {
   });
   test.each([['a refused key', 'translate.keyRefused', true], ['"As received"', 'translate.mode', 'original'], ['a list of names nobody can read', 'translate.names', 7]])('%s: the same, and the rows are looked at again later', async (_name, key, value) => {
     const { db, tx, run, sources, stored, sent } = await setup({ model: true });
-    await tx('Huur september');
+    await tx('Huur januari');
     await setSetting(db, key, value);
     expect(await run()).toEqual({ stored: 0 });
     expect([sent(), await sources(), await stored()]).toEqual([[0, 0], [null], []]);
@@ -71,12 +71,12 @@ describe('the switch', () => {
 describe('bank rows', () => {
   test('the free text goes once, masked; the row remembers under which text its translation stands; a card line has none', async () => {
     const { tx, calls, run, sources, stored } = await setup();
-    await tx('Huur september 12-09-2026');
+    await tx('Huur januari 12-09-2026');
     await tx('', { descriptionRaw: 'BEA, Betaalpas   ALBERT HEIJN 1633 VEGHEL,PAS123   NR:8H2K3L, 12.09.26/14:31   VEGHEL', merchantKey: 'name:ALBERT HEIJN' });
-    await tx('Huur september 12-10-2026');
+    await tx('Huur januari 12-10-2026');
     expect(await run()).toEqual({ stored: 1 });
-    expect(calls.google.map((c) => [c.q, c.target])).toEqual([[['Huur september <span translate="no">⟦1⟧</span>'], 'en']]);
-    expect([await sources(), await stored()]).toEqual([['Huur september ⟦1⟧', '', 'Huur september ⟦1⟧'], [['tx_text', 'Huur september ⟦1⟧', 'en', 'Rent September ⟦1⟧']]]);
+    expect(calls.google.map((c) => [c.q, c.target])).toEqual([[['Huur januari <span translate="no">⟦1⟧</span>'], 'en']]);
+    expect([await sources(), await stored()]).toEqual([['Huur januari ⟦1⟧', '', 'Huur januari ⟦1⟧'], [['tx_text', 'Huur januari ⟦1⟧', 'en', 'Rent January ⟦1⟧']]]);
     expect(await run()).toEqual({ stored: 0 });
     expect(calls.google).toHaveLength(1);
   });
@@ -89,14 +89,14 @@ describe('bank rows', () => {
     ['initials that do', { counterpartyName: 'B.V. de Boer' }],
     ['initials behind a title', { counterpartyName: 'Hr B.V. Jansen' }],
     ['a person through a payment service', { counterpartyName: 'Kees Voorbeeld via Tikkie B.V.' }],
-    ['a payment request', { counterpartyName: 'Tikkie B.V.', descriptionRaw: 'SEPA Overboeking · Naam: Tikkie B.V. · Omschrijving: Tikkie ID 000412345678, Huur september, K. Voorbeeld, NL12ABNA0123456789' }],
-    ['a person the bank names in the text only', { counterpartyName: null, counterpartyIban: null, merchantKey: 'name:K VOORBEELD', descriptionRaw: 'SEPA Overboeking Naam: K Voorbeeld Omschrijving: Huur september' }],
+    ['a payment request', { counterpartyName: 'Tikkie B.V.', descriptionRaw: 'SEPA Overboeking · Naam: Tikkie B.V. · Omschrijving: Tikkie ID 000412345678, Huur januari, K. Voorbeeld, NL12ABNA0123456789' }],
+    ['a person the bank names in the text only', { counterpartyName: null, counterpartyIban: null, merchantKey: 'name:K VOORBEELD', descriptionRaw: 'SEPA Overboeking Naam: K Voorbeeld Omschrijving: Huur januari' }],
     ['nobody knows who', { counterpartyName: null, counterpartyIban: null, merchantKey: 'name:SEPA OVERBOEKING' }],
     ['money of a person that came in', { counterpartyName: 'Kees Voorbeeld', amountCents: 1000 }],
     ['the owner’s other account', { counterpartyName: 'K Voorbeeld', merchantKey: 'transfer:own' }],
   ])('not to %s: nothing is sent, and it is not looked at again', async (_who, over) => {
     const { tx, run, sources, stored, sent } = await setup({ model: true });
-    await tx('Huur september', over);
+    await tx('Huur januari', over);
     await run();
     expect([sent(), await sources(), await stored()]).toEqual([[0, 0], [''], []]);
   });
@@ -104,9 +104,9 @@ describe('bank rows', () => {
     ['Verhuurder Zuid B.V.'], ['Ziggo Services BV'], ['Stichting Wonen'], ['Vereniging De Hoek'], ['Winkel Noord b.v. via Mollie'],
   ])('to a company: %s', async (counterpartyName) => {
     const { tx, calls, run } = await setup();
-    await tx('Huur september', { counterpartyName });
+    await tx('Huur januari', { counterpartyName });
     await run();
-    expect(calls.google.map((c) => c.q)).toEqual([['Huur september']]);
+    expect(calls.google.map((c) => c.q)).toEqual([['Huur januari']]);
   });
   test('a fixed cost to a person goes with words of the lists only, and never with who was paid', async () => {
     const { db, tx, calls, run, sources } = await setup();
@@ -114,15 +114,15 @@ describe('bank rows', () => {
     const [{ id: categoryId }] = await db.select({ id: categories.id }).from(categories).limit(1);
     const [{ id: commitmentId }] = await db.insert(commitments).values({ label: 'Rent', amountCents: 1000, cadence: 'monthly', categoryId, confirmed: 1, active: 1 }).returning({ id: commitments.id });
     const kees = { counterpartyName: 'Kees Bloemen', commitmentId };
-    await tx('Huur september bloemen', kees);
+    await tx('Huur januari bloemen', kees);
     await tx('huur oktober kelderbox sophie', kees);
     await run();
-    expect(calls.google.map((c) => c.q)).toEqual([['Huur september <span translate="no">⟦1⟧</span>']]);
-    expect(await sources()).toEqual(['Huur september ⟦1⟧', '']);
+    expect(calls.google.map((c) => c.q)).toEqual([['Huur januari <span translate="no">⟦1⟧</span>']]);
+    expect(await sources()).toEqual(['Huur januari ⟦1⟧', '']);
   });
   test('who was paid is held back in a company’s text too', async () => {
     const { tx, calls, run } = await setup();
-    await tx('Huur september Jansen', { counterpartyName: 'Huur Jansen B.V.' });
+    await tx('Huur januari Jansen', { counterpartyName: 'Huur Jansen B.V.' });
     await run();
     expect(calls.google[0].q).toEqual(['<span translate="no">⟦1⟧</span> september <span translate="no">⟦2⟧</span>']);
   });
@@ -130,24 +130,24 @@ describe('bank rows', () => {
     const { tx, calls, run, sources } = await setup();
     await tx('huur oktober', { bookingDate: '2026-09-05' });
     await tx('Contributie', { bookingDate: '2026-09-04' }); // the 36th day
-    await tx('Huur september', { bookingDate: '2026-10-09' });
+    await tx('Huur januari', { bookingDate: '2026-10-09' });
     await tx('Huur', { merchantKey: '' });
     await run();
-    expect(calls.google[0].q).toEqual(['Huur september', 'huur oktober']);
-    expect(await sources()).toEqual(['huur oktober', null, 'Huur september', null]);
+    expect(calls.google[0].q).toEqual(['Huur januari', 'huur oktober']);
+    expect(await sources()).toEqual(['huur oktober', null, 'Huur januari', null]);
   });
   test('a request that fails leaves its rows for the next run; what was decided without one stays decided', async () => {
     const { tx, run, sources, stored } = await setup();
-    await tx('Huur september');
-    await tx('Huur september', { counterpartyName: 'Kees Voorbeeld' });
+    await tx('Huur januari');
+    await tx('Huur januari', { counterpartyName: 'Kees Voorbeeld' });
     expect(await run({ google: { status: 429 } })).toEqual({ stored: 0 });
     expect([await sources(), await stored()]).toEqual([[null, ''], []]);
     expect(await run()).toEqual({ stored: 1 });
-    expect(await sources()).toEqual(['Huur september', '']);
+    expect(await sources()).toEqual(['Huur januari', '']);
   });
   test('S-36: what the model left at Google’s monthly stop stays open, and Google gets it in the next month', async () => {
     const { db, tx, calls, run, sources } = await setup({ model: true });
-    await tx('Huur september');
+    await tx('Huur januari');
     await addChars(db, NOW, 449_999);
     await run({ model: () => 'garbage' });
     expect([await sources(), calls.google]).toEqual([[null], []]);
@@ -155,7 +155,7 @@ describe('bank rows', () => {
     await run({ model: () => 'garbage' });
     expect(calls.model).toHaveLength(asked);
     await run({ model: better }, { now: new Date('2026-11-02T09:00:00Z') });
-    expect([await sources(), calls.google.map((c) => c.q)]).toEqual([['Huur september'], [['Huur september']]]);
+    expect([await sources(), calls.google.map((c) => c.q)]).toEqual([['Huur januari'], [['Huur januari']]]);
   });
 });
 
@@ -182,14 +182,14 @@ describe('order and receipt lines', () => {
   });
   test('in the Dutch app only the lines of a mail go, and the bank rows wait for another language', async () => {
     const { db, tx, calls, run, sources } = await setup();
-    await tx('Huur september');
+    await tx('Huur januari');
     await receipt(db, 'r1', 'ah', '2026-10-01', [line('Verse volle melk')]);
     await receipt(db, 'm1', 'mail', '2026-10-02', [line('Black coat')]);
     await run({ google: { translate: () => 'Zwarte jas', detect: () => 'en' } }, { lang: 'nl' });
     expect(calls.google.map((c) => [c.q, c.target])).toEqual([[['Black coat'], 'nl']]);
     expect(await sources()).toEqual([null]);
     await run();
-    expect(await sources()).toEqual(['Huur september']);
+    expect(await sources()).toEqual(['Huur januari']);
   });
 });
 
@@ -215,14 +215,14 @@ describe('the agenda', () => {
     expect(calls.model).toEqual([]);
     mockKeys.set('deepseek', 'M-KEY');
     await setTaskConfig(db, 'default', { providerId: 'deepseek', baseUrl: 'https://x/v1', model: 'm' });
-    await tx('Huur september');
+    await tx('Huur januari');
     await run({ google: { status: 400 }, model: better });
     expect(calls.model.map((c) => c.ITEMS[0].KIND)).toEqual(['agenda_text']);
   });
   test('no request to the model when Google could not be reached: the phone is offline', async () => {
     const { db, tx, calls, run } = await setup({ model: true });
     await db.insert(tasks).values({ ...item, title: 'Tandarts controle' });
-    await tx('Huur september');
+    await tx('Huur januari');
     await run({ google: { status: 503 }, model: better });
     expect(calls.model).toEqual([]);
   });
@@ -249,13 +249,13 @@ describe('one run', () => {
   });
   test('the language is the caller’s', async () => {
     const { tx, calls, run, stored } = await setup();
-    await tx('Huur september');
-    await run({ google: { translate: () => 'إيجار سبتمبر' } }, { lang: 'ar' });
-    expect([calls.google[0].target, await stored()]).toEqual(['ar', [['tx_text', 'Huur september', 'ar', 'إيجار سبتمبر']]]);
+    await tx('Huur januari');
+    await run({ google: { translate: () => 'إيجار يناير' } }, { lang: 'ar' });
+    expect([calls.google[0].target, await stored()]).toEqual(['ar', [['tx_text', 'Huur januari', 'ar', 'إيجار يناير']]]);
   });
   test('no text and no name in the log', async () => {
     const { tx, run } = await setup({ model: true });
-    await tx('Huur september kelderbox', { counterpartyName: 'Jansen Verhuur B.V.' });
+    await tx('Huur januari kelderbox', { counterpartyName: 'Jansen Verhuur B.V.' });
     log.clear();
     await run({ google: { status: 400 }, model: () => 'garbage' });
     expect(JSON.stringify(log.entries())).not.toMatch(/huur|kelderbox|jansen/i);

@@ -201,9 +201,9 @@ test('without a suggestion the note shows alone, with no button', async () => {
 });
 
 test.each([
-  ['nl', ['Twee AI-hulpen sorteren en verklaren je geld. Geen van beide ziet rekeningnummers.', 'Wat wordt verstuurd', 'Winkel- en productnamen, opgeschoonde omschrijvingen en bedragen']],
-  ['en', ['Two AI helpers sort and explain your money. Neither sees account numbers.', 'What is sent', 'Shop and item names, cleaned-up descriptions and amounts']],
-  ['ar', ['مساعدان ذكيان يفرزان أموالك ويشرحانها. لا يرى أيٌّ منهما أرقام الحسابات.', 'ما الذي يُرسل', 'أسماء المتاجر والعناصر، والأوصاف المنظفة والمبالغ']],
+  ['nl', ['Twee AI-hulpen sorteren en verklaren je geld. Geen van beide ziet rekeningnummers.', 'Wat wordt verstuurd', 'Winkel- en productnamen, opgeschoonde omschrijvingen en bedragen, en de woorden van een twijfelachtige vertaling']],
+  ['en', ['Two AI helpers sort and explain your money. Neither sees account numbers.', 'What is sent', 'Shop and item names, cleaned-up descriptions and amounts, and the words of a doubted translation']],
+  ['ar', ['مساعدان ذكيان يفرزان أموالك ويشرحانها. لا يرى أيٌّ منهما أرقام الحسابات.', 'ما الذي يُرسل', 'أسماء المتاجر والعناصر، والأوصاف المنظفة والمبالغ، وكلمات الترجمة المشكوك فيها']],
 ] as const)('the screen reads in %s', async (lang, texts) => {
   useSession.setState({ lang, demo: true });
   const r = await show();

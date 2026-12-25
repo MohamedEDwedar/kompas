@@ -34,7 +34,7 @@ test('Reset everything says what stays and returns to a first run', async () => 
   useSession.setState({ demo: false, lang: 'en' });
   const { getByText } = await render(withQueryClient(<Reset />));
   await fireEvent.press(getByText('Reset everything'));
-  expect(dialog().props.body).toBe('All data on this phone is removed and Kompas starts as new. Your AI keys, language and theme stay.');
+  expect(dialog().props.body).toBe('All data on this phone is removed and Kompas starts as new. Your AI keys, language and theme stay. So do the translation key and the list of names.');
   await act(async () => { dialog().props.actions[1].onPress(); });
   expect(mockResetEverything).toHaveBeenCalled();
   expect(mockReplace).toHaveBeenCalledWith('/');

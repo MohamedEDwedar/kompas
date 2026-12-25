@@ -66,7 +66,7 @@ test('an appointment already past is greyed; Past names the day of an appointmen
   expect(s.title).toBe('Sat 3 Oct');
   expect(s.rows[0]).toMatchObject({ tone: 'past', alert: null, done: true });
   const [appt, todo, typed] = DEMO_AGENDA(null).past.map((k) => pastRowOf(k, 'en'));
-  expect(appt).toMatchObject({ title: 'Oudergesprek', sub: '10 Sep 19:00 · E-mail · School', tick: false, tone: 'past' });
+  expect(appt).toMatchObject({ title: 'Parent-teacher meeting', sub: '10 Sep 19:00 · E-mail · School', tick: false, tone: 'past' });
   expect(todo).toMatchObject({ sub: 'E-mail · Utrecht', tick: true, done: true });
   expect(typed.sub).toBe('Added by hand');
 });
@@ -77,13 +77,13 @@ test('the demo Agenda produces the prototype frame, in English and Dutch', () =>
   const en = build('en');
   expect(en.map((x) => x.title)).toEqual(['Overdue', 'Today', 'Tomorrow', 'Thu 8 Oct', 'Mon 12 Oct', 'No date']);
   expect(en.map((x) => x.rows.map((r) => [r.title, r.sub, r.alert, r.chips.join(',')]))).toEqual([
-    [['Formulier school terugsturen', 'by 17 Sep · E-mail · School', null, 'Is this right?']],
+    [['Return school form', 'by 17 Sep · E-mail · School', null, 'Is this right?']],
     [['Rent', 'All day · Fixed cost', null, '']],
     // The engine lists an all-day row before a timed one (the frame shows them the other way round: reported to the controller).
-    [['Tandarts — controle', '10:30 · Tandartspraktijk Centrum · E-mail · Tandarts', 'Alert 09:30', ''], ['Huurverhoging bekijken', 'All day · Added by hand', 'Alert 09:00', ''], ['Klarna', 'All day · Outstanding', null, '']],
-    [['Informatieavond', '19:30 · E-mail · School', null, 'Cancelled'], ['Energy', 'All day · Notice deadline', null, '']],
-    [['Keuring auto', '09:00 · E-mail · Garage', null, 'Changed']],
-    [['Paspoort verlengen — afspraak maken', 'E-mail · Gemeente Utrecht', null, 'Urgent']],
+    [['Dentist: check-up', '10:30 · Tandartspraktijk Centrum · E-mail · Tandarts', 'Alert 09:30', ''], ['Huurverhoging bekijken', 'All day · Added by hand', 'Alert 09:00', ''], ['Klarna', 'All day · Outstanding', null, '']],
+    [['Information evening', '19:30 · E-mail · School', null, 'Cancelled'], ['Energy', 'All day · Notice deadline', null, '']],
+    [['Car inspection', '09:00 · E-mail · Garage', null, 'Changed']],
+    [['Renew passport: make an appointment', 'E-mail · Gemeente Utrecht', null, 'Urgent']],
   ]);
   expect(build('nl')[3].title).toBe('do 8 okt');
 });
@@ -126,16 +126,16 @@ test('the demo frame in Dutch', () => {
 test('the demo frame in Arabic', () => {
   const i = (x: string) => `⁦${x}⁩`;
   expect(frame('ar')).toEqual([
-    ['متأخرة', [['Formulier school terugsturen', 'قبل ١٧ سبتمبر · البريد الإلكتروني · School', null, 'هل هذا صحيح؟', null]]],
+    ['متأخرة', [['إعادة نموذج المدرسة', 'قبل ١٧ سبتمبر · البريد الإلكتروني · School', null, 'هل هذا صحيح؟', null]]],
     ['اليوم', [['الإيجار', 'طوال اليوم · تكلفة ثابتة', null, '', expect.stringMatching(/١٬١٥٠٫٠٠\s*يورو/)]]],
     ['غدًا', [
-      ['Tandarts — controle', `${i('١٠:٣٠')} · Tandartspraktijk Centrum · البريد الإلكتروني · Tandarts`, `تنبيه ${i('٠٩:٣٠')}`, '', null],
+      ['طبيب الأسنان: فحص', `${i('١٠:٣٠')} · Tandartspraktijk Centrum · البريد الإلكتروني · Tandarts`, `تنبيه ${i('٠٩:٣٠')}`, '', null],
       ['Huurverhoging bekijken', 'طوال اليوم · أُضيف يدويًا', `تنبيه ${i('٠٩:٠٠')}`, '', null],
       ['Klarna', 'طوال اليوم · المستحق', null, '', expect.stringMatching(/٤٧٫٥٠\s*يورو/)],
     ]],
-    ['الخميس ٨ أكتوبر', [['Informatieavond', `${i('١٩:٣٠')} · البريد الإلكتروني · School`, null, 'أُلغي', null], ['الطاقة', 'طوال اليوم · آخر موعد للإشعار', null, '', null]]],
-    ['الاثنين ١٢ أكتوبر', [['Keuring auto', `${i('٠٩:٠٠')} · البريد الإلكتروني · Garage`, null, 'تغيّر', null]]],
-    ['بلا تاريخ', [['Paspoort verlengen — afspraak maken', 'البريد الإلكتروني · Gemeente Utrecht', null, 'عاجل', null]]],
+    ['الخميس ٨ أكتوبر', [['أمسية تعريفية', `${i('١٩:٣٠')} · البريد الإلكتروني · School`, null, 'أُلغي', null], ['الطاقة', 'طوال اليوم · آخر موعد للإشعار', null, '', null]]],
+    ['الاثنين ١٢ أكتوبر', [['فحص السيارة', `${i('٠٩:٠٠')} · البريد الإلكتروني · Garage`, null, 'تغيّر', null]]],
+    ['بلا تاريخ', [['تجديد جواز السفر: حجز موعد', 'البريد الإلكتروني · Gemeente Utrecht', null, 'عاجل', null]]],
   ]);
 });
 

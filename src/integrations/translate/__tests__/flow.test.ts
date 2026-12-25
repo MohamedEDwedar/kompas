@@ -25,7 +25,7 @@ type Db = ReturnType<typeof makeTestDb>['db'];
 
 const DUTCH: [RegExp, string][] = [
   [/Maandelijkse bijdrage voor de sportschool/, 'Monthly contribution for the gym'], [/Verse volle melk met vanille/, 'Fresh whole milk with vanilla'], [/Zwarte leren jas maat/, 'Black leather coat size'],
-  [/Huur van/, 'Rent for'], [/Huur/, 'Rent'], [/huur/, 'rent'], [/september/, 'September'], [/oktober/, 'October'], [/ordernr/, 'order'], [/betaald door/, 'paid by'],
+  [/Huur van/, 'Rent for'], [/Huur/, 'Rent'], [/huur/, 'rent'], [/september/, 'September'], [/januari/, 'January'], [/oktober/, 'October'], [/ordernr/, 'order'], [/betaald door/, 'paid by'],
 ];
 const english = (h: string) => DUTCH.reduce((s, [re, to]) => s.replace(re, to), h);
 const better = (items: { id: number; ORIGINAL: string }[]) => items.map((i) => ({ id: i.id, text: `${english(i.ORIGINAL)}.` }));
@@ -72,12 +72,12 @@ describe('what each receiver gets, one text of every kind (table 0.1)', () => {
   };
   test('a bank text: masked, to all three', async () => {
     const { db, store, p } = await everybody();
-    await translateTexts(db, [bank('Huur september karin betaald door Noor en mevr. Lisa Jansen 12-09-2026 NL91ABNA0417164300 € 12,50', { known: ['Karin Zandberg'] })], opts(store, p.f));
+    await translateTexts(db, [bank('Huur januari karin betaald door Noor en mevr. Lisa Jansen 12-09-2026 NL91ABNA0417164300 € 12,50', { known: ['Karin Zandberg'] })], opts(store, p.f));
     expect(p.sent()).toEqual([1, 1, 1]);
     const span = (n: number) => `<span translate="no">⟦${n}⟧</span>`;
-    expect(p.calls.google[0].q).toEqual([`Huur september ${span(1)} betaald door ${span(2)} en mevr. ${span(3)} € ${span(4)}`]);
-    expect(p.asked[0].state).toEqual({ t0: { original: 'Huur september betaald door en mevr. €', translated: 'Rent September paid by en mevr. €' } });
-    expect(p.calls.model[0].ITEMS).toEqual([{ id: 0, ORIGINAL: 'Huur september ⟦1⟧ betaald door ⟦2⟧ en mevr. ⟦3⟧ € ⟦4⟧', MACHINE: 'Rent September ⟦1⟧ paid by ⟦2⟧ en mevr. ⟦3⟧ € ⟦4⟧', KIND: 'tx_text' }]);
+    expect(p.calls.google[0].q).toEqual([`Huur januari ${span(1)} betaald door ${span(2)} en mevr. ${span(3)} € ${span(4)}`]);
+    expect(p.asked[0].state).toEqual({ t0: { original: 'Huur januari betaald door en mevr. €', translated: 'Rent January paid by en mevr. €' } });
+    expect(p.calls.model[0].ITEMS).toEqual([{ id: 0, ORIGINAL: 'Huur januari ⟦1⟧ betaald door ⟦2⟧ en mevr. ⟦3⟧ € ⟦4⟧', MACHINE: 'Rent January ⟦1⟧ paid by ⟦2⟧ en mevr. ⟦3⟧ € ⟦4⟧', KIND: 'tx_text' }]);
     expect(p.all()).not.toMatch(PRIVATE);
   });
   test('an order line: the product, without its number and price; a line about a person to nobody', async () => {
@@ -144,30 +144,30 @@ describe('store first, and one request per text', () => {
   test('an edit of the owner is given back, never sent and never replaced', async () => {
     const { db, store } = await setup();
     const p = peers();
-    store.edit('tx_text', 'Huur september', 'en', 'My rent');
-    const r = await translateTexts(db, [bank('Huur september')], opts(store, p.f));
-    expect(r.results.get(keyOf('tx_text', 'Huur september'))).toEqual({ text: 'My rent', origin: 'user' });
-    expect([p.sent(), brief(store)]).toEqual([[0, 0, 0], [['Huur september', 'My rent', 'user', 'ok']]]);
+    store.edit('tx_text', 'Huur januari', 'en', 'My rent');
+    const r = await translateTexts(db, [bank('Huur januari')], opts(store, p.f));
+    expect(r.results.get(keyOf('tx_text', 'Huur januari'))).toEqual({ text: 'My rent', origin: 'user' });
+    expect([p.sent(), brief(store)]).toEqual([[0, 0, 0], [['Huur januari', 'My rent', 'user', 'ok']]]);
   });
   test('two runs at the same time take turns: the second finds what the first stored', async () => {
     const { db, store } = await setup();
     const p = peers();
-    const [a, b] = await Promise.all([translateTexts(db, [bank('Huur september')], opts(store, p.f)), translateTexts(db, [bank('Huur september')], opts(store, p.f))]);
+    const [a, b] = await Promise.all([translateTexts(db, [bank('Huur januari')], opts(store, p.f)), translateTexts(db, [bank('Huur januari')], opts(store, p.f))]);
     expect([p.sent(), a.stored, b.stored]).toEqual([[1, 0, 0], 1, 0]);
   });
   test('a run that breaks does not hold up the next one', async () => {
     const { db, store } = await setup();
     const p = peers();
     const broken = { ...store, add: async () => { throw new Error('disk full'); } };
-    const first = translateTexts(db, [bank('Huur september')], opts(broken as MemoryStore, p.f));
-    const second = translateTexts(db, [bank('Huur september')], opts(store, p.f));
+    const first = translateTexts(db, [bank('Huur januari')], opts(broken as MemoryStore, p.f));
+    const second = translateTexts(db, [bank('Huur januari')], opts(store, p.f));
     await expect(first).rejects.toThrow('disk full');
     expect((await second).stored).toBe(1);
   });
   test('handled counts the leading items that are done, sent or not', async () => {
     const { db, store } = await setup();
     const f = peers({ google: { translate: english } });
-    const items = [bank('€ 12,50'), line('Fotoboek familie Jansen'), bank('Huur september'), agenda('Tandarts controle'), bank('huur oktober')];
+    const items = [bank('€ 12,50'), line('Fotoboek familie Jansen'), bank('Huur januari'), agenda('Tandarts controle'), bank('huur oktober')];
     expect(await translateTexts(db, items, opts(store, f.f))).toMatchObject({ handled: 3, stored: 2, stop: 'no-model' });
   });
 });
@@ -181,14 +181,14 @@ describe('what comes back', () => {
   test('a lost placeholder or a made-up number: stored as "none", not asked again', async () => {
     const { db, store } = await setup();
     const p = peers({ google: { translate: (h) => (h.includes('⟦') ? 'Rent' : 'Rent 950') } });
-    for (let i = 0; i < 2; i++) await translateTexts(db, [bank('Huur september 12-09-2026'), bank('huur oktober')], opts(store, p.f));
+    for (let i = 0; i < 2; i++) await translateTexts(db, [bank('Huur januari 12-09-2026'), bank('huur oktober')], opts(store, p.f));
     expect(p.sent()).toEqual([1, 0, 0]);
-    expect(brief(store)).toEqual([['Huur september ⟦1⟧', 'Huur september ⟦1⟧', 'none', 'ok'], ['huur oktober', 'huur oktober', 'none', 'ok']]);
+    expect(brief(store)).toEqual([['Huur januari ⟦1⟧', 'Huur januari ⟦1⟧', 'none', 'ok'], ['huur oktober', 'huur oktober', 'none', 'ok']]);
   });
   test('a translation that shows a name goes no further: kept as doubted', async () => {
     const { db, store } = await setup({ jev: true, model: true });
     const p = peers({ google: { translate: () => 'Monthly rent for Lisa in the month of September' }, model: better });
-    await translateTexts(db, [bank('Huur september')], opts(store, p.f));
+    await translateTexts(db, [bank('Huur januari')], opts(store, p.f));
     expect([p.sent(), store.rows[0].checked]).toEqual([[1, 0, 0], 'flagged']);
   });
 });
@@ -197,25 +197,25 @@ describe('quality and meaning', () => {
   const GYM = 'Maandelijkse bijdrage voor de sportschool';
   test('without the classifier a clear result is ok and a short one doubted', async () => {
     const { db, store } = await setup();
-    await translateTexts(db, [bank('Huur september'), bank(GYM)], opts(store, peers().f));
-    expect(brief(store)).toEqual([['Huur september', 'Rent September', 'machine', 'flagged'], [GYM, 'Monthly contribution for the gym', 'machine', 'ok']]);
+    await translateTexts(db, [bank('Huur januari'), bank(GYM)], opts(store, peers().f));
+    expect(brief(store)).toEqual([['Huur januari', 'Rent January', 'machine', 'flagged'], [GYM, 'Monthly contribution for the gym', 'machine', 'ok']]);
   });
   test('the classifier agrees: ok, also when it is short', async () => {
     const { db, store } = await setup({ jev: true, model: true });
     const p = peers({ model: better });
-    await translateTexts(db, [bank('Huur september')], opts(store, p.f));
+    await translateTexts(db, [bank('Huur januari')], opts(store, p.f));
     expect([p.sent(), store.rows[0].checked]).toEqual([[1, 1, 0], 'ok']);
   });
   test('it disagrees: the model improves it', async () => {
     const { db, store } = await setup({ jev: true, model: true });
-    await translateTexts(db, [bank('Huur september')], opts(store, peers({ model: better }, 'food').f));
-    expect(brief(store)).toEqual([['Huur september', 'Rent September.', 'ai', 'polished']]);
+    await translateTexts(db, [bank('Huur januari')], opts(store, peers({ model: better }, 'food').f));
+    expect(brief(store)).toEqual([['Huur januari', 'Rent January.', 'ai', 'polished']]);
   });
   test('an unchanged result is doubted at once; the model’s bad answer leaves the machine’s', async () => {
     const { db, store } = await setup({ jev: true, model: true });
     const p = peers({ google: { translate: (h) => h }, model: (items) => items.map((i) => ({ id: i.id, text: 'Rent 950' })) });
-    await translateTexts(db, [bank('Huur september')], opts(store, p.f));
-    expect([p.sent(), brief(store)]).toEqual([[1, 0, 1], [['Huur september', 'Huur september', 'machine', 'flagged']]]);
+    await translateTexts(db, [bank('Huur januari')], opts(store, p.f));
+    expect([p.sent(), brief(store)]).toEqual([[1, 0, 1], [['Huur januari', 'Huur januari', 'machine', 'flagged']]]);
   });
 });
 
@@ -223,7 +223,7 @@ describe('no key, "As received", refusals: nothing is sent or stored', () => {
   test('without a key nobody is asked, a classifier and a model set up or not; the same with "As received"', async () => {
     const { db, store } = await setup({ google: false, jev: true, model: true });
     const p = peers({ model: better });
-    const items = [bank('Huur september'), agenda('Tandarts controle')];
+    const items = [bank('Huur januari'), agenda('Tandarts controle')];
     expect(await translateTexts(db, items, opts(store, p.f))).toMatchObject({ handled: 0, stored: 0, stop: 'no-key' });
     mockKeys.set('google-translate', 'G-KEY');
     await setSetting(db, 'translate.mode', 'original');
@@ -233,7 +233,7 @@ describe('no key, "As received", refusals: nothing is sent or stored', () => {
   test.each([[429, 'rate-limit'], [403, 'auth'], [503, 'network']] as const)('HTTP %s stops with %s', async (status, stop) => {
     const { db, store } = await setup();
     const p = peers({ google: { status } });
-    expect(await translateTexts(db, [bank(RENT), bank('Huur september')], opts(store, p.f))).toMatchObject({ handled: 0, stored: 0, stop });
+    expect(await translateTexts(db, [bank(RENT), bank('Huur januari')], opts(store, p.f))).toMatchObject({ handled: 0, stored: 0, stop });
     expect([p.sent(), store.rows, await charsThisMonth(db, NOW), await keyRefused(db)]).toEqual([[1, 0, 0], [], 0, status === 403]);
   });
 });
@@ -267,8 +267,8 @@ describe('the model alone', () => {
     const { db, store } = await setup({ model: true });
     expect(await translateTexts(db, [agenda('Tandarts controle')], opts(store, away(peers().f)))).toMatchObject({ handled: 0, stored: 0, stop: 'network' });
     const some = peers({ model: (items) => items.map((i) => ({ id: i.id, text: i.ORIGINAL.startsWith('Keuring') ? 'Car check 2026' : i.ORIGINAL })) });
-    expect(await translateTexts(db, [agenda('Tandarts controle'), agenda('Keuring auto')], opts(store, some.f))).toMatchObject({ handled: 2, stored: 2, stop: null });
-    expect(brief(store)).toEqual([['Tandarts controle', 'Tandarts controle', 'same', 'ok'], ['Keuring auto', 'Keuring auto', 'none', 'left']]);
+    expect(await translateTexts(db, [agenda('Tandarts controle'), agenda('Keuring fiets')], opts(store, some.f))).toMatchObject({ handled: 2, stored: 2, stop: null });
+    expect(brief(store)).toEqual([['Tandarts controle', 'Tandarts controle', 'same', 'ok'], ['Keuring fiets', 'Keuring fiets', 'none', 'left']]);
   });
 });
 
@@ -312,19 +312,20 @@ describe('limits', () => {
   test('after the time budget nobody is asked, and what Google already answered is kept', async () => {
     const { db, store } = await setup({ jev: true, model: true });
     const idle = peers({ model: better });
-    expect(await translateTexts(db, [bank('Huur september'), agenda('Tandarts controle')], opts(store, idle.f, { until: Date.now() - 1 }))).toMatchObject({ handled: 0, stored: 0, stop: 'time' });
+    expect(await translateTexts(db, [bank('Huur januari'), agenda('Tandarts controle')], opts(store, idle.f, { until: Date.now() - 1 }))).toMatchObject({ handled: 0, stored: 0, stop: 'time' });
     expect(idle.sent()).toEqual([0, 0, 0]);
     const start = Date.now();
     const p = peers({ google: { translate: (h) => { jest.spyOn(Date, 'now').mockReturnValue(start + 60_000); return english(h); } }, model: better }, 'food');
-    expect(await translateTexts(db, [bank('Huur september')], opts(store, p.f))).toMatchObject({ handled: 1, stored: 1 });
-    expect([p.sent(), brief(store)]).toEqual([[1, 0, 0], [['Huur september', 'Rent September', 'machine', 'flagged']]]);
+    expect(await translateTexts(db, [bank('Huur januari')], opts(store, p.f))).toMatchObject({ handled: 1, stored: 1 });
+    expect([p.sent(), brief(store)]).toEqual([[1, 0, 0], [['Huur januari', 'Rent January', 'machine', 'flagged']]]);
   });
 });
 
 test('needsSending: what the word list knows, what already is in the language, what cannot be', () => {
   const T: [kind: FlowItem['kind'], raw: string, target: 'en' | 'nl' | 'ar', expected: boolean][] = [
-    ['tx_text', 'Huur september', 'en', true], ['tx_text', 'Boodschappen', 'en', false], ['tx_text', ' Boodschappen ', 'ar', false],
-    ['tx_text', 'Huur september', 'nl', false], ['receipt_line', 'Halfvolle melk', 'nl', false], ['order_line', 'Black coat', 'nl', true], ['agenda_text', 'Dentist checkup', 'nl', true],
+    ['tx_text', 'Huur september', 'en', false], // a pair of the word list since the prototype shows it: never asked
+    ['tx_text', 'Huur januari', 'en', true], ['tx_text', 'Boodschappen', 'en', false], ['tx_text', ' Boodschappen ', 'ar', false],
+    ['tx_text', 'Huur januari', 'nl', false], ['receipt_line', 'Halfvolle melk', 'nl', false], ['order_line', 'Black coat', 'nl', true], ['agenda_text', 'Dentist checkup', 'nl', true],
     ['order_line', 'معطف أسود', 'ar', false], ['order_line', 'معطف أسود', 'en', true], ['order_line', 'معطف Black', 'ar', true], ['order_line', '12,50', 'ar', true],
   ];
   for (const [kind, raw, target, expected] of T) expect([kind, raw, target, needsSending(kind, raw, target)]).toEqual([kind, raw, target, expected]);
@@ -332,14 +333,14 @@ test('needsSending: what the word list knows, what already is in the language, w
 test('what needs no sending is not sent, and counts as done', async () => {
   const { db, store } = await setup({ model: true });
   const p = peers();
-  expect(await translateTexts(db, [bank('Huur september')], opts(store, p.f, { target: 'nl' }))).toMatchObject({ handled: 1, stored: 0, stop: null });
+  expect(await translateTexts(db, [bank('Huur januari')], opts(store, p.f, { target: 'nl' }))).toMatchObject({ handled: 1, stored: 0, stop: null });
   expect(await translateTexts(db, [bank('Boodschappen')], opts(store, p.f))).toMatchObject({ handled: 1, stored: 0, stop: null });
   expect(p.sent()).toEqual([0, 0, 0]);
 });
 
 describe('repolishFlagged: doubted texts, once a model is there', () => {
   async function doubted(db: Db, store: MemoryStore) {
-    await translateTexts(db, [bank('Huur september 12-09-2026'), bank('huur oktober')], opts(store, peers().f));
+    await translateTexts(db, [bank('Huur januari 12-09-2026'), bank('huur oktober')], opts(store, peers().f));
     expect(store.rows.map((r) => r.checked)).toEqual(['flagged', 'flagged']);
   }
   const withModel = async (db: Db) => { mockKeys.set('deepseek', 'M-KEY'); await setTaskConfig(db, 'default', { providerId: 'deepseek', baseUrl: 'https://x/v1', model: 'm' }); };
@@ -351,7 +352,7 @@ describe('repolishFlagged: doubted texts, once a model is there', () => {
     await withModel(db);
     const p = peers({ model: (items) => items.map((i) => ({ id: i.id, text: i.ORIGINAL.includes('⟦') ? 'Rent for September ⟦1⟧' : 'Rent 950' })) });
     expect(await repolishFlagged(db, o(p.f))).toBe(1);
-    expect(p.calls.model[0].ITEMS[0]).toMatchObject({ ORIGINAL: 'Huur september ⟦1⟧', MACHINE: 'Rent September ⟦1⟧' });
+    expect(p.calls.model[0].ITEMS[0]).toMatchObject({ ORIGINAL: 'Huur januari ⟦1⟧', MACHINE: 'Rent January ⟦1⟧' });
     expect(brief(store).map(([, ...r]) => r)).toEqual([['Rent for September ⟦1⟧', 'ai', 'polished'], ['rent October', 'machine', 'ok']]);
     expect(await repolishFlagged(db, o(p.f))).toBe(0);
     expect(p.sent()).toEqual([0, 0, 1]);
@@ -375,9 +376,9 @@ describe('F1: what Google was paid for is stored before anybody else is asked', 
     const { db, store } = await setup({ jev: true, model: true });
     let during: unknown = null;
     const p = peers({ model: (items) => { during = brief(store); return better(items); } }, 'food');
-    await translateTexts(db, [bank('Huur september')], opts(store, p.f));
-    expect(during).toEqual([['Huur september', 'Rent September', 'machine', 'flagged']]);
-    expect(brief(store)).toEqual([['Huur september', 'Rent September.', 'ai', 'polished']]);
+    await translateTexts(db, [bank('Huur januari')], opts(store, p.f));
+    expect(during).toEqual([['Huur januari', 'Rent January', 'machine', 'flagged']]);
+    expect(brief(store)).toEqual([['Huur januari', 'Rent January.', 'ai', 'polished']]);
   });
   test('a model that never answers: the run ends after 30 seconds, the next one goes on, and it is not asked again that day', async () => {
     const { db, store } = await setup({ model: true });
@@ -386,10 +387,10 @@ describe('F1: what Google was paid for is stored before anybody else is asked', 
     const f = ((url: string, init: RequestInit) => (String(url).includes(CHAT) ? (asked++, new Promise(() => undefined)) : p.f(url, init))) as unknown as typeof fetch;
     jest.useFakeTimers();
     try {
-      const first = translateTexts(db, [bank('Huur september')], opts(store, f));
+      const first = translateTexts(db, [bank('Huur januari')], opts(store, f));
       const second = translateTexts(db, [bank('huur oktober')], opts(store, f));
       await jest.advanceTimersByTimeAsync(1_000);
-      expect(brief(store)).toEqual([['Huur september', 'Rent September', 'machine', 'flagged']]);
+      expect(brief(store)).toEqual([['Huur januari', 'Rent January', 'machine', 'flagged']]);
       await jest.advanceTimersByTimeAsync(30_000);
       expect([await first, await second]).toMatchObject([{ handled: 1, stored: 1 }, { handled: 1, stored: 1 }]);
     } finally {
@@ -408,15 +409,15 @@ describe('F2: a good text is never written off', () => {
     const { db, store } = await setup();
     let asked = 0;
     const f = (async () => { asked++; return { ok: true, status: 200, json: async () => ({ data: {} }) }; }) as unknown as typeof fetch;
-    expect(await translateTexts(db, [bank('Huur september'), bank('huur oktober')], opts(store, f))).toMatchObject({ handled: 0, stored: 0, stop: 'network' });
+    expect(await translateTexts(db, [bank('Huur januari'), bank('huur oktober')], opts(store, f))).toMatchObject({ handled: 0, stored: 0, stop: 'network' });
     expect([asked, store.rows]).toEqual([1, []]);
   });
   test('a text the model leaves out of its answer is asked again by itself; left out then too: left for another model', async () => {
     const { db, store } = await setup({ model: true });
     const p = peers({ model: (items) => (items.length > 1 ? better(items.slice(0, 1)) : items[0].ORIGINAL.startsWith('Keuring') ? [] : better(items)) });
-    const r = await translateTexts(db, [agenda('Tandarts controle'), agenda('Gesprek school'), agenda('Keuring auto')], opts(store, p.f));
+    const r = await translateTexts(db, [agenda('Tandarts controle'), agenda('Gesprek school'), agenda('Keuring fiets')], opts(store, p.f));
     expect(p.calls.model.map((c) => c.ITEMS.length)).toEqual([3, 1, 1]);
-    expect([r.handled, r.stop, store.rows.map((x) => [x.source, x.origin, x.checked])]).toEqual([3, null, [['Tandarts controle', 'ai', 'polished'], ['Gesprek school', 'ai', 'polished'], ['Keuring auto', 'none', 'left']]]);
+    expect([r.handled, r.stop, store.rows.map((x) => [x.source, x.origin, x.checked])]).toEqual([3, null, [['Tandarts controle', 'ai', 'polished'], ['Gesprek school', 'ai', 'polished'], ['Keuring fiets', 'none', 'left']]]);
   });
 });
 
@@ -439,7 +440,7 @@ describe('F3: an answer of the model that is no JSON', () => {
   });
   test('doubted texts too: Google’s translation stays, and nobody asks again', async () => {
     const { db, store } = await setup();
-    await translateTexts(db, [bank('Huur september 12-09-2026'), bank('huur oktober')], opts(store, peers().f));
+    await translateTexts(db, [bank('Huur januari 12-09-2026'), bank('huur oktober')], opts(store, peers().f));
     mockKeys.set('deepseek', 'M-KEY');
     await setTaskConfig(db, 'default', { providerId: 'deepseek', baseUrl: 'https://x/v1', model: 'm' });
     const p = peers({ model: () => 'garbage' });
@@ -462,18 +463,18 @@ describe('F3: an answer of the model that is no JSON', () => {
 describe('F4 and errors', () => {
   test('an edit the owner makes during a run is given back', async () => {
     const { db, store } = await setup({ jev: true, model: true });
-    const key = keyOf('tx_text', 'Huur september');
-    const early = peers({ google: { translate: (h) => { store.edit('tx_text', 'Huur september', 'en', 'My rent'); return english(h); } } });
-    expect((await translateTexts(db, [bank('Huur september')], opts(store, early.f))).results.get(key)).toEqual({ text: 'My rent', origin: 'user' });
+    const key = keyOf('tx_text', 'Huur januari');
+    const early = peers({ google: { translate: (h) => { store.edit('tx_text', 'Huur januari', 'en', 'My rent'); return english(h); } } });
+    expect((await translateTexts(db, [bank('Huur januari')], opts(store, early.f))).results.get(key)).toEqual({ text: 'My rent', origin: 'user' });
     const other = mirroredStore(makeTestDb().db);
-    const late = peers({ model: (items) => { other.edit('tx_text', 'Huur september', 'en', 'My rent'); return better(items); } }, 'food');
-    expect((await translateTexts(db, [bank('Huur september')], opts(other, late.f))).results.get(key)).toEqual({ text: 'My rent', origin: 'user' });
+    const late = peers({ model: (items) => { other.edit('tx_text', 'Huur januari', 'en', 'My rent'); return better(items); } }, 'food');
+    expect((await translateTexts(db, [bank('Huur januari')], opts(other, late.f))).results.get(key)).toEqual({ text: 'My rent', origin: 'user' });
   });
   test('a database error does not carry the texts along', async () => {
     const { db, store } = await setup();
-    const e = Object.assign(new Error('Failed query: insert into t\nparams: Huur september'), { name: 'DrizzleQueryError', cause: new Error('disk full') });
+    const e = Object.assign(new Error('Failed query: insert into t\nparams: Huur januari'), { name: 'DrizzleQueryError', cause: new Error('disk full') });
     const broken = { ...store, add: async () => { throw e; } } as MemoryStore;
-    const said = await translateTexts(db, [bank('Huur september')], opts(broken, peers().f)).catch((x: unknown) => String(x));
+    const said = await translateTexts(db, [bank('Huur januari')], opts(broken, peers().f)).catch((x: unknown) => String(x));
     expect(said).toContain('disk full');
     expect(said).not.toContain('Huur');
   });
@@ -534,7 +535,7 @@ describe('F6: a habit of the model costs no text', () => {
   });
   test('a doubted text it leaves out right after Google stays doubted, for the next time', async () => {
     const { db, store } = await setup({ jev: true, model: true });
-    await translateTexts(db, [bank('Huur september')], opts(store, peers({ model: () => [] }, 'food').f));
+    await translateTexts(db, [bank('Huur januari')], opts(store, peers({ model: () => [] }, 'food').f));
     expect(marks(store)).toEqual({ 'machine flagged': 1 });
   });
   test('a doubted text it leaves out is left, not settled', async () => {
@@ -613,13 +614,13 @@ test.each(['["Noor de Wit","Emr', '{"a":"Noor"}', '[1,"Noor"]'])('S-32: a list o
   await doubt(store, 1);
   log.clear();
   const p = peers({ model: better });
-  expect(await translateTexts(db, [bank('Huur september'), line('Mok Noor'), agenda('Tandarts controle')], opts(store, p.f))).toMatchObject({ handled: 0, stored: 0, stop: 'names' });
+  expect(await translateTexts(db, [bank('Huur januari'), line('Mok Noor'), agenda('Tandarts controle')], opts(store, p.f))).toMatchObject({ handled: 0, stored: 0, stop: 'names' });
   expect(await repolishFlagged(db, again(store, p.f))).toBe(0);
   expect([p.sent(), marks(store)]).toEqual([[0, 0, 0], { 'machine flagged': 1 }]);
   expect(JSON.stringify(log.entries())).toContain('translate.names unreadable');
   expect(JSON.stringify(log.entries())).not.toMatch(/noor|emr|mok|huur/i);
   await setSetting(db, 'translate.names', ['Noor de Wit', 'Emre']);
-  expect(await translateTexts(db, [bank('Huur september')], opts(store, p.f))).toMatchObject({ handled: 1, stored: 1, stop: null });
+  expect(await translateTexts(db, [bank('Huur januari')], opts(store, p.f))).toMatchObject({ handled: 1, stored: 1, stop: null });
 });
 
 test('S-34: an answer that lost a placeholder is left too, and another model gets the text', async () => {
@@ -634,7 +635,7 @@ test('S-34: an answer that lost a placeholder is left too, and another model get
 });
 
 describe('S-36: what a model left while Google had stopped for the month', () => {
-  const texts = [bank('Huur september'), bank('huur oktober')];
+  const texts = [bank('Huur januari'), bank('huur oktober')];
   const day = (iso: string) => ({ now: new Date(`${iso}T09:00:00Z`) });
   const garbage = () => peers({ model: () => 'garbage' });
   /** Left on 10 October. */
@@ -652,9 +653,9 @@ describe('S-36: what a model left while Google had stopped for the month', () =>
     await translateTexts(db, texts, opts(store, p.f, day('2026-10-31')));
     expect(p.sent()).toEqual([0, 0, 0]);
     const r = await translateTexts(db, texts, opts(store, p.f, day('2026-11-01')));
-    expect(p.calls.google.map((c) => c.q)).toEqual([['Huur september', 'huur oktober']]);
-    expect(r).toMatchObject({ handled: 2, stored: 2, stop: null, done: ['Huur september', 'huur oktober'] });
-    expect(store.rows.map((x) => [x.id, x.text, x.origin])).toEqual([[1, 'Rent September', 'machine'], [2, 'rent October', 'machine']]);
+    expect(p.calls.google.map((c) => c.q)).toEqual([['Huur januari', 'huur oktober']]);
+    expect(r).toMatchObject({ handled: 2, stored: 2, stop: null, done: ['Huur januari', 'huur oktober'] });
+    expect(store.rows.map((x) => [x.id, x.text, x.origin])).toEqual([[1, 'Rent January', 'machine'], [2, 'rent October', 'machine']]);
   });
   test('the owner took the model away: Google gets it all the same', async () => {
     const { db, store } = await left();
@@ -684,9 +685,9 @@ describe('S-36: what a model left while Google had stopped for the month', () =>
 
 test('done: per text what a caller can remember; nothing for what is still open', async () => {
   const { db, store } = await setup();
-  const items = [bank('€ 12,50'), bank('Boodschappen'), bank('Huur september 12-09-2026'), bank('alimentatie sophie september', { known: ['Anna Bakker'], person: true }), agenda('Tandarts controle'), bank('huur oktober')];
-  expect((await translateTexts(db, items, opts(store, peers().f))).done).toEqual(['', '', 'Huur september ⟦1⟧', '', null, 'huur oktober']);
-  expect((await translateTexts(db, [...items, bank('Huur november')], opts(store, peers({ google: { status: 503 } }).f))).done).toEqual(['', '', 'Huur september ⟦1⟧', '', null, 'huur oktober', null]);
+  const items = [bank('€ 12,50'), bank('Boodschappen'), bank('Huur januari 12-09-2026'), bank('alimentatie sophie september', { known: ['Anna Bakker'], person: true }), agenda('Tandarts controle'), bank('huur oktober')];
+  expect((await translateTexts(db, items, opts(store, peers().f))).done).toEqual(['', '', 'Huur januari ⟦1⟧', '', null, 'huur oktober']);
+  expect((await translateTexts(db, [...items, bank('Huur november')], opts(store, peers({ google: { status: 503 } }).f))).done).toEqual(['', '', 'Huur januari ⟦1⟧', '', null, 'huur oktober', null]);
   await setSetting(db, 'translate.names', 7);
   expect((await translateTexts(db, items.slice(0, 2), opts(store, peers().f))).done).toEqual([null, null]);
 });
@@ -697,7 +698,7 @@ test('a long list is masked in parts, so the screen can answer in between', asyn
   let running = true;
   const tick = () => { if (running) { turns++; setImmediate(tick); } };
   setImmediate(tick);
-  await translateTexts(db, Array.from({ length: 200 }, (_v, i) => bank(`Huur september ${i}`)), opts(store, peers().f));
+  await translateTexts(db, Array.from({ length: 200 }, (_v, i) => bank(`Huur januari ${i}`)), opts(store, peers().f));
   running = false;
   expect(turns).toBeGreaterThanOrEqual(9);
 });

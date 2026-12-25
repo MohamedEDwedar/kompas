@@ -315,7 +315,7 @@ const trState = (id, banner) => { const d = s2Clone('settings-translation-' + id
   d.querySelector('[data-component=TranslationUsage]').textContent = '450.000 of 450.000 characters used this month';
   s2Done(d); }
 { const d = trState('names', trBanner(' over', 'users', 'Kompas cannot read your list of names', 'Nothing is sent. Write the list again, also who left your household.', `<button class="btn text" onclick="openSheet('sh-translation-names')">Write the list</button>`));
-  const row = d.querySelector('[data-component=PrivateNames]'); row.querySelector('.l2').innerHTML = '<span class="c-over">Cannot be read</span>'; row.querySelector('.val').remove();
+  const row = d.querySelector('[data-component=PrivateNames]'); row.querySelector('.l2').innerHTML = '<span class="c-over">Cannot be read</span>'; row.querySelector('.val').remove(); row.nextElementSibling.remove(); /* no word about the household while nothing of the list can be read */
   s2Done(d); }
 s2Done(trState('offline', trBanner('', 'wifi-off', 'No connection', 'New texts stay as received. Kompas translates them when you are online.')));
 function markMenu(){ const cur = document.querySelector('#phone .screen[data-active]')?.id.slice(2); document.querySelectorAll('#sh-menu .drawer-row').forEach(b => b.dataset.screen === cur ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current')); }

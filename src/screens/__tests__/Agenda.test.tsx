@@ -60,19 +60,19 @@ test('the demo agenda shows the day groups, the filters, a payment amount and th
 
 test('the Payments filter hides the appointments and to-dos', async () => {
   const { r } = await renderAgenda();
-  expect(r.getByText('Tandarts — controle')).toBeTruthy();
+  expect(r.getByText('Dentist: check-up')).toBeTruthy();
   await act(async () => { fireEvent.press(r.getByText('Payments')); });
-  expect(r.queryByText('Tandarts — controle')).toBeNull();
-  expect(r.queryByText('Formulier school terugsturen')).toBeNull();
+  expect(r.queryByText('Dentist: check-up')).toBeNull();
+  expect(r.queryByText('Return school form')).toBeNull();
 });
 
 test('the filter follows a link after mount, and ?item=<id> opens the detail once', async () => {
   const h = await renderAgenda();
-  expect(h.r.getByText('Tandarts — controle')).toBeTruthy();
+  expect(h.r.getByText('Dentist: check-up')).toBeTruthy();
   mockParams = { filter: 'todos', item: '7' };
   await rerender(h);
-  expect(h.r.queryByText('Tandarts — controle')).toBeNull();
-  expect(h.r.getByText('Formulier school terugsturen')).toBeTruthy();
+  expect(h.r.queryByText('Dentist: check-up')).toBeNull();
+  expect(h.r.getByText('Return school form')).toBeTruthy();
   expect(useOverlay.getState().sheet).toMatchObject({ id: 'agenda-detail', props: { id: 7 } });
   // The URL still carries item=7 (setParams did nothing): a re-render with a fresh, equal params object does not reopen it.
   mockClears = false;
@@ -91,7 +91,7 @@ test('the filter follows a link after mount, and ?item=<id> opens the detail onc
 
 test('an appointment opens the detail sheet, a payment opens its fixed cost', async () => {
   const { r } = await renderAgenda();
-  await act(async () => { fireEvent.press(r.getByText('Tandarts — controle')); });
+  await act(async () => { fireEvent.press(r.getByText('Dentist: check-up')); });
   expect(useOverlay.getState().sheet?.id).toBe('agenda-detail');
   await act(async () => { fireEvent.press(r.getByText('Rent')); });
   expect(mockPush).toHaveBeenCalledWith('/plan/fixed/1');
@@ -132,10 +132,10 @@ test('ticking a to-do on real data marks it done and the row leaves the list', a
 test('Past lists the done items; its ring brings one back; the back label is Agenda', async () => {
   const { r } = await renderAgenda(<AgendaPast />);
   expect(r.getByTestId('screen-agenda-past')).toBeTruthy();
-  expect(r.getByText('Oudergesprek')).toBeTruthy();
-  expect(r.getByText('Rijbewijs ophalen')).toBeTruthy();
+  expect(r.getByText('Parent-teacher meeting')).toBeTruthy();
+  expect(r.getByText('Pick up driving licence')).toBeTruthy();
   expect(r.getByText('Agenda')).toBeTruthy();
-  await act(async () => { fireEvent.press(r.getByText('Oudergesprek')); });
+  await act(async () => { fireEvent.press(r.getByText('Parent-teacher meeting')); });
   expect(useOverlay.getState().sheet).toMatchObject({ id: 'agenda-detail' });
 });
 
@@ -144,22 +144,22 @@ test('Past: the ring on a done to-do brings it back (open again) and the row lea
   const id = (await insertTask(mockDb, todo({ title: 'Rijbewijs ophalen' })))!;
   await setTaskStatus(mockDb, id, 'done', new Date());
   const { r, client } = await renderAgenda(<AgendaPast />);
-  expect(r.getByText('Rijbewijs ophalen')).toBeTruthy();
+  expect(r.getByText('Pick up driving licence')).toBeTruthy();
   await act(async () => { fireEvent.press(r.getByTestId(`agenda-tick-${id}`)); });
   await settleQueries(client);
   expect((await getTask(mockDb, id))?.status).toBe('open');
-  expect(r.queryByText('Rijbewijs ophalen')).toBeNull();
+  expect(r.queryByText('Pick up driving licence')).toBeNull();
 });
 
 test('the same ?filter link switches the filter again after the owner picked another chip', async () => {
   mockParams = { filter: 'todos' };
   const h = await renderAgenda();
-  expect(h.r.queryByText('Tandarts — controle')).toBeNull();
+  expect(h.r.queryByText('Dentist: check-up')).toBeNull();
   await act(async () => { fireEvent.press(h.r.getByText('All')); });
-  expect(h.r.getByText('Tandarts — controle')).toBeTruthy();
+  expect(h.r.getByText('Dentist: check-up')).toBeTruthy();
   mockParams = { filter: 'todos' };
   await rerender(h);
-  expect(h.r.queryByText('Tandarts — controle')).toBeNull();
+  expect(h.r.queryByText('Dentist: check-up')).toBeNull();
 });
 
 test('everything done: the empty state still has the Past link, and it opens Past', async () => {
