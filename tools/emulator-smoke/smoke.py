@@ -21,6 +21,7 @@ from device import PKG, Device, Failed, norm, troubles
 DAY = date.today() + timedelta(days=3)
 REMINDER, FIXED, CASH_NOTE = 'Smoke reminder', 'Smoke gym', 'Smoke market'
 AR = json.loads((Path(__file__).resolve().parents[2] / 'i18n/ar.json').read_text('utf8'))
+in_cents = lambda shown: int(re.sub(r'\D', '', shown)) * (-1 if shown[0] in '−-' else 1)  # noqa: E731 - '−€1,234.56' as the app writes it
 AMOUNT = re.compile(r'^[−-]? ?€[\d,]+(?:\.\d\d)?$')
 euro = lambda cents: f'€{cents / 100:,.2f}'  # noqa: E731
 DAY_TYPED = f'{DAY.day}-{DAY.month}-{DAY.year}'
@@ -196,6 +197,7 @@ def database(d):
                 'provisions': dict(db.execute('select label, monthly_set_aside_cents from provisions where active = 1').fetchall()),
                 'reserves': dict(db.execute("select label, coalesce(reserve_cents, round(amount_cents / case cadence when 'quarterly' then 3.0 else 12.0 end)) from commitments where cadence <> 'monthly' and active = 1").fetchall())
                 if 'reserve_cents' in cols('commitments') else {},
+                'since': dict(db.execute("select label, reserve_since from commitments where cadence <> 'monthly'").fetchall()) if 'reserve_since' in cols('commitments') else {},
                 'months': dict(db.execute("select label, due_month from commitments where cadence <> 'monthly'").fetchall()),
             }
         finally:
@@ -211,8 +213,8 @@ def day_in(n, day):
 
 def put_data(d):
     """
-    A bank account with its payments, a salary and payday, a rent, a quarterly bill, two yearly costs with their set-aside and an order paid
-    later: written into the older version's database, because nothing on an emulator can bring them in. Only columns every version has.
+    A bank account with its payments, a salary and payday, a rent, a quarterly bill, a yearly bill still due in this period, two yearly costs with
+    their set-aside and an order paid later: written into the older version's database, because nothing on an emulator can bring them in. Only columns every version has.
     """
     d.stop()
     folder = f'/data/data/{PKG}/files/SQLite'
@@ -244,6 +246,11 @@ def put_data(d):
         seen = [day_in(-9, 1), day_in(-6, 1), day_in(-3, 1), day_in(0, 0)]
         water = add('commitments', label='Smoke water', amount_cents=9000, cadence='quarterly', due_day=1, category_id=cat['wonen'], confirmed=1, active=1, merchant_key='name:SMOKE WATER',
                     last_seen=str(seen[-1]), detected_json=json.dumps({'seen': 4, 'lastSeen': str(seen[-1]), 'dates': [str(x) for x in reversed(seen)]}))
+        # A yearly bill found by the bank that falls due in the period of the update, and is still to be paid.
+        due = min(today + timedelta(days=5), day_in(1 if today.day >= 24 else 0, 23))
+        paid_on = [str(due.replace(year=due.year - y, day=min(due.day, 28))) for y in (1, 2, 3)]
+        add('commitments', label='Smoke car', amount_cents=60000, cadence='yearly', due_day=due.day, due_month=due.month, category_id=cat['wonen'], confirmed=1, active=1, merchant_key='name:SMOKE CAR',
+            last_seen=paid_on[0], detected_json=json.dumps({'seen': 3, 'lastSeen': paid_on[0], 'dates': paid_on}))
         for back in range(7, -1, -1):
             paid(day_in(-back, 24), 300000, 'Smoke salary', 'inkomen', income_source_id=salary)
             paid(day_in(-back, 1), -90000, 'Smoke rent', 'wonen', commitment_id=rent)
@@ -262,7 +269,7 @@ def put_data(d):
         d.sh(f'rm -f {folder}/kompas.db-wal {folder}/kompas.db-shm')
         d.adb('push', f'{tmp}/kompas.db', f'{folder}/kompas.db')
         d.sh(f'chown {owner} {folder}/kompas.db && chmod 660 {folder}/kompas.db && restorecon {folder}/kompas.db')
-    return f'{n} payments, a salary, a rent, a quarterly bill, two yearly costs and an order paid later'
+    return f'{n} payments, a salary, a rent, a quarterly bill, a yearly bill of €600 due on {due}, two yearly costs and an order paid later'
 
 
 def main():
@@ -408,7 +415,16 @@ def walk(r, a):
                 raise Failed(f'{term} is {lines.get(term)} on the screen, {euro(cents)} in the database. {note}')
         if new['months'].get('Smoke water') != date.today().month:
             raise Failed(f"the quarterly bill of the 1st, booked a day early, is due in month {new['months'].get('Smoke water')}. {note}")
-        return note
+        # Set aside from today on, but for the two yearly costs that were before. What could not be set aside yet still counts in the bill's own period, so the
+        # yearly bill of €600 takes off as much as it did. Only the quarterly one is new: it had no month, and counted in no period.
+        day = d.sh('date +%F').strip()
+        if new['since'] != {'Smoke water': day, 'Smoke car': day, 'Smoke holiday': None, 'Smoke insurance': None}:
+            raise Failed(f"set aside since {new['since']}. {note}")
+        water = 3000 + (6000 if date.today().day < 24 else 0)
+        fell = in_cents(figures['before']['Left to spend']) - in_cents(after['Left to spend'])
+        if fell != water or after.get('Smoke car') != euro(55000):
+            raise Failed(f"Left to spend fell by {euro(fell)}, not by the quarterly bill's {euro(water)}; the yearly bill of €600 counts {after.get('Smoke car')} under Fixed costs, not {euro(55000)}. {note}")
+        return f"Left to spend {figures['before']['Left to spend']} -> {after['Left to spend']}: less {euro(water)}, the quarterly bill that counted nowhere. {note}"
 
     step('Old version: install and start', install_old)
     step('Old version: add a reminder with a date', add_reminder)
@@ -429,8 +445,8 @@ def walk(r, a):
         d.wait(id='screen-plan-fixed-yearly')
 
     step('Update: the yearly costs are fixed costs', lambda: (r.tab('Plan', 'screen-plan'), yearly(), r.read(
-        'Smoke holiday', '€1,200.00', '€100 per month set aside', 'Smoke insurance', '€385.00', '€30 per month set aside', 'Smoke water', 'quarterly', scroll=2))[2], needs=(updated,))
-    step('Update: Due', lambda: (r.tab('Plan', 'screen-plan'), d.scroll_to(text='Due'), d.tap(text='Due'), r.read('Due this period', 'Klarna', '€75.00', 'Smoke rent', '€900.00', id='screen-plan-due', scroll=2))[3], needs=(updated,))
+        'Smoke holiday', '€1,200.00', '€100 per month set aside', 'Smoke insurance', '€385.00', '€30 per month set aside', 'Smoke water', 'quarterly', 'Smoke car', '€600.00', scroll=2))[2], needs=(updated,))
+    step('Update: Due', lambda: (r.tab('Plan', 'screen-plan'), d.scroll_to(text='Due'), d.tap(text='Due'), r.read('Due this period', 'Klarna', '€75.00', 'Smoke rent', '€900.00', 'Smoke car', '€600.00', id='screen-plan-due', scroll=3))[3], needs=(updated,))
 
     # --------------------------------------------------------------------------------------------------------- 2. demo
     def settings(label='Settings'):

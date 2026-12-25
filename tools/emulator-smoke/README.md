@@ -13,13 +13,14 @@ a skipped step also makes the run red.
 ## What it proves
 1. **Update.** The older version (`46ed009a`, before Clarity C6) is installed and started. A reminder with a date, a
    fixed cost and a cash payment are typed in through its screens. Then `put_data()` writes a bank account into its database
-   (eight months of payments, a salary with its payday, a rent, a quarterly bill, two yearly costs with what is set aside for
-   them, an order paid later), because nothing on an emulator can bring one in. Left to spend and the lines of its
+   (eight months of payments, a salary with its payday, a rent, a quarterly bill, a yearly bill still due in this period, two
+   yearly costs with what is set aside for them, an order paid later), because nothing on an emulator can bring one in. Left to spend and the lines of its
    explanation are read from the screen. The new version is installed over it (`adb install -r`), starts, and shows the
    reminder and the fixed costs; the database has the columns of migrations 0043 to 0045, passes SQLite's integrity check
    and holds the same rows (the cash payment is checked there only: no page lists one). Left to spend is read again, and the
-   summary has both readings side by side: what was set aside for the yearly costs must still be, and the total on the
-   screen must be the database's.
+   summary has both readings side by side: what was set aside for the yearly costs must still be, the total on the screen
+   must be the database's, and Left to spend falls by the quarterly bill only (it had no month, so it counted nowhere): the
+   yearly bill takes off as much as before, though most of it now stands under Fixed costs and a twelfth is set aside.
 2. **Demo.** Demo mode is switched on in Settings → Diagnostics. The main pages open and show texts and amounts of the
    demo data, and Android's back key returns from a pushed page to where it came from. Due and the yearly fixed costs open
    once more at the largest text of Android's settings (200 %). Then the language is switched to Arabic on the real data,
