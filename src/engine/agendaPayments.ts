@@ -1,18 +1,15 @@
-import { addDays, daysBetween, monthlyOn } from '@/lib/dateMath';
+import { addDays, monthlyOn } from '@/lib/dateMath';
 import type { AgendaPayment } from './agenda';
 import type { CommitmentRow } from './budget';
 import type { Cycle } from './cycle';
 import { DEFAULT_NOTICE_DAYS, noticeDeadline } from './fixedContract';
 import { occurrencesBetween } from './occurrence';
 import { instalmentsDue, type LiabilityFacts } from './outstanding';
+import { debitPays } from './paidWindow';
 
 // The payment-shaped Agenda rows (spec §4): fixed costs due, contract notice dates, outstanding instalments, calendar
 // reminders. Pure. Plan → Due lists the same rows (due.ts).
 // A negative commitment id is a shared line's synthetic id (applyShares): its row opens /plan/shared, not /plan/fixed/<id>.
-
-/** How far from its due day a linked debit still pays it (DECISIONS ruling C: the rent of payday is often debited the day before). */
-export const PAID_WINDOW_DAYS = 7;
-export const debitPays = (debitDay: string, due: string): boolean => Math.abs(daysBetween(debitDay, due)) <= PAID_WINDOW_DAYS;
 
 /**
  * A fixed cost's coming days and contract notice date. A day is paid, and left out, by a linked debit near it (debitDays). A partner's
@@ -26,7 +23,7 @@ export function commitmentPayments(i: {
     for (const day of occurrencesBetween(c, i.today, i.to)) { // inside the contract's dates
       const paid = c.id < 0
         ? i.paidIds.has(c.id) && day >= i.cycle.start && day <= i.cycle.end
-        : !!i.debitDays?.get(c.id)?.some((d) => debitPays(d, day));
+        : !!i.debitDays?.get(c.id)?.some((d) => debitPays(d, day, c.cadence));
       if (paid) continue;
       // An amount of 0 is one that is not known: the row shows none.
       out.push({ key: `pay:fixed_cost:${c.id}:${day}`, source: 'fixed_cost', label: c.label, amountCents: c.amountCents || null, day, target: { type: 'commitment', id: c.id }, category: c.categoryKey, certain: c.certain !== false });

@@ -12,9 +12,9 @@ import { listClosedCycles } from '@/data/repos/cycles';
 import { listWishlist } from '@/data/repos/wishlist';
 import { cycleLeaks, RECEIPT_KINDS_LEAK } from '@/data/repos/leaks';
 import { cycleFor, cycleForDay } from '@/engine/cycle';
-import { commitmentRisks, cycleQuantities, projection } from '@/engine/budget';
+import { commitmentRisks, cycleQuantities, projection, type CommitmentRow } from '@/engine/budget';
 import { occurrenceFrom } from '@/engine/occurrence';
-import { debitPays, PAID_WINDOW_DAYS } from '@/engine/agendaPayments';
+import { debitPays, paidWindowDays } from '@/engine/paidWindow';
 import { addDays, consentDay, daysBetween, monthlyOn } from '@/lib/dateMath';
 import { DEFAULT_NOTICE_DAYS, healthInsuranceEnd, notesOf } from '@/engine/fixedContract';
 import { amsterdamDay } from '@/lib/dates';
@@ -28,7 +28,7 @@ export const MISSING_AFTER_DAYS = 5; // a fixed cost not seen five days after it
 const medianOrNull = (xs: number[]) => (xs.length ? median(xs) : null);
 const RISE_MAX_AGE_DAYS = 31; // a first import carries months of history: only a recent debit says the price rose
 /** A linked debit booked on or after this day, however late, shows the cost is alive for the occurrence due on `due`. */
-export const aliveSince = (due: string) => addDays(due, -PAID_WINDOW_DAYS);
+export const aliveSince = (due: string, cadence: CommitmentRow['cadence'] = 'monthly') => addDays(due, -paidWindowDays(cadence));
 /** From a fixed cost's detected_json: the last day of the period in which an estimate was joined to the bank's debit, up to which nothing is asked about it; '' when it never was. */
 type QuietUntil = (detectedJson: string | null) => string;
 
@@ -109,7 +109,7 @@ export async function buildAlertContext(db: Db, now: Date, extras: { newTransact
   const balance = inputs.balanceNowCents;
   const risk = new Map(balance == null ? [] : commitmentRisks(q, balance).map((r) => [r.id, r.shortCents]));
   // For alerts a fixed cost's date is its next occurrence on or after today, and it counts as paid when a linked
-  // debit lies within a week of an occurrence — not the cycle's own boundaries: the rent due on payday is often
+  // debit lies within the cost's window (paidWindow.ts) of an occurrence — not the cycle's own boundaries: the rent due on payday is often
   // debited the day before, in the previous cycle (DECISIONS ruling C).
   // Performance A: only the debits a rule can look at — within a week of an occurrence from 31 days back on (the
   // missing check) — not every fixed-cost debit ever (a full scan of the table on every sync).
@@ -117,16 +117,16 @@ export async function buildAlertContext(db: Db, now: Date, extras: { newTransact
   const debits = (await db.select({ id: transactions.id, commitmentId: transactions.commitmentId, d: transactions.bookingDate, amount: transactions.amountCents }).from(transactions)
     .where(and(gte(transactions.bookingDate, addDays(today, -(RISE_MAX_AGE_DAYS + NO_DUE_DAY_LOOKBACK + 1))), isNotNull(transactions.commitmentId), lt(transactions.amountCents, 0))))
     .map((x) => ({ id: x.id, commitmentId: x.commitmentId!, d: x.d, cents: -x.amount }));
-  const paidNear = (id: number, d: string) => debits.some((x) => x.commitmentId === id && debitPays(x.d, d));
+  const paidNear = (c: CommitmentRow, d: string) => debits.some((x) => x.commitmentId === c.id && debitPays(x.d, d, c.cadence));
   // An estimate (a converted provision or a seeded yearly cost, until the owner edits it) is set aside for, never a bill to pay (Clarity C6, P-1).
   const bills = inputs.commitments.filter((c) => !c.estimate);
   const commitmentRows = bills.flatMap((c) => {
     const next = occurrenceFrom(c, today, 1);
-    return next ? [{ id: c.id, label: c.label, amountCents: c.amountCents, dueDate: next, paidThisCycle: paidNear(c.id, next), riskShortCents: risk.get(c.id) ?? null }] : [];
+    return next ? [{ id: c.id, label: c.label, amountCents: c.amountCents, dueDate: next, paidThisCycle: paidNear(c, next), riskShortCents: risk.get(c.id) ?? null }] : [];
   });
   const overdue = bills.flatMap((c) => {
     const last = occurrenceFrom(c, addDays(today, -1), -1);
-    return last && daysBetween(last, today) >= MISSING_AFTER_DAYS && daysBetween(last, today) <= 31 && !debits.some((x) => x.commitmentId === c.id && x.d >= aliveSince(last)) ? [{ id: c.id, label: c.label, expectedDate: last }] : [];
+    return last && daysBetween(last, today) >= MISSING_AFTER_DAYS && daysBetween(last, today) <= 31 && !debits.some((x) => x.commitmentId === c.id && x.d >= aliveSince(last, c.cadence)) ? [{ id: c.id, label: c.label, expectedDate: last }] : [];
   });
   const quietUntil: QuietUntil = (detected) => { const { joined } = notesOf(detected); return joined ? cycleForDay(payday, joined, salaryDates).end : ''; };
   const missingCommitments = await askable(db, overdue, quietUntil);
@@ -185,7 +185,7 @@ export async function buildAlertContext(db: Db, now: Date, extras: { newTransact
   // Clarity C6: a yearly fixed cost is announced 30 days ahead, unless a debit paid it already or its amount is not known. A quarterly one has its three-day notice.
   const calendar = inputs.commitments.filter((c) => c.cadence === 'yearly' && c.amountCents > 0).flatMap((c) => {
     const date = occurrenceFrom(c, today, 1);
-    return date && daysBetween(today, date) <= 30 && !paidNear(c.id, date) ? [{ id: c.id, label: c.label, date, amountCents: c.amountCents }] : [];
+    return date && daysBetween(today, date) <= 30 && !paidNear(c, date) ? [{ id: c.id, label: c.label, date, amountCents: c.amountCents }] : [];
   });
 
   const banks = await listConnections(db, now); // never a revoked one

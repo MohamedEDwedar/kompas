@@ -5,20 +5,21 @@ import { calendarReminders } from './agenda';
 import { currentCycle, loadCycleInputs } from './engineInputs';
 import { loadInstalmentFacts } from './liabilities';
 import type { AgendaPayment } from '@/engine/agenda';
-import { commitmentPayments, debitPays, liabilityPayments, PAID_WINDOW_DAYS, reminderPayments } from '@/engine/agendaPayments';
+import { commitmentPayments, liabilityPayments, reminderPayments } from '@/engine/agendaPayments';
 import { cycleQuantities, type CycleInputs, type CycleQuantities } from '@/engine/budget';
 import type { Cycle } from '@/engine/cycle';
 import { DUE_DAYS, dueList, type DueItem } from '@/engine/due';
 import { occurrencesBetween } from '@/engine/occurrence';
+import { debitPays, paidWindowDays } from '@/engine/paidWindow';
 import { addDays, amsterdamDay } from '@/lib/dateMath';
 
 /**
- * The booking days of each fixed cost's linked debits that can pay a day from a week ago on (a bill of the last week that is still
- * open, and everything ahead).
+ * The booking days of each fixed cost's linked debits that can pay a day from 14 days ago on (a bill that passed and is still open,
+ * and everything ahead).
  */
 async function linkedDebitDays(db: Db, today: string): Promise<Map<number, string[]>> {
   const rows = await db.select({ id: transactions.commitmentId, day: transactions.bookingDate }).from(transactions)
-    .where(and(isNotNull(transactions.commitmentId), gte(transactions.bookingDate, addDays(today, -2 * PAID_WINDOW_DAYS)), lt(transactions.amountCents, 0)));
+    .where(and(isNotNull(transactions.commitmentId), gte(transactions.bookingDate, addDays(today, -2 * paidWindowDays('yearly'))), lt(transactions.amountCents, 0)));
   const days = new Map<number, string[]>();
   for (const r of rows) {
     const have = days.get(r.id!);
@@ -51,9 +52,9 @@ export async function loadDue(db: Db, now: Date, days = DUE_DAYS): Promise<{ ite
   const q = cycleQuantities(inputs);
   // A period that starts on a real salary date: that salary (up to 3 days early) is in the balance, its payday adds nothing.
   const main = salaryDates.includes(cycle.start) ? inputs.incomes.find((i) => i.isPrimary) : undefined;
-  // The last week's bills with no debit yet, of the costs the bank can match: still in the balance. After a week the app asks about them.
-  const openCents = inputs.commitments.filter((c) => c.matchable).reduce((sum, c) => sum + c.amountCents * occurrencesBetween(c, addDays(today, -PAID_WINDOW_DAYS), addDays(today, -1))
-    .filter((due) => !debitDays.get(c.id)?.some((d) => debitPays(d, due))).length, 0);
+  // Bills just past with no debit yet, of the costs the bank can match: still in the balance. Past their window the app asks about them.
+  const openCents = inputs.commitments.filter((c) => c.matchable).reduce((sum, c) => sum + c.amountCents * occurrencesBetween(c, addDays(today, -paidWindowDays(c.cadence)), addDays(today, -1))
+    .filter((due) => !debitDays.get(c.id)?.some((d) => debitPays(d, due, c.cadence))).length, 0);
   const items = dueList({
     payments, today, days, incomes: inputs.incomes, balanceNowCents: inputs.balanceNowCents, perDayCents: q.perDayCents, openCents,
     received: main && { incomeId: main.id, until: addDays(cycle.start, 3) },
