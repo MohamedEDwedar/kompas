@@ -14,6 +14,7 @@ import { getSetting } from '@/data/repos/settings';
 import { refineStores } from '@/services/stores/storeAi';
 import { maybeBackup } from '@/integrations/backup/BackupService';
 import { getClock } from '@/lib/clock';
+import { addDays } from '@/lib/dateMath';
 import { log } from '@/lib/log';
 import { optimizeDb } from '@/data/optimize';
 import { backfillHealth } from '@/services/sync/healthBackfill';
@@ -35,6 +36,8 @@ export type ImportProgress =
 export interface PickedFile { uri: string; name?: string }
 type Read = (uri: string) => Promise<Uint8Array | string>;
 
+/** A file that ends at most this many days before the newest one of its import was taken from the bank with it. */
+const ONE_DOWNLOAD_DAYS = 35;
 export const MAX_ZIP_ENTRIES = 500;
 export const MAX_ZIP_ENTRY_BYTES = 50 * 1024 * 1024;
 // What may reach the logs and sync_runs.error: an ImportError's code and line, never a value from the file.
@@ -114,10 +117,11 @@ export async function importStatementFiles(db: Db, picked: (PickedFile | string)
     if (!prev || (st.closingBalanceDate ?? '') >= (prev.closingBalanceDate ?? '')) latest.set(st.iban, st);
   }
   // The files of one import were taken from the bank together: an account without a booking for days is known up to the newest day of them all (Clarity C7, C-33).
+  // One that ends more than a month before it is an older file, and keeps its own day (C-46).
   const upTo = parsed.reduce<string | null>((day, { st }) => (st.closingBalanceDate && (!day || st.closingBalanceDate > day) ? st.closingBalanceDate : day), null);
   try {
     for (const st of latest.values()) {
-      accountIds.set(st.iban, await upsertAccount(db, { iban: st.iban, provider: 'camt', currency: st.currency, balanceCents: st.closingBalanceCents, balanceAsOf: upTo }));
+      accountIds.set(st.iban, await upsertAccount(db, { iban: st.iban, provider: 'camt', currency: st.currency, balanceCents: st.closingBalanceCents, balanceAsOf: upTo && st.closingBalanceDate && st.closingBalanceDate >= addDays(upTo, -ONE_DOWNLOAD_DAYS) ? upTo : st.closingBalanceDate }));
     }
   } catch (e) {
     // A database error ends the import cleanly (the screen leaves "reading"); nothing is inserted yet.
