@@ -158,6 +158,6 @@ describe('Q3: the Plan hub fixed-cost total', () => {
     } as unknown as Parameters<typeof buildPlanHub>[0]).rows.find((r) => r.key === 'fixed')!.value;
     expect(hub(false)).toContain('1,100'); // 1000 + 1200 / 12, not 1500 nor 2700
     expect(hub(false)).toContain('2');
-    expect(hub(true)).toContain('2,700'); // the demo keeps its own sum of every active row
+    expect(hub(true)).toContain('1,500'); // the demo keeps its own sum of every active row but the yearly ones (Clarity C6)
   });
 });

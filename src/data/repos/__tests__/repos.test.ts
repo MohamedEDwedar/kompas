@@ -111,11 +111,11 @@ test('listAccounts masks the IBAN and keeps the three demo accounts', async () =
   expect(rows.filter((r) => r.inBudget)).toHaveLength(2);
 });
 
-test('listCommitments returns all 14 fixture rows with their category key', async () => {
+test('listCommitments returns all 17 fixture rows, the three yearly ones too, with their category key', async () => {
   const { db } = makeTestDb();
   await seedDemo(db, null);
   const rows = await listCommitments(db);
-  expect(rows).toHaveLength(14);
+  expect(rows).toHaveLength(17);
   expect(rows.find((r) => r.label === 'Huur')?.categoryKey).toBe('wonen');
 });
 

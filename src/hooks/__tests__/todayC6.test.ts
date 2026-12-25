@@ -152,6 +152,7 @@ describe('the demo', () => {
   test.each<[DemoState | null, number]>([[null, 30930], ['consent-soon', 30930], ['consent-expired', 30930], ['payday', 100500], ['negative', -8410]])('Left to spend of the frame %s is unchanged, with 165 set aside', async (state, cents) => {
     const m = await demo(state);
     expect([m.hero!.safeCents, m.explain!.fixedCents, m.explain!.provisionsCents]).toEqual([cents, 183000, 16500]);
+    expect([sum(m.explain!.fixedParts), sum(m.explain!.yearlyParts)]).toEqual([183000, 16500]);
   });
 
   test('its instalment is one of this period (Zalando, 5 Sep), as Due and the calculation show it', async () => {

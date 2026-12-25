@@ -14,12 +14,12 @@ const call = async (name: string, args: object = {}) => {
   return JSON.parse(r.json);
 };
 
-// 60929: Brabant Water (€ 29,00 per quarter) sets € 9,67 aside each period (Clarity C6). The demo's Klarna order (receipt 7, pay later) falls due on 5 Oct, in the next cycle, so no instalment is due in this one (Clarity C1 decision 7.3).
-// The figure the real Today shows for this data (useToday's engine path). The demo's own hero (€ 412,30) comes from
+// 58996: the three yearly costs set € 165,00 aside; Brabant Water (€ 29,00 per quarter) sets nothing aside and was paid on 5 Sep, so it counts in full (Clarity C6). The demo's Klarna order (receipt 7, pay later) falls due on 5 Oct, in the next cycle, so no instalment is due in this one (Clarity C1 decision 7.3).
+// The figure the real Today shows for this data (useToday's engine path). The demo's own hero (€ 309,30) comes from
 // the fixture's fixed-cost total, not the engine, so it is not the number to match here.
 test('get_cycle_summary returns the hero figure, the cycle and the pace per category', async () => {
   const j = await call('get_cycle_summary');
-  expect(j).toMatchObject({ safe_cents: 60929, set_aside_cents: 17467, income_expected_cents: 330000, variable_spent_cents: 64270, days_left: 11, cycle: { start: '2026-08-24', end: '2026-09-23' } });
+  expect(j).toMatchObject({ safe_cents: 58996, set_aside_cents: 16500, income_expected_cents: 330000, variable_spent_cents: 64270, days_left: 11, cycle: { start: '2026-08-24', end: '2026-09-23' } });
   expect(j.safe_cents).toBe(j.income_expected_cents - j.fixed_monthly_due_cents - j.instalments_due_cents - j.set_aside_cents - j.savings_target_cents - j.variable_spent_cents);
   expect(j).not.toHaveProperty('provisions_cents');
   expect(j.pace.find((p: { category: string }) => p.category === 'boodschappen')).toEqual(expect.objectContaining({ spent_cents: expect.any(Number), limit_cents: expect.any(Number), status: expect.stringMatching(/fine|tight|over/) }));
@@ -86,7 +86,9 @@ test('simulate_plan: cancelling Netflix and eating out less frees exactly those 
   expect(gym.before).toEqual({ free_cents: base.free_cents, per_day_cents: base.per_day_cents });
   expect(gym.limits.find((l: { category: string }) => l.category === 'uiteten').limit_cents).toBe(base.limits.find((l: { category: string }) => l.category === 'uiteten').limit_cents - 2000);
   const water = await call('simulate_plan', { commitment_removals: ['Brabant Water'] });
-  expect(water.free_cents - base.free_cents).toBe(967); // a quarterly cost frees what it sets aside each period, not its whole bill
+  expect(water.free_cents - base.free_cents).toBe(2900); // it sets nothing aside, so its bill of this period comes free
+  const holiday = await call('simulate_plan', { commitment_removals: ['Vakantie'] });
+  expect(holiday.free_cents - base.free_cents).toBe(10000); // a yearly cost frees what it sets aside each period, not its € 1.200
   expect(await runTool('simulate_plan', '{"commitment_removals":["Nope"]}', ctx)).toEqual({ ok: false, error: expect.stringMatching(/unknown fixed cost Nope; .*that counts in this cycle$/) });
 });
 

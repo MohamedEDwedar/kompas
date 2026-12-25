@@ -15,6 +15,7 @@ import type { Db } from '@/data/db';
 import * as cycleModule from '@/engine/cycle';
 import { fixtureViews } from './views';
 import { DEMO_INSTALMENTS } from '@/data/demo/liabilities';
+import { DEMO_LEFT_PARTS } from '@/data/demo/shared';
 
 // The hook-level tests below run useToday against a real seeded database (same migrations as the app).
 let mockDb: Db;
@@ -103,7 +104,7 @@ describe('useToday against a seeded database', () => {
     cycleFor.mockRestore();
     const m = result.current.data!;
     // The demo's Today subtracts the Klarna instalment, as the prototype does: 3300 − 1830 − 165 − 250 − 642,70 − 103 = € 309,30, € 28 a day.
-    const expected = buildToday({ ...base(), instalmentsDueCents: 10300, instalments: DEMO_INSTALMENTS });
+    const expected = buildToday({ ...base(), instalmentsDueCents: 10300, instalments: DEMO_INSTALMENTS, leftTerms: { fixedCents: 183000, setAsideCents: 16500, ...DEMO_LEFT_PARTS } });
     expect(m.hero).toEqual({ safeCents: 30930, perDayEuros: 28, negative: false });
     expect(m.hero).toEqual(expected.hero);
     expect(m.explain).toEqual(expected.explain);
