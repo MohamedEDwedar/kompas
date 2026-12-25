@@ -71,7 +71,7 @@ export function affordLines(r: AffordResult, o: AffordLineInput): AffordLine[] {
   const first = r.answer === 'yes' ? then()
     : r.fitsOn ? c.itFitsOn(day(r.fitsOn), lang)
     : p ? (p.periods === 1 ? c.putAsideOnce(up(p.lastCents), day(p.readyOn), lang) : c.savePerPeriod(down(p.perPeriodCents), day(p.startsOn), day(p.readyOn), lang))
-    : r.short && r.budget === 'fits' ? null : t('kompas-found-no-saving-plan-that-fits', lang); // only the accounts are in the way: no plan was looked for
+    : r.short && r.budget === 'fits' ? null : t('kompas-found-no-saving-plan-that-fits', lang); // only the accounts are in the way: the reason says it all
   const [second, ...rest] = r.answer === 'yes' ? beside : reasons;
 
   const held = (x: BeyondDue): string[] => {

@@ -1232,3 +1232,13 @@ Migration 0045. Left to spend gives the same number after the update, apart from
 - **Left to spend takes a refund filed under Refund off the variable spend** (P-11), in the period the money arrives, as Money takes it off Out. Not one that belongs to an income or a fixed cost. More back than spent is nothing spent, never below.
 - **A new debit that a refund struck in the same sync gets its shop and its category** like any other row; one left without them by an earlier version gets them at the next sync.
 - **A budget is not changed by this.** It counts one category, as that category's row in Money does, and the credit stands in Refund: € 100 of clothes bought and refunded is € 100 in Clothing and − € 100 in Refund, in Money and in the budget of Clothing. A credit under the shop's own name stands in Clothing and evens it out. To take it off the budget the credit has to be filed under what it refunds, in Money too; that is a decision of its own.
+
+## 25 Dec 2026: Clarity C7, "Can I afford it?"
+
+- **A yes needs both halves**: what is left to spend, of which at least half the usual amount per day must stay, and the money on the accounts, day by day as Due counts it. In doubt it is not yes. Pure, in `src/engine/afford.ts`; the sheet, the wishes, the reminder and the Assistant all ask it.
+- **There is no answer from figures that are being read, read again after a change, or could not be read** (`src/hooks/useAfford.ts`), nor on a bank known up to more than a week ago, nor on a day that was not understood. The sheet then says what is needed first.
+- **The sentences are data** (`src/hooks/affordLines.ts`): at most two in ink, the day or the amount and one reason; how it was worked out is quiet. A test holds every frame of the prototype, in three languages, against what the engine and the lines make of the demo.
+- **Everything is read once** and worked out in memory: typing reads nothing. The buttons change after a pause of half a second, and until then the old one does nothing.
+- **A saving plan is a goal that counts in its own periods only.** Its parts are counted by days (C-55). It ends with its wish; Undo brings both back whole (C-59). What it puts aside is not there for another thing, and is named when it is the reason (C-50).
+- **"Bought at once" is a wish that nobody else sees**: it holds its place in Left to spend until the debit is in.
+- The old check (days of Left to spend, the category's budget) and its rule are gone.
