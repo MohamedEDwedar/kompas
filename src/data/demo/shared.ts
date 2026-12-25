@@ -74,5 +74,5 @@ export const DEMO_SET_ASIDE_CENTS = 16500;
 
 const partsOf = (yearly: boolean): LeftPart[] => fixture.commitments!.filter((c) => (c.cadence === 'yearly') === yearly)
   .map((c) => ({ id: c.id!, label: c.label, cents: yearly ? c.reserveCents! : c.amountCents })).sort((a, b) => b.cents - a.cents);
-/** What the demo's 1.830 and 165 are made of, the largest first (sh-explain): TodayModel's `explain` holds the parts for real data only. */
+/** What the demo's 1.830 and 165 are made of, the largest first (sh-explain). */
 export const DEMO_LEFT_PARTS = { fixedParts: partsOf(false), yearlyParts: partsOf(true) };

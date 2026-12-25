@@ -26,7 +26,7 @@ import type { TxRowModel } from '@/components/TransactionRow';
 import { mapTxRow } from './useTransactions';
 import { analyticsFor, getBalance7 } from '@/data/repos/analytics';
 import { listOpenPurchaseParts } from '@/data/repos/liabilities';
-import { DEMO_FIXED_VIEW, DEMO_SET_ASIDE_CENTS } from '@/data/demo/shared';
+import { DEMO_FIXED_VIEW, DEMO_LEFT_PARTS, DEMO_SET_ASIDE_CENTS } from '@/data/demo/shared';
 import { DEMO_INSTALMENTS, TODAY_LIABILITY_PARTS } from '@/data/demo/liabilities';
 import { qk } from './queryKeys';
 import { lastUpdateLine } from './lastUpdate';
@@ -111,7 +111,7 @@ export interface TodayModel {
     freeCents: number;
     perDayCents: number;
     days: number;
-    // Real data: the costs behind `fixedCents` and `provisionsCents`, the largest first, none of 0. They add up to the two.
+    // The costs behind `fixedCents` and `provisionsCents`, the largest first, none of 0. They add up to the two.
     fixedParts?: LeftPart[];
     yearlyParts?: LeftPart[];
   } | null;
@@ -135,10 +135,10 @@ export interface TodayInput {
   incomeCents: number;
   variableSpentCents?: number; // the engine's, outside demo; absent: the budgets' sum (the demo's own literal)
   fixed: FixedDueAndPaid;
-  // Real data: the engine's fixed terms. `fixed` stays the Fixed costs tile's (what falls due this period, a yearly bill in full).
+  // The engine's fixed terms, or the demo's own. `fixed` stays the Fixed costs tile's (what falls due this period, a yearly bill in full).
   leftTerms?: LeftTerms | null;
   budgets: BudgetWithSpend[];
-  provisionsCents: number; // the demo's; real data has it in leftTerms
+  provisionsCents?: number; // without leftTerms
   savingsCents: number;
   liabilitiesCents: number;
   // Pay-later instalments falling due in the cycle (engine/outstanding.ts): subtracted from the free amount and listed in the explain.
@@ -294,7 +294,7 @@ export function buildToday(input: TodayInput): TodayModel {
   const variableSpentCents = input.variableSpentCents ?? input.budgets.reduce((a, b) => a + b.spentCents, 0);
   if (cycle) {
     const fixedDueCents = input.leftTerms?.fixedCents ?? input.fixed.dueCents + input.fixed.paidCents;
-    const provisionsCents = input.leftTerms?.setAsideCents ?? input.provisionsCents;
+    const provisionsCents = input.leftTerms?.setAsideCents ?? input.provisionsCents ?? 0;
     const instalmentsDueCents = input.instalmentsDueCents ?? 0;
     const { safeCents, perDayCents, perDayEuros } = safeToSpend({
       incomeCents: input.incomeCents,
@@ -460,9 +460,8 @@ export async function loadToday(db: Db, o: { now: Date; lang: Lang; demo: boolea
     liabilitiesUnknown: counts.liabilitiesUnknown || (demo && state === 'outstanding-unknown'),
     unknownLiability: demo || !counts.liabilitiesUnknown ? null : await firstUnknownLiability(db),
     fixed: fixedView,
-    leftTerms: q && inputs ? leftTermsOf(q, inputs) : null,
+    leftTerms: q && inputs ? leftTermsOf(q, inputs) : demo ? { fixedCents: fixedView.dueCents + fixedView.paidCents, setAsideCents: DEMO_SET_ASIDE_CENTS, ...DEMO_LEFT_PARTS } : null,
     budgets,
-    provisionsCents: demo ? DEMO_SET_ASIDE_CENTS : 0,
     savingsCents: counts.savingsCents,
     liabilitiesCents: counts.liabilitiesCents,
     balance,
