@@ -1247,5 +1247,8 @@ Replaces "a shared purchase the owner paid stays fully in the owner's spending" 
 - **A shared cost never ends by itself unless it was paid before and then missed**, after its last day: a monthly one twice in a row, a quarterly or yearly one once, each after the days a debit may be off. The owner is told, and asked when it is paid after all. Where the bank can tell nothing the app asks once.
 - **A settle-up with its payment is what came in**, never another amount: a credit is not left free to be offered twice.
 - **A member's payment that is in the plan as income is not counted on** until the owner has said what it is: too low rather than too high.
+- **One cost that two members share counts once.** Two costs of one amount and frequency, due within a week and of one kind, are taken for one: the app asks before the second is shared, and when both phones had shared theirs already the later one goes and its owner is asked. It leaves that plan too, unless a debit there paid it: too low rather than too high. Asked, not refused, because two people can each pay a half to the landlord.
+- **"Synced" needs proof from the other phone**: a file is carried by hand, so only one that names what this phone sent last says that it arrived.
+- **What is owed is read again at the tap** (Record, Yes, Undo), under the lock that a sync takes too: a second tap, or a sync in between, records nothing twice.
 - **Mine and Shared**: a correction is in the scope that lists its payment, so the two add up to All.
 - **A wish another member marked as bought** is theirs to pay and no spending here.

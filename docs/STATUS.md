@@ -136,7 +136,6 @@ Shared fixed costs and purchases with split modes (equal, by income, custom), yo
 - A local Android build needs `KOMPAS_NDK_PATH` set to a space-free copy of NDK 27.1.12297006 (`patches/react-native-zeroconf+0.17.3.patch`).
 - Two members sharing a fixed cost and a purchase, a settle-up on the creditor's phone, and a bank credit proposal on real data.
 - Known and not built (C8, review of 25 Dec 2026):
-  - "Reset everything" in a household ends no shared cost: the partner goes on paying a share. It has to go through Leave household first (with its text in C8's Tasks 10 and 12).
   - A shared cost whose fixed cost an earlier version deleted with "Reset plan" stays shared. No repair: nobody shares yet.
   - When the partner finishes a shared list, your Private items on it are not on the next one (nothing leaks).
   - Pruned history leaves dead row ids in `share_settlements` (harmless: ids are never used twice).
@@ -152,6 +151,16 @@ Shared fixed costs and purchases with split modes (equal, by income, custom), yo
   - A yearly cost that is shared halfway its first year: what you set aside for it before stays counted whole.
   - Fixed costs, a payment that was shared by itself: the summary counts your part as paid, the row shows the whole amount.
   - After "Reset transactions" a settle-up whose credit belongs to an income that was kept with "Keep" stays without its row. Nothing counts twice.
+  - Between a payment before the due day and that day the balance leaves it out: a rent paid on 31 Oct and due on 1 Nov is 495, then 0 until 2 Nov, then 495.
+  - A settle-up that is recorded after its period closed takes its bank row out of that period: a debit is counted as spending there and never given back; a credit that was filed as spending or as a refund makes it too high, once.
+  - Moves: an instalment that is paid late is in Money on its due day at your share, and on the day it was paid whole. A rent that is shared as a cost while its payment was shared by itself, and linked in a later period, moves from the one to the other.
+  - "Keep" on a shared cost whose contract is over holds for that end date, also when debits came after it and then stopped.
+  - A debit of the bill before a contract's last day that is tried again after it is taken for the next bill: the partner owes a part of one bill that never came.
+  - "Share it again" for a bill of a period that has closed changes that period on your own phone too.
+  - A purchase that was shared in an earlier period and changed since: the change counts in this period and has no row of its own on Plan → Shared.
+  - One rent in the plans of both: the app asks when both share it, or before the second switch goes on. When only one is shared, the other phone counts its own cost whole beside its part of the shared one, until it is taken out of that plan. After both were shared, one phone counts both until the next file.
+  - The same-Wi-Fi exchange (off) sends without looking first at payments that were linked to a shared cost since: add `followPayments` before it goes on.
+  - `share_splits.counted_on` and `since` have no index: a page reads all splits once. Light at 2,000.
   - A transfer of exactly what you owe to somebody else can be taken for your payment when you paid the partner in cash and their account is not known. With three members, a settle-up in cash of the same amount within three days can take another member's credit. Both can be corrected on the row's page.
 
 ## Parked
