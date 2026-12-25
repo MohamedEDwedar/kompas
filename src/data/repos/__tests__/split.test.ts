@@ -247,6 +247,18 @@ describe("a shared estimate that the bank's debit joins", () => {
     const [mine] = await joined('2026-01-01');
     expect(mine).toEqual([[21200, 'yearly', 1, 3, true], [23900, 'yearly', 26, 2, false]]);
   });
+  test('in another frequency (T5-h): the split follows as after a save, the past stays monthly and a quarterly split goes on', async () => {
+    jest.spyOn(clock, 'getClock').mockReturnValue(() => NOW);
+    const { a, b, carrier } = await pair2([], EARLY);
+    const { input } = await rentCommitment(a);
+    const id = await saveCommitment(a.db, { label: 'Water', amountCents: 2900, cadence: 'monthly', dueDay: 1, dueMonth: null, categoryId: input.categoryId });
+    await on(a, () => setSplit(a.db, rentInput(a, { attachedId: id, label: 'Water', amountCents: 2900, since: '2026-09-01' }), NOW));
+    await on(a, () => upsertCandidates(a.db, [{ kind: 'commitment', merchantKey: 'name:WATER', displayName: 'WATER', medianAmountCents: 8700, cadence: 'quarterly', typicalDay: 20, typicalMonth: 9, lastSeen: '2026-09-20' } as never], new Set()));
+    await syncBoth(a, b, carrier);
+    for (const p of [a, b]) {
+      expect((await listSplits(p.db)).map((r) => [r.amountCents, r.cadence, r.dueDay, r.dueMonth, r.since, r.until])).toEqual([[2900, 'monthly', 1, null, '2026-09-01', '2026-10-04'], [8700, 'quarterly', 20, 9, '2026-10-04', null]]);
+    }
+  });
 });
 
 test('UI1: two saves at once leave one live window and one purchase split, not two', async () => {

@@ -173,13 +173,11 @@ describe("the bank's debit and an estimate of the same name", () => {
     expect(await one(db, id)).toMatchObject({ dueDay: 26, dueMonth: null, merchantKey: KEY });
   });
 
-  test('another frequency, or a name that only begins the same, is another cost', async () => {
+  test('a name that only begins the same is another cost', async () => {
     const { db } = await setup();
     await yearlyCostsFromCalendar(db);
-    const others = [yearly({ cadence: 'monthly', typicalMonth: null, merchantKey: 'name:A' }), yearly({ displayName: 'Vakantiepark De Berk', merchantKey: 'name:B' })];
-    expect(await upsertCandidates(db, others, new Set())).toEqual({ inserted: 2, updated: 0 });
-    expect(await named(db, 'Waterschapsbelasting')).toMatchObject({ merchantKey: 'calendar:waterschapsbelasting', dueDay: 1, dueMonth: 3 });
-    expect(await named(db, 'Vakantie')).toMatchObject({ merchantKey: 'calendar:vakantie' });
+    expect(await upsertCandidates(db, [yearly({ displayName: 'Vakantiepark De Berk', merchantKey: 'name:B' })], new Set())).toEqual({ inserted: 1, updated: 0 });
+    expect(await named(db, 'Vakantie')).toMatchObject({ merchantKey: 'calendar:vakantie', dueDay: 1, dueMonth: 7 });
   });
 
   test('two estimates of one name, apart from the case: the one nearest in amount joins, the other waits for its own debit', async () => {
@@ -279,6 +277,64 @@ describe('a cost typed by hand that the bank matches', () => {
     const once = await typed();
     expect(await upsertCandidates(once.db, [yearly({ cadence: 'monthly', typicalMonth: null })], new Set())).toEqual({ inserted: 1, updated: 0 });
     expect(await one(once.db, once.id)).toMatchObject({ merchantKey: null, dueDay: 1, dueMonth: 3 });
+  });
+});
+
+// Ruling T5-h: one bill, counted in another frequency in the plan than at the bank.
+describe('a cost of the same name in another frequency', () => {
+  type Row = Partial<typeof commitments.$inferInsert>;
+  const water = (over: Partial<Candidate>) => yearly({ displayName: 'WATER', merchantKey: 'name:WATER', cadence: 'quarterly', typicalDay: 20, typicalMonth: 3, medianAmountCents: 8700, ...over });
+  async function plan(...rows: Row[]) {
+    const { db, cat } = await setup();
+    const ids: number[] = [];
+    for (const r of rows) ids.push((await db.insert(commitments).values({ label: 'Water', amountCents: 2900, cadence: 'monthly', dueDay: 1, dueMonth: null, categoryId: cat.wonen, confirmed: 1, active: 1, ...r }).returning({ id: commitments.id }))[0].id);
+    return { db, cat, ids };
+  }
+  const CONVERTED: Row = { cadence: 'yearly', amountCents: 34800, dueMonth: 6, merchantKey: 'provision:9', detectedJson: '{"origin":"provision"}' };
+
+  test.each<[string, Row, Partial<Candidate>, Row]>([
+    ['the same a time: the frequency was wrong, the amount stays as typed', {}, { medianAmountCents: 2900 }, { cadence: 'quarterly', amountCents: 2900 }],
+    ['the same a time within 2 %', {}, { medianAmountCents: 2958 }, { cadence: 'quarterly', amountCents: 2900 }],
+    ['the same a year, monthly for quarterly', { reserveCents: 1000 }, {}, { cadence: 'quarterly', amountCents: 8700, reserveCents: 1000 }],
+    ['the same a year, a converted provision for quarterly', { ...CONVERTED, reserveCents: 3000 }, {}, { cadence: 'quarterly', amountCents: 8700, reserveCents: 3000 }],
+    ['the same a year, yearly for monthly', { ...CONVERTED, merchantKey: null, detectedJson: null }, { cadence: 'monthly', typicalMonth: null, medianAmountCents: 2910 }, { cadence: 'monthly', amountCents: 2910, dueMonth: null }],
+    ["a guess of the calendar, whatever the amounts", { ...CONVERTED, amountCents: 21200, merchantKey: 'calendar:waterschapsbelasting' }, {}, { cadence: 'quarterly', amountCents: 8700 }],
+  ])('is the same bill: %s', async (_name, row, bank, want) => {
+    const { db, cat, ids } = await plan(row);
+    expect(await upsertCandidates(db, [water(bank)], new Set())).toEqual({ inserted: 0, updated: 1 });
+    expect(await db.select().from(commitments)).toHaveLength(1);
+    expect(await one(db, ids[0])).toMatchObject({ label: 'Water', categoryId: cat.wonen, merchantKey: 'name:WATER', dueDay: 20, dueMonth: 3, reserveCents: null, ...want });
+    expect(await withdrawCandidates(db, [water(bank)])).toBe(0);
+  });
+
+  test.each<[string, Row, Partial<Candidate>]>([
+    ['amounts that agree neither a time nor a year', {}, { medianAmountCents: 9500 }],
+    ['more than 2 % apart', {}, { medianAmountCents: 2960 }],
+    ['a name that only begins the same', { label: 'Waterbedrijf' }, {}],
+    ['an amount that is not known', { amountCents: 0, amountUnknown: 1 }, {}],
+    ["a cost with a bank's key", { merchantKey: 'name:OTHER' }, {}],
+  ])('is another cost, and both stay: %s', async (_name, row, bank) => {
+    const { db, ids } = await plan(row);
+    const before = await one(db, ids[0]);
+    expect(await upsertCandidates(db, [water(bank)], new Set())).toEqual({ inserted: 1, updated: 0 });
+    expect(await one(db, ids[0])).toEqual(before);
+  });
+
+  test('of two that agree, the one that agrees a time goes first; one of the same frequency goes before both', async () => {
+    const two = await plan(CONVERTED, { amountCents: 8700 });
+    await upsertCandidates(two.db, [water({})], new Set());
+    expect((await two.db.select().from(commitments)).map((c) => [c.id, c.cadence, c.merchantKey])).toEqual([[two.ids[0], 'yearly', 'provision:9'], [two.ids[1], 'quarterly', 'name:WATER']]);
+    const three = await plan({ amountCents: 8700 }, { cadence: 'quarterly', amountCents: 9900, dueMonth: 1 });
+    await upsertCandidates(three.db, [water({})], new Set());
+    expect((await three.db.select().from(commitments)).map((c) => [c.cadence, c.amountCents, c.merchantKey])).toEqual([['monthly', 8700, null], ['quarterly', 9900, 'name:WATER']]);
+  });
+
+  test('Left to spend counts the bill once: € 29 a month due before, € 29 a month set aside after', async () => {
+    const { db } = await plan({});
+    const of = async () => { const q = cycleQuantities(await loadCycleInputs(db, cycleFor(24, new Date('2026-04-10T12:00:00Z')))); return [q.fixedForLeftCents, q.setAsideCents, q.safeCents]; };
+    expect(await of()).toEqual([2900, 0, -2900]);
+    await upsertCandidates(db, [water({})], new Set());
+    expect(await of()).toEqual([0, 2900, -2900]);
   });
 });
 

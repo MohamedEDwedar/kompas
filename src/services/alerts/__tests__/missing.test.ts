@@ -3,6 +3,7 @@ import { makeTestDb } from '@/data/__tests__/testDb';
 import { seedTaxonomy } from '@/data/seed';
 import { accounts, alerts, commitments, shareHousehold, shareMembers, shareSplits, transactions } from '@/data/schema';
 import { categoryIdByKey } from '@/data/repos/categories';
+import { saveCommitment } from '@/data/repos/planWrite';
 import { setSetting } from '@/data/repos/settings';
 import { CATEGORY_KEY } from '@/lib/categoryKeys';
 import { buildAlertContext } from '../context';
@@ -174,6 +175,25 @@ test('Yes with no debit since a week before the due day ends the cost', async ()
   await bank(db, '2026-10-02', 'camt', id); // the earlier occurrence: says nothing about this one
   await answerQuestion(db, row.id, true, at('2026-10-20'));
   expect(await activeOf(db, id)).toBe(0);
+});
+
+// Ruling T5-i: the owner reads the question, sees that the day is wrong and corrects it: a Yes on the old question must not end the cost any more.
+test('the question about the old day closes when the owner corrects the day or the month, and stays when only the name changes', async () => {
+  const ask = async (change: { label?: string; dueDay?: number; dueMonth?: number; endDate?: string }) => {
+    const { db, id } = await withNetflix({ cadence: 'yearly', dueMonth: 10 });
+    await bank(db, '2026-10-15');
+    await evaluate(db, await buildAlertContext(db, at('2026-10-15'), { newTransactionIds: [] }));
+    const [row] = await rowsOf(db);
+    const [c] = await db.select().from(commitments).where(eq(commitments.id, id));
+    await saveCommitment(db, { id, label: c.label, amountCents: c.amountCents, cadence: c.cadence, dueDay: c.dueDay, dueMonth: c.dueMonth, categoryId: c.categoryId, ...change });
+    const open = (await rowsOf(db))[0].acknowledgedAt == null;
+    await answerQuestion(db, row.id, true, at('2026-10-16'));
+    return { open, active: await activeOf(db, id) };
+  };
+  expect(await ask({ dueDay: 25 })).toEqual({ open: false, active: 1 });
+  expect(await ask({ dueMonth: 11 })).toEqual({ open: false, active: 1 });
+  expect(await ask({ endDate: '2026-10-01' })).toEqual({ open: false, active: 1 });
+  expect(await ask({ label: 'Streaming' })).toEqual({ open: true, active: 0 });
 });
 
 // Ruling T5-f: a debit pays a monthly bill from 7 days before its day on, a quarterly or yearly one from 14 days before.

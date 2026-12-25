@@ -122,3 +122,13 @@ test('a yearly cost typed for March that the bank takes in December: nothing abo
   expect(await w.kinds('2027-03-08')).toEqual([]);
   expect(await w.kinds('2027-11-29')).toEqual([['commitment_due', '2027-12-01'], ['calendar_upcoming', '2027-12-01']]);
 });
+
+// Ruling T5-h: typed as monthly, but the bank takes the same amount once a year: no question in the months without a debit.
+test('a cost typed as monthly that comes once a year is asked about once a year', async () => {
+  const w = await world({ ...TYPED, cadence: 'monthly', dueMonth: null, amountCents: 50000 });
+  for (const year of [2024, 2025, 2026]) await w.pay(`${year}-12-01`, 50000);
+  await w.detect('2026-12-02', 50000, '2026-12-01');
+  await w.pay('2027-12-06', 500, 'name:shop');
+  for (const day of ['2027-02-08', '2027-06-08', '2027-10-08']) expect(await w.kinds(day)).toEqual([]);
+  expect(await w.kinds('2027-12-06')).toEqual([['commitment_missing', '2027-12-01']]);
+});
