@@ -94,6 +94,17 @@ describe('bank rows', () => {
     ['nobody knows who', { counterpartyName: null, counterpartyIban: null, merchantKey: 'name:SEPA OVERBOEKING' }],
     ['money of a person that came in', { counterpartyName: 'Kees Voorbeeld', amountCents: 1000 }],
     ['the owner’s other account', { counterpartyName: 'K Voorbeeld', merchantKey: 'transfer:own' }],
+    // S-40: who holds the account is not who gets the money.
+    ['the person behind an account that collects', { counterpartyName: 'bunq B.V. inz. L. Jansen' }],
+    ['the person behind a payment service', { counterpartyName: 'Stichting Mollie Payments inz. Lisa Jansen' }],
+    ['somebody a company acts for', { counterpartyName: 'Voorbeeld B.V. namens L. Jansen' }],
+    ['a service for private sales', { counterpartyName: 'Online Payment Platform B.V.' }],
+    ['the same, as a body', { counterpartyName: 'Stichting Online Betaalplatform' }],
+    ['money held for another', { counterpartyName: 'Stichting Derdengelden Buckaroo' }],
+    ['family abroad', { counterpartyName: 'Remitly Europe Limited' }],
+    ['a payment request that shows in the name only', { counterpartyName: 'Tikkie B.V.' }],
+    ['a person, though somebody typed a company in the text', { counterpartyName: 'Kees Voorbeeld', descriptionRaw: '/TRTP/SEPA OVERBOEKING/IBAN/NL44RABO0123456789/NAME/Kees Voorbeeld/REMI/Naam: Stichting De Boog/EREF/NOTPROVIDED' }],
+    ['one of two holders whose surname reads as a legal form', { counterpartyName: 'J. Bakker/As' }],
   ])('not to %s: nothing is sent, and it is not looked at again', async (_who, over) => {
     const { tx, run, sources, stored, sent } = await setup({ model: true });
     await tx('Huur januari', over);
@@ -101,7 +112,7 @@ describe('bank rows', () => {
     expect([sent(), await sources(), await stored()]).toEqual([[0, 0], [''], []]);
   });
   test.each([
-    ['Verhuurder Zuid B.V.'], ['Ziggo Services BV'], ['Stichting Wonen'], ['Vereniging De Hoek'], ['Winkel Noord b.v. via Mollie'],
+    ['Verhuurder Zuid B.V.'], ['Ziggo Services BV'], ['Stichting Wonen'], ['Vereniging De Hoek'], ['Winkel Noord b.v. via Mollie'], ['Stichting Mollie Payments inz. Winkel Noord B.V.'], ['Klarna Bank AB'],
   ])('to a company: %s', async (counterpartyName) => {
     const { tx, calls, run } = await setup();
     await tx('Huur januari', { counterpartyName });
@@ -119,6 +130,20 @@ describe('bank rows', () => {
     await run();
     expect(calls.google.map((c) => c.q)).toEqual([['Huur januari <span translate="no">⟦1⟧</span>']]);
     expect(await sources()).toEqual(['Huur januari ⟦1⟧', '']);
+  });
+  // S-39: "is a fixed cost" counts when the owner said so. The detector records and links one by itself.
+  test.each<[how: string, detectedJson: string | null, asked: boolean]>([
+    ['made by the owner', null, true], ['made of a payment by the owner', '{"seen":1,"sure":false,"manual":true}', true], ['found, then edited by the owner', '{"seen":3,"sure":true,"edited":true}', true],
+    ['found by the detector', '{"seen":3,"sure":true,"confidence":0.95,"role":"other"}', false], ['found, and taken together with another', '{"seen":3,"joined":"2026-10-01"}', false],
+  ])('a fixed cost to a person %s', async (_how, detectedJson, asked) => {
+    const { db, tx, run, sources, sent } = await setup({ model: true });
+    await seedTaxonomy(db);
+    const [{ id: categoryId }] = await db.select({ id: categories.id }).from(categories).limit(1);
+    const [{ id: commitmentId }] = await db.insert(commitments).values({ label: 'Lisa Jansen', amountCents: 1000, cadence: 'monthly', categoryId, confirmed: 1, active: 1, detectedJson }).returning({ id: commitments.id });
+    await tx('Huur januari', { counterpartyName: 'Lisa Jansen', commitmentId });
+    await tx('huur oktober', { commitmentId }); // to a company it does not matter who found it
+    await run();
+    expect([sent()[0], await sources()]).toEqual([1, [asked ? 'Huur januari' : '', 'huur oktober']]);
   });
   test('who was paid is held back in a company’s text too', async () => {
     const { tx, calls, run } = await setup();

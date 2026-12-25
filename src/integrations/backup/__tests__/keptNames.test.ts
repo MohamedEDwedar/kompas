@@ -2,7 +2,7 @@ import Database from 'better-sqlite3';
 import { eq } from 'drizzle-orm';
 import { makeTestDb } from '@/data/__tests__/testDb';
 import { privateNames } from '@/data/repos/privateNames';
-import { setSetting } from '@/data/repos/settings';
+import { getSetting, setSetting } from '@/data/repos/settings';
 import { settings, shareMembers } from '@/data/schema';
 import { prepare } from '@/integrations/translate';
 import { applyMemberFields, renameMe } from '@/sharing/members';
@@ -95,4 +95,23 @@ test('renaming, restoring and leaving keep every name', async () => {
   await addMember(db, member('h', 'Zehra'));
   await restoreBackup(db, backup.uri, 'pw');
   expect((await privateNames(db))!.sort()).toEqual([...renamed, 'Zehra'].sort());
+});
+
+// S-41: the backup is older than what this phone says about its own key, and the key is still in the keystore here.
+test.each<[what: string, before: Record<string, unknown>, here: Record<string, unknown>, after: [mode: unknown, refused: unknown]]>([
+  ['"As received" and a refused key stay', {}, { 'translate.mode': 'original', 'translate.keyRefused': true }, ['original', true]],
+  ['a key that works here is not refused because it once was', { 'translate.keyRefused': true }, {}, [null, false]],
+  ['"As received" of the backup stays too', { 'translate.mode': 'original' }, { 'translate.mode': 'mine' }, ['original', null]],
+  ['a phone that never translated has nothing of it', {}, {}, [null, null]],
+])('restoring: %s', async (_what, before, here, after) => {
+  const { raw, db } = makeTestDb();
+  live = raw;
+  await setSetting(db, 'backup.folderUri', 'content://x');
+  await setPassphrase(db, 'pw', true);
+  for (const [k, v] of Object.entries(before)) await setSetting(db, k, v);
+  const backup = await exportBackup(db, { includeImages: false, now: new Date('2026-10-10T09:00:00Z') });
+  for (const k of Object.keys(before)) await db.delete(settings).where(eq(settings.key, k));
+  for (const [k, v] of Object.entries(here)) await setSetting(db, k, v);
+  await restoreBackup(db, backup.uri, 'pw');
+  expect([await getSetting(db, 'translate.mode'), await getSetting(db, 'translate.keyRefused')]).toEqual(after);
 });
