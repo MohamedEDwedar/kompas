@@ -1,6 +1,6 @@
 import { eq } from 'drizzle-orm';
 import { makeTestDb } from '@/data/__tests__/testDb';
-import { applyMigration, dbAt } from '@/data/__tests__/migrateTo';
+import { applyFrom, dbAt } from '@/data/__tests__/migrateTo';
 import { seedTaxonomy } from '@/data/seed';
 import { accounts, alerts, commitments, transactions } from '@/data/schema';
 import { categoryIdByKey } from '@/data/repos/categories';
@@ -70,7 +70,7 @@ test('the notice of a calendar event stays the notice of the fixed cost it becam
   raw.exec(`insert into provisions (id, label, annual_amount_cents, monthly_set_aside_cents, next_due, category_id, kind, active) values (1, 'Vakantie', 120000, 10000, '2026-10-01', (select id from categories where key = 'sparen'), 'kosten', 1);
     insert into calendar_events (id, label, month, kind, typical_amount_cents, provision_id, seeded) values (4, 'Vakantie', 10, 'cost', 120000, 1, 1);
     insert into alerts (kind, dedupe_key, payload_json, severity, created_at) values ('calendar_upcoming', 'calendar_upcoming:4:2026-10-01', '{}', 'info', '2026-09-01T08:00:00.000Z');`);
-  applyMigration(raw, 45);
+  applyFrom(raw, 45);
   await evaluate(db, await buildAlertContext(db, at('2026-09-10'), { newTransactionIds: [] }));
   expect(await db.select().from(alerts).where(eq(alerts.kind, 'calendar_upcoming'))).toHaveLength(1);
 });
