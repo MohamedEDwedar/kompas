@@ -135,7 +135,7 @@
             <div class="field"><label>When? (optional)</label><label class="input"><input placeholder="This Saturday, in March"></label></div>
             <div class="verdict" data-component="Verdict"><div class="word c-over">No, not now.</div><p>Save € 334 a period from 24 Sep and you have it on 24 Feb.</p><p class="ink-2">The last time € 330 is enough.</p><p class="ink-2">Left to spend € 309,30 − this € 2.000,00 = € 1.690,70 below zero</p><p class="ink-2">Already taken off, still to pay before payday: € 27,00 (Odido)</p></div>
           </div>
-          <div class="sticky btn-row"><button class="btn primary" onclick="closeSheet();toast('Saved as a savings goal')">Save as a savings goal</button><button class="btn secondary" onclick="closeSheet()">Close</button></div>
+          <div class="sticky btn-row"><button class="btn primary" style="flex:2" onclick="closeSheet();toast('Saved as a savings goal')">Save as a savings goal</button><button class="btn secondary" onclick="closeSheet()">Close</button></div>
         </div>
 
         <div class="sheet" id="sh-afford-noplan" hidden data-component="Sheet/Afford-NoPlan">
@@ -181,14 +181,14 @@
             <div class="t-title">Can I afford it?</div>
             <div class="verdict" data-component="Verdict-Need"><div class="t-section">Bring in the statement of bunq first.</div><p>Its balance is from 4 Sep. Kompas cannot see what you paid after that day.</p></div>
           </div>
-          <div class="sticky btn-row"><button class="btn primary" onclick="closeSheet();go('settings-import')">Import bank statement</button><button class="btn secondary" onclick="closeSheet()">Close</button></div>
+          <div class="sticky btn-row"><button class="btn primary" style="flex:2" onclick="closeSheet();go('settings-import')">Import bank statement</button><button class="btn secondary" onclick="closeSheet()">Close</button></div>
         </div>
 
         <div class="sheet" id="sh-afford-reconnect" hidden data-component="Sheet/Afford-Reconnect">
           <div class="handle"></div>
           <div class="sheet-body">
             <div class="t-title">Can I afford it?</div>
-            <div class="verdict" data-component="Verdict-Need"><div class="t-section">Connect ABN again first.</div><p>Its balance is from 4 Sep. Kompas cannot see what you paid after that day.</p></div>
+            <div class="verdict" data-component="Verdict-Need"><div class="t-section">Connect ABN AMRO again first.</div><p>Its balance is from 4 Sep. Kompas cannot see what you paid after that day.</p></div>
           </div>
           <div class="sticky btn-row"><button class="btn primary" onclick="closeSheet();go('settings-bank')">Reconnect</button><button class="btn secondary" onclick="closeSheet()">Close</button></div>
         </div>

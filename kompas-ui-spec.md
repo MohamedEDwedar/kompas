@@ -528,7 +528,7 @@ Opened from Today, Plan, Wishes, the + button and a price shared from a shop. It
 
 **No answer.** A yes or a no would be a guess: one instruction, the button that solves it, no fields and no status colour.
 - `sh-afford-statement`: `Bring in the statement of bunq first.` / `Its balance is from 4 Sep. Kompas cannot see what you paid after that day.` / `Import bank statement`. For a balance of more than a week ago; it names the account.
-- `sh-afford-reconnect`: `Connect ABN again first.`, the same second line, `Reconnect`. For a bank whose connection has ended.
+- `sh-afford-reconnect`: `Connect ABN AMRO again first.`, the same second line, `Reconnect`. For a bank whose connection has ended.
 - `sh-afford-nopayday`: `Add your income and payday first. Then Kompas can answer this.` / `Add your income`.
 
 The rule itself (both halves, the budget and the money on the accounts) is in `src/engine/afford.ts`. The Assistant answers with the same function. A thing paid later is judged at its full price now, never by its first instalment.
