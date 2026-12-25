@@ -183,11 +183,11 @@ test('already taken off: what Left to spend took in full and is still to pay bef
   await h.cost('Verzekering', 60000, 20, { cadence: 'yearly', dueMonth: 10 }); // since 1 October: 50, and the 550 that was not set aside
   await h.cost('Belasting', 9000, 21, { cadence: 'yearly', dueMonth: 10, reserveCents: 0 });
   await h.order(30000, '2026-10-22');
-  await h.cost('Energie', 14500, 24); // the next period's
+  await h.cost('Energie', 14500, 24); // 24 September has passed, 24 October is the next period's
   const { takenOff, leftCents } = (await viewOf(h, TODAY)).target;
   expect(takenOff).toEqual([{ label: 'Odido', amountCents: 2700 }, { label: 'Verzekering', amountCents: 55000 }, { label: 'Belasting', amountCents: 9000 }, { label: 'Klarna', amountCents: 30000 }]);
-  // 3.000 less what is set aside (2 x 50), what was paid (the rent, Netflix), and that list: nothing in it twice, nothing too much
-  expect(leftCents).toBe(300000 - 10000 - 101200 - takenOff.reduce((sum, x) => sum + x.amountCents, 0));
+  // 3.000 less what is set aside (2 x 50), the bills whose day has passed or that are paid (the rent, Netflix, the energy of 24 September), and that list: 776
+  expect(leftCents).toBe(300000 - 10000 - 101200 - 14500 - takenOff.reduce((sum, x) => sum + x.amountCents, 0));
 });
 
 test('a period that holds two days of one bill: Left to spend took it once, so it is named once', async () => {
