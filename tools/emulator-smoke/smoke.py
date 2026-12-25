@@ -543,7 +543,10 @@ def walk(r, a):
     step('Largest text: back to the normal size', lambda: text_size('1.0'), needs=(on,))
 
     def switcher():
-        """The list of recent apps has no picture of the page (plugins/withNoRecentsPicture.js): this step only takes a screenshot of it."""
+        """Android keeps no picture of the page for its list of recent apps (plugins/withNoRecentsPicture.js): a screenshot, for the eye.
+        From the home screen: straight from the app the list shows the running app itself, not a kept picture."""
+        d.sh('input keyevent KEYCODE_HOME')
+        time.sleep(3)
         d.sh('input keyevent KEYCODE_APP_SWITCH')
         time.sleep(4)
         r.row['shots'].append(r.shot('app-switcher'))

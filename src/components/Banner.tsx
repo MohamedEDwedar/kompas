@@ -1,4 +1,4 @@
-import { useWindowDimensions, View } from 'react-native';
+import { View } from 'react-native';
 import { Txt } from './primitives/Txt';
 import { Button } from './Button';
 import { Icon } from './Icon';
@@ -10,8 +10,6 @@ import { boxShadow } from '@/lib/shadow';
 // `icon`: a leading glyph in ink-2 (`.banner svg.i.ink-2`, Screen/Lists' renewal note). `iconColor` where the frame draws it in ink.
 export function Banner({ title, sub, tone = 'brand', actions, onSky, icon, iconColor, marginTop }: { title: string; sub?: string; tone?: 'brand' | 'tight' | 'over'; actions: { label: string; onPress: () => void; muted?: boolean }[]; onSky?: boolean; icon?: IconName; iconColor?: string; marginTop?: number }) {
   const { color, shadow } = useTheme();
-  // At a large text size a button beside the text leaves it a letter or two per line: it goes under the text.
-  const large = useWindowDimensions().fontScale >= 1.5;
   const borderColor = tone === 'brand' ? color.brand : statusColor(tone).fg;
   const bg = tone === 'over' ? statusColor('over').bg : color.sheet;
   return (
@@ -24,7 +22,6 @@ export function Banner({ title, sub, tone = 'brand', actions, onSky, icon, iconC
         flexDirection: 'row',
         alignItems: 'center',
         gap: 12,
-        flexWrap: large ? 'wrap' : 'nowrap',
         marginTop: marginTop ?? (onSky ? 8 : 12),
         borderStartWidth: 4,
         borderStartColor: borderColor,
@@ -32,7 +29,7 @@ export function Banner({ title, sub, tone = 'brand', actions, onSky, icon, iconC
       }}
     >
       {icon && <Icon name={icon} color={iconColor ?? color['ink-2']} />}
-      <View style={large ? { flexGrow: 1, flexShrink: 1, flexBasis: 200 } : { flex: 1, minWidth: 0 }}>
+      <View style={{ flex: 1, minWidth: 0 }}>
         <Txt weight="500">{title}</Txt>
         {sub && <Txt style="small" color={color['ink-2']} textStyle={{ fontSize: 13, lineHeight: 18 }}>{sub}</Txt>}
       </View>
