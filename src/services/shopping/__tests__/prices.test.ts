@@ -6,7 +6,8 @@ import { receiptItems, subcategories } from '@/data/schema';
 import { upsertProduct } from '@/data/repos/products';
 import { insertReceipt } from '@/data/repos/receipts';
 import { addItem, createList, saveQuotes } from '@/data/repos/shopping';
-import { buildPriceModel, cachedListQuotes, pickPerSource } from '../prices';
+import { pickPerSource } from '../packs';
+import { buildPriceModel, cachedListQuotes } from '../prices';
 import type { Judged } from '../equivalence';
 import { fakeQuote } from '@/integrations/prices/testing';
 

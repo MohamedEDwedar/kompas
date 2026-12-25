@@ -227,9 +227,9 @@ test('a shop that does not answer, twice: no best shop is kept, although the oth
 
 // S-30: the shops are asked about the list as it was when the check began. What came in since was asked nowhere.
 describe('a list that changes while its prices are checked', () => {
-  type Edit = [what: string, edit: (db: Db, list: number, ids: number[]) => Promise<unknown>, undo?: (db: Db, list: number, ids: number[]) => Promise<unknown>];
+  type Edit = [what: string, edit: (db: Db, list: number, ids: number[]) => Promise<unknown>, undo: ((db: Db, list: number, ids: number[]) => Promise<unknown>) | undefined];
   const edits: Edit[] = [
-    ['nothing', async () => undefined],
+    ['nothing', async () => undefined, undefined],
     ['a shop switched on', (db, l) => updateList(db, l, { stores: ['ah', 'lidl', 'jumbo'] }, NOW), (db, l) => updateList(db, l, { stores: ['ah', 'lidl'] }, NOW)],
     ['a product a partner adds', (db, l) => addItem(db, { listId: l, text: 'Eieren', productId: null, origin: 'typed' }, NOW), async (db, l) => removeItem(db, (await listItems(db, l)).find((i) => i.text === 'Eieren')!.id, NOW)],
     ['another quantity', (db, _l, ids) => updateItem(db, ids[0], { qty: 3 }, NOW), (db, _l, ids) => updateItem(db, ids[0], { qty: 1 }, NOW)],

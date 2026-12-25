@@ -2,15 +2,16 @@ import { inArray } from 'drizzle-orm';
 import type { Db } from '@/data/db';
 import { cachedQuotesFor, clearPlanned, getList, listItems, pastProductsFor, setPlanned, setPlannedDays, standingCheck, updateList, usualSizes, type ItemRow, type List, type Outcome } from '@/data/repos/shopping';
 import { products } from '@/data/schema';
-import { shopTotals, splitSaving, type ShopTotal } from '@/engine/basketTotals';
+import { shopTotals, splitSaving, sureSaving, type ShopTotal } from '@/engine/basketTotals';
 import { crossCheck, type CheckState } from '@/engine/crossCheck';
-import { ANYTHING, estimateMissing, type Guess, type Limits, type RealPrice } from '@/engine/estimate';
+import { estimateMissing, type Guess, type Limits, type RealPrice } from '@/engine/estimate';
 import { buyingDay, priceFor } from '@/engine/offers';
-import { plans, type Plan, type PlanItem, type PlanKind } from '@/engine/plans';
+import { plans, savingOn, type Plan, type PlanItem, type PlanKind } from '@/engine/plans';
 import type { PriceKind, Quote } from '@/engine/priceTypes';
 import { priceStoreOf } from '@/integrations/prices';
 import config from '../../../config/prices.json';
-import { readVerdicts, wantedSize, type Judged, type Wanted } from './equivalence';
+import { readVerdicts, type Judged } from './equivalence';
+import { basisOf, pickPerSource, type Pack, type Wanted } from './packs';
 import { listPriceStores, toQuote } from './priceCheck';
 import { addDays, amsterdamDay } from '@/lib/dateMath';
 import { itemNorm } from '@/normalise/item';
@@ -22,7 +23,7 @@ import { itemNorm } from '@/normalise/item';
 // share one reading.
 export interface StoreLine { store: string; cents: number; chosen: Quote; state: CheckState; offerApplied: boolean; quotes: Quote[]; /** How many whole packs `cents` buys, in the whole-list form; not for goods by weight. */ packs?: number; /** A guess from the other shops' prices (engine/estimate.ts): it has no quotes, is never an item's best price, and `chosen` is a stand-in with the source 'estimate'. */ estimated?: true; /** Between which amounts the guessed price is taken to lie. */ limits?: Limits }
 export interface ItemPrice { itemId: number; lines: StoreLine[]; best: StoreLine | null; alternatives: Quote[] }
-/** `totals`: the whole list per shop, empty in the form without guesses (SHOW_WHOLE_LIST). `splitSavingCents`: what the best two shops save, null when it is not worth naming. */
+/** `totals`: the whole list per shop, empty in the form without guesses (SHOW_WHOLE_LIST). `splitSavingCents`: what the best two shops save, null when it is not worth naming. `thirdStopCents`: what the cheapest shop per product saves on those two. */
 export interface PriceModel { items: Map<number, ItemPrice>; plans: Record<PlanKind, Plan>; usual: string | null; pricedAt: string | null; totals: ShopTotal[]; splitSavingCents: number | null; thirdStopCents: number }
 
 /**
@@ -32,51 +33,6 @@ export interface PriceModel { items: Map<number, ItemPrice>; plans: Record<PlanK
  */
 export const SHOW_WHOLE_LIST: boolean = false;
 
-/**
- * Which of one store's counted quotes is its price for the item, per source. A size wanted: the closest of the same unit,
- * then the cheapest. No size (or none comparable): the median-sized quote of the most common unit, the cheaper on a tie;
- * quotes without a size only when none has one. Never the cheapest outright (always the smallest pack) nor the lowest unit
- * price (the biggest). crossCheck then compares the sources on those picks.
- * ponytail: the median pack stands for "the usual size"; a per-category default size (a litre of milk, a dozen eggs) would
- * be the upgrade when a store's range is skewed.
- */
-export function pickPerSource(quotes: Quote[], wanted?: Pick<Wanted, 'unit' | 'sizeNorm'>): Quote[] {
-  const bySource = new Map<string, Quote[]>();
-  for (const q of quotes) bySource.set(q.sourceId, [...(bySource.get(q.sourceId) ?? []), q]);
-  const cheapest = (qs: Quote[]) => qs.reduce((a, b) => (b.priceCents < a.priceCents ? b : a));
-  const pick = (qs: Quote[]): Quote => {
-    const sized = qs.filter((q) => q.sizeNorm != null && q.unit != null);
-    if (wanted?.sizeNorm != null) {
-      const same = sized.filter((q) => q.unit === wanted.unit);
-      if (same.length) { const d = (q: Quote) => Math.abs(q.sizeNorm! - wanted.sizeNorm!); const near = Math.min(...same.map(d)); return cheapest(same.filter((q) => d(q) === near)); }
-    }
-    if (!sized.length) return cheapest(qs);
-    const count = new Map<string, number>();
-    for (const q of sized) count.set(q.unit!, (count.get(q.unit!) ?? 0) + 1);
-    const unit = [...count].sort((a, b) => b[1] - a[1])[0][0]; // a tie keeps the first seen
-    const sorted = sized.filter((q) => q.unit === unit).sort((a, b) => a.sizeNorm! - b.sizeNorm!);
-    const median = sorted[Math.floor(sorted.length / 2)].sizeNorm;
-    return cheapest(sorted.filter((q) => q.sizeNorm === median));
-  };
-  return [...bySource.values()].map(pick);
-}
-
-type Pack = Pick<Wanted, 'unit' | 'sizeNorm'>;
-/** The one size an item is compared at: the size the list asks for, else the middle one of all shops' counted quotes in their most common unit. */
-function packOf(want: Wanted | undefined, counted: Quote[]): Pack | null {
-  const asked = want && wantedSize(want);
-  if (asked) return asked;
-  const sized = counted.filter((q) => q.sizeNorm != null && q.unit != null);
-  if (!sized.length) return null;
-  const count = new Map<string, number>();
-  for (const q of sized) count.set(q.unit!, (count.get(q.unit!) ?? 0) + 1);
-  const unit = [...count].sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1))[0][0] as Pack['unit'];
-  const sizes = sized.filter((q) => q.unit === unit).map((q) => q.sizeNorm!).sort((a, b) => a - b);
-  return { unit, sizeNorm: sizes[Math.floor(sizes.length / 2)] };
-}
-/** P-16: only packs between half and twice that size are compared: 200 g of cheese is not cheaper than 500 g. A product without a size counts (P-9). */
-const comparable = (q: Quote, pack: Pack): boolean =>
-  q.sizeNorm == null || q.unit == null || (q.unit === pack.unit && q.sizeNorm >= pack.sizeNorm! / 2 && q.sizeNorm <= pack.sizeNorm! * 2);
 const cheapestFirst = (a: StoreLine, b: StoreLine) => a.cents - b.cents || Number(!!a.estimated) - Number(!!b.estimated) || (a.store < b.store ? -1 : 1);
 
 /**
@@ -98,6 +54,10 @@ function costOf(q: Quote, qty: number, unit: Quote['unit'] | undefined, day: str
 }
 /** The three ways; the best shop and a saving have to hold in each, with the guesses made from that way's own prices. */
 type Way = keyof Cost;
+/** Between which amounts a cost lies. When nobody knows what is in the pack, as much as the list asks for costs between half and twice the price at the till (S-35), because only packs within that range are compared. */
+const range = (c: Cost, way: Way): Limits => { const cents = c[way]; return cents != null ? { low: cents, high: cents } : { low: Math.floor(c.packs / 2), high: c.packs * 2 }; };
+/** Whether another product of the shop can be the cheaper one: at the till and for as much (S-36). One that is only a smaller pack would never be the shop's price. */
+const cheaper = (x: Cost, than: Cost): boolean => x.packs < than.packs && range(x, 'perUnit').low < range(than, 'perUnit').high;
 
 export function buildPriceModel(items: { id: number; qty: number; unit?: Quote['unit'] }[], judged: Map<number, Judged[]>, usualKey: string | null, shoppingDay: string, wanted?: Map<number, Wanted>, o: { whole?: boolean; /** False: the check left a question open, so nothing is named (S-21). */ complete?: boolean; /** item -> the shops no guess may be made for */ blocked?: ReadonlyMap<number, ReadonlySet<string>> } = {}): PriceModel {
   const whole = o.whole ?? SHOW_WHOLE_LIST;
@@ -112,15 +72,16 @@ export function buildPriceModel(items: { id: number; qty: number; unit?: Quote['
       const live = qs.filter((q) => q.kind !== 'receipt');
       return { store, all: live.length ? live : [qs.reduce((a, b) => (b.fetchedAt > a.fetchedAt ? b : a))] };
     });
-    const pack = whole ? packOf(want, counted.flatMap((c) => c.all)) : null;
-    const cost = (q: Quote) => costOf(q, qty, unit, shoppingDay, pack);
+    const basis = whole ? basisOf(want, counted.flatMap((c) => c.all), (q) => costOf({ ...q, offer: undefined }, qty, unit, shoppingDay, null).packs) : null;
+    const compared = (q: Quote): boolean => !basis || basis.as(q) != null;
+    const cost = (q: Quote) => costOf(basis?.as(q) ?? q, qty, unit, shoppingDay, basis?.pack ?? null);
     // A product nobody judged yet can be the shop's cheapest (S-22), or the one it is not known to have.
-    const unjudged = whole ? verdicts.filter((j) => j.unjudged && (!pack || comparable(j.quote, pack))).map((j) => ({ store: j.quote.store, cost: cost(j.quote) })) : [];
+    const unjudged = whole ? verdicts.filter((j) => j.unjudged && compared(j.quote)).map((j) => ({ store: j.quote.store, cost: cost(j.quote) })) : [];
     const lines: StoreLine[] = [];
     const rows: { store: string; cost: Cost; plain: Cost; rest: Cost[] }[] = []; // the whole-list form: the line, the same without an offer, and what else the shop has that could be cheaper
     const notPicked: Quote[] = []; // counted products of a store that are not its pick, or of another size: shown as alternatives
     for (const { store, all } of counted) {
-      const quotes = pickPerSource(all, pack ?? want).filter((q) => !pack || comparable(q, pack));
+      const quotes = pickPerSource(all.filter(compared), basis?.pack ?? want);
       const spare = all.filter((q) => !quotes.includes(q));
       notPicked.push(...spare);
       const c = crossCheck(quotes);
@@ -133,27 +94,22 @@ export function buildPriceModel(items: { id: number; qty: number; unit?: Quote['
       }
       const { line, ...own } = cost(c.chosen);
       lines.push({ ...base, cents: own.shown, ...line });
-      // So can one that counts but has not quite the size, if it is cheaper both ways.
-      const cheaper = spare.filter((q) => !pack || comparable(q, pack)).map(cost).filter((x) => x.packs < own.packs && x.perUnit != null && own.perUnit != null && x.perUnit < own.perUnit);
-      rows.push({ store, cost: own, plain: cost({ ...c.chosen, offer: undefined }), rest: [...unjudged.filter((u) => u.store === store).map((u) => u.cost), ...cheaper] });
+      // So can one that counts but has not quite the size.
+      const others = [...unjudged.filter((u) => u.store === store).map((u) => u.cost), ...spare.filter(compared).map(cost)];
+      rows.push({ store, cost: own, plain: cost({ ...c.chosen, offer: undefined }), rest: others.filter((x) => cheaper(x, own)) });
     }
     const priced = new Set(lines.map((l) => l.store));
     const spare = (q: Quote) => q.kind === 'receipt' && priced.has(q.store); // another size of an old receipt, at a shop that has a price
-    const sized = lines.some((l) => l.chosen.sizeNorm != null);
     lines.sort(cheapestFirst);
-    return { id, lines, rows, unjudged: unjudged.filter((u) => !priced.has(u.store)), sized, best: lines[0] ?? null, alternatives: [...verdicts.filter((j) => j.verdict === 'alternative' && !spare(j.quote)).map((j) => j.quote), ...notPicked] };
+    return { id, lines, rows, unjudged: unjudged.filter((u) => !priced.has(u.store)), best: lines[0] ?? null, alternatives: [...verdicts.filter((j) => j.verdict === 'alternative' && !spare(j.quote)).map((j) => j.quote), ...notPicked] };
   });
   const stores = [...new Set(drafts.flatMap((d) => d.lines.map((l) => l.store)))].sort();
 
   /** The list counted one way: what is known, and a guess for what a shop lacks. No guess over another product the shop has for it (that one is among the alternatives), nor where the caller blocks it. */
   const countedAs = (way: Way): { items: PlanItem[]; guesses: Map<number, Map<string, Guess>> } => {
-    /** Null: beside products with a size, one without a size confirms nothing; per unit it can cost anything (S-18). */
-    const count = (c: Cost, sized: boolean): number | null => (way === 'perUnit' && !sized ? c.packs : c[way]);
     const known = drafts.map((d) => new Map(d.rows.map(({ store, cost, plain, rest }): [string, RealPrice & { limits?: Limits }] => {
-      const cents = count(cost, d.sized);
-      if (cents == null) return [store, { cents: cost.packs, normal: plain.packs, unsure: true, limits: ANYTHING }];
-      const low = Math.min(cents, ...rest.map((r) => count(r, d.sized) ?? r.packs));
-      return [store, { cents, normal: count(plain, d.sized) ?? cents, ...(low < cents ? { limits: { low, high: cents } } : {}) }];
+      const own = range(cost, way), low = Math.min(own.low, ...rest.map((r) => range(r, way).low));
+      return [store, { cents: cost[way] ?? cost.packs, normal: plain[way] ?? plain.packs, ...(cost[way] == null ? { unsure: true } : {}), ...(low < own.high ? { limits: { low, high: own.high } } : {}) }];
     })));
     const guesses = estimateMissing(drafts.map((d, n) => ({ itemId: d.id, real: known[n], blocked: new Set([...d.alternatives.map((q) => q.store), ...(o.blocked?.get(d.id) ?? [])]) })), stores);
     return {
@@ -161,7 +117,7 @@ export function buildPriceModel(items: { id: number; qty: number; unit?: Quote['
       items: drafts.map((d, n) => {
         const guessed = guesses.get(d.id) ?? new Map<string, Guess>();
         const perhaps = new Map<string, number>();
-        for (const { store, cost } of d.unjudged) perhaps.set(store, Math.min(perhaps.get(store) ?? Infinity, count(cost, d.sized) ?? cost.packs));
+        for (const { store, cost } of d.unjudged) perhaps.set(store, Math.min(perhaps.get(store) ?? Infinity, range(cost, way).low));
         return {
           itemId: d.id, estimated: new Set(guessed.keys()), perhaps,
           perStore: new Map([...known[n], ...guessed].map(([s, p]): [string, number] => [s, p.cents])),
@@ -185,18 +141,21 @@ export function buildPriceModel(items: { id: number; qty: number; unit?: Quote['
     out.set(id, { itemId: id, lines: all, best, alternatives });
   }
   const p = plans(planItems, usual, whole);
-  if (!shown) return { items: out, plans: p, usual, pricedAt, totals: [], splitSavingCents: null, thirdStopCents: 0 };
+  if (!shown) return { items: out, plans: p, usual, pricedAt, totals: [], splitSavingCents: null, thirdStopCents: p.two_stores.totalCents - p.per_item.totalCents };
 
-  // The amounts are those on the shelf; what is named has to hold at the till and per unit too.
-  const others = o.complete === false ? [] : [countedAs('packs').items, countedAs('perUnit').items];
-  const bestOf = (its: PlanItem[]) => shopTotals(its).find((t) => t.best)?.store;
+  // The totals are those on the shelf. What is named has to hold at the till and for as much too, and a saving is the least of the three (S-25).
+  const ways = [shown.items, countedAs('packs').items, countedAs('perUnit').items];
+  const least = (saving: (its: PlanItem[]) => number) => Math.min(...ways.map(saving));
   const totals = shopTotals(shown.items);
-  const best = others.length > 0 && others.every((its) => bestOf(its) === totals[0]?.store) ? totals[0]?.store : undefined;
+  const sure = o.complete !== false && ways.every((its) => shopTotals(its).find((t) => t.best)?.store === totals[0]?.store);
+  const splits = o.complete === false ? [] : ways.map((its) => splitSaving(its, p)).filter((c) => c != null);
+  const saves = (plan: Plan): Plan => (usual === null ? plan : { ...plan, savingCents: least((its) => savingOn(usual, its, plan.byStore)) });
   return {
-    items: out, plans: p, usual, pricedAt,
-    totals: totals.map((t) => ({ ...t, best: t.best && t.store === best })),
-    splitSavingCents: others.length > 0 && others.every((its) => splitSaving(its, p) != null) ? splitSaving(shown.items, p) : null,
-    thirdStopCents: 0,
+    items: out, usual, pricedAt,
+    plans: { per_item: saves(p.per_item), one_store: saves(p.one_store), two_stores: saves(p.two_stores) },
+    totals: totals.map((t) => ({ ...t, best: t.best && sure })),
+    splitSavingCents: splits.length === ways.length ? Math.min(...splits) : null,
+    thirdStopCents: least((its) => sureSaving(its, p.two_stores, p.per_item) ?? 0),
   };
 }
 

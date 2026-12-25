@@ -28,13 +28,13 @@ export function shopTotals(items: PlanItem[]): ShopTotal[] {
 }
 
 /**
- * What the best two shops surely save on the best single one (S-20): a guess is never a saving, and what it can cost comes off; the single
- * shop is taken at the least it may ask (S-22). Null when the plans do not buy the same items, or when it is not worth the stop.
+ * What one plan surely saves on another (S-20): a guess is never a saving, and what it can cost comes off; the plan it is compared with is
+ * taken at the least it may ask (S-22). Null when the two do not buy the same items.
  */
-export function splitSaving(items: PlanItem[], p: Record<PlanKind, Plan>): number | null {
-  if (p.one_store.notHere.join() !== p.two_stores.notHere.join()) return null;
-  const shopOf = (plan: Plan) => new Map(Object.entries(plan.byStore).flatMap(([s, ids]) => ids.map((id): [number, string] => [id, s])));
-  const from = shopOf(p.one_store), to = shopOf(p.two_stores);
+export function sureSaving(items: PlanItem[], on: Plan, plan: Plan): number | null {
+  if (on.notHere.join() !== plan.notHere.join()) return null;
+  const shopOf = (p: Plan) => new Map(Object.entries(p.byStore).flatMap(([s, ids]) => ids.map((id): [number, string] => [id, s])));
+  const from = shopOf(on), to = shopOf(plan);
   let cents = 0;
   for (const it of items) {
     const a = from.get(it.itemId), b = to.get(it.itemId);
@@ -42,5 +42,10 @@ export function splitSaving(items: PlanItem[], p: Record<PlanKind, Plan>): numbe
     const sure = (it.limits?.get(a)?.low ?? it.perStore.get(a)!) - (it.limits?.get(b)?.high ?? it.perStore.get(b)!);
     cents += it.estimated?.has(a) || it.estimated?.has(b) ? Math.min(0, sure) : sure;
   }
-  return cents >= SPLIT_MIN_CENTS ? cents : null;
+  return cents;
+}
+/** What the best two shops surely save on the best single one; null when it is not worth the stop. */
+export function splitSaving(items: PlanItem[], p: Record<PlanKind, Plan>): number | null {
+  const cents = sureSaving(items, p.one_store, p.two_stores);
+  return cents !== null && cents >= SPLIT_MIN_CENTS ? cents : null;
 }

@@ -236,7 +236,7 @@ prices are kept (6 hours) and nothing was added to the list. Every situation is 
   one retry. The price adapter does not use the owner's login (AH rotates the owner's refresh token and prices need no account), so AH
   prices work without AH receipts; the receipts keeper is untouched and `PriceNotLoggedIn` is never thrown.
 - **Shape**: `products[]` with `title`, `salesUnitSize` ("3 stuks", "500 g", "1,5 l", "12 x 0,33 l", "ca. 1006 g", "per stuk", "Tros",
-  "24 wasbeurten"), `currentPrice` (euros, **null on a multi-buy**), `priceBeforeBonus` (the regular price), `bonusMechanism` (free text:
+  "24 wasbeurten"; what is counted, such as rolls, washes, tablets and slices, is read as pieces), `currentPrice` (euros, **null on a multi-buy**), `priceBeforeBonus` (the regular price), `bonusMechanism` (free text:
   "2 VOOR 3.49", "4 voor 7.99", "1 + 1 GRATIS", "2e Halve Prijs", "VOOR 1.99", "5% volume voordeel"), `bonusStartDate`/`bonusEndDate`
   (`2999-12-31` = no end), `isSponsored`, `isVirtualBundle`, `promotionType`/`discountType`/`labelType`.
 - **Rules**: sponsored products and virtual bundles (the "N-pack" web-shop bundles, all the volume discounts) are skipped; an

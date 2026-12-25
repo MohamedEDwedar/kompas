@@ -251,6 +251,7 @@ export interface ListCheck extends Outcome { sig: string; until: string; best: {
 /** What a list's prices depend on: its shops, its shopping day and what each item asks for. A tick or a new name is not in it. */
 export const listSig = (l: Pick<List, 'storeKeys' | 'shoppingDay'>, p: ListProgress | undefined): string =>
   JSON.stringify([[...l.storeKeys].sort(), l.shoppingDay, (p?.items ?? '').split('\n').sort()]);
+export const listSignature = async (db: Db, list: Pick<List, 'id' | 'storeKeys' | 'shoppingDay'>): Promise<string> => listSig(list, (await listProgress(db, [list.id]))[0]);
 /** What was kept of the last check of these lists: one statement. */
 export async function readListChecks(db: Db, ids: number[]): Promise<Map<number, ListCheck>> {
   const kept = await getSettings<ListCheck>(db, ids.map(listCheckKey));
@@ -259,7 +260,7 @@ export async function readListChecks(db: Db, ids: number[]): Promise<Map<number,
 /** The kept check of one list, and whether it still stands: the list is as it was, and has the same prices. */
 export async function standingCheck(db: Db, list: List, now: Date): Promise<{ check: ListCheck; stands: boolean } | null> {
   const check = (await readListChecks(db, [list.id])).get(list.id);
-  return check ? { check, stands: check.until > now.toISOString() && check.sig === listSig(list, (await listProgress(db, [list.id]))[0]) } : null;
+  return check ? { check, stands: check.until > now.toISOString() && check.sig === await listSignature(db, list) } : null;
 }
 export async function setListCheck(db: Db, id: number, check: ListCheck | null): Promise<void> {
   if (check) await setSetting(db, listCheckKey(id), check); else await deleteSetting(db, listCheckKey(id));

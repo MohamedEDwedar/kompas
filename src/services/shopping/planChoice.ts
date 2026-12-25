@@ -16,16 +16,13 @@ export function worthSplitting(m: PriceModel): boolean {
   return m.splitSavingCents != null || real(two) > real(one);
 }
 
-/** What the cheapest shop per product surely saves on the best two shops. A product those two have only a guess for is no saving; that they could have had it for less comes off (S-20). */
-export function thirdStopSaves(m: PriceModel): number {
-  const bought = (p: Plan) => Object.entries(p.byStore).flatMap(([store, ids]) => ids.map((id) => ({ id, line: m.items.get(id)?.lines.find((l) => l.store === store) })));
-  const two = bought(m.plans.two_stores);
-  const third = new Map(bought(m.plans.per_item).map((x) => [x.id, x.line?.cents ?? 0]));
-  const kept = two.reduce((a, x) => a + (x.line?.estimated ? Math.min(third.get(x.id) ?? 0, x.line.limits?.low ?? 0) : x.line?.cents ?? 0), 0);
-  return kept - [...third.values()].reduce((a, c) => a + c, 0);
+/**
+ * The plan the sheet starts on: the chosen one; else the single store when two are the same plan. With the totals per shop also when one is
+ * surely the best and two save nothing worth naming (S-26), or when two are not worth the stop. Else the best two stores.
+ */
+export function defaultPlan(m: PriceModel, chosen: string | null | undefined): PlanKind {
+  if (chosen === 'one_store' || chosen === 'per_item' || chosen === 'two_stores') return chosen;
+  if (sameAs('two_stores', 'one_store', m)) return 'one_store';
+  if (!m.totals.length || m.splitSavingCents != null) return 'two_stores';
+  return m.totals.some((t) => t.best) || !worthSplitting(m) ? 'one_store' : 'two_stores';
 }
-
-/** The plan the sheet starts on: the chosen one, else the single store when two are the same plan or not worth the stop (known only with the totals per shop), else the best two stores. */
-export const defaultPlan = (m: PriceModel, chosen: string | null | undefined): PlanKind =>
-  chosen === 'one_store' || chosen === 'per_item' || chosen === 'two_stores' ? chosen
-    : sameAs('two_stores', 'one_store', m) || (m.totals.length > 0 && !worthSplitting(m)) ? 'one_store' : 'two_stores';

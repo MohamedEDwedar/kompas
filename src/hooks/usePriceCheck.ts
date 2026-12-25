@@ -7,7 +7,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { invalidate, qk } from './queryKeys';
 import { usualStoreCached } from './useUsualStore';
 import { getDb } from '@/data/db';
-import { getList, listItems, setListCheck, type ItemRow, type List } from '@/data/repos/shopping';
+import { getList, listItems, listSignature, setListCheck, type ItemRow, type List } from '@/data/repos/shopping';
 import { demoCheck, demoPriceModel } from '@/data/demo/listPrices';
 import type { PlanKind } from '@/engine/plans';
 import type { PriceKind } from '@/engine/priceTypes';
@@ -100,6 +100,7 @@ export function usePriceCheck(idParam: string, o: { sources?: PriceSource[] } = 
         return { quotes: new Map(), failed: [], skipped: 0, requests: 0, unanswered: {} };
       }
       const list = await getList(db, id);
+      const sig = list ? await listSignature(db, list) : undefined; // before the first question
       const asked = list ? asksOf(list, await listItems(db, id)) : [];
       let latest: CheckProgress = [];
       const r = await runPriceCheck(db, id, { fetch: globalThis.fetch, now, sources: o.sources, onProgress: (p) => { latest = p; setProgress(p); }, onPass: (_store, done, total) => setStep({ done, total }),
@@ -121,7 +122,7 @@ export function usePriceCheck(idParam: string, o: { sources?: PriceSource[] } = 
         && failed.some((f) => f.kind !== 'file' && noConnection(f.reason));
       last.set(id, { failed, skipped: r.skipped, at: now.toISOString(), offline, asked });
       // The check itself is done: when its outcome cannot be kept, the older one must not stay either.
-      await refreshListBest(db, id, now, { complete: r.skipped === 0 && !Object.keys(r.unanswered).length, failed: r.unanswered })
+      await refreshListBest(db, id, now, { complete: r.skipped === 0 && !Object.keys(r.unanswered).length, failed: r.unanswered }, sig)
         .catch(async (e) => { log.warn('priceCheck: outcome not kept', safeErr(e)); await setListCheck(db, id, null).catch(() => undefined); });
       return { ...r, failed };
     },

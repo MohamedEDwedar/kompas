@@ -91,13 +91,14 @@ export async function runPriceCheck(db: Db, listId: number, deps: PriceCheckDeps
       }
       const p = item.productId != null ? productOf.get(item.productId) : undefined;
       const at = deps.now.toISOString(); // the cache ages from when we asked, whatever date the source's data carries
-      ask = (async () => {
+      const own: Promise<Quote[]> = (async () => {
         const qs = await source.search({ text, ...(p ? { product: { name: p.name, unit: p.unit, sizeNorm: null } } : {}) }, store, { fetch: deps.fetch, now: deps.now });
         await saveQuotes(db, qs.map((q) => ({ queryNorm: qn, storeKey: store, sourceId: source.id, kind: q.kind, title: q.title, sizeNorm: q.sizeNorm, unit: q.unit, priceCents: q.priceCents, unitPriceCents: q.unitPriceCents, offerJson: q.offer ? JSON.stringify(q.offer) : null, url: q.url ?? null, fetchedAt: q.fetchedAt, cachedAt: at })));
         if (qs.length) cache.set(key, qs); else empty.set(key, deps.now.getTime() + ttlMs);
         return qs;
-      })().finally(() => pending.delete(key));
-      pending.set(key, ask);
+      })().finally(() => { if (pending.get(key) === own) pending.delete(key); }); // a later check can have asked again (askAgain)
+      pending.set(key, own);
+      ask = own;
     }
     return ask;
   };
@@ -124,7 +125,7 @@ export async function runPriceCheck(db: Db, listId: number, deps: PriceCheckDeps
     const spend = () => { if (budget <= 0 || storeBudget <= 0) return false; budget--; storeBudget--; return true; };
     const lookup = async ({ source, item }: (typeof tasks)[number]): Promise<void> => {
       const question: Question = { store, source, item };
-      if (dead.has(source.id)) { if (dead.get(source.id) === 'failed' && !keptOf(question)) open.add(question); return; }
+      if (dead.has(source.id) && !keptOf(question)) { if (dead.get(source.id) === 'failed') open.add(question); return; } // what is kept is handed on, to be judged
       try {
         add(item.id, (await answer(question, spend)) ?? []);
       } catch (e) {
@@ -184,7 +185,10 @@ export async function runPriceCheck(db: Db, listId: number, deps: PriceCheckDeps
           if (!qs) return;
           add(q.item.id, qs);
           open.delete(q);
-        } catch { failed = true; } // it was named, with its reason, when it failed first
+        } catch { // it was named, with its reason, when it failed first
+          failed = true;
+          if (over) pending.delete(keyOf(q)); // it may never be answered: the next check asks again
+        }
       };
       await again(one);
       await pool(rest, CONCURRENCY, again);

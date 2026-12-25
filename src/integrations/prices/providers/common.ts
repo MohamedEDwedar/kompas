@@ -13,7 +13,10 @@ const UNITS: Record<string, ['kg' | 'l' | 'pc', number]> = {
   ml: ['l', 0.001], milliliter: ['l', 0.001], mililiters: ['l', 0.001], cl: ['l', 0.01], centiliter: ['l', 0.01], l: ['l', 1], liter: ['l', 1], liters: ['l', 1],
   st: ['pc', 1], stuk: ['pc', 1], stuks: ['pc', 1],
 };
-/** "500 g" -> 0.5 kg, "1,5 l", "12 x 0,33 l", "ca. 1006 g", "per stuk", "Per kilo"; anything else (Tros, "24 wasbeurten"): no size. */
+// What is counted in a pack: 8 rolls and 16 rolls are not the same pack.
+const COUNTED = ['rol', 'rollen', 'wasbeurt', 'wasbeurten', 'tablet', 'tabletten', 'tabs', 'capsule', 'capsules', 'cups', 'pads', 'zakje', 'zakjes', 'sachets', 'plak', 'plakken', 'plakje', 'plakjes', 'doekjes', 'zakken'];
+for (const w of COUNTED) UNITS[w] = ['pc', 1];
+/** "500 g" -> 0.5 kg, "1,5 l", "12 x 0,33 l", "ca. 1006 g", "per stuk", "Per kilo", "8 rollen" -> 8 pieces; anything else ("Tros"): no size. */
 export function parseSize(text?: string | null): Size {
   const t = (text ?? '').replace(/\.\s*$/, '').trim().toLowerCase();
   const none: Size = { sizeNorm: null, unit: null };
@@ -27,7 +30,7 @@ export function parseSize(text?: string | null): Size {
   return size > 0 ? { sizeNorm: Math.round(size * 1e6) / 1e6, unit: u[0] } : none;
 }
 
-const TAIL = /((?:ca\.?\s*)?(?:\d+\s*x\s*)?\d+(?:[.,]\d+)?\s*(?:kg|gr|gram|g|kilo|ml|cl|liter|l|stuks?))\s*$/i;
+const TAIL = new RegExp(String.raw`((?:ca\.?\s*)?(?:\d+\s*x\s*)?\d+(?:[.,]\d+)?\s*(?:kg|gr|gram|g|kilo|ml|cl|liter|l|stuks?|${COUNTED.join('|')}))\s*$`, 'i');
 /** A store that keeps the size apart from the title: a multipack in the title ("6 x 200 ml") beats the single unit in the
  * subtitle, otherwise the subtitle, then a size at the end of the title ("Kipfilet 800 g"). */
 export function productSize(title: string, subtitle?: string | null): Size {

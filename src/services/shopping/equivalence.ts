@@ -3,24 +3,19 @@ import { saveVerdicts, verdictsFor } from '@/data/repos/shopping';
 import { engineFor } from '@/integrations/ai/route';
 import { band, classifyBatched, partialAnswers, type Answer, type YesNoAnswer } from '@/integrations/classifier';
 import { log } from '@/lib/log';
-import { extractQuantity, itemNorm } from '@/normalise/item';
+import { itemNorm } from '@/normalise/item';
 import type { Quote } from '@/engine/priceTypes';
+import { basisOf, isPiece, wantedSize, type Basis, type Wanted } from './packs';
 import { EQUIVALENCE_VERSION, MAX_EQUIVALENCE_PAIRS, PRODUCT_EQUIVALENCE_TASK, equivalenceQuestion } from './shoppingQuestions';
 
 // Is what a shop sells the product on the list? Exact name and size need no question; the rest go to the classifier
 // (names and sizes only), banded: act -> use, ask -> alternative, else drop. Without a classifier only the exact match counts,
 // and the owner's own receipts, which are never asked about.
 
-export interface Wanted { name: string; unit: 'kg' | 'l' | 'pc' | null; sizeNorm: number | null }
+export type { Wanted };
 export type Judged = { quote: Quote; verdict: 'use' | 'alternative' | 'drop'; yes: number | null; /** An alternative only because nobody has judged it yet (readVerdicts). */ unjudged?: true };
 
 export const exact = (w: Wanted, q: Quote) => itemNorm(w.name) === itemNorm(q.title) && w.unit === q.unit && w.sizeNorm === q.sizeNorm;
-/** The size the list asks for: the one usually bought, else the one in the words on the list ("Cola 1,5 L"); null when neither is known. */
-export function wantedSize(w: Wanted): Pick<Wanted, 'unit' | 'sizeNorm'> | null {
-  if (w.sizeNorm != null) return { unit: w.unit, sizeNorm: w.sizeNorm };
-  const typed = extractQuantity(w.name);
-  return typed && { unit: typed.unit, sizeNorm: typed.quantity };
-}
 /** A receipt line was found by the list's own product or name, so it is that product. Its size still has to fit, within 2 % ("Cola 1,5 L"
  * finds "COLA 0,5L" too, because a name is matched without its size). */
 function paid(w: Wanted, q: Quote): Judged['verdict'] {
@@ -56,23 +51,39 @@ export async function readVerdicts(db: Db, wanted: Map<number, Wanted>, found: M
   return out;
 }
 
+/**
+ * Whether the answer about a product can change what a list costs (S-36). Not when its size is not compared with what is surely the product, nor
+ * when that shop has the same size for no more, surely the product. A piece beside packs by weight cannot be told before one of those has a price.
+ */
+function canMatter(q: Quote, right: Quote[], basis: Basis): boolean {
+  const open = !basis.pack || isPiece(basis.pack) || (isPiece(q) && basis.price == null);
+  if (!open && !basis.as(q)) return false;
+  return q.offer != null || !right.some((r) => r.store === q.store && r.sourceId === q.sourceId && r.unit === q.unit && r.sizeNorm === q.sizeNorm && r.priceCents <= q.priceCents);
+}
+
 export async function judgeEquivalence(db: Db, wanted: Map<number, Wanted>, found: Map<number, Quote[]>, deps: { fetch?: typeof fetch } = {}): Promise<Map<number, Judged[]>> {
   const out = new Map<number, Judged[]>();
   const kept = await known(db, wanted, found);
-  const asked: { w: Wanted; quote: Quote; slot: Judged[]; at: number; nth: number }[] = [];
+  const asked: { w: Wanted; quote: Quote; slot: Judged[]; at: number; matters: boolean; nth: number }[] = [];
   const nthOf = new Map<string, number>();
-  /** The how-manieth question this is about one product at one shop's source, from 0. */
-  const nth = (id: number, q: Quote) => { const k = `${id}|${q.store}|${q.sourceId}`; const n = nthOf.get(k) ?? 0; nthOf.set(k, n + 1); return n; };
+  /** The how-manieth question this is about one product at one shop's source, from 0; those that change nothing are counted apart. */
+  const nth = (id: number, q: Quote, matters: boolean) => { const k = `${id}|${q.store}|${q.sourceId}|${matters}`; const n = nthOf.get(k) ?? 0; nthOf.set(k, n + 1); return n; };
   for (const [id, quotes] of found) {
     const w = wanted.get(id);
     if (!w) continue;
     const list: Judged[] = quotes.map((q) => { const v = kept.get(keyOf(w, q)); return v && settled(w, q) == null ? { quote: q, verdict: v, yes: null } : ruled(q, w); });
     out.set(id, list);
-    quotes.forEach((q, at) => { if (settled(w, q) == null && !kept.has(keyOf(w, q))) asked.push({ w, quote: q, slot: list, at, nth: nth(id, q) }); });
+    const right = list.filter((j) => j.verdict === 'use').map((j) => j.quote);
+    const basis = basisOf(w, right, (q) => q.priceCents);
+    quotes.forEach((q, at) => {
+      if (settled(w, q) != null || kept.has(keyOf(w, q))) return;
+      const matters = canMatter(q, right, basis);
+      asked.push({ w, quote: q, slot: list, at, matters, nth: nth(id, q, matters) });
+    });
   }
-  // The first quote of every product, shop and source, then every second one, and so on: asked product by product, a list of 12 had its
-  // questions used up by the first three or four products, and the rest had no counted price. The surplus keeps its rule verdict.
-  const pairs = asked.sort((a, b) => a.nth - b.nth).slice(0, MAX_EQUIVALENCE_PAIRS);
+  // First what can change something; of that the first quote of every product, shop and source, then every second one, and so on: asked product by
+  // product, a list of 12 had its questions used up by the first three or four products, and the rest had no counted price. The surplus keeps its rule verdict.
+  const pairs = asked.sort((a, b) => Number(b.matters) - Number(a.matters) || a.nth - b.nth).slice(0, MAX_EQUIVALENCE_PAIRS);
   if (!pairs.length || (await engineFor(db, PRODUCT_EQUIVALENCE_TASK)) !== 'classifier') return out;
 
   const side = (name: string, unit: string | null, size: number | null) => ({ name, unit, size });

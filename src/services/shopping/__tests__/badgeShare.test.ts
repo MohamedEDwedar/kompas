@@ -140,17 +140,18 @@ test('how often an ordinary list of 12 products at three shops gets a best shop,
       if (m.splitSavingCents != null) c.split++;
       if (m.plans.one_store.savingCents! > 0) c.saves++;
       if (m.totals.filter((t) => t.missing === 0).length > 1) c.twoWhole++;
-      const known = REASONS.map(([, o]) => withKnown(w, m, judged, o));
-      if (!top) { known.forEach((k, i) => { if (best(k)) c.would[i]++; }); continue; }
+      if (!top) { REASONS.forEach(([, o], i) => { if (best(withKnown(w, m, judged, o))) c.would[i]++; }); continue; }
       c.badge++;
-      const truth = best(known.at(-1)!);
-      if (truth === top) c.right++; else if (truth) c.other++; else c.open++;
+      // the shops that were compared, with everything about them known
+      const all = withKnown(w, m, judged, { judged: true, sizes: true, guesses: true });
+      const first = all.totals.find((t) => t.missing === 0 && m.totals.some((x) => x.store === t.store && x.missing === 0));
+      if (first?.store !== top) c.other++; else if (best(all) === top) c.right++; else c.open++;
     }
   }
   const share = (x: number) => Math.round((x * 1000) / LISTS) / 10;
   console.log(count.map((c, n) => [
     `S-38 after ${n + 1} check${n ? 's' : ''}: badge ${share(c.badge)} %, split ${share(c.split)} %, "saves" ${share(c.saves)} %; two shops complete ${share(c.twoWhole)} %; ${Math.round(c.questions / LISTS)} questions a list`,
-    `  of ${c.badge} badges: ${c.right} the best with everything known too, ${c.open} then too close to call, ${c.other} another shop`,
+    `  of ${c.badge} badges, with everything known about the shops compared: ${c.right} still named, ${c.open} the cheapest but not named, ${c.other} not the cheapest`,
     `  without a badge ${LISTS - c.badge}; a badge there with ${REASONS.map(([name], i) => `${name}: ${c.would[i]}`).join(', ')}`,
   ].join('\n')).join('\n'));
   expect(count.map((c) => c.badge / LISTS)).toEqual([expect.any(Number), expect.any(Number), expect.any(Number)]);

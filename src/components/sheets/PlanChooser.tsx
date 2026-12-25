@@ -17,7 +17,7 @@ import { useListDetail } from '@/hooks/useListDetail';
 import { useListPrices } from '@/hooks/usePriceCheck';
 import type { PlanKind } from '@/engine/plans';
 import { planStops, type PriceModel } from '@/services/shopping/prices';
-import { defaultPlan, plansCoincide, thirdStopSaves } from '@/services/shopping/planChoice';
+import { defaultPlan, plansCoincide } from '@/services/shopping/planChoice';
 
 // prototype/parts/5c-shopping-sharing-sheets.html Sheet/Plan: the three plans over the counted prices, each with its total,
 // the stores it stops at, what it saves against the usual store and how many items it prices; choose one and the list is
@@ -57,7 +57,7 @@ export function PlanChooser({ listId }: { listId?: number } = {}) {
   const money = (c: number) => formatCents(c, { lang });
   const label = (store: string) => storeLabel(store, d.model?.storeNames);
   const nameById = (id: number) => { const i = d.items?.find((x) => x.id === id); return i ? nameOf(i, lang) : ''; };
-  const third = thirdStopSaves(model);
+  const third = model.thirdStopCents;
   const unpriced = (d.items ?? []).filter((i) => !model.items.get(i.id)?.best);
   const missing = notOffered(model, nameById);
 
