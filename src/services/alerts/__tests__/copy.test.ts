@@ -88,7 +88,7 @@ test('every kind has a title in all three languages, English has no Dutch left, 
 
 // Clarity C8, fix round 3 (G-2, H-3), as drawn in inbox-share-ended.
 test('a sharing that ended, the question when it is paid after all, and the one about a cost whose end nobody saw, in nl, en and ar', () => {
-  const of = (kind: 'share_ended' | 'share_again_question' | 'share_end_question', o: object = {}) => (['en', 'nl', 'ar'] as const).map((lang) => { const x = alertCopy(kind, { ...P[kind], ...o }, lang); return [x.title, x.body, x.action]; });
+  const of = (kind: 'share_ended' | 'share_again_question' | 'share_end_question', o: object = {}) => (['en', 'nl', 'ar'] as const).map((lang) => { const x = alertCopy(kind as never, { ...P[kind], ...o }, lang); return [x.title, x.body, x.action]; });
   expect(of('share_ended')).toEqual([
     ['Netflix is no longer shared', 'It was not paid for two months.', null], ['Netflix wordt niet meer gedeeld', 'Twee maanden niet betaald.', null], [arText('لم تعد ⁨Netflix⁩ مشتركة'), 'لم تُدفع لمدة شهرين.', null],
   ]);

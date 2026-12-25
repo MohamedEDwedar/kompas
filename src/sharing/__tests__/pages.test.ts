@@ -313,7 +313,7 @@ describe('the cases, as each page shows them', () => {
       expect((await pages(t.a, OCT)).spent).toBe(-50000); // as far as the app can tell it is an income like any other
       await on(t.a, () => recordSettlement(t.a.db, { fromId: t.B, toId: t.A, amountCents: 50000, day: '2026-10-12', transactionId: credit }, day('2026-10-12')));
       expect([(await pages(t.a, OCT)).spent, (await pages(t.a, NOV)).spent]).toEqual([0, 0]);
-      await on(t.a, () => (keep ? keepInPlan(t.a.db, { kind: 'income', id }) : settlesUp(t.a.db, { kind: 'income', id }, day('2026-10-12'))));
+      await on(t.a, async () => { await (keep ? keepInPlan(t.a.db, { kind: 'income', id }) : settlesUp(t.a.db, { kind: 'income', id }, day('2026-10-12'))); });
       expect([(await pages(t.a, OCT)).spent, (await pages(t.a, NOV)).spent]).toEqual(keep ? [-50000, -50000] : [0, 0]);
     }
   });
