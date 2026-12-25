@@ -4,7 +4,7 @@ import type { Scope } from '@/sharing/scope';
 import type { PeriodSel } from './period';
 
 /** Every kind of explain sheet. A new one is added here; the registry then asks for its builder. */
-export type ExplainKind = 'left' | 'in' | 'out' | 'spent' | 'kept';
+export type ExplainKind = 'left' | 'in' | 'out' | 'spent' | 'kept' | 'due' | 'outstanding' | 'health';
 /** The kinds a builder of the registry makes; 'left' comes from Today's own terms. */
 export type BuiltExplainKind = Exclude<ExplainKind, 'left'>;
 /** What `openSheet('explain', …)` takes. */

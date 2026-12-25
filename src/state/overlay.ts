@@ -49,6 +49,9 @@ const SHEET_IDS: SheetId[] = ['explain', 'check', 'cash', 'income', 'category', 
 const FRAME_STATES: Record<string, { id: SheetId; props: Record<string, unknown> }> = {
   'agenda-item-edit': { id: 'agenda-item', props: { id: 2 } },
   'explain-money': { id: 'explain', props: { kind: 'kept' } },
+  'explain-due': { id: 'explain', props: { kind: 'due' } },
+  'explain-outstanding': { id: 'explain', props: { kind: 'outstanding' } },
+  'explain-health': { id: 'explain', props: { kind: 'health' } },
 };
 
 export function sheetIdFromPrototype(id: string): SheetId | null {
