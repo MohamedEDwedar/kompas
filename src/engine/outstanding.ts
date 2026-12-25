@@ -24,6 +24,12 @@ export function scheduleOf(p: ScheduleSource): Instalment[] {
   return [];
 }
 
+/** A table for another amount: the same days, in equal parts (the cents shared so they add up). */
+export function spreadOver(table: Instalment[], cents: number): Instalment[] {
+  const part = Math.floor(cents / table.length), rest = cents - part * table.length;
+  return table.map((x, i) => ({ due: x.due, amountCents: part + (i < rest ? 1 : 0) })).filter((x) => x.amountCents > 0);
+}
+
 /** What an order says its instalments were, before a refund lowered them: the mail's own table, else its plan's from the order's day. */
 export function tableAsOrdered(totalCents: number, bnplJson: string | null, day: string): Instalment[] {
   let b: { plan?: string; instalments?: { due: string; amount_cents: number }[] } | null = null;
