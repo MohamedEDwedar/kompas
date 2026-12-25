@@ -1,10 +1,12 @@
 ALTER TABLE `commitments` ADD `reserve_cents` integer;--> statement-breakpoint
 -- Clarity C6: provisions become yearly fixed costs with a reserve (income ones a yearly income), and the seeded yearly calendar costs go. Provisions stay in the table, inactive.
--- A quarterly or yearly cost without a month fell due in no period: it takes the month of its last payment, or the one next to it when that payment slipped over the month's end (more than 15 days from its day).
+-- A quarterly or yearly cost without a month fell due in no period: it takes the month of its last payment, or the one next to it when that payment slipped over the month's end (its day 23 days or more away).
+-- With 8 to 22 days between them the day (a median) and the payment are not of one bill: no month, until the owner picks one. It sets its third or twelfth aside all the same.
 UPDATE `commitments` SET `due_month` = (CAST(substr(`last_seen`, 6, 2) AS integer) - 1 + CASE
   WHEN `due_day` - CAST(substr(`last_seen`, 9, 2) AS integer) > 15 THEN 11
   WHEN CAST(substr(`last_seen`, 9, 2) AS integer) - `due_day` > 15 THEN 1 ELSE 0 END) % 12 + 1
-WHERE `cadence` IN ('quarterly', 'yearly') AND `due_month` IS NULL AND `last_seen` GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]*' AND CAST(substr(`last_seen`, 6, 2) AS integer) BETWEEN 1 AND 12;--> statement-breakpoint
+WHERE `cadence` IN ('quarterly', 'yearly') AND `due_month` IS NULL AND `last_seen` GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]*' AND CAST(substr(`last_seen`, 6, 2) AS integer) BETWEEN 1 AND 12
+  AND (`due_day` IS NULL OR abs(`due_day` - CAST(substr(`last_seen`, 9, 2) AS integer)) NOT BETWEEN 8 AND 22);--> statement-breakpoint
 CREATE TABLE `_c6_seed` (`label` text PRIMARY KEY NOT NULL, `key` text NOT NULL, `category_key` text NOT NULL);--> statement-breakpoint
 INSERT INTO `_c6_seed` (`label`, `key`, `category_key`) VALUES
   ('Eigen risico', 'calendar:eigen-risico', 'gezondheid'),
