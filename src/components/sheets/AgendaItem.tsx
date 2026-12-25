@@ -74,7 +74,7 @@ export function useAgendaDelete(id: number | undefined, mail: boolean, lang: Lan
 export function AgendaItem({ kind = 'appointment', id }: { kind?: 'appointment' | 'reminder'; id?: number }) {
   const existing = useAgendaItem(id);
   if (id != null && !existing) return null;
-  return <ItemForm kind={kind} id={id} existing={existing} />;
+  return <ItemForm kind={kind} id={id} existing={existing ?? undefined} />;
 }
 
 function ItemForm({ kind, id, existing }: { kind: 'appointment' | 'reminder'; id?: number; existing?: AgendaTask }) {

@@ -7,7 +7,7 @@ import { getCategorySeries } from '@/data/repos/analytics';
 import { demoAnalytics } from '@/data/demo/analytics';
 import { FIXED_DETAIL_HISTORY, FIXED_DETAIL_INITIALS } from '@/data/demo/fixedDetail';
 import { t, tr, trStored } from '@/i18n';
-import { commitmentMonthlyOnDay, expectedOn, noLongerActiveQuestion, paidOn, setInactive } from '@/i18n/compose';
+import { commitmentMonthlyOnDay, dotLine, expectedOn, noLongerActiveQuestion, paidOn, setInactive } from '@/i18n/compose';
 import { initials } from '@/components/Avatar';
 import { amsterdamDay, formatDay, monthName } from '@/lib/dates';
 import { dueDate, reserveOf } from '@/engine/budget';
@@ -116,7 +116,7 @@ export function buildFixedDetail(i: FixedDetailInput, id: number): FixedDetailMo
     inactiveTitle: noLongerActiveQuestion(c.label, i.lang),
     inactiveToast: setInactive(c.label, i.lang),
     provider,
-    meta: c.cadence === 'monthly' ? commitmentMonthlyOnDay(provider, c.dueDay, i.lang) : [...(named ? [trStored(provider, i.lang)] : []), cadenceInMonth(c, i.lang)].join(' · '),
+    meta: c.cadence === 'monthly' ? commitmentMonthlyOnDay(provider, c.dueDay, i.lang) : named ? dotLine([trStored(provider, i.lang), cadenceInMonth(c, i.lang)], i.lang) : cadenceInMonth(c, i.lang),
     amountCents: c.amountCents,
     status,
     categoryKey: c.categoryKey,

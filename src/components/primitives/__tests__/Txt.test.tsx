@@ -1,6 +1,7 @@
 import { render } from '@testing-library/react-native';
 import { Txt } from '../Txt';
 import { LtrText } from '../LtrText';
+import { runtime } from '@/platform/runtime';
 import { useSession } from '@/state/session';
 
 // The pixel gate is blind to amount order (final review I1): in an RTL paragraph a bare "+ € 6" reorders
@@ -57,4 +58,22 @@ test('in Arabic with Arabic-Indic digits numeric display text takes the Arabic f
   useSession.setState({ lang: 'ar' });
   const { getByTestId } = await render(<LtrText testID="f" style="figure">١٢ يورو</LtrText>);
   expect(getByTestId('f').props.style.fontFamily).toBe('NotoNaskhArabic_600SemiBold');
+});
+
+// Android cuts a text at its own box, and React Native ends the last line's box at the line height: the dots under a final ya lie below it.
+test('Arabic on Android has room under its last line, without moving what is below it; nowhere else', async () => {
+  const styleOf = async (lang: 'en' | 'ar', os: 'android' | 'web', textStyle?: object) => {
+    useSession.setState({ lang });
+    const as = jest.replaceProperty(runtime, 'os', os);
+    try {
+      const { getByTestId, unmount } = await render(<Txt testID="t" textStyle={textStyle}>في</Txt>);
+      const { paddingBottom, marginBottom } = getByTestId('t').props.style;
+      await unmount();
+      return [paddingBottom, marginBottom];
+    } finally { as.restore(); }
+  };
+  expect(await styleOf('ar', 'android')).toEqual([4, -4]);
+  expect(await styleOf('ar', 'android', { marginBottom: 12, paddingVertical: 2 })).toEqual([6, 8]);
+  expect(await styleOf('ar', 'web')).toEqual([undefined, undefined]);
+  expect(await styleOf('en', 'android')).toEqual([undefined, undefined]);
 });

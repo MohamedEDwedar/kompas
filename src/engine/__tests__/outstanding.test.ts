@@ -1,9 +1,11 @@
+import { addDays } from '@/lib/dateMath';
 import { cycleFor } from '../cycle';
-import { deriveRemaining, instalmentsDue, scheduleOf, type LiabilityFacts } from '../outstanding';
+import { allRefunded, deriveRemaining, instalmentsDue, scheduleOf, tableAsOrdered, type LiabilityFacts, type OwedOrder, type Payment, type RefundedOrder } from '../outstanding';
 
 const cycle = cycleFor(24, new Date('2026-09-27T12:00:00+02:00'), []);
 const l = (o: Partial<LiabilityFacts>): LiabilityFacts => ({ id: 1, label: 'Klarna', balanceKnown: true, balanceCents: 10300, instalmentCents: null, dueDay: null, schedule: [], ...o });
 const s = (merchant: string, due: string, amountCents: number) => ({ merchant, due, amountCents });
+const paid = (amountCents: number, day = '2026-09-10') => [{ day, amountCents }];
 
 test('the cycle these tests use is 24 Sep – 23 Oct', () => {
   expect([cycle.start, cycle.end]).toEqual(['2026-09-24', '2026-10-23']);
@@ -11,10 +13,10 @@ test('the cycle these tests use is 24 Sep – 23 Oct', () => {
 
 test('payments go to the oldest purchase first; the balance never goes below zero', () => {
   const ps = [{ id: 2, amountCents: 5000, createdAt: '2026-09-05T10:00:00Z' }, { id: 1, amountCents: 10000, createdAt: '2026-08-01T10:00:00Z' }];
-  expect(deriveRemaining(ps, 12000)).toEqual({ remaining: new Map([[1, 0], [2, 3000]]), balanceCents: 3000 });
-  expect(deriveRemaining(ps, 0).balanceCents).toBe(15000);
-  expect(deriveRemaining(ps, 99999)).toEqual({ remaining: new Map([[1, 0], [2, 0]]), balanceCents: 0 });
-  expect(deriveRemaining([], 500)).toEqual({ remaining: new Map(), balanceCents: 0 });
+  expect(deriveRemaining(ps, paid(12000))).toEqual({ remaining: new Map([[1, 0], [2, 3000]]), balanceCents: 3000 });
+  expect(deriveRemaining(ps, []).balanceCents).toBe(15000);
+  expect(deriveRemaining(ps, paid(99999))).toEqual({ remaining: new Map([[1, 0], [2, 0]]), balanceCents: 0 });
+  expect(deriveRemaining([], paid(500))).toEqual({ remaining: new Map(), balanceCents: 0 });
 });
 
 test('a schedule is the mail\'s table, else the plan\'s', () => {
@@ -47,4 +49,77 @@ test('a purchase table that has ended gives nothing, also while a balance and a 
 test('a schedule wins over the learned instalment (the same money is never counted twice) and results are ordered by date', () => {
   const facts = [l({ id: 1, instalmentCents: 9999, dueDay: 5, schedule: [s('x', '2026-10-05', 300)] }), l({ id: 2, label: 'Riverty', instalmentCents: 100, dueDay: 1 })];
   expect(instalmentsDue(facts, cycle).map((i) => [i.label, i.date, i.amountCents])).toEqual([['Riverty', '2026-10-01', 100], ['Klarna · x', '2026-10-05', 300]]);
+});
+
+// Which order a payment paid (25 Dec 2026). The mail and the bank side of it: integrations/liabilities/__tests__/refundPaid.test.ts.
+describe('dividing payments over orders', () => {
+  const at = '2026-11-20T10:00:00Z';
+  const later = (day: string, amountCents: number, id: number): OwedOrder => ({ id, amountCents, createdAt: at, day, table: tableAsOrdered(amountCents, null, day) });
+  const inThree = (day: string, amountCents: number, id: number): OwedOrder => ({ ...later(day, amountCents, id), table: tableAsOrdered(amountCents, '{"plan":"pay_in_3","instalments":[]}', day) });
+  const left = (orders: OwedOrder[], payments: Payment[], refunded: RefundedOrder[] = []) => Object.fromEntries(deriveRemaining(orders, payments, refunded).remaining);
+
+  test('without refunds the payments pay the most they can, on whatever days they and the orders fall', () => {
+    let seed = 7;
+    const rnd = (n: number) => { // mulberry32
+      seed = (seed + 0x6d2b79f5) | 0;
+      let x = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+      x = (x + Math.imul(x ^ (x >>> 7), 61 | x)) ^ x;
+      return ((x ^ (x >>> 14)) >>> 0) % n;
+    };
+    const sum = (xs: number[]) => xs.reduce((a, x) => a + x, 0);
+    for (let run = 0; run < 1000; run++) {
+      const orders = Array.from({ length: 1 + rnd(5) }, (_, i) => (rnd(2) ? later : inThree)(addDays('2026-01-10', rnd(200)), 100 + rnd(20000), i + 1));
+      // Half of them pay exactly an instalment, or a cent more or less.
+      const parts = orders.flatMap((o) => o.table!.map((x) => x.amountCents));
+      const payments = Array.from({ length: rnd(8) }, () => ({ day: addDays('2026-01-10', rnd(240)), amountCents: rnd(2) ? Math.max(1, parts[rnd(parts.length)] + rnd(3) - 1) : 1 + rnd(15000) })).sort((a, b) => a.day.localeCompare(b.day));
+      // A payment is for orders placed up to three days after it. So up to some payment the orders placed by then are the limit, and every
+      // payment after that one is used in full: the smallest such sum is the most that can be paid.
+      const placedBy = (day: string) => sum(orders.filter((o) => addDays(o.day!, -3) <= day).map((o) => o.amountCents));
+      const most = Math.min(...[-1, ...payments.keys()].map((k) => (k < 0 ? 0 : placedBy(payments[k].day)) + sum(payments.slice(k + 1).map((p) => p.amountCents))));
+      const { remaining, balanceCents } = deriveRemaining(orders, payments);
+      expect({ run, balanceCents }).toEqual({ run, balanceCents: sum(orders.map((o) => o.amountCents)) - most });
+      expect(orders.every((o) => remaining.get(o.id)! >= 0 && remaining.get(o.id)! <= o.amountCents)).toBe(true);
+    }
+  });
+
+  test('a payment of exactly an instalment paid that one, the nearest due day first', () => {
+    expect(left([later('2026-10-01', 10000, 1), later('2026-10-20', 4000, 2)], paid(4000, '2026-11-18'))).toEqual({ 1: 10000, 2: 0 });
+    expect(left([later('2026-10-01', 4000, 1), later('2026-10-20', 4000, 2)], paid(4000, '2026-11-18'))).toEqual({ 1: 4000, 2: 0 });
+    expect(left([later('2026-10-01', 4000, 1), later('2026-10-20', 4000, 2)], paid(4000, '2026-10-31'))).toEqual({ 1: 0, 2: 4000 });
+    expect(left([later('2026-10-01', 10000, 1), later('2026-10-20', 4000, 2)], paid(5000, '2026-11-18'))).toEqual({ 1: 5000, 2: 4000 });
+  });
+
+  const refunded = (o: Partial<RefundedOrder> = {}): RefundedOrder => ({ day: '2026-10-01', refundedAt: '2026-11-10', totalCents: 9000, table: tableAsOrdered(9000, '{"plan":"pay_in_3","instalments":[]}', '2026-10-01'), ...o });
+  test('what was paid on a refunded order pays no other: a part of it, all of it at once, and only up to its refund', () => {
+    const open = [later('2026-10-05', 5000, 1)];
+    expect(left(open, paid(3000, '2026-10-31'), [refunded()])).toEqual({ 1: 5000 });
+    expect(left(open, paid(9000, '2026-10-20'), [refunded()])).toEqual({ 1: 5000 });
+    expect(left(open, paid(3000, '2026-11-13'), [refunded()])).toEqual({ 1: 5000 });
+    expect(left(open, paid(3000, '2026-11-14'), [refunded()])).toEqual({ 1: 2000 });
+    expect(left(open, [...paid(3000, '2026-10-01'), ...paid(3000, '2026-10-31'), ...paid(3000, '2026-11-02'), ...paid(3000, '2026-11-03')], [refunded()])).toEqual({ 1: 2000 });
+  });
+
+  test('beside a refunded order of the same amount: after its refund, and on the same due day, the order that is still owed goes first', () => {
+    const gone = refunded({ totalCents: 4000, table: [{ due: '2026-10-31', amountCents: 4000 }] });
+    expect(left([later('2026-11-05', 4000, 1)], paid(4000, '2026-11-11'), [gone])).toEqual({ 1: 0 });
+    expect(left([{ ...later('2026-10-05', 4000, 1), table: gone.table }], paid(4000, '2026-10-31'), [gone])).toEqual({ 1: 0 });
+    // Up to its refund the nearest due day decides, as before.
+    expect(left([later('2026-11-05', 4000, 1)], paid(4000, '2026-11-09'), [gone])).toEqual({ 1: 4000 });
+  });
+
+  test('an order lowered by a part refund: what was paid above its price now pays no other', () => {
+    const lowered = { ...inThree('2026-09-20', 10000, 1), amountCents: 5000, orderedCents: 10000 };
+    expect(left([lowered, later('2026-10-20', 5000, 2)], [...paid(3334, '2026-09-20'), ...paid(3333, '2026-10-20')])).toEqual({ 1: 0, 2: 5000 });
+  });
+
+  test('a payment pays no order placed after it, but for three days', () => {
+    expect(left([later('2026-11-01', 10000, 1)], paid(6000, '2026-10-28'))).toEqual({ 1: 10000 });
+    expect(left([later('2026-11-01', 10000, 1)], paid(6000, '2026-10-29'))).toEqual({ 1: 4000 });
+  });
+
+  test('all of it explained by refunded orders, or not', () => {
+    expect(allRefunded(paid(3000, '2026-10-31'), [refunded()])).toBe(true);
+    expect(allRefunded(paid(3100, '2026-10-31'), [refunded()])).toBe(false);
+    expect(allRefunded([], [refunded()])).toBe(false);
+  });
 });

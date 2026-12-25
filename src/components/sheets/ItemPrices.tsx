@@ -15,7 +15,7 @@ import { useClock } from '@/lib/clock';
 import { amsterdamDay, relativeDay } from '@/lib/dates';
 import { formatCents } from '@/lib/money';
 import { isolateAmounts, t, tr } from '@/i18n';
-import { verbatim } from '@/i18n/compose';
+import { dotLine, verbatim } from '@/i18n/compose';
 import { dayLabel, nameOf } from '@/lib/listText';
 import { agreementChip, couponHint, offerChip, sourceIcons } from '@/services/shopping/priceText';
 import { storeLabel } from '@/services/shopping/storeName';
@@ -86,7 +86,7 @@ function Body({ itemId, listId }: { itemId: number; listId?: number }) {
     parts.push(...(kinds.length > 1 ? kinds.map((k) => `${tr(k, lang)} ${money(newest(k).priceCents)}`) : [`${tr(kinds[0] === 'file' ? 'price file' : 'app', lang)} ${day(newest(kinds[0]))}`]));
     if (line.chosen.offer?.validUntil) parts.push(`${tr('offer until', lang)} ${dayLabel(line.chosen.offer.validUntil, lang)}`);
     if (appDown.has(line.store)) parts.push(tr('app not reachable', lang));
-    return isolateAmounts(parts.join(' · '), lang);
+    return isolateAmounts(dotLine(parts, lang), lang);
   };
 
   const rows: { view: PriceLineView; sub?: { q: Quote; counted: boolean }[] }[] = order.map((store) => {
@@ -100,7 +100,7 @@ function Body({ itemId, listId }: { itemId: number; listId?: number }) {
   });
   const others: PriceLineView[] = (p?.alternatives ?? []).map((q, n) => ({
     key: `alt-${n}`, store: q.store, name: label(q.store), sources: [{ kind: q.kind, label: tr(q.kind === 'app' ? 'Shop app' : 'Price file', lang) }], chips: [{ chip: tr('alternative?', lang), tone: 'review' as const }],
-    l3: `${q.title} · ${tr(/\d/.test(q.title) ? 'not counted: other size' : 'not counted: other product', lang)}`, cents: q.priceCents, faded: true, dim: true,
+    l3: dotLine([q.title, tr(/\d/.test(q.title) ? 'not counted: other size' : 'not counted: other product', lang)], lang), cents: q.priceCents, faded: true, dim: true,
   }));
 
   const differing = p?.lines.find((l) => l.state === 'differs');

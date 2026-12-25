@@ -604,6 +604,11 @@ export const taskOn = (day: string, lang: Lang) => tr(day === 'today' || day ===
 /** The sheet's "When" of such an appointment: the day alone ("14 Oct", "tomorrow"). */
 export const taskDay = (day: string, lang: Lang) => tr(day, lang);
 export const taskMeta = (parts: (string | null | undefined)[]) => parts.filter((p): p is string => !!p).join(' · ');
+// A line of parts joined with " · " that can begin with a Latin name. Android takes a line's direction from its first letter, so in Arabic
+// such a line ran left to right and the dot stood beside the digits of an amount, where it reads as one more zero (the Arabic zero is a
+// dot). So in Arabic the line begins with a right-to-left mark and each part is a right-to-left isolate: a name, its amount, then the dot.
+// Not for a line with a part that begins with a number (wishTitle): right to left, its digits would stand beside the dot before it.
+export const dotLine = (parts: string[], lang: Lang): string => (lang === 'ar' ? `\u200f${parts.map((p) => `\u2067${p}\u2069`).join(' · ')}` : parts.join(' · '));
 // Agenda rows: a time of day in the language's digits (an LTR isolate in Arabic), "Alert 09:30", and a past row's "10 Sep 19:00". `label` / `day` are already in the language.
 export const agendaTime = (time: string, lang: Lang) => ltrIsolate(localizeText(time, lang), lang);
 export const agendaAlert = (label: string, time: string, lang: Lang) => `${label} ${agendaTime(time, lang)}`;

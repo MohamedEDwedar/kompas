@@ -1,9 +1,10 @@
 import type { Db } from '@/data/db';
 import { syncRuns } from '@/data/schema';
-import { findMessage, insertMessage, listMailAccounts, listSenders, markProcessed, storedMessageIds, updateMailAccount, upsertSender, type MailAccountRow, type MailSenderRow } from '@/data/repos/mail';
-import { insertMailReceipt, orderNumber } from '@/data/repos/receipts';
+import { findMessage, insertMessage, listMailAccounts, listSenders, markProcessed, pointAtReceipt, storedMessageIds, updateMailAccount, upsertSender, type MailAccountRow, type MailSenderRow } from '@/data/repos/mail';
+import { insertMailReceipt, orderNumber, waitsWithoutMethod } from '@/data/repos/receipts';
 import { getSetting, setSetting } from '@/data/repos/settings';
 import { raiseAlert } from '@/data/repos/alerts';
+import { afterOrderMail } from '@/data/repos/liabilityLedger';
 import { backfillSourceRefs, bumpTriageTries, CHECK_GUESS, CHECK_READ, findTasksOfSender, getTask, insertTask, isRemovedDouble, joinEdited, markTriaged, pendingTriage, releaseBookingRef, removeDouble, taskSourceRef, updateTask, type TaskRow } from '@/data/repos/tasks';
 import { cutAtWord, TITLE_MAX } from '@/integrations/llm/prompts/mailTask';
 import { ClassifierAuthError, classifierLimits, ClassifierRateLimited, usableClassifierKey } from '@/integrations/classifier';
@@ -16,7 +17,7 @@ import { classify, classifyByRules, EXTRACTABLE, isMarketingSubject } from './cl
 import { extract, type Extracted, type Extraction } from './extract';
 import { extractTask, type ExtractedTask } from './extractTask';
 import { htmlToText } from './htmlToText';
-import { applyInvoice, applyRefund, type RefundMailRef } from './match';
+import { applyCancellation, applyInvoice, applyRefund, type RefundMailRef } from './match';
 import { rematchReceipts } from '@/services/sync/steps/rematchReceipts';
 import { checkListsFromReceipts } from '@/services/shopping/checkOff';
 import { mailAdapter } from './registry';
@@ -38,7 +39,7 @@ export const FIRST_READ_DAYS = 90;
 const DISCOVERY_EVERY_MS = 24 * 3600_000;
 const DAY_MS = 24 * 3600_000;
 
-/** Counts of mails: orders stored, tasks made or changed, refunds and invoices that changed an amount or a row in the Inbox; `matched`: receipts that met their debit, or had their spend booked. */
+/** Counts of mails: orders stored, tasks made or changed, refunds (and cancelled orders) and invoices that changed an amount or a row in the Inbox; `matched`: receipts that met their debit, or had their spend booked. */
 export interface MailChanges { stored: number; tasks: number; refunds: number; invoices: number; matched: number }
 const noMailChanges = (): MailChanges => ({ stored: 0, tasks: 0, refunds: 0, invoices: 0, matched: 0 });
 
@@ -213,7 +214,7 @@ function lazyMessage(provider: MailProvider, token: string, id: string, texts: M
 /** A failure of the model call or the body fetch, not of the mail: the mail waits for the next sync. */
 const isWaiting = (e: unknown) => e instanceof ModelError && ['not-configured', 'network', 'rate-limit', 'auth'].includes(e.code);
 
-/** The refunds of one mail, held until the run has read the orders; the mail counts as read once they are applied. */
+/** The refunds of one mail, or the order it says was cancelled, held until the run has read the orders; the mail counts as read once they are applied. */
 interface RefundMail { msgId: number; h: MailHeader; mail: RefundMailRef; cls: string; receiptId: number | null; refunds: Extraction[] }
 
 /**
@@ -233,7 +234,9 @@ async function applyRefunds(db: Db, mails: RefundMail[], complete: boolean, chan
       let cls = m.cls;
       try {
         for (const e of m.refunds) {
-          const r = await applyRefund(db, e, now, { classifierFetch: opts.triageFetch, mail: m.mail });
+          // Only a cancellation comes without an amount, whatever the model calls it. It waits until the order's own mail was read: that may say it is paid later.
+          const cancelled = e.kind !== 'refund' || e.total_cents <= 0;
+          const r = !cancelled ? await applyRefund(db, e, now, { classifierFetch: opts.triageFetch, mail: m.mail }) : complete ? await applyCancellation(db, e, m.mail) : 'missing';
           if (r === 'missing') missing = true;
           if (r === 'changed') changed.refunds++;
         }
@@ -273,25 +276,28 @@ async function readPayments(db: Db, account: MailAccountRow, h: MailHeader, send
     message ??= await fetchBody();
     const extracted = await extract(db, message, cls, opts);
     // M3 (Jev everywhere): with the mail check on and a key, Jev checks each purchase's payment method.
-    const methods = await checkPaymentMethods(db, message, extracted, opts);
+    const methods = cls === 'cancelled' ? new Map<number, MethodDecision>() : await checkPaymentMethods(db, message, extracted, opts);
     for (const [i, x] of extracted.entries()) {
       const check = methods.get(i);
       const e = check ? { ...x, payment_method: check.method } : x;
-      if (e.kind === 'refund') refunds.push(e);
+      // A cancelled order is an older mail's, as a refunded one is: it never makes a receipt itself.
+      if (e.kind === 'refund' || (cls === 'cancelled' && e.kind !== 'invoice')) refunds.push(e);
       else if (e.kind === 'invoice') {
         if (await applyInvoice(db, e, sender.displayName, now, { classifierFetch: opts.triageFetch, receivedAt: h.receivedAt })) changed.invoices++;
       } else {
         const made = await storeOrderReceipt(db, e, { messageRef: ref, receivedAt: h.receivedAt }, now);
         if (!made) continue; // the owner deleted this receipt before: it stays gone
         receiptId = made.id;
-        if (made.created) {
-          // A purchase paid with a pay-later provider lands on that provider's liability, also when Jev and the model disagree (recorded anyway).
-          const method = recordedMethod(e, check);
-          const bnpl = liabilitySources.forPaymentMethod(method);
+        await pointAtReceipt(db, msgId, receiptId); // before the debt is made: the order is no later than its first mail
+        // A purchase paid with a pay-later provider lands on that provider's liability, also when Jev and the model disagree (recorded anyway).
+        const method = recordedMethod(e, check);
+        const bnpl = liabilitySources.forPaymentMethod(method);
+        // Mail is read newest first: a later mail that did not say how the order was paid may have made its receipt.
+        if (made.created || (bnpl && (await waitsWithoutMethod(db, receiptId)))) {
           const asRecorded = { ...e, payment_method: method as Extraction['payment_method'] };
           if (opts.onBnpl) await opts.onBnpl(db, receiptId, asRecorded);
           else if (bnpl) await bnpl.onMailPurchase(db, receiptId, asRecorded, now);
-        }
+        } else await afterOrderMail(db, receiptId, now);
         changed.stored++;
       }
     }

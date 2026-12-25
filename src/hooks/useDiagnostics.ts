@@ -14,7 +14,7 @@ import { t, tr } from '@/i18n';
 import { backgroundSyncStatus, setBackgroundSyncEnabled } from '@/services/background/task';
 import { platformAdapter } from '@/services/notifications/Scheduler';
 import type { NotificationsAdapter } from '@/platform/notificationsTypes';
-import { aiCallsPerTask, aiCallsThisMonth, bankRequestsToday, lastSyncDuration, syncResult } from '@/i18n/compose';
+import { aiCallsPerTask, aiCallsThisMonth, bankRequestsToday, dotLine, lastSyncDuration, syncResult } from '@/i18n/compose';
 import { amsterdamDay, formatDay, formatTime } from '@/lib/dates';
 import { getClock, useClock } from '@/lib/clock';
 import { useEffect, useState } from 'react';
@@ -51,7 +51,7 @@ export function buildDiagnostics(runs: SyncRunRow[], bankToday: number, lang: La
       const time = formatTime(r.startedAt, lang);
       const error = r.status === 'error';
       // An error message is a technical log text (never translated, like the log lines themselves).
-      return { job: jobLabel(r.job, lang), sub: error ? `${time} · ${r.error ?? t('error', lang)}` : syncResult(time, r.inserted, r.skipped, lang), status: error ? 'error' : 'ok' };
+      return { job: jobLabel(r.job, lang), sub: error ? dotLine([time, r.error ?? t('error', lang)], lang) : syncResult(time, r.inserted, r.skipped, lang), status: error ? 'error' : 'ok' };
     }),
   };
 }
@@ -82,9 +82,9 @@ export async function loadDiagnostics(db: ReturnType<typeof getDb>, now: Date, l
   };
 }
 
-// Phase 6a Task 11: Diagnose → Meldingen, outside demo only (not on the prototype's reference). The kind is the
-// alert kind as stored (a technical id, like the log lines); the time is the Amsterdam day and hour.
-export interface NotificationDiagnostics { permission: string; scheduled: number; next: { kind: string; at: string }[] }
+// Phase 6a Task 11: Diagnose → Meldingen, outside demo only (not on the prototype's reference). Each has the
+// title it will show, in the language it was scheduled in (one without: its alert kind); the time is the Amsterdam day and hour.
+export interface NotificationDiagnostics { permission: string; scheduled: number; next: { title: string; at: string }[] }
 const PERMISSION = { granted: 'allowed', denied: 'denied', undetermined: 'not-asked-yet' } as const;
 export async function loadNotificationDiagnostics(adapter: Pick<NotificationsAdapter, 'list' | 'permissionState'>, lang: Lang): Promise<NotificationDiagnostics> {
   const [list, permission] = await Promise.all([adapter.list(), adapter.permissionState()]);
@@ -92,7 +92,7 @@ export async function loadNotificationDiagnostics(adapter: Pick<NotificationsAda
   return {
     permission: t(PERMISSION[permission], lang),
     scheduled: list.length,
-    next: next.map((n) => ({ kind: n.kind, at: `${formatDay(amsterdamDay(n.fireAt!), lang)} ${formatTime(n.fireAt!.toISOString(), lang)}` })),
+    next: next.map((n) => ({ title: n.title || n.kind, at: `${formatDay(amsterdamDay(n.fireAt!), lang)} ${formatTime(n.fireAt!.toISOString(), lang)}` })),
   };
 }
 
