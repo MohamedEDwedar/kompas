@@ -426,6 +426,8 @@ export const commitmentMonthlyOnDay = (provider: string, day: number, lang?: Lan
 export const perPeriodRange = (amount: string, startLabel: string, endLabel: string, lang?: Lang) =>
   tr(`${amount} per period · ${startLabel} – ${endLabel}`, lang);
 export const perMonthOnTrack = (amount: string, lang?: Lang) => tr(`${amount} per month · on track`, lang);
+// The goal of a saving plan, on Savings and beside its wish. day = formatDay(iso, 'en').
+export const savingUntil = (amount: string, day: string, lang?: Lang) => tr(`Saving ${amount} a period, ready on ${day}`, lang);
 export const outstandingAtProvider = (amount: string, n: number, nextDayLabel: string, lang?: Lang) =>
   tr(`${amount} at ${n} ${plural(n, 'provider', 'providers')} · next instalment ${nextDayLabel}`, lang);
 export const incomeMonthlyOnDay = (amount: string, day: number, lang?: Lang) => tr(`${amount} per month · payday the ${ordinal(day)}`, lang);

@@ -11,6 +11,7 @@ import { loadCycleInputs } from '../engineInputs';
 import { listGoals } from '../goals';
 import { loadDue } from '../payments';
 import { todayCounts } from '../today';
+import { buildGoals } from '@/hooks/useGoals';
 import { decideWish, linkWishTransaction } from '../wishlist';
 import { savePlannedWish } from '../wishPlans';
 
@@ -181,6 +182,11 @@ test('the goal of a plan is not money for a bad month: only its plan says what i
   await rome(h);
   const [g] = await listGoals(h.db);
   expect(g).toMatchObject({ label: 'Rome', savedCents: 0, plan: { startsOn: '2026-10-24', deadline: '2027-03-24', monthlyCents: 33400, targetCents: 200000 } });
+  const row = (periodEnd: string) => buildGoals({ now: at(TODAY), lang: 'en', goals: [g], periodEnd, marks: new Map([[1, { shared: false, private: true, kind: 'added', author: '', hue: '', at: '', first: null, last: null }]]) }).afterBuffer[0];
+  // Before it starts, in its second period, and when all of it is there: then the price. It ends with its wish, so there is nothing to edit or to share here.
+  expect(row('2026-10-23')).toEqual({ id: 1, label: 'Rome', sub: 'Saving €334 a period, ready on 24 Mar', valueCents: 0 });
+  expect(row('2026-12-23')).toMatchObject({ sub: 'Saving €334 a period, ready on 24 Mar', valueCents: 66800 });
+  expect(row('2027-04-23')).toMatchObject({ sub: '€2,000', valueCents: 200000 });
 });
 
 describe('with a household', () => {

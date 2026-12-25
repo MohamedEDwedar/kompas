@@ -51,7 +51,7 @@ export const QUERY_READS = {
   fixed: ['plan', 'transactions', 'settings'],
   fixedDetail: ['plan', 'transactions', 'settings'],
   income: ['plan', 'transactions', 'settings'],
-  goals: ['plan', 'accounts', 'sharing'],
+  goals: ['plan', 'accounts', 'sharing', 'transactions', 'settings'], // the last two: the period, which a saving plan goes by
   liabilities: ['plan', 'transactions', 'sharing', 'settings', 'mail'], // 'mail': an order mail alone brings a pay-later debt
   contracts: ['plan', 'alerts'],
   proposedSenders: ['mail'],

@@ -3,7 +3,10 @@ import type { GoalEditRow } from '@/components/sheets/GoalEdit';
 import { getDb } from '@/data/db';
 import { listGoals, type GoalRow } from '@/data/repos/goals';
 import { t, trStored } from '@/i18n';
-import { afterBufferNote, ofTargetPct, perMonthOnTrack } from '@/i18n/compose';
+import { afterBufferNote, ofTargetPct, perMonthOnTrack, savingUntil } from '@/i18n/compose';
+import { currentCycle } from '@/data/repos/engineInputs';
+import { plannedSavedCents, type PlannedSaving } from '@/engine/savings';
+import { amsterdamDay, formatDay } from '@/lib/dates';
 import { formatCents } from '@/lib/money';
 import { useClock } from '@/lib/clock';
 import { useSession, type Lang } from '@/state/session';
@@ -28,6 +31,8 @@ export interface GoalsInput {
   now: Date;
   lang: Lang;
   goals: GoalRow[];
+  /** The last day of this period: what a saving plan has put aside by then. Only asked for when a goal has one. */
+  periodEnd?: string;
   marks?: Map<number, Marker>;
   others?: string[] | null;
 }
@@ -35,6 +40,12 @@ export interface GoalsInput {
 export function buildGoals(i: GoalsInput): GoalsModel {
   const buffer = i.goals.find((g) => g.isBuffer);
   const rest = i.goals.filter((g) => !g.isBuffer);
+  // It ends with its wish, so there is nothing to edit here, and it is never shared.
+  const planned = (g: GoalRow, plan: PlannedSaving) => {
+    const valueCents = i.periodEnd ? plannedSavedCents(plan, i.periodEnd) : 0;
+    const eur = (cents: number) => formatCents(cents, { lang: i.lang, whole: true });
+    return { id: g.id, label: trStored(g.label, i.lang), sub: valueCents < plan.targetCents ? savingUntil(eur(plan.monthlyCents), formatDay(plan.deadline, 'en'), i.lang) : eur(plan.targetCents), valueCents };
+  };
   const pct = buffer && buffer.targetCents > 0 ? Math.round((buffer.savedCents / buffer.targetCents) * 100) : 0;
   const share = (id: number): GoalShare => {
     const m = i.marks?.get(id);
@@ -56,7 +67,7 @@ export function buildGoals(i: GoalsInput): GoalsModel {
       : null,
     // "€ 1.400 · na buffer" (prototype/parts/3-scan-plan.html:166): shown while the goal's own monthly
     // contribution is 0, i.e. it's waiting for the buffer to fill first (fixture.ts's Nieuwe laptop row).
-    afterBuffer: rest.map((g) => ({
+    afterBuffer: rest.map((g) => (g.plan ? planned(g, g.plan) : {
       id: g.id,
       label: trStored(g.label, i.lang),
       sub: g.monthlyContributionCents === 0 ? afterBufferNote(formatCents(g.targetCents, { lang: i.lang, whole: true }), i.lang) : formatCents(g.targetCents, { lang: i.lang, whole: true }),
@@ -73,14 +84,15 @@ export function useGoals() {
   const demo = useSession((s) => s.demo);
   const state = useSession((s) => s.state);
   return useQuery({
-    queryKey: [qk.goals, demo, state, lang], meta: FORMATTED,
+    queryKey: [qk.goals, demo, state, lang, amsterdamDay(now)], meta: FORMATTED,
     queryFn: async (): Promise<GoalsModel> => {
       if (demo && state === 'shared') return demoSharedGoals(lang);
       if (demo && state === 'empty') return buildGoals({ now, lang, goals: DEMO_GOALS });
       const db = getDb();
       const goals = await listGoals(db);
+      const periodEnd = goals.some((g) => g.plan) ? (await currentCycle(db, now, { demo })).cycle.end : undefined;
       const { marks, others } = await shareView(db, 'goal', goals.map((g) => g.id));
-      return buildGoals({ now, lang, goals, marks, others });
+      return buildGoals({ now, lang, goals, periodEnd, marks, others });
     },
   });
 }
