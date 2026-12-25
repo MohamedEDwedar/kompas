@@ -61,9 +61,9 @@ const WEEKDAYS: Record<Lang, readonly string[]> = {
   nl: ['zo', 'ma', 'di', 'wo', 'do', 'vr', 'za'],
   ar: ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'],
 };
-export function formatWeekdayDay(iso: string, lang: Lang, digits?: Digits): string {
+export function formatWeekdayDay(iso: string, lang: Lang, digits?: Digits, year?: boolean): string {
   const [y, m, d] = iso.split('-').map(Number);
-  return `${WEEKDAYS[lang][new Date(Date.UTC(y, m - 1, d)).getUTCDay()]} ${formatDay(iso, lang, { digits })}`;
+  return `${WEEKDAYS[lang][new Date(Date.UTC(y, m - 1, d)).getUTCDay()]} ${formatDay(iso, lang, { digits, year })}`;
 }
 // `today` defaults to the host's calendar day of `now`, like every other date label; a caller that
 // buckets by a fixed zone (useInbox's alertTime, Europe/Amsterdam) passes its own.

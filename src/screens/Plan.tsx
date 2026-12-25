@@ -59,7 +59,7 @@ export function Plan() {
     <TabScreen testID={state ? `screen-plan-${state}` : 'screen-plan'} title={t('plan', lang)}>
       {!model.empty && (
         <View style={{ marginTop: 12 }}>
-          <Button label={t('can-i-afford-it', lang)} variant="secondary" icon="scale" onPress={() => openSheet('check')} />
+          <Button label={t('can-i-afford-it', lang)} variant="secondary" icon="scale" onPress={() => openSheet('afford')} />
         </View>
       )}
       {model.empty && (

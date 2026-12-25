@@ -193,7 +193,7 @@ export function Today() {
 
       {isData && (
         <View style={{ marginTop: 12 }}>
-          <Button label={t('can-i-afford-it', lang)} variant="secondary" icon="scale" onPress={() => openSheet('check')} />
+          <Button label={t('can-i-afford-it', lang)} variant="secondary" icon="scale" onPress={() => openSheet('afford')} />
         </View>
       )}
 

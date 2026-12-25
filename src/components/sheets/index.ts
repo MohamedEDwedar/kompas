@@ -11,7 +11,6 @@ export const SHEETS: Record<SheetId, (() => ComponentType<any>) | null> = {
   // The Money period picker's choices.
   'period': () => require('./Period').Period,
   'afford': () => require('./Afford').Afford,
-  'check': () => require('./Check').Check,
   'cash': () => require('./Cash').Cash,
   'income': () => require('./IncomeEdit').IncomeEdit,
   'category': () => require('./CategoryPicker').CategoryPicker,

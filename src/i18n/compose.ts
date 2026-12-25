@@ -116,26 +116,7 @@ export const rulerLabel = (category: string, spentEuros: number, limitEuros: num
   return `${cat}, ${spentEuros} van ${limitEuros} euro, ${word}`;
 };
 
-// Check sheet verdict lines (Task 8, prototype/parts/7-js.html runCheck()). Days as the prototype writes them,
-// `nl.format(days).replace(',00','')`, in the source notation: tr() shows "2.13" in English, "2,13" in Dutch, "٢٫١٣" in Arabic.
-const formatDaysSource = (n: number) => sourceNumber(n, 2).replace(',00', '');
-// i18n/patterns.json has a real (non-"(function)") rule for this exact sentence shape in every language,
-// so tr() alone would translate any days value correctly — this composer only keeps the Dutch literal out of JSX.
-export const daysOfAllowance = (days: number, lang?: Lang) => tr(`That's ${formatDaysSource(days)} days of Left to spend.`, lang);
 export const thenPerDay = (amount: string, lang?: Lang) => tr(`Then ${amount} per day until payday.`, lang);
-export const thenBelowZero = (amount: string, lang?: Lang) => tr(`You'd then be ${amount} below zero this period.`, lang);
-
-// "X would then be at Y of Z." (prototype/parts/9-i18n.html, 8-ar.html): both sides are "(function)" rules (a category
-// lookup, NL_CATS / AR_CATS, the extractor can't serialise), so src/i18n/engine.ts skips them. Ported by hand,
-// like rulerLabel. ponytail: unlike the prototype's AR_CATS table, this doesn't gender-agree the Arabic verb
-// per category (سيصبح is masculine); upgrade to a per-category table if a native reviewer flags a category.
-const CATEGORY_AFTER_TEMPLATE: Record<Lang, (cat: string, after: string, limit: string) => string> = {
-  nl: (c, a, l) => `${c} staat dan op ${a} van ${l}.`,
-  en: (c, a, l) => `${c} would then be at ${a} of ${l}.`,
-  ar: (c, a, l) => `${c} سيصبح ${a} من ${l}.`,
-};
-export const categoryAfter = (category: string, afterAmount: string, limitAmount: string, lang: Lang = useSession.getState().lang) =>
-  localizeText(CATEGORY_AFTER_TEMPLATE[lang](trStored(category, lang), afterAmount, limitAmount), lang);
 
 // HeroExplain's "Per day, N days" row.
 export const perDayDays = (days: number, lang?: Lang) => tr(`Per day, ${days} days`, lang);
@@ -169,7 +150,7 @@ export const applyToEarlier = (n: number, merchant: string, lang?: Lang) => verb
 // prototype/parts/7-js.html pickCategory()). i18n/patterns.json's rule for this hardcodes "14" in its own
 // regex source (prototype/parts/9-i18n.html) — it is not actually parametrised by count — and both of its
 // sides are "(function)" rules (a category lookup, NL_CATS / AR_CATS), skipped by src/i18n/engine.ts. Ported by
-// hand; like categoryAfter, this doesn't gender-agree the Arabic verb per category — upgrade to a
+// hand; unlike the prototype's AR_CATS table, this doesn't gender-agree the Arabic verb per category — upgrade to a
 // per-category table if a native reviewer flags a specific category.
 //
 // `n === null` (the "apply to earlier transactions" switch is off) drops the "also applied…" tail —
@@ -232,7 +213,7 @@ export const klarnaPlan = (parts: number, partCents: number, day: string, lang?:
 export const payLaterDue = (day: string, lang?: Lang) => tr(`Outstanding · due ${day}`, lang);
 
 // Task 4 (Settings: Banks, Add bank, Bank accounts). None of these have an i18n/patterns.json rule — like
-// categoryAfter/categorySaved above, they're hand-ported templates, each verified against the dictionary entry
+// categorySaved above, they're hand-ported templates, each verified against the dictionary entry
 // the prototype's own demo values produce ("To ING", "You sign in at ING in the browser. …", "Disconnect ABN
 // AMRO?", "ING connected, 1 account"), so any other bank (Rabobank, Triodos, ...) reads correctly too.
 const TO_BANK_TEMPLATE: Record<Lang, (name: string) => string> = {
@@ -375,7 +356,6 @@ export const labelOnDay = (label: string, dayLabel: string, lang?: Lang) => name
 // First-run checklist (kompas-ui-spec.md §5.1): "3 steps to go" and "1 of 4".
 export const stepsToGo = (n: number, lang?: Lang) => tr(n === 1 ? '1 step to go' : `${n} steps to go`, lang);
 export const stepsDone = (done: number, total: number, lang?: Lang) => tr(`${done} of ${total}`, lang);
-export const savedAsWishUntil = (dayLabel: string, lang?: Lang) => tr(`Saved as a wish until ${dayLabel}`, lang);
 export const boughtAs = (categoryLabel: string, lang?: Lang) => named('Bought, recorded as NAME', categoryLabel, lang);
 // SenderCard's title ("Add sender? bol.com" / "... Thuisbezorgd"); the sender's name verbatim.
 export const addSender = (name: string, lang?: Lang) => verbatim('Add sender? VALUE', name, lang);

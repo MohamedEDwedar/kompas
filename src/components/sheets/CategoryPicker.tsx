@@ -25,8 +25,8 @@ import { useActionToast } from '@/hooks/useActionToast';
 // in the prototype's own markup, only the switch in the sticky bar.
 //
 // `onSelect` turns it into the pick mode of prototype sh-category-pick (5-sheets.html, decision 2026-09-23 in
-// docs/DECISIONS.md): Check's "Categorie (optioneel)" field opens it. It lists the variable categories after
-// a "—" (no category) row, has no "apply to earlier transactions" switch (nothing is recategorised), and
+// docs/DECISIONS.md), opened by "Change" on a fixed cost. With the variable categories (nobody asks for them since Clarity C7) it starts with
+// a "—" (no category) row; it has no "apply to earlier transactions" switch (nothing is recategorised), and
 // hands the picked key (null for "—") back instead of saving and toasting.
 // `storeKey` (Winkels, stores spec §3.2 "Categorie wijzigen"): the category of a whole store — the store's rule becomes
 // the owner's and every key of the store follows (useSetStoreCategory), so there is no "apply to earlier" switch.
@@ -145,11 +145,8 @@ export function CategoryPicker({ txId, storeKey, merchant: merchantProp, selecte
   );
 }
 
-// sh-category-pick: the pick mode as its own sheet id, so the visual gate (`?sheet=sh-category-pick`) and Check
-// open the same thing. Check passes its own onSelect (reopen Check with the key and the typed amount); on its
-// own it starts on the prototype's default, Kleding, and a pick reopens Check with it.
-export function CategoryPick({ selectedKey, onSelect, group }: { selectedKey?: string | null; onSelect?: (key: string | null, id?: number, label?: string) => void; group?: 'variable' | 'fixed' }) {
-  const openSheet = useOverlay((s) => s.openSheet);
-  const demo = useSession((s) => s.demo);
-  return <CategoryPicker group={group} selectedKey={selectedKey === undefined ? (demo ? CATEGORY_KEY.clothing : null) : selectedKey} onSelect={onSelect ?? ((key) => openSheet('check', { categoryKey: key }, true))} />;
+// sh-category-pick: the pick mode as its own sheet id. "Change" on a fixed cost (Sheet/Candidate) opens it; the visual gate's route gets the same props
+// (state/overlay.ts).
+export function CategoryPick({ selectedKey = null, onSelect, group = 'fixed' }: { selectedKey?: string | null; onSelect: (key: string | null, id?: number, label?: string) => void; group?: 'variable' | 'fixed' }) {
+  return <CategoryPicker group={group} selectedKey={selectedKey} onSelect={onSelect} />;
 }

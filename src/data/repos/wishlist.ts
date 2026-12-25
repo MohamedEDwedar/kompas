@@ -1,4 +1,4 @@
-import { and, asc, eq, gte, lte } from 'drizzle-orm';
+import { and, asc, eq, gte, isNull, lte } from 'drizzle-orm';
 import { COOLOFF_DAYS, decideAfter, extendDecide, type WishRow } from '@/engine/wishlist';
 import type { SavingPlan } from '@/engine/afford';
 import { amsterdamDay } from '@/lib/dates';
@@ -69,6 +69,33 @@ const closeWish = (db: Db, id: number, set: { status: 'bought' | 'dropped'; tran
   await db.update(wishlist).set({ ...set, decidedAt: now.toISOString(), updatedAt: now.toISOString(), ...(saved != null && set.status === 'bought' && { savedCents: Math.min(saved, w.amountCents) }) }).where(eq(wishlist.id, id));
 });
 
+/** What Undo needs to put a thing marked bought back as it was. `wasWish`: it was one of the wishes; else it goes. `plan`: its saving plan, and its last day before that was moved. */
+export interface Bought { id: number; wasWish: boolean; plan: { goalId: number; deadline: string } | null }
+
+/** "Bought" on a wish. */
+export async function buyWish(db: Db, id: number, now: Date): Promise<Bought> {
+  const [plan] = await db.select({ goalId: goals.id, deadline: goals.deadline }).from(wishlist).innerJoin(goals, eq(goals.id, wishlist.goalId)).where(and(eq(wishlist.id, id), eq(goals.active, 1)));
+  await decideWish(db, id, 'bought', now);
+  return { id, wasWish: true, plan: plan?.deadline ? { goalId: plan.goalId, deadline: plan.deadline } : null };
+}
+
+/** "I bought it" on a yes (C-39): it counts as bought at once, until its debit comes in. It never was a wish, so it stays on this phone. */
+export async function buyNow(db: Db, w: { label: string; amountCents: number; yourCents: number | null }, now: Date): Promise<Bought> {
+  const at = now.toISOString();
+  const [{ id }] = await db.insert(wishlist).values({ label: w.label, amountCents: w.amountCents, yourCents: w.yourCents, createdAt: at, decideAfter: amsterdamDay(now), status: 'bought', decidedAt: at, private: 1, updatedAt: at }).returning({ id: wishlist.id });
+  return { id, wasWish: false, plan: null };
+}
+
+/** Undo of either (C-59): the wish waits again, and its saving plan is whole, its ready day too. Once the debit is known it is bought, and nothing changes. */
+export const undoBought = (db: Db, b: Bought, now: Date): Promise<void> => atomic(db, async () => {
+  const open = and(eq(wishlist.id, b.id), eq(wishlist.status, 'bought'), isNull(wishlist.transactionId));
+  if (!b.wasWish) return void (await db.delete(wishlist).where(open));
+  const [back] = await db.update(wishlist).set({ status: 'parked', decidedAt: null, savedCents: null, updatedAt: now.toISOString() }).where(open).returning({ id: wishlist.id });
+  if (!back) return;
+  if (b.plan) await db.update(goals).set({ active: 1, deadline: b.plan.deadline, updatedAt: now.toISOString() }).where(eq(goals.id, b.plan.goalId));
+  await recordLocalChange(db, 'wish', b.id, { status: 'parked', decidedAt: null }, now);
+});
+
 /** The saving plan of a wish ends as when it is let go, and the wish stays (C-50). It keeps its day: the reminders move that to one on which it fits by itself. Only this phone's. */
 const stopSaving = (db: Db, id: number, now: Date): Promise<void> => atomic(db, async () => {
   const [w] = await db.select({ goalId: wishlist.goalId }).from(wishlist).where(eq(wishlist.id, id));
@@ -113,15 +140,3 @@ export async function recentWishId(db: Db, label: string, amountCents: number, n
   const [row] = await db.select({ id: wishlist.id }).from(wishlist).where(and(eq(wishlist.label, label), eq(wishlist.amountCents, amountCents), gte(wishlist.createdAt, since), lte(wishlist.createdAt, now.toISOString()))).limit(1);
   return row?.id ?? null;
 }
-
-/** The day a wish may be decided on. */
-export async function wishDecideAfter(db: Db, id: number): Promise<string> {
-  const [row] = await db.select({ decideAfter: wishlist.decideAfter }).from(wishlist).where(eq(wishlist.id, id));
-  if (!row) throw new Error(`unknown wish ${id}`);
-  return row.decideAfter;
-}
-
-export interface Bought { id: number; wasWish: boolean; plan: { goalId: number; deadline: string } | null }
-export const buyNow = async (_db: Db, _w: { label: string; amountCents: number; yourCents: number | null }, _now: Date): Promise<Bought> => ({ id: 0, wasWish: false, plan: null });
-export const buyWish = async (_db: Db, id: number, _now: Date): Promise<Bought> => ({ id, wasWish: true, plan: null });
-export const undoBought = async (_db: Db, _b: Bought, _now: Date): Promise<void> => undefined;

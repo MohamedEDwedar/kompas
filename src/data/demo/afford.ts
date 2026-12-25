@@ -9,7 +9,7 @@ import { DEMO_DUE_END, PAYMENTS, SALARY } from './due';
 // 1.055. A frame is the same household with one thing changed.
 const TODAY = '2026-09-13', PAYDAY = 24, KLARNA = 30900;
 export type AffordFrame = 'later' | 'notyet' | 'since' | 'plan' | 'both' | 'bill' | 'income' | 'short' | 'no' | 'noplan' | 'day' | 'nobalance' | 'statement' | 'update' | 'reconnect'
-  | 'nopayday' | 'baddate' | 'shared' | 'shared-even' | 'shared-own' | 'saving'; // saving: Sheet/WishDecide-Saving and Screen/PlanWishlist-Saving
+  | 'nopayday' | 'baddate' | 'shared' | 'shared-even' | 'shared-own' | 'wish' | 'saving'; // wish: Sheet/WishDecide; saving: Sheet/WishDecide-Saving and Screen/PlanWishlist-Saving
 
 const NOW: AffordPeriod = { start: '2026-08-24', end: DEMO_DUE_END, days: 11, leftCents: 30930, ordinaryPerDayCents: ordinaryPerDayCents({ safeCents: 30930, variableSpentCents: 64270 }, 31), takenOff: [{ label: 'Odido', amountCents: 2700 }] };
 const LATER: AffordPeriod[] = Array.from({ length: 12 }, (_, k) => {
@@ -48,6 +48,7 @@ const FRAMES: Record<AffordFrame, Frame> = {
   shared: { ...SOFA, split: 'equal' },
   'shared-even': { ...SOFA, split: 'income', incomeUnknown: true },
   'shared-own': { ...SOFA, split: 'custom', yourCents: 10000 },
+  wish: { name: 'Sneakers', amountCents: 8000 },
   saving: { name: DEMO_PLAN.label, amountCents: DEMO_PLAN.targetCents, change: { plan: true } },
 };
 

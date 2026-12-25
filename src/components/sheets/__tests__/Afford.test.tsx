@@ -116,6 +116,13 @@ describe('typing', () => {
     await pause();
     expect([!!r.getByText('Choose a date within a year.'), r.queryByTestId('verdict')]).toEqual([true, null]);
   });
+  test('another price shared from a shop while the sheet is open: it starts again', async () => {
+    const node = (props: Parameters<typeof Afford>[0]) => withQueryClient(withSafeArea(<Sheet onClose={() => {}} instant><Afford {...props} /></Sheet>));
+    const r = await render(node({ label: 'Shoes', amountText: '120' }));
+    await type(r, 'When? (optional)', 'in November');
+    await r.rerender(node({ label: 'Tent', amountText: '249' }));
+    expect([!!r.getByDisplayValue('Tent'), !!r.getByDisplayValue('249'), r.queryByText('Sun 1 Nov'), !!r.getByText('Not yet.')]).toEqual([true, true, null, true]);
+  });
   test('without a household nothing can be shared', async () => {
     expect((await renderSheet(<Afford amountText="240" />)).queryByText('Shared with my partner')).toBeNull();
   });

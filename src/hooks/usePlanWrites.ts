@@ -1,7 +1,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { getDb, type Db } from '@/data/db';
 import { categoryIdByKey } from '@/data/repos/categories';
-import { addWish, decideWish, savePlannedWish, wishDecideAfter, type Bought } from '@/data/repos/wishlist';
+import { addWish, buyNow, buyWish, decideWish, savePlannedWish, undoBought, type Bought } from '@/data/repos/wishlist';
 import { addCashLog } from '@/data/repos/cashLog';
 import { blockSender, confirmSender } from '@/integrations/mail/senders';
 import { readSender } from '@/integrations/mail/sync';
@@ -60,20 +60,20 @@ export async function afterAlertInputChange(db: Db) {
   requestReschedule(getDb);
 }
 
-// Phase 6b (§15.5): park a wish (the category comes from the check that led to it).
-export const useAddWish = () => usePlanWrite(async (db, v: { label: string; amountCents: number; categoryKey: string | null; url: string | null }) => {
-  const categoryId = v.categoryKey ? await categoryIdByKey(db, v.categoryKey) : null;
-  const id = await addWish(db, { label: v.label, amountCents: v.amountCents, categoryId, url: v.url }, new Date());
-  const decideAfter = await wishDecideAfter(db, id);
+// Clarity C7: what "Can I afford it?" and a wish store. Each runs the alert rules again: a wish's reminder moves with it.
+const useWishWrite = <V, R>(write: (db: Db, v: V, now: Date) => Promise<R>) => usePlanWrite(async (db, v: V) => {
+  const r = await write(db, v, new Date());
   await afterAlertInputChange(db);
-  return { id, decideAfter };
+  return r;
 }, 'planAlerts');
+/** `amountCents`: the whole price; `yourCents`: your part of a shared thing. It comes up on `fitsOn`. */
+export const useSaveAffordWish = () => useWishWrite((db, v: { label: string; amountCents: number; yourCents: number | null; fitsOn: string | null }, now) => addWish(db, v, now));
+export const useSavePlannedWish = () => useWishWrite((db, v: Parameters<typeof savePlannedWish>[1], now) => savePlannedWish(db, v, now));
+/** A thing bought at once, or a wish. Undo takes what this returns. */
+export const useBuy = () => useWishWrite((db, v: { label: string; amountCents: number; yourCents: number | null } | { wishId: number }, now) => ('wishId' in v ? buyWish(db, v.wishId, now) : buyNow(db, v, now)));
+export const useUndoBought = () => useWishWrite((db, v: Bought, now) => undoBought(db, v, now));
 /** Returns the new decide day for 'wait'. */
-export const useDecideWish = () => usePlanWrite(async (db, v: { id: number; outcome: 'bought' | 'dropped' | 'wait' | 'stop' }) => {
-  const next = await decideWish(db, v.id, v.outcome, new Date());
-  await afterAlertInputChange(db);
-  return next;
-}, 'planAlerts');
+export const useDecideWish = () => useWishWrite((db, v: { id: number; outcome: 'dropped' | 'wait' | 'stop' }, now) => decideWish(db, v.id, v.outcome, now));
 
 // Phase 6b (§15.14): a cash purchase noted by hand; it moves Today's figures, so everything refetches.
 export const useAddCash = () => usePlanWrite(async (db, v: { amountCents: number; categoryKey: string; note: string | null }) => {
@@ -85,8 +85,3 @@ export const useAddCash = () => usePlanWrite(async (db, v: { amountCents: number
 // Phase 6c (§25.3): a proposed sender (Inbox → E-mail → Proposed) is read from now on, or never proposed again.
 export const useConfirmSender = () => usePlanWrite((db, id: number) => confirmSender(db, id, (senderId) => readSender(db, senderId, new Date())), 'senderConfirm');
 export const useBlockSender = () => usePlanWrite((db, id: number) => blockSender(db, id), 'senders');
-
-export const useSaveAffordWish = () => usePlanWrite(async (_db, _v: { label: string; amountCents: number; yourCents: number | null; fitsOn: string | null }) => 0);
-export const useSavePlannedWish = () => usePlanWrite(async (_db, _v: Parameters<typeof savePlannedWish>[1]) => 0);
-export const useBuy = () => usePlanWrite(async (_db, _v: { label: string; amountCents: number; yourCents: number | null } | { wishId: number }): Promise<Bought> => ({ id: 0, wasWish: false, plan: null }));
-export const useUndoBought = () => usePlanWrite(async (_db, _v: Bought) => undefined);
