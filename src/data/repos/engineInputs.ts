@@ -1,5 +1,5 @@
 import { CATEGORY_KEY } from '@/lib/categoryKeys';
-import { amsterdamWindow, monthsAgo } from '@/lib/dateMath';
+import { addDays, amsterdamWindow, monthsAgo } from '@/lib/dateMath';
 import { and, desc, eq, gte, lt, lte, sql } from 'drizzle-orm';
 import type { Db } from '../db';
 import { incomeSources, transactions } from '../schema';
@@ -7,6 +7,7 @@ import { cycleFor, type Cycle } from '@/engine/cycle';
 import { getSetting } from './settings';
 import { cycleQuantities, reserveOf, type CommitmentRow, type CycleInputs } from '@/engine/budget';
 import { certainOf, ESTIMATE_KEY, estimateOf } from '@/engine/fixedContract';
+import { paidWindowDays } from '@/engine/paidWindow';
 import type { PlanInputs } from '@/engine/plan';
 import { receiptKindTotals } from './leaks';
 import { loadInstalmentFacts } from './liabilities';
@@ -60,19 +61,26 @@ export function commitmentOf(row: readonly [...FixedCostRow, ...unknown[]]): Com
   return { id, label, amountCents, cadence, dueDay, dueMonth, categoryKey, startDate, endDate, noticeDays, reserveCents, reserveSince, certain: !estimate && certainOf(detected, { startDate, endDate }), estimate, matchable: merchantKey != null && !ESTIMATE_KEY.test(merchantKey) };
 }
 
+/** The booking days of debits that can pay a bill of the cycle: a quarterly or yearly one up to 14 days before or after it (paidWindow.ts). */
+export const debitRange = (c: Pick<Cycle, 'start' | 'end'>) => ({ from: addDays(c.start, -paidWindowDays('yearly')), to: addDays(c.end, paidWindowDays('yearly')) });
+/** The costs with a debit in the cycle itself. */
+export const debitedIn = (c: Cycle, fixed: readonly (readonly [...FixedCostRow, ...unknown[]])[], debitDays: ReadonlyMap<number, readonly string[]>): number[] =>
+  fixed.flatMap(([id]) => (debitDays.get(id)?.some((d) => d >= c.start && d <= c.end) ? [id] : []));
+
 const inCycle = (c: Cycle) => and(gte(transactions.bookingDate, c.start), lte(transactions.bookingDate, c.end));
 
 /**
- * Performance A: four statements (it was fifteen): the confirmed incomes, the confirmed fixed costs with whether a
- * debit paid each in the cycle, every sum the engine needs in one row of scalar subqueries, and the instalment facts.
+ * Performance A: four statements (it was fifteen): the confirmed incomes, the confirmed fixed costs with the days
+ * of the debits that can pay each in the cycle, every sum the engine needs in one row of scalar subqueries, and the instalment facts.
  * Each subquery reads one index range (commitment/day, category/day, day) of the cycle, never the whole table.
  */
 export async function loadCycleInputs(db: Db, cycle: Cycle): Promise<CycleInputs> {
   const incomes = await db.select().from(incomeSources).where(and(eq(incomeSources.confirmed, 1), eq(incomeSources.active, 1)));
   const s = cycle.start, e = cycle.end, w = amsterdamWindow(cycle.start, cycle.end);
-  const fixed = await db.values<[...FixedCostRow, paid: number]>(sql`
+  const near = debitRange(cycle);
+  const fixed = await db.values<[...FixedCostRow, debits: string | null]>(sql`
     select ${FIXED_COST_COLUMNS},
-      exists(select 1 from transactions t where t.commitment_id = c.id and t.booking_date >= ${s} and t.booking_date <= ${e} and t.amount_cents < 0)
+      (select group_concat(t.booking_date) from transactions t where t.commitment_id = c.id and t.booking_date >= ${near.from} and t.booking_date <= ${near.to} and t.amount_cents < 0)
     from commitments c join categories k on k.id = c.category_id
     where c.confirmed = 1 and c.active = 1`);
   const [v] = await db.values<(number | null)[]>(sql`select
@@ -88,7 +96,8 @@ export async function loadCycleInputs(db: Db, cycle: Cycle): Promise<CycleInputs
     ${SPLIT_JSON}`);
   const [received, variable, cash, atm, boughtWishes, balance, provisionsMonthly, savingsMonthly, liabilitiesOutstanding] = (v as unknown as (number | null)[]).slice(0, 9).map((x) => (x == null ? null : Number(x)));
   let commitments: CycleInputs['commitments'] = fixed.map(commitmentOf);
-  let paidCommitmentIds = fixed.filter((r) => !!r[14]).map((r) => r[0]);
+  const debitDays = new Map(fixed.flatMap((r) => (r[14] ? [[r[0], r[14].split(',').sort()] as const] : [])));
+  let paidCommitmentIds = debitedIn(cycle, fixed, debitDays);
   // Ruling 12: the splits ride on the row above, so no split or one run the same statements. A share replaces the amount (ruling 9) and settles can pay a synthetic line (ruling 10).
   const sp = parseSplitData((v as unknown as unknown[])[9]);
   if (sp) {
@@ -101,6 +110,7 @@ export async function loadCycleInputs(db: Db, cycle: Cycle): Promise<CycleInputs
     incomes: incomes.map((r) => ({ id: r.id, amountCents: r.amountCents, cadence: r.cadence, anchorDate: r.anchorDate, dayOfMonth: r.dayOfMonth, month: r.month, isPrimary: !!r.isPrimary })),
     commitments,
     paidCommitmentIds,
+    debitDays,
     receivedIncomeCents: received ?? 0,
     provisionsMonthlyCents: provisionsMonthly ?? 0,
     savingsTargetCents: savingsMonthly ?? 0,
