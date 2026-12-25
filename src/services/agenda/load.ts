@@ -1,9 +1,9 @@
 import type { Db } from '@/data/db';
-import { activeCommitmentContracts, agendaPastCount, agendaTasks, yearlyCostRows } from '@/data/repos/agenda';
+import { agendaPastCount, agendaTasks, calendarReminders } from '@/data/repos/agenda';
 import { currentCycle, loadCycleInputs } from '@/data/repos/engineInputs';
 import { loadInstalmentFacts } from '@/data/repos/liabilities';
 import { HORIZON_DAYS, PAST_VISIBLE_DAYS, type AgendaPayment, type AgendaTask } from '@/engine/agenda';
-import { commitmentPayments, liabilityPayments, yearlyPayments } from '@/engine/agendaPayments';
+import { commitmentPayments, liabilityPayments, reminderPayments } from '@/engine/agendaPayments';
 import { addDays, amsterdamDay } from '@/lib/dateMath';
 
 /**
@@ -14,18 +14,17 @@ export async function loadAgenda(db: Db, now: Date): Promise<{ today: string; ta
   const today = amsterdamDay(now);
   const to = addDays(today, HORIZON_DAYS);
   const { cycle } = await currentCycle(db, now);
-  const [tasks, pastCount, inputs, contracts, facts, yearly] = await Promise.all([
+  const [tasks, pastCount, inputs, facts, reminders] = await Promise.all([
     agendaTasks(db, addDays(today, -PAST_VISIBLE_DAYS)),
     agendaPastCount(db, today),
     loadCycleInputs(db, cycle),
-    activeCommitmentContracts(db),
     loadInstalmentFacts(db),
-    yearlyCostRows(db),
+    calendarReminders(db),
   ]);
   const payments = [
-    ...commitmentPayments({ commitments: inputs.commitments, contracts, paidIds: new Set(inputs.paidCommitmentIds), cycle, today, to }),
+    ...commitmentPayments({ commitments: inputs.commitments, paidIds: new Set(inputs.paidCommitmentIds), cycle, today, to }),
     ...liabilityPayments(facts, today, to),
-    ...yearlyPayments(yearly, today, to),
+    ...reminderPayments(reminders, today, to),
   ];
   return { today, tasks, payments, pastCount };
 }

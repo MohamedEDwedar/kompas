@@ -80,7 +80,7 @@ export interface CycleQuantities {
 }
 
 const occurrence = (y: number, m: number, day: number | null) => monthlyOn(y, m, day ?? 1);
-function monthsIn(cycle: Cycle): [number, number][] {
+function monthsIn(cycle: Pick<Cycle, 'start' | 'end'>): [number, number][] {
   const out: [number, number][] = [];
   let [y, m] = cycle.start.split('-').map(Number);
   const [ye, me] = cycle.end.split('-').map(Number);
@@ -91,7 +91,7 @@ function monthsIn(cycle: Cycle): [number, number][] {
   }
   return out;
 }
-const inCycle = (d: string, c: Cycle) => d >= c.start && d <= c.end;
+const inCycle = (d: string, c: Pick<Cycle, 'start' | 'end'>) => d >= c.start && d <= c.end;
 
 /** A contract runs from its start date to its end date, both inclusive; a cost outside it is not predicted. */
 export function inContract(c: Pick<CommitmentRow, 'startDate' | 'endDate'>, day: string): boolean {
@@ -153,8 +153,18 @@ function incomeDue(i: IncomeRow, cycle: Cycle): number {
   return 0;
 }
 
-export function incomeBetween(_incomes: readonly IncomeRow[], _from: string, _to: string): number {
-  return 0;
+/**
+ * What the incomes bring from `from` to `to`, both inclusive: every payday in the range, where `incomeDue` stops at the
+ * first of a cycle. Otherwise its rules: no day of the month is the 1st, a yearly income without a month gives nothing.
+ */
+export function incomeBetween(incomes: readonly IncomeRow[], from: string, to: string): number {
+  const range = { start: from, end: to };
+  return incomes.reduce((sum, i) => {
+    if (i.cadence === 'once' || i.cadence === 'quarterly') return sum;
+    if (i.cadence === 'fourweekly') return i.anchorDate ? sum + fourWeeklyOccurrences(i.anchorDate, from, to) * i.amountCents : sum;
+    const paydays = monthsIn(range).filter(([y, m]) => (i.cadence !== 'yearly' || i.month === m) && inCycle(occurrence(y, m, i.dayOfMonth), range));
+    return sum + paydays.length * i.amountCents;
+  }, 0);
 }
 
 export function cycleQuantities(i: CycleInputs): CycleQuantities {

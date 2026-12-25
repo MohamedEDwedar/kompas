@@ -1,9 +1,32 @@
-import type { AgendaPayment } from './agenda';
-import type { IncomeRow } from './budget';
+import { addDays, daysBetween } from '@/lib/dateMath';
+import type { AgendaPayment, PaymentSource } from './agenda';
+import { incomeBetween, type IncomeRow } from './budget';
 
+// Plan → Due (spec section 5): every coming payment in date order, certain or likely, with what is left after each. It dates
+// nothing itself: it takes the Agenda's own payments (agendaPayments.ts), so the two always agree. Pure.
 export const DUE_DAYS = 60;
 export interface DueItem extends AgendaPayment { certain: boolean; leftAfterCents: number | null; short: boolean }
 
-export function dueList(_i: { payments: readonly AgendaPayment[]; today: string; days?: number; incomes: readonly IncomeRow[]; balanceNowCents: number | null; perDayCents: number }): DueItem[] {
-  return [];
+// Within a day. A calendar reminder carries no money and is not listed.
+const ORDER: Record<PaymentSource, number> = { fixed_cost: 0, outstanding: 1, contract_notice: 2, yearly_cost: 3 };
+
+/**
+ * `payments` from today to `days` on. Left after = the balance, plus the income from tomorrow to that day (today's is in the
+ * balance already), less the payments so far and the daily allowance for the days until then. Nothing without a balance, or
+ * on a row without an amount.
+ */
+export function dueList(i: { payments: readonly AgendaPayment[]; today: string; days?: number; incomes: readonly IncomeRow[]; balanceNowCents: number | null; perDayCents: number }): DueItem[] {
+  const until = addDays(i.today, i.days ?? DUE_DAYS);
+  const tomorrow = addDays(i.today, 1);
+  const listed = i.payments
+    .filter((p) => p.target.type !== 'calendar' && p.day >= i.today && p.day <= until)
+    .sort((a, b) => a.day.localeCompare(b.day) || ORDER[a.source] - ORDER[b.source] || a.label.localeCompare(b.label));
+  let paid = 0;
+  return listed.map((p) => {
+    const row = { ...p, certain: p.certain !== false };
+    if (p.amountCents == null || i.balanceNowCents == null) return { ...row, leftAfterCents: null, short: false };
+    paid += p.amountCents;
+    const leftAfterCents = i.balanceNowCents + incomeBetween(i.incomes, tomorrow, p.day) - paid - i.perDayCents * daysBetween(i.today, p.day);
+    return { ...row, leftAfterCents, short: leftAfterCents < 0 };
+  });
 }

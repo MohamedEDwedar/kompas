@@ -7,7 +7,6 @@ export function paymentRoute(t: PaymentTarget): Href {
   switch (t.type) {
     case 'commitment': return t.id < 0 ? '/plan/shared' : `/plan/fixed/${t.id}`;
     case 'liability': return '/plan/outstanding';
-    case 'provision':
     case 'calendar': return '/plan/provisions';
   }
 }
