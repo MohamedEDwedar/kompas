@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { getDb } from '@/data/db';
-import { demoDueItems } from '@/data/demo/due';
+import { demoDueInput } from '@/data/demo/due';
 import { DEMO_HEALTH } from '@/data/demo/explain';
 import { demoFigures, demoParts } from '@/data/demo/money';
 import { currentHealth } from '@/data/repos/analytics';
@@ -8,12 +8,12 @@ import { currentCycle } from '@/data/repos/engineInputs';
 import { listLiabilities } from '@/data/repos/liabilities';
 import { explainFigures, type MoneyFigures, type MoneyPart } from '@/data/repos/money';
 import { loadDue } from '@/data/repos/payments';
-import type { DueItem } from '@/engine/due';
+import { dueList, type DueItem, type SavingAsked } from '@/engine/due';
 import type { BuiltExplainKind, ExplainLine, ExplainModel, ExplainSheetProps } from '@/engine/explain';
 import { discretionaryOf } from '@/engine/health';
 import { resolvePeriod, THIS_PERIOD, type PeriodSel, type PeriodWindow, type ResolvedPeriod } from '@/engine/period';
 import { t, tr, trStored } from '@/i18n';
-import { perDayDays } from '@/i18n/compose';
+import { leftAfterTakes, perDayDays } from '@/i18n/compose';
 import { useClock } from '@/lib/clock';
 import { amsterdamDay, formatDay } from '@/lib/dates';
 import { sourceNumber } from '@/lib/format';
@@ -57,8 +57,20 @@ const money = (kind: BuiltExplainKind): ExplainBuilder => async ({ sel, now, lan
 // The period Plan's explanations are about: the one Today's hero counts to payday, not one the picker chose.
 const demoWindow = (now: Date) => resolvePeriod(THIS_PERIOD, { payday: 24, today: amsterdamDay(now), firstBooking: null }).window;
 
-/** Due: what is still to pay before the period ends, the Due list's rows of those days. A row without an amount is not in the sum. */
-function dueModel(items: Pick<DueItem, 'source' | 'label' | 'day' | 'amountCents' | 'target'>[], period: PeriodWindow, lang: Lang): ExplainModel {
+interface TakenAfter { today: string; perDayCents: number; savings: readonly SavingAsked[] }
+/** Of the savings those that come off first: of today, or else of the next payday. */
+function takenNote({ today, perDayCents, savings }: TakenAfter, lang: Lang): string | undefined {
+  const day = savings[0]?.day;
+  if (!day && perDayCents <= 0) return undefined;
+  const amount = (cents: number) => formatCents(cents, { lang });
+  return leftAfterTakes(amount(perDayCents), day ? { amount: amount(savings.reduce((a, s) => (s.day === day ? a + s.cents : a), 0)), ...(day > today && { day: formatDay(day, 'en') }) } : null, lang);
+}
+
+/**
+ * Due: what is still to pay before the period ends, the Due list's rows of those days. A row without an amount is not in the sum. `after`: what "Left after" takes off
+ * besides them, null without a balance: else nobody can follow the figure of a row (K-12).
+ */
+function dueModel(items: Pick<DueItem, 'source' | 'label' | 'day' | 'amountCents' | 'target'>[], period: PeriodWindow, lang: Lang, after: TakenAfter | null): ExplainModel {
   const inPeriod = items.filter((d) => d.day <= period.end && d.amountCents != null);
   const line = (id: string, label: string, route: string, rows: typeof inPeriod): ExplainLine => ({
     id, label: t(label, lang), cents: rows.reduce((a, d) => a + d.amountCents!, 0), sign: '+', link: { route },
@@ -68,13 +80,16 @@ function dueModel(items: Pick<DueItem, 'source' | 'label' | 'day' | 'amountCents
     line('fixed', 'fixed-costs', '/plan/fixed', inPeriod.filter((d) => d.source !== 'outstanding')),
     line('instalments', 'instalments-due-2', '/plan/outstanding', inPeriod.filter((d) => d.source === 'outstanding')),
   ];
-  return { title: t('how-is-this-calculated', lang), period: periodLabel(period, lang), lines, total: { label: t('due-this-period', lang), cents: lines[0].cents + lines[1].cents } };
+  return {
+    title: t('how-is-this-calculated', lang), period: periodLabel(period, lang), lines, total: { label: t('due-this-period', lang), cents: lines[0].cents + lines[1].cents },
+    note: after ? takenNote(after, lang) : undefined,
+  };
 }
 
 const due: ExplainBuilder = async ({ now, lang, demo }) => {
-  if (demo) return dueModel(demoDueItems(null), demoWindow(now), lang); // the Due page's own rows
-  const { items, cycle } = await loadDue(getDb(), now);
-  return dueModel(items, cycle, lang);
+  if (demo) { const i = demoDueInput(null)!; return dueModel(dueList(i), demoWindow(now), lang, { ...i, savings: i.savings ?? [] }); } // the Due page's own rows
+  const { items, cycle, q, savings, balanceNowCents } = await loadDue(getDb(), now);
+  return dueModel(items, cycle, lang, balanceNowCents == null ? null : { today: amsterdamDay(now), perDayCents: q.perDayCents, savings });
 };
 
 // What is owed now, so without a period. The demo reads its database, as the Outstanding screen does.

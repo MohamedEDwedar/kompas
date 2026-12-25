@@ -111,6 +111,13 @@ export function liabilityPayments(ls: LiabilityFacts[], today: string, to: strin
   return out;
 }
 
+/** The facts as they will be on `day`, when all that falls due from today on is paid: a learned instalment ends with its balance, and the last one is what is left. */
+export const owedOn = (ls: LiabilityFacts[], today: string, day: string): LiabilityFacts[] => ls.map((l) => {
+  if (!l.balanceKnown || l.schedule.length || l.instalmentCents == null) return l;
+  const balanceCents = l.balanceCents - liabilityPayments([l], today, addDays(day, -1)).reduce((sum, p) => sum + (p.amountCents ?? 0), 0);
+  return { ...l, balanceCents, instalmentCents: Math.min(l.instalmentCents, balanceCents) };
+});
+
 export interface ReminderEvent { id: number; label: string; month: number; day: number | null; typicalAmountCents: number | null }
 
 /** The calendar's cost and admin reminders by date, then label: this year's and the next. The yearly costs themselves are fixed costs. */

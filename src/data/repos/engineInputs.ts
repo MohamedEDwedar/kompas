@@ -139,7 +139,7 @@ export const SAVINGS_IBAN = sql`(select iban from accounts where iban is not nul
  */
 export const SAVED = sql`(amount_cents < 0 and commitment_id is null and (counterparty_iban in ${SAVINGS_IBAN} or category_id = (select id from categories where key = ${CATEGORY_KEY.savings})))`;
 
-export async function savingsMoved(db: Db, cycle: Cycle): Promise<number> {
+export async function savingsMoved(db: Db, cycle: Pick<Cycle, 'start' | 'end'>): Promise<number> {
   // Performance A: one statement over the cycle's debits (it read them all into JS).
   const [r] = await db.values<[number]>(sql`select coalesce(-sum(amount_cents), 0) from transactions
     where booking_date >= ${cycle.start} and booking_date <= ${cycle.end} and ${SAVED}`);

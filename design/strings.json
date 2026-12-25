@@ -1,5 +1,5 @@
 {
-  "generated": "2026-12-25T23:09:36.024Z",
+  "generated": "2026-12-25T23:10:28.551Z",
   "source": "prototype/parts/8-ar.html, 9-i18n.html, 10-extra-i18n.html",
   "note": "English is the source: each record is { en, nl, ar } and its key is a stable slug of the English (a second translation of the same English gets \"-2\"). Patterns match English composed sentences and give Dutch (nl) and Arabic (ar). Numbers and amounts are written in the source notation (Dutch's own, € 1.234,56); `numbers` holds each language's own notation (decimal and group marks, the currency label and its place, sign spacing, default digits), which the prototype's t() and the app's formatter show them in; Arabic wraps each amount in an LRI/PDI isolate at render time.",
   "count": 1833,
@@ -11432,6 +11432,21 @@
       "source": "/^updated (\\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec))$/",
       "nl": "bijgewerkt $1",
       "ar": "حُدّث $1"
+    },
+    {
+      "source": "/^Left after also takes off (€ [\\d.,]+) per day\\.$/",
+      "nl": "In Daarna over is ook $1 per dag afgetrokken.",
+      "ar": "«يتبقى بعده» يُخصم منه أيضًا $1 في اليوم."
+    },
+    {
+      "source": "/^Left after also takes off (€ [\\d.,]+) per day, and (€ [\\d.,]+) for savings on (\\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec))\\.$/",
+      "nl": "In Daarna over is ook $1 per dag afgetrokken, en $2 voor sparen op $3.",
+      "ar": "«يتبقى بعده» يُخصم منه أيضًا $1 في اليوم، إضافةً إلى $2 للادخار في $3."
+    },
+    {
+      "source": "/^Left after also takes off (€ [\\d.,]+) per day, and (€ [\\d.,]+) that has yet to go to savings\\.$/",
+      "nl": "In Daarna over is ook $1 per dag afgetrokken, en $2 die nog naar sparen moet.",
+      "ar": "«يتبقى بعده» يُخصم منه أيضًا $1 في اليوم، إضافةً إلى $2 لم تُنقل بعد إلى الادخار."
     }
   ],
   "brands": [

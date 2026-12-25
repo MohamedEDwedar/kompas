@@ -1130,6 +1130,9 @@ RULES.push([/^(€ [\d.,]+) per day on average$/, '$1 per dag gemiddeld'], [/^Fo
   [/^(.+) is disconnected$/, '$1 is losgekoppeld'],
   [/^Consent until (\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec))$/, 'Toestemming tot $1'],
   [/^updated (\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec))$/, 'bijgewerkt $1'],
+  [/^Left after also takes off (€ [\d.,]+) per day\.$/, 'In Daarna over is ook $1 per dag afgetrokken.'],
+  [/^Left after also takes off (€ [\d.,]+) per day, and (€ [\d.,]+) for savings on (\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec))\.$/, 'In Daarna over is ook $1 per dag afgetrokken, en $2 voor sparen op $3.'],
+  [/^Left after also takes off (€ [\d.,]+) per day, and (€ [\d.,]+) that has yet to go to savings\.$/, 'In Daarna over is ook $1 per dag afgetrokken, en $2 die nog naar sparen moet.'],
   /* RULES anchor (English first): add a new English-anchored rule that produces Dutch above this line, and its Arabic partner at the
      same place above the AR_RULES anchor (extract.mjs pairs RULES[i] with AR_RULES[i]). */
 );
@@ -2249,6 +2252,9 @@ AR_RULES.push([/^(€ [\d.,]+) per day on average$/, '$1 في اليوم في ا
   [/^(.+) is disconnected$/, 'تم فصل ⁨$1⁩'],
   [/^Consent until (\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec))$/, 'الإذن حتى $1'],
   [/^updated (\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec))$/, 'حُدّث $1'],
+  [/^Left after also takes off (€ [\d.,]+) per day\.$/, '«يتبقى بعده» يُخصم منه أيضًا $1 في اليوم.'],
+  [/^Left after also takes off (€ [\d.,]+) per day, and (€ [\d.,]+) for savings on (\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec))\.$/, '«يتبقى بعده» يُخصم منه أيضًا $1 في اليوم، إضافةً إلى $2 للادخار في $3.'],
+  [/^Left after also takes off (€ [\d.,]+) per day, and (€ [\d.,]+) that has yet to go to savings\.$/, '«يتبقى بعده» يُخصم منه أيضًا $1 في اليوم، إضافةً إلى $2 لم تُنقل بعد إلى الادخار.'],
   /* AR_RULES anchor (English first): add the Arabic partner of a new rule above this line, at the same index as in RULES. */
 );
 setLang(lang);

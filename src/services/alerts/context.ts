@@ -1,4 +1,4 @@
-import { and, eq, gte, inArray, isNotNull, lt, or, sql } from 'drizzle-orm';
+import { and, eq, gt, gte, inArray, isNotNull, lt, lte, or, sql } from 'drizzle-orm';
 import type { Db } from '@/data/db';
 import { commitments, goals, transactions } from '@/data/schema';
 import { listLiabilities } from '@/data/repos/liabilities';
@@ -13,7 +13,7 @@ import { listWishlist } from '@/data/repos/wishlist';
 import { cycleLeaks, RECEIPT_KINDS_LEAK } from '@/data/repos/leaks';
 import { cycleFor, cycleForDay } from '@/engine/cycle';
 import { commitmentRisks, cycleQuantities, projection, type CommitmentRow } from '@/engine/budget';
-import { EARLY_DAYS } from '@/engine/due';
+import { EARLY_DAYS, savingDays } from '@/engine/incomeDay';
 import { occurrenceFrom } from '@/engine/occurrence';
 import { debitPays, paidWindowDays } from '@/engine/paidWindow';
 import { addDays, consentDay, daysBetween, monthlyOn } from '@/lib/dateMath';
@@ -136,7 +136,11 @@ export async function buildAlertContext(db: Db, now: Date, extras: { newTransact
   // The main income's newest credit: the salary dates are its credits of the last 14 months, newest first (an older
   // one cannot be of this cycle). It may have come up to EARLY_DAYS before the cycle, as Due has it: before Christmas it comes early (C-13).
   const primaryCredit = primary && salaryDates.length ? { d: salaryDates[0] } : undefined;
-  const receivedDate = primaryCredit && primaryCredit.d >= addDays(cycle.start, -EARLY_DAYS) && primaryCredit.d <= cycle.end ? primaryCredit.d : null;
+  const salaryDate = primaryCredit && primaryCredit.d >= addDays(cycle.start, -EARLY_DAYS) && primaryCredit.d <= cycle.end ? primaryCredit.d : null;
+  // Less than half of it is the salary too when it comes on payday or later: hours change, and a job starts or ends (K-12).
+  const [less] = primary && payday != null && !salaryDate ? await db.select({ d: sql<string | null>`max(${transactions.bookingDate})` }).from(transactions)
+    .where(and(eq(transactions.incomeSourceId, primary.id), gt(transactions.amountCents, 0), gte(transactions.bookingDate, cycle.start), lte(transactions.bookingDate, today))) : [];
+  const receivedDate = salaryDate ?? less?.d ?? null;
 
   const [buffer] = await db.select().from(goals).where(and(eq(goals.isBuffer, 1), eq(goals.active, 1))).limit(1);
 
@@ -214,7 +218,7 @@ export async function buildAlertContext(db: Db, now: Date, extras: { newTransact
     fixedCoveredToday: balance != null && balance >= q.fixedRemainingCents,
     commitments: commitmentRows,
     primaryIncome: primary ? { expectedDay: primary.dayOfMonth ?? payday ?? 1, expectedCents: primary.amountCents, receivedThisCycle: receivedDate != null, receivedDate } : null,
-    goal: buffer ? { label: buffer.label, monthlyCents: buffer.monthlyContributionCents, accountId: buffer.savingsAccountId, transferredSincePaydayCents: await savingsMoved(db, cycle) } : null,
+    goal: buffer ? { label: buffer.label, monthlyCents: buffer.monthlyContributionCents, accountId: buffer.savingsAccountId, transferredSincePaydayCents: await savingsMoved(db, savingDays(cycle, payday == null ? [] : salaryDates)) } : null,
     pace: budgets.map((b) => ({ categoryKey: b.key, label: b.label, spentCents: b.spentCents, limitCents: b.limitCents })),
     leaks: leakRows.map((l) => ({ label: l.kind === 'receipt-kinds' ? RECEIPT_KINDS_LEAK : l.label, totalCents: l.totalCents, count: 'count' in l.meta ? l.meta.count : l.meta.receipts, medianCents: 'medianCents' in l.meta ? l.meta.medianCents : Math.round(l.totalCents / Math.max(1, l.meta.receipts)) })),
     missingCommitments,
