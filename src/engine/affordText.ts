@@ -149,8 +149,8 @@ const COUNTS = set('two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nin
   'اثنين', 'اثنان', 'اثنتين', 'ثلاث', 'ثلاثة', 'أربع', 'أربعة', 'خمس', 'خمسة', 'ست', 'ستة', 'سبع', 'سبعة', 'ثماني', 'ثمانية', 'تسع', 'تسعة', 'عشر', 'عشرة', 'عدة', 'بضع', 'مرات', 'مرتين', 'تذكرتين');
 /** "€ 2 duizend": the amount goes on in a word. */
 const THOUSANDS = set('k', 'grand', 'mille', 'hundred', 'thousand', 'million', 'honderd', 'duizend', 'miljoen', 'مائة', 'مئة', 'ألف', 'آلاف', 'مليون');
-const EVERY = set('per', 'pp', 'pm', 'each', 'every', 'apiece', 'daily', 'weekly', 'monthly', 'quarterly', 'yearly', 'annual', 'annually', 'subscription', 'subscriptions', 'membership', 'lease', 'leasing', 'instalment', 'instalments', 'installment', 'installments',
-  'elk', 'elke', 'ieder', 'iedere', 'stuk', 'dagelijks', 'wekelijks', 'wekelijkse', 'maandelijks', 'maandelijkse', 'jaarlijks', 'jaarlijkse', 'abonnement', 'abonnementen', 'lidmaatschap', 'leasen', 'termijn', 'termijnen', // words, not a category key
+const EVERY = set('per', 'pp', 'pm', 'each', 'every', 'apiece', 'daily', 'weekly', 'monthly', 'quarterly', 'yearly', 'annual', 'annually', 'subscription', 'subscriptions', 'membership', 'rent', 'mortgage', 'lease', 'leasing', 'instalment', 'instalments', 'installment', 'installments',
+  'elk', 'elke', 'ieder', 'iedere', 'stuk', 'dagelijks', 'wekelijks', 'wekelijkse', 'maandelijks', 'maandelijkse', 'jaarlijks', 'jaarlijkse', 'huur', 'hypotheek', 'abonnement', 'abonnementen', 'lidmaatschap', 'leasen', 'termijn', 'termijnen', // words, not a category key
   'كل', 'لكل', 'يوميا', 'أسبوعيا', 'شهريا', 'شهري', 'شهرية', 'سنويا', 'سنوي', 'سنوية', 'بالشهر', 'اشتراك', 'الاشتراك', 'قسط', 'أقساط', 'بالتقسيط', 'إيجار');
 const AN = set('a', 'an', 'een');
 
@@ -159,5 +159,6 @@ export function mentionsMore(question: string): boolean {
   const all = fold(latinDigits(question));
   if (/\d(?!(?:st|nd|rd|th|e|ste|de|eur|euros?)(?![a-z]))[a-z]/.test(all) || /\/\s*(?:m|mo|mnd|month|maand|w|wk|week|y|yr|j|jr|year|jaar)(?![a-z])/.test(all)) return true;
   const words = wordsOf(withoutAmounts(question));
-  return words.some((w, i) => /^\d/.test(w) || COUNTS.has(w) || THOUSANDS.has(w) || EVERY.has(w) || (UNITS.has(w) && AN.has(words[i - 1] ?? '')));
+  // "p.m." falls apart into its letters.
+  return words.some((w, i) => /^\d/.test(w) || (w === 'p' && /^[mwj]$/.test(words[i + 1] ?? '')) || COUNTS.has(w) || THOUSANDS.has(w) || EVERY.has(w) || (UNITS.has(w) && AN.has(words[i - 1] ?? '')));
 }
