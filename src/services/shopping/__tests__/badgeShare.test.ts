@@ -81,7 +81,7 @@ function ordinaryList(next: () => number): World {
     const weighs = measure !== 'pc' && next() < 0.2; // "1 kg", "2 l": a quantity, not a pack
     w.items.push(weighs ? { id, qty: Math.round(pick([1, usual * 2, usual * 3]) * 1000) / 1000, unit: measure as 'kg' | 'l' } : { id, qty: next() < 0.8 ? 1 : 2, unit: null });
     if (next() < 0.1) w.byHand.add(id);
-    w.wanted.set(id, known ? { name, unit: measure, sizeNorm: mine } : { name, unit: null, sizeNorm: null });
+    w.wanted.set(id, { name, ...(known ? { unit: measure, sizeNorm: mine } : { unit: null, sizeNorm: null }), ...(weighs ? { byQuantity: true as const } : {}) });
     w.base.set(id, usual);
     const quotes: Quote[] = [];
     const put = (q: Quote, amount: number, right = true) => { quotes.push(q); w.inside.set(q, { sizeNorm: measure !== 'pc' && q.unit === measure && q.sizeNorm != null ? q.sizeNorm : amount, unit: measure }); if (right) w.right.add(q); };

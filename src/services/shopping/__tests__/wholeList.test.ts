@@ -15,7 +15,7 @@ import type { Judged, Wanted } from '../equivalence';
 import { EQUIVALENCE_VERSION } from '../shoppingQuestions';
 import { defaultPlan, worthSplitting } from '../planChoice';
 import { offerChip } from '../priceText';
-import { buildPriceModel, choosePlan, clearPlan, listPriceModel, type PriceModel } from '../prices';
+import { buildPriceModel, cachedListQuotes, choosePlan, clearPlan, listPriceModel, type PriceModel } from '../prices';
 
 // Clarity C11 step 4: a whole list from the quotes the shops gave. Hand-worked, in cents; a, b and c are shops.
 const DAY = '2026-10-05';
@@ -353,6 +353,16 @@ describe('the pack a shop is priced on (S-39)', () => {
     const none = model([[kg('a', 340, 0.5), kg('b', 700, 1), kg('b', 330, 0.5)]], { ...usual(0.8), usual: 'b' });
     expect([mince.plans.one_store.savingCents, salmon.splitSavingCents, salmon.plans.one_store.totalCents, none.plans.one_store.savingCents]).toEqual([0, null, 1800, 0]);
   });
+  test('the price file confirms or contradicts a price only with the same pack', () => {
+    const state = (cents: number, size: number, whole = true) => { const l = model([[kg('a', 449, 0.5), kg('a', cents, size, { kind: 'file', sourceId: 'checkjebon', title: 'y' })]], { ...choices[0], whole }).items.get(1)!.lines[0]; return [l.state, l.quotes.length]; };
+    expect([state(449, 0.45), state(399, 0.45), state(449, 0.49), state(399, 0.5)]).toEqual([['single', 1], ['single', 1], ['confirmed', 2], ['differs', 2]]);
+    expect([state(449, 0.45, false), state(399, 0.45, false)]).toEqual([['confirmed', 2], ['differs', 2]]); // the screens of today
+  });
+  test('"Cola 6 x 330 ml" on the list is six cans', () => {
+    const cola = (store: string, cents: number, size: number) => at(store, cents, { sizeNorm: size, unit: 'l' });
+    const m = model([[cola('a', 449, 1.98), cola('b', 399, 1.98), cola('b', 99, 0.33)]], { wanted: { 1: { name: 'Cola 6 x 330 ml', unit: null, sizeNorm: null } } });
+    expect([best(m), costs(m)]).toEqual(['b', { a: 449, b: 399 }]);
+  });
   test('a shop without any price for it may still have it in another size', () => {
     const waits: Judged = { ...kg('b', 350, 0.45), verdict: 'alternative', unjudged: true };
     expect(best(model([[kg('a', 400, 0.5), kg('c', 449, 0.5), waits]], choices[0]))).toBeNull();
@@ -508,6 +518,12 @@ test('a tap on a product chooses the product, not a size: the lists read the sam
     const read = async (whole: boolean) => (await listPriceModel(db, (await getList(db, id))!, NOW, async () => null, { whole, outcome: { complete: true, failed: {} } })).model!;
     expect([source, known, costs(await read(true), item), best(await read(true)), costs(await read(false), item)]).toEqual([source, known, { ah: 400, lidl }, shop, { ah: 400, lidl: 449 }]);
   }
+});
+
+test('the questions about a product know whether the list counts it in packs', async () => {
+  const { db, id } = await kept([['melk', 'ah', 100, 'app', TODAY]]);
+  const some = await addItem(db, { listId: id, text: 'gehakt', productId: null, qty: 1, unit: 'kg', origin: 'typed' }, NOW);
+  expect([...(await cachedListQuotes(db, id, NOW)).wanted].map(([item, x]) => [item === some, x.byQuantity ?? false])).toEqual([[false, false], [true, true]]);
 });
 
 test('after the shopping day the offers of today count, not those of that day (S-23)', async () => {

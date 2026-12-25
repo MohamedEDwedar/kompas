@@ -13,7 +13,7 @@ const RAW = fs.readFileSync(path.join(__dirname, '..', '..', '..', '..', '..', '
 const SHOPS = ['ah', 'dirk', 'jumbo', 'plus'];
 const SINCE = '2026-10-04T05:00:00.000Z';
 /** What the adapter stores on disk: the shops' rows, with the day of their prices. */
-const storedForm = async (raw: string) => JSON.stringify({ v: 2, etag: null, shops: SHOPS, dated: false, chains: (await parse.compactOf(raw, SHOPS)).map((c) => ({ ...c, changedAt: SINCE })) });
+const storedForm = async (raw: string) => JSON.stringify({ v: 3, etag: null, shops: SHOPS, dated: false, chains: (await parse.compactOf(raw, SHOPS)).map((c) => ({ ...c, changedAt: SINCE })) });
 let SLICE = '';
 beforeAll(async () => { SLICE = await storedForm(RAW); });
 
@@ -116,6 +116,12 @@ test('a corrupt stored file is re-downloaded on Wi-Fi', async () => {
   const q = await src(f).search({ text: 'melk' }, 'ah', deps(f));
   expect(downloads(f)).toBe(1);
   expect(q[0].fetchedAt).toBe(NOW.toISOString());
+});
+
+test('a copy from before "8 rollen" was read is asked for again (S-45): its rows hold no size for them', async () => {
+  const f = fakes({ file: SLICE.replace('"v":3', '"v":2'), fetchedAt: '2026-10-04T05:00:00Z', wifi: true });
+  await src(f).search({ text: 'melk' }, 'ah', deps(f));
+  expect([downloads(f), JSON.parse(f.stored!.text).v]).toEqual([1, 3]);
 });
 
 test('S6: a malformed row is skipped, the rest of the file still answers', async () => {
