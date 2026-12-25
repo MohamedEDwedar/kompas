@@ -315,6 +315,16 @@ test('a plan that was chosen on another phone is not ended by a check on this on
   expect((await getList(db, list))!.chosenPlan).toBe('per_item');
 });
 
+test('a plan of this phone is ended by a check, also when another phone took the choice back before it (re-review, point D)', async () => {
+  const { db, list, ids } = await fixture();
+  await setPlanned(db, list, ids, [{ itemId: ids[0], store: 'lidl', cents: 99, source: 'lidl-file' }], NOW);
+  expect((await getList(db, list))!.chosenPlan).toBeNull();
+  const r = await mount(list);
+  await act(async () => { r.result.current.check.start(); });
+  await waitFor(() => expect(r.result.current.check.running).toBe(false));
+  expect((await listItems(db, list)).some((i) => i.plannedStore != null)).toBe(false);
+});
+
 test('nothing is claimed about the prices of the list as it was: not while the new ones are read, and not after it', async () => {
   const { db, list, ids } = await fixture();
   const using = [await shopAt(db, 'ah', 100), await shopAt(db, 'lidl', 90)];

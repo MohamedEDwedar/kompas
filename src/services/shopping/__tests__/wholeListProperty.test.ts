@@ -109,7 +109,8 @@ function plainly(c: Case, it: Item): Plain {
       const paid = way === 'shown' ? shown(q, it, each) : till(q, it, each);
       const unknown = q.sizeNorm == null || (!byWeight(q, it) && (size == null || loose(q))); // then nobody knows either how many packs a kilo takes
       const about = way === 'unit' ? (paid * it.qty) / (packs(q, it, each) * (each ?? 1)) : paid;
-      if (unknown && (way === 'unit' || it.unit === 'kg' || it.unit === 'l')) return { low: about / 2, mid: about, high: about * 2 };
+      if (unknown && (it.unit === 'kg' || it.unit === 'l')) return { low: 0, mid: about, high: Infinity }; // any size is compared there, so it can hold anything (S-68)
+      if (unknown && way === 'unit') return { low: about / 2, mid: about, high: about * 2 };
       if (way !== 'unit') return { low: paid, mid: paid, high: paid };
       const much = (paid * (byWeight(q, it) ? it.qty : it.qty * size!)) / (packs(q, it, each) * q.sizeNorm!);
       return { low: much, mid: much, high: much };
@@ -175,10 +176,10 @@ test('through the whole model: the best shop is the cheapest at the till and for
 
     const top = m.totals.find((t) => t.best);
     const all = Object.fromEntries(WAYS.map((w) => [w, new Map(priced.map((it) => [it.id, bounds(c, it, plains.get(it.id)!, m.items.get(it.id)!.lines, w)]))])) as Record<Way, Map<number, Map<string, Bound>>>;
-    // the truth: what nobody could read is somewhere between half and twice the size, half of what nobody judged or is "perhaps" the product is it, and a price
+    // the truth: what nobody could read is somewhere between half and twice the size, or for an item in kilos or litres between a tenth and five times, half of what nobody judged or is "perhaps" the product is it, and a price
     // that is guessed is somewhere within its limits
     const luck = new Map<Quote, number>([...c.judged.values()].flat().map((j) => [j.quote, chance()]));
-    const inside = (it: Item, q: Quote) => { const p = plains.get(it.id)!; return q.sizeNorm != null && !p.loose(q) && p.size != null ? q.sizeNorm : (p.size ?? 1) * (0.5 + 1.5 * luck.get(q)!); };
+    const inside = (it: Item, q: Quote) => { const p = plains.get(it.id)!; return q.sizeNorm != null && !p.loose(q) && p.size != null ? q.sizeNorm : (p.size ?? 1) * (byQuantity(it) ? 0.1 + 4.9 * luck.get(q)! : 0.5 + 1.5 * luck.get(q)!); };
     const costly = (it: Item, q: Quote): Cost => costOfPack(q, inside(it, q), plains.get(it.id)!.item, plains.get(it.id)!.size ?? 1, DAY);
     const sells = new Map<string, Cost | null>(c.stores.flatMap((s) => c.items.map((it): [string, Cost | null] => {
       const p = plains.get(it.id)!, rows = c.judged.get(it.id)!;
@@ -301,7 +302,7 @@ test('through the whole model: the best shop is the cheapest at the till and for
       const less = (line(it.id, x) ? by[way].get(it.id)!.get(x)!.low : waiting(way, it, x)) - by[way].get(it.id)!.get(s)!.high;
       if (less === Infinity) return less; // it has nothing for it, so nobody can buy everything there
       const sure = line(it.id, x)?.estimated || line(it.id, s)!.estimated ? Math.min(0, less) : less;
-      return a + ([...to.values()].includes(x) ? Math.max(0, sure) : sure);
+      return a + (sure > -Infinity && [...to.values()].includes(x) ? Math.max(0, sure) : sure);
     }, 0)));
     if (m.cheaper.split) for (const way of WAYS) if (savedOnAny(way, two) < 200 - near(way)) fail(`two shops are called cheaper and save ${savedOnAny(way, two)} on one (${way})`);
     if (m.cheaper.split) {

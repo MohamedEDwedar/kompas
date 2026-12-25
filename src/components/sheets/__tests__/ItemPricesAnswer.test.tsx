@@ -2,7 +2,7 @@ import { PixelRatio, StyleSheet } from 'react-native';
 import { act, fireEvent, render } from '@testing-library/react-native';
 import { makeTestDb } from '@/data/__tests__/testDb';
 import type { Db } from '@/data/db';
-import { addItem, createList, OWNER_VERDICT, readListChecks, saveQuotes, saveVerdicts, verdictsFor } from '@/data/repos/shopping';
+import { addItem, createList, OWNER_VERDICT, readListChecks, saveQuotes, saveVerdicts, updateItem, verdictsFor } from '@/data/repos/shopping';
 import { priceVerdicts } from '@/data/schema';
 import { refreshListBest } from '@/services/shopping/listBest';
 import { EQUIVALENCE_VERSION } from '@/services/shopping/shoppingQuestions';
@@ -117,4 +117,34 @@ test('at large text the two answers stand under each other, each in a button as 
     spy.mockReturnValue(2);
     expect(await direction()).toBe('column');
   } finally { spy.mockRestore(); }
+});
+
+test('a product the owner said yes to says why it does not count once its shop has a pack with a size', async () => {
+  const none = { sizeNorm: null, unit: null };
+  const { r, tap } = await sheet([['ah', 'melk', 129, LITRE], ['lidl', 'pak', 99, none]], ['melk']);
+  await tap('This is it');
+  expect(r.getByText('pak · your answer: this is it')).toBeTruthy(); // it is Lidl's price
+  await saveQuotes(mockDb, [{ queryNorm: 'melk', storeKey: 'lidl', sourceId: 'lidl', kind: 'app', title: 'fles', ...LITRE, priceCents: 109, unitPriceCents: null, offerJson: null, url: null, fetchedAt: NOW.toISOString(), cachedAt: NOW.toISOString() }]);
+  await saveVerdicts(mockDb, [{ wantedNorm: 'melk', ...LITRE, store: 'lidl', titleNorm: 'fles', verdict: 'use', yes: 0.95, promptVersion: EQUIVALENCE_VERSION, judgedAt: NOW.toISOString() }]);
+  await r.unmount();
+  const client = testQueryClient();
+  const later = await render(withQueryClient(withSafeArea(<Sheet onClose={() => undefined} instant><ItemPrices listId={1} itemId={1} /></Sheet>), client));
+  await settleQueries(client);
+  expect(later.getByText('pak · your answer: this is it · not counted: size unknown')).toBeTruthy();
+});
+
+test('for an item in litres every size is compared, so a right pack that only costs more is not "another size"', async () => {
+  const { db, r } = await sheet([['ah', 'melk', 129, LITRE], ['ah', 'groot', 399, { sizeNorm: 2, unit: 'l' }]], ['melk']);
+  await saveVerdicts(db, [{ wantedNorm: 'melk', sizeNorm: 2, unit: 'l', store: 'ah', titleNorm: 'groot', verdict: 'use', yes: 0.95, promptVersion: EQUIVALENCE_VERSION, judgedAt: NOW.toISOString() }]);
+  await r.unmount();
+  const shown = async (unit: 'l' | null) => {
+    await updateItem(db, 1, { unit }, NOW);
+    const client = testQueryClient();
+    const s = await render(withQueryClient(withSafeArea(<Sheet onClose={() => undefined} instant><ItemPrices listId={1} itemId={1} /></Sheet>), client));
+    await settleQueries(client);
+    const seen = [s.queryAllByText('groot').length, s.queryAllByText('groot · not counted: other size').length];
+    await s.unmount();
+    return seen;
+  };
+  expect([await shown('l'), await shown(null)]).toEqual([[1, 0], [0, 1]]);
 });

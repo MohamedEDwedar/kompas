@@ -513,6 +513,33 @@ describe('the cheapest shop found for one item (S-61)', () => {
   });
 });
 
+// Re-review of step 8, point B (S-68): what no item's sheet may lean on, no other claim may either.
+describe('a pack of unknown content, for an item in kilos or litres', () => {
+  const litre = (store: string, cents: number, size = 1.5) => at(store, cents, { sizeNorm: size, unit: 'l' });
+  const o: Options = { unit: ['l'], qty: [4.5], usual: 'b' };
+  const said = (rows: Judged[][]) => { const m = model(rows, o); return { best: best(m), split: m.cheaper.split, one: m.cheaper.plans.one_store, item: m.items.get(1)!.named }; };
+  const bread = (a: number, b: number) => [at('a', a), at('b', b)];
+  test('no shop is the cheapest for the list: "COLA" for 0,72 counts as three bottles of 1,5 l, and nine of half a litre cost 6,48', () => {
+    const m = model([[sizeless('a', 72), litre('b', 163)], bread(139, 179)], o);
+    expect([m.totals.map((t) => [t.store, t.totalCents]), best(m), m.items.get(1)!.named]).toEqual([[['a', 355], ['b', 668]], null, false]);
+    expect(said([[litre('a', 72), litre('b', 163)], bread(139, 179)])).toMatchObject({ best: 'a', item: true });
+  });
+  test('nor because the other shop has such a pack: it can hold more than Kompas takes it for', () => {
+    expect(said([[sizeless('a', 400), litre('b', 163)], bread(179, 139)]).best).toBeNull(); // 12,00 and 1,79; one jug of 5 l would do for 4,00
+    expect(said([[litre('a', 400), litre('b', 163)], bread(179, 139)]).best).toBe('b');
+  });
+  test('nor are two shops or the plan cheaper, when the plan buys such a pack', () => {
+    const rows = (cola: Judged) => [[cola, litre('b', 163)], bread(139, 479), [at('a', 900), at('b', 400)]];
+    expect(said(rows(litre('a', 72)))).toMatchObject({ split: true });
+    expect(said(rows(sizeless('a', 72)))).toMatchObject({ split: false });
+    expect([said(rows(litre('a', 72)).slice(0, 2)).one, said(rows(sizeless('a', 72)).slice(0, 2)).one]).toEqual([true, false]); // beside b, the usual shop
+  });
+  test('one pack without a size, for an item that is not counted in litres, is still taken for half to twice the usual one (S-35)', () => {
+    const m = model([[sizeless('a', 72), sizeless('b', 163)], bread(500, 200), [at('a', 200), at('b', 700)]], { ...o, unit: [null], qty: [1] });
+    expect(m.cheaper.split).toBe(true); // 3,00 on the bread, whatever the cola holds
+  });
+});
+
 // Review of step 8, Important 1 (S-62): "Counted from now on" has to be true.
 describe('a yes is asked only where it makes the product the price of its shop (S-62)', () => {
   const kg = (store: string, cents: number, size: number, over: Partial<Quote> = {}) => at(store, cents, { sizeNorm: size, unit: 'kg', ...over });
@@ -533,6 +560,14 @@ describe('a yes is asked only where it makes the product the price of its shop (
     ['a pack without a size, where its price is of one too', [sizeless('a', 449), kg('b', 460, 0.5)], open(sizeless('a', 350)), true],
     ['a pack without a size, where the shop is only known from a receipt', [kg('a', 449, 0.5, { kind: 'receipt', sourceId: 'receipts' }), kg('b', 460, 0.5)], open(sizeless('a', 350)), true],
   ])('%s', (_what, rows, about, counts) => { expect(asked(rows, about)).toEqual([[counts], counts]); });
+  test.each([99, 94])('the same product from the shop\'s app for 0,99 and from the price file for %d is one question, and a yes makes the app\'s the price (S-69)', (cents) => {
+    const app = open(kg('a', 99, 0.5, { title: 'pak' })), file = open(kg('a', cents, 0.5, { title: 'pak', kind: 'file', sourceId: 'checkjebon', fetchedAt: '2026-10-03T08:00:00.000Z' }));
+    for (const two of [[app, file], [file, app]]) {
+      expect(model([[kg('a', 129, 0.5), ...two]]).items.get(1)!.asks).toEqual([{ quote: app.quote, cents: 99, counts: true }]);
+      const yes = model([[kg('a', 129, 0.5), ...two.map((j) => ({ ...j, verdict: 'use' as const }))]]).items.get(1)!;
+      expect(yes.best!.chosen).toBe(app.quote);
+    }
+  });
 });
 
 describe('which plan the owner is offered first', () => {

@@ -23,7 +23,8 @@ test('the words under the total never push the name away: they take 45 % at the 
   const [head, text, total] = await styles();
   expect([head.flexWrap, text.flexBasis, text.flexShrink, total.maxWidth, total.flexShrink]).toEqual(['wrap', 88, 1, '45%', 1]);
   spy.mockReturnValue(2);
-  try { expect((await styles())[1].flexBasis).toBe(176); } finally { spy.mockRestore(); } // 40 for the tile, 176, and up to 45 % of 340: more than a line holds
+  // under the name it has the whole line, so that no amount breaks in two (re-review, point C)
+  try { const big = await styles(); expect([big[1].flexBasis, big[2].maxWidth]).toEqual([176, '100%']); } finally { spy.mockRestore(); } // 40 for the tile, 176, and up to 45 % of 340: more than a line holds
 });
 
 test('in Arabic a Latin list name stays left-to-right, an Arabic one is left alone', async () => {
