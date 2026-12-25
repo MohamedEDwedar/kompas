@@ -21,7 +21,7 @@ def norm(s):
 
 class Node:
     def __init__(self, el):
-        a = el.attrib
+        a, self.el = el.attrib, el
         self.text, self.desc, self.id = norm(a.get('text')), norm(a.get('content-desc')), a.get('resource-id', '')
         self.cls, self.pkg = a.get('class', ''), a.get('package', '')
         self.checked = a.get('checked') == 'true'
@@ -40,6 +40,11 @@ class Screen(list):
         """The smallest match: a row carries its own texts joined as a description, the text itself lies inside it."""
         hits = [n for n in self if n.area > 0 and n.is_(**want)]
         return min(hits, key=lambda n: n.area) if hits else None
+
+    def within(self, node):
+        """What lies in `node`. Not by place or order: the page behind a sheet is in the dump too, after the sheet."""
+        own = {id(e) for e in node.el.iter()}
+        return [n for n in self if id(n.el) in own]
 
     def texts(self):
         return {t for n in self if n.pkg == PKG for t in (n.text, n.desc) if t}

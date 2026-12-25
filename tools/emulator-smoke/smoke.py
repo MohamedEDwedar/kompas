@@ -143,8 +143,7 @@ class Run:
         for _ in range(6):
             s = d.dump()
             panel = s.find(id='sheet-panel')
-            # Only what the panel holds: it is drawn last, and the page behind it is in the dump too.
-            inside = [n for n in s[s.index(panel):] if n.pkg == PKG and n.text and panel.y1 <= n.cy <= panel.y2]
+            inside = [n for n in s.within(panel) if n.pkg == PKG and n.text and panel.y1 <= n.cy <= panel.y2]
             for n in inside:
                 if AMOUNT.match(n.text):
                     label = [m.text for m in sorted(inside, key=lambda m: m.x1) if m is not n and not AMOUNT.match(m.text) and m.y1 < n.cy < m.y2 and m.x1 < n.x1]
