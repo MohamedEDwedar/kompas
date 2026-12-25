@@ -11,9 +11,9 @@ const set = (...words: string[]) => new Set(words.map(fold));
 /** Each word → the number of its row. */
 const rows = (...r: string[][]) => new Map(r.flatMap((words, i) => words.map((w) => [fold(w), i] as const)));
 
-const WEEKDAYS = rows( // Sunday first, like Date.getUTCDay
-  ['sunday', 'zondag', 'الأحد'], ['monday', 'maandag', 'الاثنين'], ['tuesday', 'dinsdag', 'الثلاثاء'], ['wednesday', 'woensdag', 'الأربعاء'],
-  ['thursday', 'donderdag', 'الخميس'], ['friday', 'vrijdag', 'الجمعة'], ['saturday', 'zaterdag', 'السبت'],
+const WEEKDAYS = rows( // a week starts on Monday
+  ['monday', 'maandag', 'الاثنين'], ['tuesday', 'dinsdag', 'الثلاثاء'], ['wednesday', 'woensdag', 'الأربعاء'], ['thursday', 'donderdag', 'الخميس'],
+  ['friday', 'vrijdag', 'الجمعة'], ['saturday', 'zaterdag', 'السبت'], ['sunday', 'zondag', 'الأحد'],
 );
 const MONTHS = rows(
   ['january', 'januari', 'jan', 'يناير'], ['february', 'februari', 'feb', 'فبراير'], ['march', 'mar', 'maart', 'mrt', 'مارس'], ['april', 'apr', 'أبريل'],
@@ -25,11 +25,11 @@ const TOMORROW = set('tomorrow', 'morgen', 'غدا');
 const WEEK = set('week', 'الأسبوع');
 const MONTH = set('month', 'maand', 'الشهر');
 const WEEKEND_AR = new RegExp(`(?:${fold('عطلة')} )?${fold('نهاية الأسبوع')}`);
-/** "Next Saturday" is a week after "this Saturday". */
-const NEXT = set('next', 'volgende', 'volgend', 'القادم', 'القادمة', 'المقبل', 'المقبلة');
-/** "Komende zaterdag" is the first one after today; with a week or a month it says what "next" does. */
-const COMING = set('coming', 'komende', 'komend', 'aankomende', 'aankomend', 'aanstaande', 'aanstaand');
-const FILLER = set('this', 'on', 'in', 'the', 'of', 'op', 'dit', 'deze', 'de', 'هذا', 'هذه', 'يوم', 'في', 'من');
+// With a week or a month all three say the next one. With a weekday (rulings C-5, C-6) they differ:
+const NEXT = set('next', 'volgende', 'volgend'); // that day in next week
+const COMING = set('coming', 'komende', 'komend', 'aankomende', 'aankomend', 'aanstaande', 'aanstaand'); // the first one from today on, as without it
+const NEXT_AR = set('القادم', 'القادمة', 'المقبل', 'المقبلة'); // the first one after today
+const FILLER = set('this', 'on', 'in', 'at', 'the', 'of', 'op', 'dit', 'deze', 'de', 'het', 'هذا', 'هذه', 'يوم', 'في', 'من');
 
 /** The day as written, today or not, or null. Every day of the calendar goes through parseEndDate, the reader of the app's other date fields. */
 function readDay(text: string, today: string): string | null {
@@ -45,27 +45,32 @@ function readDay(text: string, today: string): string | null {
   }
 
   const tokens = words.split(/[\s./-]+/).filter(Boolean);
-  const core = tokens.filter((w) => !NEXT.has(w) && !COMING.has(w));
+  const core = tokens.filter((w) => !NEXT.has(w) && !COMING.has(w) && !NEXT_AR.has(w));
   const modifiers = tokens.length - core.length;
   if (modifiers > 1) return null;
-  const next = tokens.some((w) => NEXT.has(w));
-  // `first`: the days from today to the one this week has. "Next" is a week later, "coming" is after today.
-  const ahead = (first: number) => addDays(today, Math.max(0, first + (next || (modifiers > 0 && first <= 0) ? 7 : 0)));
+  const has = (words: Set<string>) => tokens.some((w) => words.has(w));
 
   if (core.length === 1) {
     const [word] = core;
-    const weekday = new Date(`${today}T00:00:00Z`).getUTCDay();
+    const weekday = (new Date(`${today}T00:00:00Z`).getUTCDay() + 6) % 7; // 0 Monday … 6 Sunday
     if (!modifiers && TODAY.has(word)) return today;
     if (!modifiers && TOMORROW.has(word)) return addDays(today, 1);
     if (modifiers && WEEK.has(word)) return addDays(today, 7);
     if (modifiers && MONTH.has(word)) return monthlyOn(y, m + 1, 1);
-    if (word === 'weekend') return ahead(weekday === 0 ? -1 : 6 - weekday); // its Saturday; on Sunday that was yesterday, so this weekend is today
-    if (WEEKDAYS.has(word)) return ahead((WEEKDAYS.get(word)! - weekday + 7) % 7);
+    if (word === 'weekend') { // its Saturday; on Sunday that was yesterday, so this weekend is today. "Komend weekend" is after today
+      const saturday = 5 - weekday;
+      return addDays(today, Math.max(0, saturday + (has(COMING) ? (saturday <= 0 ? 7 : 0) : modifiers * 7)));
+    }
+    if (WEEKDAYS.has(word)) {
+      const thisWeek = WEEKDAYS.get(word)! - weekday; // the days from today to that day of this week, below zero when it has passed
+      if (has(NEXT)) return addDays(today, thisWeek + 7);
+      return addDays(today, thisWeek > 0 || (thisWeek === 0 && !has(NEXT_AR)) ? thisWeek : thisWeek + 7);
+    }
   }
 
   const months = core.filter((w) => MONTHS.has(w));
   const years = core.filter((w) => /^\d{4}$/.test(w));
-  const days = core.filter((w) => /^\d{1,2}(st|nd|rd|th|e)?$/.test(w));
+  const days = core.filter((w) => /^\d{1,2}(st|nd|rd|th|e|ste|de)?$/.test(w));
   if (months.length !== 1 || years.length > 1 || days.length > 1 || 1 + years.length + days.length !== core.length) return null;
   if (modifiers && years.length + days.length) return null;
   const month = MONTHS.get(months[0])! + 1;
@@ -77,8 +82,8 @@ function readDay(text: string, today: string): string | null {
 
 /**
  * `on`: the day to answer for; a day that has passed stays as it was typed (the answer then starts today). Only an empty field is understood
- * without a day. Not understood is no answer (P-7): look at `understood` before `on`, because no day otherwise means this period.
- * `tooFar`: the day that was read, further than a year from `today`: no answer either, and `on` does not hold it.
+ * without a day, and no day means this period. Not understood is no answer (P-7), so there is no `on` to read (C-9).
+ * `tooFar`: the day that was read, further than a year from `today`: no answer either.
  */
 export type When = { understood: true; on: string | null } | { understood: false; tooFar?: string };
 

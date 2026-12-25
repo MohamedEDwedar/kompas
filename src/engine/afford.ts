@@ -34,32 +34,41 @@ export function budgetHalf(p: AffordPeriod, cents: number): BudgetHalf {
   return fits ? { ...sum, budgetFits: true } : { ...sum, budgetFits: false, because: remainingCents < 0 ? 'below_zero' : 'tight' };
 }
 
-/** The same amount every payday from `startsOn`; with the one of `readyOn` the price is reached (the last one may be less). */
+/** The same amount every payday from `startsOn`, but for the last one: on `readyOn` comes `lastCents`, what is then still missing. */
 export interface SavingPlan { perPeriodCents: number; periods: number; lastCents: number; startsOn: string; readyOn: string }
 
 /**
- * Whole euros a period, never more than half of the poorest of `later`, the coming periods in order. Null when no plan is possible: nothing
- * to spare in one of them, or more than PLAN_MAX_PERIODS. It knows no period after the last of `later`.
+ * The shortest plan of equal amounts in whole euros that takes no more than half of any period it runs through (ruling C-7). `later`: the coming
+ * periods in order, up to PLAN_MAX_PERIODS of them. The plan ends within them: about a period it does not know it promises nothing. Null: no such plan.
  */
 export function savingPlan(cents: number, later: readonly AffordPeriod[], payday: number): SavingPlan | null {
-  if (!later.length) return null;
-  const room = Math.floor((Math.min(...later.map((p) => p.leftCents)) * (1 - KEEP_FRACTION)) / 100) * 100;
-  if (!(cents > 0 && room > 0)) return null;
-  const periods = Math.ceil(cents / room);
-  if (periods > PLAN_MAX_PERIODS) return null;
-  const startsOn = later[0].start;
-  const [y, m] = startsOn.split('-').map(Number);
-  // From the payday itself, not from startsOn: with payday 31 a period starts on 30 Sep and the next amount comes on 31 Oct.
-  return { perPeriodCents: Math.ceil(cents / (periods * 100)) * 100, periods, lastCents: 0, startsOn, readyOn: monthlyOn(y, m + periods - 1, payday) };
+  if (!(cents > 0)) return null;
+  let poorest = Infinity;
+  for (let periods = 1; periods <= Math.min(PLAN_MAX_PERIODS, later.length); periods++) {
+    poorest = Math.min(poorest, later[periods - 1].leftCents);
+    const room = Math.floor((poorest * (1 - KEEP_FRACTION)) / 100) * 100;
+    if (!(room > 0)) return null;
+    if (periods * room < cents) continue;
+    const perPeriodCents = Math.ceil(cents / (periods * 100)) * 100;
+    const startsOn = later[0].start;
+    const [y, m] = startsOn.split('-').map(Number);
+    // From the payday itself, not from startsOn: with payday 31 a period starts on 30 Sep and the next amount comes on 31 Oct.
+    return { perPeriodCents, periods, lastCents: cents - (periods - 1) * perPeriodCents, startsOn, readyOn: monthlyOn(y, m + periods - 1, payday) };
+  }
+  return null;
 }
 
 export type SplitChoice = { mode: 'equal' } | { mode: 'income' } | { mode: 'custom'; yourCents: number };
 export interface AffordSplit { me: string; members: { id: string; splitIncomeCents: number | null }[] }
 
-/** Your part of a shared thing, for the budget (you pay all of it at the till). The whole amount when there is nobody to share with. You are the payer, so you take an odd cent. */
+/**
+ * Your part of a shared thing, for the budget (you pay all of it at the till). The whole amount when there is nobody to share with. You are the
+ * payer, so you take an odd cent. `fellBack`: by income was asked, an income is missing, and this is half; the answer must say so (C-3).
+ */
 export function yourShare(fullCents: number, choice: SplitChoice | null, split: AffordSplit | null): { cents: number; fellBack: boolean } {
   if (!choice || !split || split.members.length < 2 || !split.members.some((m) => m.id === split.me)) return { cents: fullCents, fellBack: false };
   if (choice.mode === 'custom') return { cents: Math.min(fullCents, Math.max(0, Math.round(choice.yourCents))), fellBack: false };
   const incomes = Object.fromEntries(split.members.map((m) => [m.id, m.splitIncomeCents]));
-  return { cents: shareOf(fullCents, { mode: choice.mode }, split.members.map((m) => m.id), incomes, split.me).shares.get(split.me) ?? fullCents, fellBack: false };
+  const { shares, fellBack } = shareOf(fullCents, { mode: choice.mode }, split.members.map((m) => m.id), incomes, split.me);
+  return { cents: shares.get(split.me) ?? fullCents, fellBack };
 }
