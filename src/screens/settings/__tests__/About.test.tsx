@@ -30,7 +30,7 @@ test('demo mode shows the prototype fixture version and the privacy note', async
   useSession.setState({ lang: 'en', demo: true, theme: 'light' });
   const { getByText } = await render(<About />);
   expect(getByText('0.1 (build 42)')).toBeTruthy();
-  expect(getByText('Your data stays on your phone.')).toBeTruthy();
+  expect(getByText('Your data is stored on this phone, not on a server of Kompas.')).toBeTruthy();
 });
 
 test('outside demo mode, the version reads the real app config instead of the fixture', async () => {

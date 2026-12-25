@@ -67,6 +67,7 @@ async function world(o: { step: boolean; key?: boolean }) {
   await seedTaxonomy(db);
   await setTaskConfig(db, 'default', { providerId: 'deepseek', baseUrl: 'https://x/v1', model: 'm' });
   await setSetting(db, 'payday', 25);
+  if (o.key) await setSetting(db, 'translate.keyState', 'works');
   await db.insert(shareMembers).values({ id: 'a', name: 'Noor', color: 'c1', publicKey: 'k', joinedAt: 't' });
   const connectionId = await insertConnection(db, { aggregator: 'fake', aspspName: 'ABN AMRO', aspspCountry: 'NL', validUntil: '2027-01-01T00:00:00Z', sessionIdRef: 's' });
   await db.insert(accounts).values({ provider: 'fake', externalId: 'acct-1', iban: 'NL00ABNA0000000001', name: 'Betaalrekening', connectionId, createdAt: 't' });

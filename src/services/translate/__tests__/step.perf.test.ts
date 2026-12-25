@@ -34,12 +34,16 @@ async function settled(w: World): Promise<void> {
   throw new Error('the step never comes to an end');
 }
 
+/** A test worked with the key; whether there is one, the keystore says. */
+const works = (w: World): World => { w.raw.prepare("insert into settings (key, value, updated_at) values ('translate.keyState', '\"works\"', 't')").run(); return w; };
+
 let seed: PerfSeed;
 beforeAll(async () => {
   seed = await buildPerfSeed();
   // Transfers with a free text, some with the same words, and an owner whose lines have no products (no model is set up).
   const row = seed.raw.prepare(`insert into transactions (account_id, booking_date, amount_cents, description_raw, counterparty_name, counterparty_iban, merchant_key, source, dedupe_hash, created_at) values (1, ?, -1000, ?, ?, 'NL44RABO0123456789', 'iban:NL44RABO0123456789', 'camt', ?, 't')`);
   seed.raw.transaction(() => { for (let i = 0; i < 120; i++) row.run(`2026-09-${String(1 + (i % 28)).padStart(2, '0')}`, `SEPA Overboeking · Omschrijving: Contributie ${['januari', 'februari', 'oktober'][i % 3]} lidnummer ${1000 + i}`, i % 4 ? 'Vereniging Zuid' : 'Kees Voorbeeld', `t${i}`); })();
+  works(seed);
   seed.raw.prepare("update receipt_items set product_id = null where receipt_id in (select id from receipts where purchased_at >= '2026-08-24')").run();
 }, 120_000);
 beforeEach(() => { mockKeys.clear(); });
@@ -49,7 +53,7 @@ test('without a key: not one statement', async () => {
 });
 test('with a key and nothing in the database: at most 8 statements', async () => {
   mockKeys.set('google-translate', 'G-KEY');
-  const n = (await statements(makeTestDb())).length;
+  const n = (await statements(works(makeTestDb()))).length;
   say('empty database', { statements: n });
   expect(n).toBeLessThanOrEqual(8);
 });

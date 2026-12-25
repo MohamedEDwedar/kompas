@@ -12,7 +12,7 @@ jest.mock('@/integrations/llm/secrets', () => ({
   setApiKey: async (id: string, key: string | null) => { if (key) mockKeys.set(id, key); else mockKeys.delete(id); },
 }));
 import { packed, send, testKey, type Outgoing } from '../gate';
-import { keyRefused, setKeyRefused } from '../keys';
+import { keyState, setKeyState } from '../keys';
 import { prepare, toWire } from '../mask';
 import { addChars, charsThisMonth } from '../usage';
 
@@ -33,6 +33,7 @@ async function ready() {
   mockKeys.clear();
   for (const id of ['google-translate', 'typesafe', 'deepseek']) mockKeys.set(id, `key-of-${id}`);
   await setTaskConfig(db, 'default', { providerId: 'deepseek', baseUrl: 'https://x/v1', model: 'm' });
+  await setKeyState(db, 'works');
   return db;
 }
 type Item = Outgoing & { machine: string };
@@ -58,15 +59,18 @@ test('what each of the three receives', async () => {
 });
 
 describe.each(RECEIVERS)('to %s', (to) => {
-  test('without a saved key, with a refused key, or "As received": no request', async () => {
+  test('without a saved key, with a refused one, with one no test worked with, or "As received": no request', async () => {
     const db = await ready();
     const p = peers();
     mockKeys.delete('google-translate');
     expect(await sendTo(db, to, [text('Huur september')], p.f)).toEqual({ stop: 'no-key', withheld: [], answers: [null] });
     mockKeys.set('google-translate', 'k');
-    await setKeyRefused(db, true);
+  await setKeyState(db, 'works');
+    await setKeyState(db, 'refused');
     expect((await sendTo(db, to, [text('Huur september')], p.f)).stop).toBe('no-key');
-    await setKeyRefused(db, false);
+    await setKeyState(db, 'new');
+    expect((await sendTo(db, to, [text('Huur september')], p.f)).stop).toBe('no-key');
+    await setKeyState(db, 'works');
     await setSetting(db, 'translate.mode', 'original');
     expect((await sendTo(db, to, [text('Huur september')], p.f)).stop).toBe('as-received');
     expect(p.requests()).toBe(0);
@@ -158,13 +162,13 @@ describe('Google: costs and refusals', () => {
     expect((await send(db, 'google', one, o(offline))).stop).toBe('network');
     expect((await send(db, 'google', one, o(peers({ google: { status: 403, message: 'Daily Limit Exceeded' } }).f))).stop).toBe('rate-limit');
     expect((await send(db, 'google', one, o(peers({ google: { status: 400, message: 'Invalid Value' } }).f))).stop).toBe('bad-reply');
-    expect([await charsThisMonth(db, NOW), await keyRefused(db)]).toEqual([0, false]);
+    expect([await charsThisMonth(db, NOW), await keyState(db)]).toEqual([0, 'works']);
   });
   test('a refused key is remembered, and then nothing goes to anyone', async () => {
     const db = await ready();
     const p = peers({ google: { status: 403, message: 'API key not valid.' } });
     expect((await send(db, 'google', one, o(p.f))).stop).toBe('auth');
-    expect(await keyRefused(db)).toBe(true);
+    expect(await keyState(db)).toBe('refused');
     for (const to of RECEIVERS) expect((await sendTo(db, to, one, p.f)).stop).toBe('no-key');
     expect(p.requests()).toBe(1);
   });
@@ -227,6 +231,7 @@ test('M10: when the counter cannot be written, the answer that was paid for is k
   const { raw, db } = makeTestDb();
   mockKeys.clear();
   mockKeys.set('google-translate', 'k');
+  await setKeyState(db, 'works');
   log.clear();
   const p = peers({ google: { translate: (h) => { raw.exec('alter table settings rename to settings_gone'); return h.replace('Huur september', 'Rent September'); } } });
   const r = await send(db, 'google', [text('Huur september')], { target: 'en', now: NOW, fetchImpl: p.f });

@@ -14,7 +14,7 @@ jest.mock('@/integrations/llm/secrets', () => ({
   setApiKey: async (id: string, key: string | null) => { if (key) mockKeys.set(id, key); else mockKeys.delete(id); },
 }));
 import { keyOf, needsSending, repolishFlagged, translateTexts, type FlowItem, type FlowOpts } from '../flow';
-import { keyRefused } from '../keys';
+import { keyState, setKeyState } from '../keys';
 import { prepare, restore } from '../mask';
 import { addChars, charsThisMonth } from '../usage';
 
@@ -40,6 +40,7 @@ function peers(fakes: Fakes = {}, topic = 'housing') {
 async function setup(has: { google?: boolean; jev?: boolean; model?: boolean } = {}) {
   const { db } = makeTestDb();
   mockKeys.clear();
+  await setKeyState(db, 'works');
   if (has.google !== false) mockKeys.set('google-translate', 'G-KEY');
   if (has.jev) mockKeys.set('typesafe', 'T-KEY');
   if (has.model) { mockKeys.set('deepseek', 'M-KEY'); await setTaskConfig(db, 'default', { providerId: 'deepseek', baseUrl: 'https://x/v1', model: 'm' }); }
@@ -234,7 +235,7 @@ describe('no key, "As received", refusals: nothing is sent or stored', () => {
     const { db, store } = await setup();
     const p = peers({ google: { status } });
     expect(await translateTexts(db, [bank(RENT), bank('Huur januari')], opts(store, p.f))).toMatchObject({ handled: 0, stored: 0, stop });
-    expect([p.sent(), store.rows, await charsThisMonth(db, NOW), await keyRefused(db)]).toEqual([[1, 0, 0], [], 0, status === 403]);
+    expect([p.sent(), store.rows, await charsThisMonth(db, NOW), await keyState(db)]).toEqual([[1, 0, 0], [], 0, status === 403 ? 'refused' : 'works']);
   });
 });
 

@@ -30,7 +30,7 @@ async function setup(o: { key?: boolean; model?: boolean } = {}) {
   const made = makeTestDb();
   const { db } = made;
   mockKeys.clear();
-  if (o.key !== false) mockKeys.set('google-translate', 'G-KEY');
+  if (o.key !== false) { mockKeys.set('google-translate', 'G-KEY'); await setSetting(db, 'translate.keyState', 'works'); }
   if (o.model) { mockKeys.set('deepseek', 'M-KEY'); await setTaskConfig(db, 'default', { providerId: 'deepseek', baseUrl: 'https://x/v1', model: 'm' }); }
   const accountId = await upsertAccount(db, { iban: 'NL00ABNA0000001234', provider: 'camt', currency: 'EUR' });
   let n = 0;
@@ -59,7 +59,7 @@ describe('the switch', () => {
     spy.mockRestore();
     expect([sent(), await sources(), await stored(), await db.select().from(llmCalls)]).toEqual([[0, 0], [null], [], []]);
   });
-  test.each([['a refused key', 'translate.keyRefused', true], ['"As received"', 'translate.mode', 'original'], ['a list of names nobody can read', 'translate.names', 7]])('%s: the same, and the rows are looked at again later', async (_name, key, value) => {
+  test.each([['a refused key', 'translate.keyState', 'refused'], ['a key no test worked with', 'translate.keyState', 'new'], ['"As received"', 'translate.mode', 'original'], ['a list of names nobody can read', 'translate.names', 7]])('%s: the same, and the rows are looked at again later', async (_name, key, value) => {
     const { db, tx, run, sources, stored, sent } = await setup({ model: true });
     await tx('Huur januari');
     await setSetting(db, key, value);

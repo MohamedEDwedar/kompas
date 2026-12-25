@@ -98,9 +98,11 @@ test('renaming, restoring and leaving keep every name', async () => {
 });
 
 // S-41: the backup is older than what this phone says about its own key, and the key is still in the keystore here.
-test.each<[what: string, before: Record<string, unknown>, here: Record<string, unknown>, after: [mode: unknown, refused: unknown]]>([
-  ['"As received" and a refused key stay', {}, { 'translate.mode': 'original', 'translate.keyRefused': true }, ['original', true]],
-  ['a key that works here is not refused because it once was', { 'translate.keyRefused': true }, {}, [null, false]],
+test.each<[what: string, before: Record<string, unknown>, here: Record<string, unknown>, after: [mode: unknown, keyState: unknown]]>([
+  ['"As received" and a refused key stay', {}, { 'translate.mode': 'original', 'translate.keyState': 'refused' }, ['original', 'refused']],
+  ['a key that works here is not refused because it once was', { 'translate.keyState': 'refused' }, { 'translate.keyState': 'works' }, [null, 'works']],
+  ['a key no test worked with here does not count as one because another did', { 'translate.keyState': 'works' }, { 'translate.keyState': 'new' }, [null, 'new']],
+  ['nor does one of a phone that says nothing of it', { 'translate.keyState': 'works' }, {}, [null, null]],
   ['"As received" of the backup stays too', { 'translate.mode': 'original' }, { 'translate.mode': 'mine' }, ['original', null]],
   ['a phone that never translated has nothing of it', {}, {}, [null, null]],
 ])('restoring: %s', async (_what, before, here, after) => {
@@ -113,5 +115,5 @@ test.each<[what: string, before: Record<string, unknown>, here: Record<string, u
   for (const k of Object.keys(before)) await db.delete(settings).where(eq(settings.key, k));
   for (const [k, v] of Object.entries(here)) await setSetting(db, k, v);
   await restoreBackup(db, backup.uri, 'pw');
-  expect([await getSetting(db, 'translate.mode'), await getSetting(db, 'translate.keyRefused')]).toEqual(after);
+  expect([await getSetting(db, 'translate.mode'), await getSetting(db, 'translate.keyState')]).toEqual(after);
 });
