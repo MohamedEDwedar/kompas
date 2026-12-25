@@ -1,6 +1,6 @@
 import { inArray } from 'drizzle-orm';
 import type { Db } from '@/data/db';
-import { cachedQuotesFor, clearPlanned, getList, listItems, pastProductsFor, setPlanned, setPlannedDays, standingCheck, updateList, usualSizes, type ItemRow, type List, type Outcome } from '@/data/repos/shopping';
+import { cachedQuotesFor, chosenByHand, clearPlanned, getList, listItems, pastProductsFor, setPlanned, setPlannedDays, standingCheck, updateList, usualSizes, type ItemRow, type List, type Outcome } from '@/data/repos/shopping';
 import { products } from '@/data/schema';
 import { shopTotals, splitSaving, sureSaving, type ShopTotal } from '@/engine/basketTotals';
 import { crossCheck, type CheckState } from '@/engine/crossCheck';
@@ -11,7 +11,7 @@ import type { PriceKind, Quote } from '@/engine/priceTypes';
 import { priceStoreOf } from '@/integrations/prices';
 import config from '../../../config/prices.json';
 import { readVerdicts, type Judged } from './equivalence';
-import { basisOf, pickPerSource, type Pack, type Wanted } from './packs';
+import { basisOf, pickPerSource, wantedSize, type Pack, type Wanted } from './packs';
 import { listPriceStores, toQuote } from './priceCheck';
 import { addDays, amsterdamDay } from '@/lib/dateMath';
 import { itemNorm } from '@/normalise/item';
@@ -58,6 +58,8 @@ type Way = keyof Cost;
 const range = (c: Cost, way: Way): Limits => { const cents = c[way]; return cents != null ? { low: cents, high: cents } : { low: Math.floor(c.packs / 2), high: c.packs * 2 }; };
 /** Whether another product of the shop can be the cheaper one: at the till and for as much (S-36). One that is only a smaller pack would never be the shop's price. */
 const cheaper = (x: Cost, than: Cost): boolean => x.packs < than.packs && range(x, 'perUnit').low < range(than, 'perUnit').high;
+/** Whether it surely is, in all three ways. A product of which nobody knows what is in it never is. */
+const costsLess = (x: Cost, than: Cost): boolean => x.shown < than.shown && x.packs < than.packs && x.perUnit != null && than.perUnit != null && x.perUnit < than.perUnit;
 
 export function buildPriceModel(items: { id: number; qty: number; unit?: Quote['unit'] }[], judged: Map<number, Judged[]>, usualKey: string | null, shoppingDay: string, wanted?: Map<number, Wanted>, o: { whole?: boolean; /** False: the check left a question open, so nothing is named (S-21). */ complete?: boolean; /** item -> the shops no guess may be made for */ blocked?: ReadonlyMap<number, ReadonlySet<string>>; /** Items whose product the owner chose by hand. */ byHand?: ReadonlySet<number> } = {}): PriceModel {
   const whole = o.whole ?? SHOW_WHOLE_LIST;
@@ -75,13 +77,21 @@ export function buildPriceModel(items: { id: number; qty: number; unit?: Quote['
     const basis = whole ? basisOf(want, counted.flatMap((c) => c.all), (q) => costOf({ ...q, offer: undefined }, qty, unit, shoppingDay, null).packs) : null;
     const compared = (q: Quote): boolean => !basis || basis.counts(q);
     const cost = (q: Quote) => costOf(q, qty, unit, shoppingDay, basis?.pack ?? null);
+    // The owner's own choice goes before S-39: with a usual size, a size in the words on the list or a product chosen by hand, another size is never the price.
+    const keepsSize = !!o.byHand?.has(id) || (want != null && wantedSize(want) != null);
+    /** What a shop is priced on (S-39): not the pack nearest to the size when it has a right one that costs less in every way; of several the one that costs least for as much. */
+    const cheapestPack = (q: Quote, all: Quote[]): Quote => {
+      const own = cost(q);
+      return all.filter((x) => x.sourceId === q.sourceId && (!keepsSize || x.sizeNorm === q.sizeNorm) && costsLess(cost(x), own)).sort((a, b) => cost(a).perUnit! - cost(b).perUnit!)[0] ?? q;
+    };
     // A product nobody judged yet can be the shop's cheapest (S-22), or the one it is not known to have.
     const unjudged = whole ? verdicts.filter((j) => j.unjudged && compared(j.quote)).map((j) => ({ store: j.quote.store, cost: cost(j.quote) })) : [];
     const lines: StoreLine[] = [];
     const rows: { store: string; cost: Cost; plain: Cost; rest: Cost[] }[] = []; // the whole-list form: the line, the same without an offer, and what else the shop has that could be cheaper
     const notPicked: Quote[] = []; // counted products of a store that are not its pick, or of another size: shown as alternatives
     for (const { store, all } of counted) {
-      const quotes = pickPerSource(all.filter(compared), basis?.pack ?? want);
+      const right = all.filter(compared), nearest = pickPerSource(right, basis?.pack ?? want);
+      const quotes = whole ? nearest.map((q) => cheapestPack(q, right)) : nearest;
       const spare = all.filter((q) => !quotes.includes(q));
       notPicked.push(...spare);
       const c = crossCheck(quotes);
@@ -94,8 +104,9 @@ export function buildPriceModel(items: { id: number; qty: number; unit?: Quote['
       }
       const { line, ...own } = cost(c.chosen);
       lines.push({ ...base, cents: own.shown, ...line });
-      // So can one that counts but has not quite the size.
-      const others = [...unjudged.filter((u) => u.store === store).map((u) => u.cost), ...spare.filter(compared).map(cost)];
+      // So can one that counts and is not the price: the usual size is kept, nobody knows what is in it, or only the price file has it (an older price of a pack the app gave as well says nothing).
+      const replaced = (q: Quote) => q.kind === 'file' && all.some((x) => x.kind === 'app' && itemNorm(x.title) === itemNorm(q.title) && x.unit === q.unit && x.sizeNorm === q.sizeNorm);
+      const others = [...unjudged.filter((u) => u.store === store).map((u) => u.cost), ...right.filter((q) => q !== c.chosen && !replaced(q)).map(cost)];
       rows.push({ store, cost: own, plain: cost({ ...c.chosen, offer: undefined }), rest: others.filter((x) => cheaper(x, own)) });
     }
     const priced = new Set(lines.map((l) => l.store));
@@ -224,7 +235,9 @@ export async function listPriceModel(db: Db, list: List, now: Date, usual: () =>
   const judged = await readVerdicts(db, wanted, found);
   const blocked = whole ? await pastPrices(db, listPriceStores(list.storeKeys), wanted, kept, found, sinceOf(now)) : new Map<number, Set<string>>();
   for (const [store, ids] of Object.entries(outcome.failed)) for (const id of ids) blocked.set(id, new Set([...(blocked.get(id) ?? []), store]));
-  const model = buildPriceModel(items.map((i) => ({ id: i.id, qty: i.qty, unit: i.unit })), judged, await usual(), buyingDay(list.shoppingDay, today), wanted, { whole, complete: outcome.complete, blocked });
+  const picked = whole ? await chosenByHand(db, [...new Set(items.flatMap((i) => (i.productId != null ? [i.productId] : [])))]) : new Set<number>();
+  const byHand = new Set(items.filter((i) => i.productId != null && picked.has(i.productId)).map((i) => i.id));
+  const model = buildPriceModel(items.map((i) => ({ id: i.id, qty: i.qty, unit: i.unit })), judged, await usual(), buyingDay(list.shoppingDay, today), wanted, { whole, complete: outcome.complete, blocked, byHand });
   if (last) model.totals = model.totals.map((t) => ({ ...t, best: t.best && t.store === last.check.best?.store }));
   return { items, askedAt, model };
 }

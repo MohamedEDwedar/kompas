@@ -113,8 +113,14 @@ Checkjebon file; equivalence, offers, cross-check, three plans). Docs: `docs/sto
 Jumbo answer, names and size picks are right, plans choose the fewest stops; l1/e1 recorded on the phone (jev-1.13.0). The
 visual gate passes for every shopping frame and sheet in en/nl/ar. Owner-gated and still open: one Lidl Plus coupon activated
 in the Lidl Plus app, to see the "activate" hint disappear on a real coupon.
-Known and left as it is (C11): an item of "10 st" eggs is counted as ten packs of eggs, at every shop alike, so its amounts and what is
-saved on it are ten times too high. Kilos and litres are counted by what is in the pack.
+Known and left as it is (C11):
+- An item of "10 st" eggs is counted as ten packs of eggs, at every shop alike, so its amounts and what is saved on it are ten times too
+  high. Kilos and litres are counted by what is in the pack.
+- When the usual size is 800 g and every shop sells its bread "per stuk", there is no price by weight to hold the loaves against: bread is
+  left out for every shop alike.
+- "12 plakjes" beside "150 g" is another unit, so the two are not compared. Only a single piece is held against a weight.
+- Receipts and the words on a list do not know the sizes in rolls, washes, tablets and slices ("TOILETPAPIER 8 ROLLEN" has no size): the
+  reading of a name also makes the key under which it is remembered.
 
 ## Household sharing S1 (merged, #46)
 Serverless, end-to-end encrypted sharing of lists, wishes, purchases, goals and owner-typed to-dos: household, pairing by QR and

@@ -61,7 +61,7 @@ export function basisOf(want: Wanted | undefined, counted: Quote[], till: (q: Qu
  * Which of one store's counted quotes is its price for the item, per source. A size wanted: the closest of the same unit,
  * then the cheapest. No size (or none comparable): the median-sized quote of the most common unit, the cheaper on a tie;
  * quotes without a size only when none has one. Never the cheapest outright (always the smallest pack) nor the lowest unit
- * price (the biggest). crossCheck then compares the sources on those picks.
+ * price (the biggest). In the whole-list form a pack that costs less in every way goes before it (S-39, prices.ts). crossCheck then compares the sources on those picks.
  * ponytail: the median pack stands for "the usual size"; a per-category default size (a litre of milk, a dozen eggs) would
  * be the upgrade when a store's range is skewed.
  */
