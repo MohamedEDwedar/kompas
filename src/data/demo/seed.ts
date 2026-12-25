@@ -14,7 +14,7 @@ export const ORDER = [
   'cycles', 'receipts', 'transactions', 'receiptItems', 'liabilities', 'liabilityPurchases', 'liabilityPayments', 'wishlist', 'shoppingLists', 'shoppingItems', 'shoppingWordLinks', 'priceQuotes', 'priceVerdicts', 'alerts',
   'mailAccounts', 'mailSenders', 'mailMessages', 'tasks', 'purchases', 'purchaseItems', 'receiptSources', 'chatMessages',
   'referenceBudgets', 'calendarEvents', 'healthScores', 'cashLog', 'itemKindCache', 'syncRuns',
-  'settings', 'corrections', 'llmCalls', 'merchantAliases', 'storeVariants', 'storePairDecisions',
+  'settings', 'corrections', 'llmCalls', 'merchantAliases', 'storeVariants', 'storePairDecisions', 'textTranslations',
   'shareHousehold', 'shareMembers', 'shareLinks', 'shareFields', 'shareOutbox', 'shareInboxSeen', 'shareState', 'shareSplits', 'shareSettlements',
 ] as const satisfies readonly (keyof typeof schema)[];
 

@@ -1,0 +1,22 @@
+name: TEMPORARY generate the migration
+# Not to stay: the migration of text_translations, written by the generator itself.
+on:
+  push:
+    branches: [incoming-text]
+jobs:
+  generate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - run: npx drizzle-kit generate --name incoming_text_translation
+      - run: git status --short && git diff && cat src/data/migrations/*incoming_text_translation.sql
+      - run: npx drizzle-kit check
+      - uses: actions/upload-artifact@v4
+        with:
+          name: migrations
+          path: src/data/migrations

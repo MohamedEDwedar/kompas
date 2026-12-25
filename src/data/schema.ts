@@ -57,6 +57,8 @@ export const transactions = sqliteTable('transactions', {
   promptVersion: text('prompt_version'),
   // Phase 4: the second taxonomy level, when a rule or a receipt says it.
   subcategoryId: integer('subcategory_id').references((): AnySQLiteColumn => subcategories.id),
+  // The masked free text of the bank text, as text_translations knows it: '' = nothing that may be translated, null = not looked at yet.
+  textSource: text('text_source'),
   createdAt: text('created_at').notNull(),
 }, (t) => [
   index('transactions_booking_date_idx').on(t.bookingDate),
@@ -79,6 +81,8 @@ export const transactions = sqliteTable('transactions', {
   // Performance A: Insights' thirteen cycles of spend (loadAnalyticsInput) read from the index alone — no table lookup
   // per row. Not a replacement for the booking_date index: the list's keyset order is (booking_date, id).
   index('transactions_spend_cover_idx').on(t.bookingDate, t.categoryId, t.subcategoryId, t.amountCents, t.receiptId),
+  // Incoming texts: the rows the translation step has not looked at, newest first, and the rows with one text.
+  index('transactions_text_source_idx').on(t.textSource, t.bookingDate),
 ]);
 
 export const merchantRules = sqliteTable('merchant_rules', {
@@ -782,6 +786,28 @@ export const priceVerdicts = sqliteTable('price_verdicts', {
   judgedAt: text('judged_at').notNull(),
 }, (t) => [primaryKey({ columns: [t.wantedNorm, t.store, t.titleNorm, t.unit, t.sizeNorm] }), index('price_verdicts_wanted_idx').on(t.wantedNorm), index('price_verdicts_judged_idx').on(t.judgedAt)]);
 
+/**
+ * Incoming texts in the app language: one translation per masked text, kind and language. `source` and `text` hold placeholders
+ * (⟦1⟧) for what was kept back; the values are in the received text only. A `user` row is the owner's own and is never replaced.
+ */
+export const textTranslations = sqliteTable('text_translations', {
+  id: integer('id').primaryKey({ autoIncrement: true }),
+  kind: text('kind', { enum: ['tx_text', 'order_line', 'receipt_line', 'agenda_text'] }).notNull(),
+  source: text('source').notNull(),
+  sourceLang: text('source_lang'),                      // what the translation service detected; null when the model translated alone
+  lang: text('lang', { enum: ['en', 'nl', 'ar'] }).notNull(),
+  text: text('text').notNull(),
+  origin: text('origin', { enum: ['machine', 'ai', 'user', 'same', 'none'] }).notNull(), // none: asked, no usable answer
+  checked: text('checked', { enum: ['ok', 'polished', 'flagged', 'left'] }).notNull(),
+  leftBy: text('left_by'),                              // with 'left': the prompt version, provider and model that could not answer
+  createdAt: text('created_at').notNull(),
+  updatedAt: text('updated_at').notNull(),
+}, (t) => [
+  uniqueIndex('text_translations_key_idx').on(t.kind, t.source, t.lang),
+  // The few the owner's model may still improve. A query uses it only when it repeats the two conditions as they stand here.
+  index('text_translations_open_idx').on(t.lang, t.id).where(sql`origin = 'machine' and checked in ('flagged', 'left')`),
+]);
+
 // Household sharing (S1): one household per phone. Keys live in SecureStore (`share.key.<gen>`, `share.member.private`), never here.
 export const shareHousehold = sqliteTable('share_household', {
   id: text('id').primaryKey(),
@@ -927,4 +953,5 @@ export const schema = {
   shoppingWordLinks,
   priceQuotes,
   priceVerdicts,
+  textTranslations,
 };
