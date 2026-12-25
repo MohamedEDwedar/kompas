@@ -27,13 +27,12 @@ export interface ExplainModel {
   title: string;
   period?: string;
   lines: ExplainLine[];
-  total: { label: string; cents: number };
+  /** Absent when the lines are not a sum (Health). */
+  total?: { label: string; cents: number };
   /** A quiet row after the total, not part of the sum. */
   foot?: { label: string; cents: number };
   /** A sentence under the list. */
   note?: string;
-  /** Today's sheet sets its rows on the text baseline with a lighter total; the others centre them. */
-  baseline?: boolean;
 }
 
 export const EXPLAIN_PARTS_SHOWN = 4;

@@ -11,7 +11,7 @@ import { nMore } from '@/i18n/compose';
 import { visibleParts, type ExplainLine, type ExplainLink, type ExplainModel } from '@/engine/explain';
 
 // Sheet/Explain (prototype sh-explain-money) and Today's Sheet/HeroExplain (sh-explain): a `.kv` row per line, each a
-// link back to where its number comes from, what it is made of beneath it, then the total, a foot row and a note.
+// link back to where its number comes from, what it is made of beneath it, then the total (Health has none), a foot row and a note.
 // `model` may still be loading: Close is there already.
 export function ExplainSheet({ model, onLink, onClose }: { model: ExplainModel | null | undefined; onLink: (l: ExplainLink) => void; onClose: () => void }) {
   const lang = useSession((s) => s.lang);
@@ -19,7 +19,7 @@ export function ExplainSheet({ model, onLink, onClose }: { model: ExplainModel |
   useSheetSticky(<Button label={t('close', lang)} variant="secondary" onPress={onClose} />);
   if (!model) return null;
 
-  const kv: ViewStyle = { flexDirection: 'row', justifyContent: 'space-between', alignItems: model.baseline ? 'baseline' : 'center', gap: 12 };
+  const kv: ViewStyle = { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 12 };
   const rule: ViewStyle = { borderTopWidth: 1, borderTopColor: color.rule };
   // A row that opens something is a button; one without a link is plain.
   const row = (key: string, link: ExplainLink | undefined, style: ViewStyle, children: React.ReactNode) =>
@@ -50,7 +50,7 @@ export function ExplainSheet({ model, onLink, onClose }: { model: ExplainModel |
           </>
         )))}
         {more > 0 && row('more', l.link, { minHeight: 48, paddingStart: 16, justifyContent: 'center' }, <Txt style="meta" weight="500" color={color.brand}>{nMore(more, lang)}</Txt>)}
-        {l.details?.map((d, n) => <View key={`detail${n}`} style={[rule, { paddingBottom: 8 }]}><Txt style="meta" color={color['ink-2']}>{d}</Txt></View>)}
+        {l.details ? <View style={{ paddingBottom: 12 }}>{l.details.map((d, n) => <Txt key={n} style="meta" color={color['ink-2']}>{d}</Txt>)}</View> : null}
       </View>
     );
   };
@@ -61,10 +61,12 @@ export function ExplainSheet({ model, onLink, onClose }: { model: ExplainModel |
       {model.period ? <Txt style="meta" color={color['ink-2']} textStyle={{ marginTop: 4 }}>{model.period}</Txt> : null}
       <View style={{ marginTop: 12 }}>
         {model.lines.map(line)}
-        <View style={[kv, rule, { minHeight: 48 }]}>
-          <Txt weight={model.baseline ? '500' : '600'}>{model.total.label}</Txt>
-          <MoneyText cents={model.total.cents} size="m" color={color.ink} />
-        </View>
+        {model.total ? (
+          <View style={[kv, rule, { minHeight: 48 }]}>
+            <Txt weight="600">{model.total.label}</Txt>
+            <MoneyText cents={model.total.cents} size="m" color={color.ink} />
+          </View>
+        ) : null}
         {model.foot ? (
           <View style={[kv, rule, { minHeight: 40 }]}>
             <Txt style="meta" color={color['ink-2']} textStyle={{ flexShrink: 1 }}>{model.foot.label}</Txt>

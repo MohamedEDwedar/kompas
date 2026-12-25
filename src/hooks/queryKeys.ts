@@ -70,7 +70,7 @@ export const QUERY_READS = {
   money: MONEY,
   moneyShops: MONEY,
   moneyProducts: MONEY,
-  explain: ['transactions', 'settings', 'plan', 'sharing', 'accounts', 'categories'],
+  explain: ['transactions', 'settings', 'plan', 'sharing', 'accounts', 'categories', 'cycles', 'mail'], // cycles: Health's closed periods; mail: the orders behind Outstanding
   // What changed, the list and a product's prices read every row (never Money's Mine / Shared choice): no 'sharing'.
   changed: ['transactions', 'receipts', 'settings', 'stores', 'categories', 'mail'],
   receiptsList: ['receipts', 'transactions', 'settings', 'mail'],

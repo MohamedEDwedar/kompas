@@ -21,8 +21,8 @@ import { listGoals } from './goals';
 import { categoryActuals, listSalaryDates, loadCycleInputs, savingsMoved } from './engineInputs';
 import { categorySpendMany } from './cycleBatch';
 import { cycleQuantities } from '@/engine/budget';
-import { closeCycle } from '@/engine/cycleClose';
-import { healthOfSummary, healthTrend } from '@/engine/health';
+import { closeCycle, type CycleSummary } from '@/engine/cycleClose';
+import { healthOfSummary, healthTrend, type HealthRow } from '@/engine/health';
 
 // Demo mode returns a slice of the demo analytics module (the prototype's exact figures, which the visual gate checks)
 // regardless of `db`; outside demo every function reads real rows (A1, DECISIONS: two paths, each tested). EMPTY_ANALYTICS
@@ -295,6 +295,21 @@ export function healthCardsOf(rows: StoredHealth[]): typeof demoAnalytics.health
   });
 }
 
+/** The open period's health as a close would measure it now, with what it was measured from: the card's last point and its explanation. */
+export async function currentHealth(db: Db, cycle: Cycle): Promise<{ summary: CycleSummary; row: HealthRow; bufferCents: number }> {
+  const [q, actuals, moved, goals, lastSix] = await Promise.all([
+    loadCycleInputs(db, cycle).then(cycleQuantities),
+    categoryActuals(db, cycle),
+    savingsMoved(db, cycle),
+    listGoals(db),
+    listClosedCycles(db, 6),
+  ]);
+  const buffer = goals.find((g) => g.isBuffer);
+  const bufferCents = buffer ? buffer.savedCents : goals.reduce((a, g) => a + g.savedCents, 0);
+  const summary = closeCycle(q, cycle, actuals, moved);
+  return { summary, bufferCents, row: healthOfSummary(bufferCents, lastSix.flatMap((c) => (c.summary ? [c.summary.variable.spentCents] : [])), summary) };
+}
+
 /** Insights/Health outside demo: the stored health of the last eleven closed cycles (written at close, or backfilled from
  *  the history once a payday is set: services/sync/healthBackfill.ts) plus the open one, computed from the same §11.8
  *  inputs a close would use, so one point shows at once. No cards without a payday (no pay cycles) or without a single
@@ -304,16 +319,7 @@ export async function getHealthSeries(db: Db, demo: boolean, cycle?: Cycle): Pro
   if (cycle.source !== 'payday') return [];
   const closed = await listHealth(db, 11);
   if (!closed.length && !(await db.values(sql`select 1 from transactions limit 1`)).length) return [];
-  const [q, actuals, moved, goals, lastSix] = await Promise.all([
-    loadCycleInputs(db, cycle).then(cycleQuantities),
-    categoryActuals(db, cycle),
-    savingsMoved(db, cycle),
-    listGoals(db),
-    listClosedCycles(db, 6),
-  ]);
-  const buffer = goals.find((g) => g.isBuffer);
-  const current = healthOfSummary(buffer ? buffer.savedCents : goals.reduce((a, g) => a + g.savedCents, 0), lastSix.flatMap((c) => (c.summary ? [c.summary.variable.spentCents] : [])), closeCycle(q, cycle, actuals, moved));
-  return healthCardsOf([...closed, current]);
+  return healthCardsOf([...closed, (await currentHealth(db, cycle)).row]);
 }
 
 /** Why the Health cards are missing: no payday (no cycles to measure) or a payday and no booking yet. */
