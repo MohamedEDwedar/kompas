@@ -2,7 +2,7 @@ import { asc } from 'drizzle-orm';
 import type { Db } from '@/data/db';
 import { shareMembers, type shareSplits } from '@/data/schema';
 import { getSetting } from '@/data/repos/settings';
-import { listSettleCredits, type SettleCredit } from '@/data/repos/settleRows';
+import { knownPayers, listSettleCredits, type SettleCredit } from '@/data/repos/settleRows';
 import { balances, behind, othersPart, owes, sharesOfPresent, sumSplits, type Entry } from '@/engine/split';
 import { cycleFor, type Cycle } from '@/engine/cycle';
 import { addDays, amsterdamDay } from '@/lib/dateMath';
@@ -159,10 +159,11 @@ export function buildBalance(i: BalanceInput): BalanceView {
 export const LOOK_BACK_DAYS = 31;
 
 /**
- * At most one credit for each member who owes, each credit offered once. In this order: exactly what they owe from an account known as theirs, exactly
- * what they owe from an account nobody knows yet (another member's is never offered), then another amount from their own.
+ * At most one credit for each member who owes. In this order: exactly what they owe from an account known as theirs, exactly what they owe from an account
+ * nobody knows yet, another amount from their own; each credit once. Last, for a member without an account of their own in `known`: exactly what they owe
+ * from an account that is known as another member's. Two can pay from one account, so that credit may be offered for both, and the owner says whose it is.
  */
-export function proposeCredits(owed: readonly BalanceRow[], credits: readonly SettleCredit[], _known?: ReadonlySet<string>): Proposal[] {
+export function proposeCredits(owed: readonly BalanceRow[], credits: readonly SettleCredit[], known: ReadonlySet<string> = new Set()): Proposal[] {
   const theirs = (r: BalanceRow, c: SettleCredit) => c.payers.includes(r.memberId);
   const exact = (r: BalanceRow, c: SettleCredit) => c.amountCents === r.cents;
   const steps: ((r: BalanceRow, c: SettleCredit) => boolean)[] = [(r, c) => exact(r, c) && theirs(r, c), (r, c) => exact(r, c) && !c.payers.length, theirs];
@@ -174,7 +175,7 @@ export function proposeCredits(owed: readonly BalanceRow[], credits: readonly Se
     }
   }
   return owed.flatMap((r) => {
-    const c = found.get(r.memberId);
+    const c = found.get(r.memberId) ?? (known.has(r.memberId) ? undefined : credits.find((x) => exact(r, x) && x.payers.length > 0));
     return c ? [{ memberId: r.memberId, amountCents: c.amountCents, day: c.bookingDate, transactionId: c.id, ...(c.name && { from: c.name }) }] : [];
   });
 }
@@ -196,6 +197,9 @@ export async function loadBalance(db: Db, now: Date): Promise<BalanceView | null
   if (!i) return null;
   const v = buildBalance(i);
   const owed = v.rows.filter((r) => r.cents > 0);
-  if (owed.length) v.proposals.push(...proposeCredits(owed, await listSettleCredits(db, addDays(i.today, -LOOK_BACK_DAYS), i.today)));
+  if (owed.length) {
+    const credits = await listSettleCredits(db, addDays(i.today, -LOOK_BACK_DAYS), i.today);
+    v.proposals.push(...proposeCredits(owed, credits, credits.some((c) => c.payers.length) ? await knownPayers(db) : undefined));
+  }
   return v;
 }

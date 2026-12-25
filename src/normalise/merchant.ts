@@ -61,6 +61,14 @@ export function isTransferNamed(descriptionRaw: string): boolean {
   const d = descriptionRaw.replace(/\s+/g, ' ').trim();
   return !cardLine(d) && (/Naam:\s*\S/i.test(d) || /\/NAME\/\s*[^/\s]/.test(d));
 }
+// The bank's own words for a payment by card, where each export puts them first: "Betaalautomaat" (ING, Rabobank, Triodos), "Card payment" (bunq), CARD_PAYMENT (Revolut),
+// "BEA ·" (ASN); ABN AMRO's lines are read by cardLine.
+const CARD_WORDS = /^(?:betaalautomaat\b|card[_ ]payment\b|BEA\s+·)/i;
+/** The bank says that this was paid by card: whoever got it runs a shop. Cash from a machine is not. */
+export function isCardPayment(descriptionRaw: string): boolean {
+  const line = cardLine(descriptionRaw);
+  return line ? line.kind !== 'GEA' : CARD_WORDS.test(descriptionRaw.trim());
+}
 export function normaliseName(s: string): string {
   let n = s.toUpperCase().replace(/[^A-Z0-9&.\- ]/g, ' ').replace(/\s+/g, ' ').trim();
   n = n.split(' ').filter((tok) => !/^\d+$/.test(tok) && !/^\d{3,5}$/.test(tok)).join(' ');
@@ -100,12 +108,14 @@ const LEGAL_FORMS = ['BV', 'NV', 'VOF', 'CV', 'SARL', 'Stichting', 'Vereniging',
 const fold = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 const FORMS = new Set(LEGAL_FORMS.map(fold));
 const DOTTED = new Set(LEGAL_FORMS_DOTTED.map((f) => fold(f).replace(/\./g, '')));
+// Forms that are a word or a first name too ("Ab de Vries"): no form when the name begins with one.
+const NOT_FIRST = new Set(['ab', 'ag', 'as', 'sa', 'se', 'inc']);
 
 /** Whether a counterparty name carries a legal-form token as a whole word (Klarna Bank AB, Ziggo B.V.). */
 export function isBusinessName(name: string): boolean {
-  return name.split(/[\s,;:()\/&+]+/).some((raw) => {
+  return name.trim().split(/[\s,;:()\/&+]+/).some((raw, i) => {
     const w = fold(raw);
-    if (FORMS.has(w)) return true;
+    if (FORMS.has(w)) return i > 0 || !NOT_FIRST.has(w);
     // "b.v." / "b.v" / "bv.": letters with optional dots between and after them.
     return /^([a-z]\.?)+$/.test(w) && w.includes('.') && DOTTED.has(w.replace(/\./g, ''));
   });
@@ -127,6 +137,3 @@ export function paymentMethod(descriptionRaw: string, counterpartyName: string |
   if (/\bOverboeking\b/i.test(descriptionRaw)) return 'Transfer';
   return null;
 }
-
-// Not built yet (C8, E-6): the tests come first.
-export const isCardPayment = (_descriptionRaw: string): boolean => false;

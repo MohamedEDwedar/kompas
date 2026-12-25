@@ -1,8 +1,8 @@
-import { and, asc, eq, inArray, isNotNull, isNull, sql } from 'drizzle-orm';
+import { and, asc, eq, inArray, isNotNull, isNull, sql, type SQL } from 'drizzle-orm';
 import type { Db } from '../db';
 import { categories, commitments, incomeSources, shareFields, shareMembers, shareOutbox, shareSettlements, shareSplits } from '../schema';
 import { getPurchaseByReceipt, getPurchaseByTransaction } from './purchases';
-import { confirmPayer, listSettleCredits, setSettleRow } from './settleRows';
+import { allowSettleRow, confirmPayer, freeSettleCredit, setSettleRow } from './settleRows';
 import { knownMemberIds, validatedSplit, validDay, viewOf } from '@/sharing/adapters/split';
 import { BANK_ROW, SHARED_NOW } from '@/sharing/scope';
 import { CATEGORY_KEY } from '@/lib/categoryKeys';
@@ -235,6 +235,16 @@ export async function endSplitOf(db: Db, of: Payment, now: Date): Promise<void> 
 }
 
 /**
+ * Receipts go (`gone`: a condition on receipts `r`): one that was shared while it waited for its debit leaves nothing on this phone that shows the split, and
+ * the debit would be offered as not shared when it comes. The split ends with it, as when that one receipt is deleted.
+ */
+export async function endWaitingSplits(db: Db, gone: SQL, now: Date): Promise<void> {
+  const rows = (await db.values<[number]>(sql`select p.id from ${SHARED_NOW} x join purchases p on p.id = x.pid
+    where p.origin = 'own' and ${BANK_ROW} is null and p.receipt_id in (select r.id from receipts r where ${gone})`)) as unknown as [number][];
+  if (rows.length) await withShareLock(async () => { for (const [id] of rows) await stopPurchase(db, Number(id), now); });
+}
+
+/**
  * One payment has one split (D-6): a receipt and a debit that were each shared, and are now joined, keep the older split and the younger one ends. True when one ended.
  */
 export async function endDoubleSplits(db: Db, transactionId: number, now: Date): Promise<boolean> {
@@ -294,27 +304,39 @@ export async function deleteSplit(db: Db, shareId: string, now: Date): Promise<v
 export const listSplits = (db: Db): Promise<Row[]> => db.select().from(shareSplits).orderBy(asc(shareSplits.id));
 export const listSettlements = (db: Db) => db.select().from(shareSettlements).orderBy(asc(shareSettlements.id));
 
-/** Ruling 8: only the member who RECEIVED the money records the settle-up; the debtor's phone never does. Returns the local id. */
+interface SettlementInput { fromId: string; toId: string; amountCents: number; day: string }
+/**
+ * Ruling 8: only the member who RECEIVED the money records the settle-up; the debtor's phone never does. Returns the local id.
+ * With the credit the owner picked it is one step: looked at, recorded and linked under the one lock, and the account is that member's from now on. When something
+ * stands for the credit by now (the app may have recorded this very payment while the sheet was open) nothing is recorded: null. A settle-up of another amount
+ * than the credit is recorded without it.
+ */
 export function recordSettlement(db: Db, s: SettlementInput, now: Date): Promise<number>;
 export function recordSettlement(db: Db, s: SettlementInput & { transactionId?: number }, now: Date): Promise<number | null>;
-export function recordSettlement(db: Db, s: SettlementInput & { transactionId?: number }, now: Date): Promise<number | null> { return withShareLock(async () => {
-  const same = await db.select({ at: shareSettlements.createdAt }).from(shareSettlements).where(and(eq(shareSettlements.fromId, s.fromId), eq(shareSettlements.toId, s.toId), eq(shareSettlements.amountCents, s.amountCents), eq(shareSettlements.day, s.day)));
-  if (same.some((r) => Math.abs(now.getTime() - Date.parse(r.at)) < DUPLICATE_MS)) throw new Error('settle: duplicate');
-  const id = await insertSettlement(db, { fromId: s.fromId, toId: s.toId, amountCents: s.amountCents, day: s.day }, now);
-  // Not built yet (C8, E-1): as the sheet does it today, recorded first and linked when the credit is still free.
-  const c = (await listSettleCredits(db, '2000-01-01', '2099-12-31')).find((x) => x.id === s.transactionId && x.amountCents === s.amountCents);
-  if (c) { await setSettleRow(db, id, c.id); await confirmPayer(db, s.fromId, c.id, (await db.select({ s: shareSettlements.shareId }).from(shareSettlements).where(eq(shareSettlements.id, id)))[0].s!); }
-  return id;
-}); }
+export function recordSettlement(db: Db, s: SettlementInput & { transactionId?: number }, now: Date): Promise<number | null> {
+  return withShareLock(async () => {
+    const credit = s.transactionId == null ? null : await freeSettleCredit(db, s.transactionId);
+    if (s.transactionId != null && !credit) return null;
+    const same = await db.select({ at: shareSettlements.createdAt }).from(shareSettlements).where(and(eq(shareSettlements.fromId, s.fromId), eq(shareSettlements.toId, s.toId), eq(shareSettlements.amountCents, s.amountCents), eq(shareSettlements.day, s.day)));
+    if (same.some((r) => Math.abs(now.getTime() - Date.parse(r.at)) < DUPLICATE_MS)) throw new Error('settle: duplicate');
+    if (!credit) await allowSettleRow(db, s.amountCents, s.day);
+    const id = await insertSettlement(db, s, now);
+    if (credit?.amountCents === s.amountCents) {
+      const [{ shareId }] = await db.select({ shareId: shareSettlements.shareId }).from(shareSettlements).where(eq(shareSettlements.id, id));
+      await setSettleRow(db, id, credit.id);
+      await confirmPayer(db, s.fromId, credit.id, shareId!);
+    }
+    return id;
+  });
+}
 const DUPLICATE_MS = 10_000; // the same settle-up again this soon is a double tap
-interface SettlementInput { fromId: string; toId: string; amountCents: number; day: string }
 
 /** The same for a caller that holds the lock (sharing/settleUp.ts). */
 export async function insertSettlement(db: Db, s: SettlementInput, now: Date): Promise<number> {
   const h = await getHousehold(db);
   if (!h) throw new Error('settle: no household');
   if (s.toId !== h.myMemberId) throw new Error('settle: only the member who received the money records it');
-  const v = validatedSettle({ ...s }, await knownMemberIds(db), amsterdamDay(now));
+  const v = validatedSettle({ fromId: s.fromId, toId: s.toId, amountCents: s.amountCents, day: s.day }, await knownMemberIds(db), amsterdamDay(now));
   const id = (await db.insert(shareSettlements).values({ ...v, transactionId: null, createdAt: now.toISOString() }).returning({ id: shareSettlements.id }))[0].id;
   await db.update(shareSettlements).set({ shareId: await linkFor(db, 'settle', id, now) }).where(eq(shareSettlements.id, id));
   await recordLocalChange(db, 'settle', id, 'created', now);

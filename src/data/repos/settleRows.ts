@@ -2,6 +2,7 @@ import { eq, sql, type SQL } from 'drizzle-orm';
 import { CATEGORY_KEY } from '@/lib/categoryKeys';
 import type { Db } from '../db';
 import { shareSettlements, transactions } from '../schema';
+import { isBusinessName } from '@/normalise/merchant';
 import { deleteSetting, getSetting, setSetting } from './settings';
 
 // The bank rows a settle-up can stand for (C8, sharing/settleUp.ts decides). What the owner said about them is kept in two kinds of setting: they stay
@@ -10,6 +11,7 @@ import { deleteSetting, getSetting, setSetting } from './settings';
 // nothing; it keeps the row's day, amount and account too, so that the same row read again after "Reset transactions" is still refused.
 const PAYER = 'share.settle.payer.';
 const REFUSED = 'share.settle.no.';
+const PAYMENT_REQUEST = /tikkie|betaalverzoek|payment request/i;
 /** The settings under a prefix that ends in a dot, by the primary key. */
 const under = (alias: 'n' | 'x', prefix: string): SQL => sql`${sql.raw(alias)}.key >= ${prefix} and ${sql.raw(alias)}.key < ${prefix.slice(0, -1) + '/'}`;
 
@@ -44,21 +46,24 @@ const PAYERS = sql`(select group_concat(substr(x.key, ${PAYER.length + 1})) from
 
 const payersOf = (v: string | null): string[] => (v ? [...new Set(v.split(','))] : []);
 
-/** Money in, booked in [from, to], that no other thing stands for: the oldest first. */
-export async function listSettleCredits(db: Db, from: string, to: string): Promise<SettleCredit[]> {
+async function credits(db: Db, which: SQL): Promise<SettleCredit[]> {
   const rows = (await db.values<[number, string, number, string | null, string | null]>(sql`select t.id, t.booking_date, t.amount_cents, t.counterparty_name, ${PAYERS}
-    from transactions t where t.booking_date >= ${from} and t.booking_date <= ${to} and t.amount_cents > 0 and ${FREE} order by t.booking_date, t.id`)) as unknown as [number, string, number, string | null, string | null][];
+    from transactions t where ${which} and t.amount_cents > 0 and ${FREE} order by t.booking_date, t.id`)) as unknown as [number, string, number, string | null, string | null][];
   return rows.map(([id, bookingDate, amountCents, name, payers]) => ({ id, bookingDate, amountCents, name, payers: payersOf(payers) }));
 }
+/** Money in, booked in [from, to], that no other thing stands for: the oldest first. */
+export const listSettleCredits = (db: Db, from: string, to: string): Promise<SettleCredit[]> => credits(db, sql`t.booking_date >= ${from} and t.booking_date <= ${to}`);
+/** This credit, when nothing stands for it; null when something does by now. */
+export const freeSettleCredit = async (db: Db, id: number): Promise<SettleCredit | null> => (await credits(db, sql`t.id = ${id}`))[0] ?? null;
 
 /** A settle-up without its bank row, and one row that fits it. */
-export interface SettlePair { settleId: number; shareId: string; /** The other member. */ memberId: string; transactionId: number; payers: string[] }
+export interface SettlePair { settleId: number; shareId: string; /** The other member. */ memberId: string; transactionId: number; payers: string[]; /** The row went to an account, or came from one: no card payment, and no payment request. */ byAccount: boolean }
 async function pairs(db: Db, who: SQL, other: SQL, amount: SQL, before: number, after: number, row: SQL): Promise<SettlePair[]> {
-  const rows = (await db.values<[number, string, string, number, string | null]>(sql`select s.id, coalesce(s.share_id, ''), ${other}, t.id, ${PAYERS}
+  const rows = (await db.values<[number, string, string, number, string | null, number]>(sql`select s.id, coalesce(s.share_id, ''), ${other}, t.id, ${PAYERS}, t.merchant_key like 'iban:%'
     from share_settlements s cross join transactions t
     where ${who} and s.transaction_id is null and t.booking_date >= date(s.day, ${`-${before} days`}) and t.booking_date <= date(s.day, ${`+${after} days`}) and t.amount_cents = ${amount} and ${row}
-    order by s.id, abs(julianday(t.booking_date) - julianday(s.day)), t.id`)) as unknown as [number, string, string, number, string | null][];
-  return rows.map(([settleId, shareId, memberId, transactionId, payers]) => ({ settleId, shareId, memberId, transactionId, payers: payersOf(payers) }));
+    order by s.id, abs(julianday(t.booking_date) - julianday(s.day)), t.id`)) as unknown as [number, string, string, number, string | null, number][];
+  return rows.map(([settleId, shareId, memberId, transactionId, payers, byAccount]) => ({ settleId, shareId, memberId, transactionId, payers: payersOf(payers), byAccount: !!byAccount }));
 }
 
 /** Each settle-up `me` received and the credits of its amount booked within `days` of it, the nearest first. Of any age, in one statement. */
@@ -78,19 +83,29 @@ export async function refuseSettleRow(db: Db, transactionId: number): Promise<vo
   const t = await rowOf(db, transactionId);
   if (t) await setSetting(db, `${REFUSED}${transactionId}`, { day: t.day, cents: t.cents, iban: t.iban });
 }
+/** The owner writes a settle-up of that amount and day down by hand: a credit of it that was refused by mistake may stand for it again. */
+export const allowSettleRow = async (db: Db, cents: number, day: string): Promise<unknown> =>
+  db.run(sql`delete from settings where key >= ${REFUSED} and key < ${REFUSED.slice(0, -1) + '/'} and json_extract(value, '$.cents') = ${cents} and json_extract(value, '$.day') = ${day}`);
 
 /**
- * The owner said that `memberId` paid this credit: the account it came from is theirs from now on. Not one that collects for many people (a payment
- * request, a payment service): the row's key names the account only when it belongs to one payee.
+ * The owner said that `memberId` paid this credit: the account it came from is theirs from now on. Not one that pays for many people under one name (a
+ * payment request, a payment service): the row's key names the account only when it belongs to one payee, and its name must be a person's. A member who pays
+ * from a firm of their own is asked every time.
  */
 export async function confirmPayer(db: Db, memberId: string, transactionId: number, shareId: string): Promise<void> {
   const t = await rowOf(db, transactionId);
-  if (!t?.iban || t.key !== `iban:${t.iban}` || /tikkie/i.test(t.name ?? '')) return;
+  if (!t?.iban || t.key !== `iban:${t.iban}` || isBusinessName(t.name ?? '') || PAYMENT_REQUEST.test(t.name ?? '')) return;
   const known = (await getSetting<PayerAccount[]>(db, PAYER + memberId)) ?? [];
   const at = known.find((a) => a.iban === t.iban && a.name === t.name);
   if (at?.by.includes(shareId)) return;
   if (at) at.by.push(shareId);
   await setSetting(db, PAYER + memberId, at ? known : [...known, { iban: t.iban, name: t.name, by: [shareId] }]);
+}
+
+/** The members who have an account of their own that the owner confirmed. */
+export async function knownPayers(db: Db): Promise<Set<string>> {
+  const rows = (await db.values<[string]>(sql`select substr(x.key, ${PAYER.length + 1}) from settings x where ${under('x', PAYER)}`)) as unknown as [string][];
+  return new Set(rows.map((r) => r[0]));
 }
 
 /** That settle-up is undone: the account is forgotten when nothing else confirmed it, and also when the app had recorded this one by itself, so that it asks again. */

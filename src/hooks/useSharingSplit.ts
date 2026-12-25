@@ -12,7 +12,6 @@ import { getClock } from '@/lib/clock';
 import { amsterdamDay } from '@/lib/dates';
 import { useSession } from '@/state/session';
 import { loadBalance, type BalanceView } from '@/sharing/settle';
-import { linkSettlement } from '@/sharing/settleUp';
 import { invalidate, qk } from './queryKeys';
 
 // Screen/SharingSplit: who owes whom, the period's shared costs and your share, the shared fixed costs, what others paid and the settle-ups.
@@ -59,9 +58,8 @@ export function useSharingSplit() {
   const { data: view, isPending } = useBalance();
   const record = useMutation({
     mutationFn: async ({ memberId, amountCents, day, transactionId }: { memberId: string; amountCents: number; day: string; transactionId?: number }) => {
-      const db = getDb();
-      const id = await recordSettlement(db, { fromId: memberId, toId: view!.me, amountCents, day }, getClock()());
-      if (transactionId != null) await linkSettlement(db, id, transactionId); // the credit the owner picked: linked now, not left to the matcher
+      // With the credit the owner picked, one step: when the app recorded that payment while the sheet was open, it is recorded, and not a second time.
+      await recordSettlement(getDb(), { fromId: memberId, toId: view!.me, amountCents, day, transactionId }, getClock()());
     },
     onSuccess: () => invalidate(client, 'settleUp'),
   });

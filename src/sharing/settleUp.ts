@@ -1,6 +1,6 @@
 import { eq } from 'drizzle-orm';
 import type { Db } from '@/data/db';
-import { confirmPayer, forgetPayer, listSettleCredits, paidPairs, receivedPairs, refuseSettleRow, setSettleRow } from '@/data/repos/settleRows';
+import { forgetPayer, knownPayers, listSettleCredits, paidPairs, receivedPairs, refuseSettleRow, setSettleRow, type SettlePair } from '@/data/repos/settleRows';
 import { followCategories, insertSettlement } from '@/data/repos/split';
 import { shareMembers, shareSettlements } from '@/data/schema';
 import { addDays, amsterdamDay } from '@/lib/dateMath';
@@ -15,26 +15,30 @@ import { withShareLock } from './sync';
 // Only the member who received the money records it. The first time the app asks; the account it came from is then known, and a payment from there of
 // exactly what is owed is recorded by itself. The balance moves when a settle-up is recorded, never when a row is linked.
 
+/** The app records a payment without asking only when it can say so in the Inbox (E-10). The text comes with C8's Task 14, and this constant goes with it. */
+const RECORDS_BY_ITSELF = false;
+
 /**
  * After a sync, an import and an opened file: finds the credit of each settle-up received here, records what came in from a known account, and
  * finds my own debit of each settle-up I paid. Idempotent. One select without a household.
  */
-export const settleStep = (db: Db, now: Date, _byItself = true): Promise<{ linked: number }> => withShareLock(async () => {
+export const settleStep = (db: Db, now: Date, byItself = RECORDS_BY_ITSELF): Promise<{ linked: number }> => withShareLock(async () => {
   const h = await getHousehold(db);
   if (!h) return { linked: 0 };
   await followCategories(db, now); // what the app filed since: counted as waiting, not only found when a file is made
   let linked = await matchReceived(db, h.myMemberId);
-  while (await recordKnown(db, now)) linked++; // one at a time: with three members a payment can move what another one owes
+  while (byItself && (await recordKnown(db, now))) linked++; // one at a time: with three members a payment can move what another one owes
   return { linked: linked + (await matchPaid(db, h.myMemberId)) };
 });
 
-/** The credit of the same amount within MATCH_WINDOW_DAYS: from the member's own account first, else the nearest that is nobody else's. */
+/** The credit of the same amount within MATCH_WINDOW_DAYS: from the member's own account first, then one that nobody's account is known for, then another member's (two can share one). The nearest of each. */
 async function matchReceived(db: Db, me: string): Promise<number> {
   const all = await receivedPairs(db, me, MATCH_WINDOW_DAYS);
   const done = new Set<number>(), taken = new Set<number>();
-  for (const known of [true, false]) {
+  const steps: ((p: SettlePair) => boolean)[] = [(p) => p.payers.includes(p.memberId), (p) => !p.payers.length, () => true];
+  for (const fits of steps) {
     for (const p of all) {
-      if (done.has(p.settleId) || taken.has(p.transactionId) || (known ? !p.payers.includes(p.memberId) : p.payers.length > 0)) continue;
+      if (done.has(p.settleId) || taken.has(p.transactionId) || !fits(p)) continue;
       await setSettleRow(db, p.settleId, p.transactionId);
       done.add(p.settleId); taken.add(p.transactionId);
     }
@@ -48,7 +52,8 @@ const knownSince = (entries: readonly BalanceEntry[], me: string): string =>
 
 /**
  * Records one settle-up without asking, only when nothing is left to guess: exactly what this member owes, from an account the owner confirmed as theirs
- * and nobody else's, one such credit, not older than what is owed, and no settle-up of that amount that still looks for its credit. The rest is proposed (loadBalance).
+ * and nobody else's, one such credit, not older than what is owed, no settle-up of that amount that still looks for its credit, and no other member who owes
+ * the same and whose account is not known: two can pay from one account. The rest is proposed (loadBalance).
  */
 async function recordKnown(db: Db, now: Date): Promise<boolean> {
   const today = amsterdamDay(now), from = addDays(today, -LOOK_BACK_DAYS);
@@ -57,9 +62,12 @@ async function recordKnown(db: Db, now: Date): Promise<boolean> {
   const i = await balanceInput(db, now);
   if (!i) return false;
   const since = knownSince(balanceEntries(i), i.me);
-  for (const r of buildBalance(i).rows) {
+  const known = await knownPayers(db);
+  const { rows } = buildBalance(i);
+  for (const r of rows) {
     const [c, second] = credits.filter((x) => x.payers[0] === r.memberId && x.amountCents === r.cents);
     if (!c || second || c.bookingDate < since) continue;
+    if (rows.some((o) => o !== r && o.cents === r.cents && !known.has(o.memberId))) continue;
     if (i.settlements.some((s) => s.fromId === r.memberId && s.toId === i.me && s.transactionId == null && s.amountCents === r.cents && s.day >= from)) continue;
     await setSettleRow(db, await insertSettlement(db, { fromId: r.memberId, toId: i.me, amountCents: r.cents, day: c.bookingDate }, now), c.id);
     return true;
@@ -67,37 +75,24 @@ async function recordKnown(db: Db, now: Date): Promise<boolean> {
   return false;
 }
 
-/** My own debit of a settle-up I paid, when exactly one fits. Two: the owner picks one on its page (settlementsFor, linkPayment); until then it counts as spending: too low, never too high. */
+/**
+ * My own debit of a settle-up I paid, when it is the only one that fits and went to an account: a card payment of that amount is never it, she may have paid
+ * in cash or from an account Kompas does not know. Any other is offered on its page (settlementsFor, linkPayment); until then it counts as spending: too
+ * low, never too high.
+ */
 async function matchPaid(db: Db, me: string): Promise<number> {
-  const fits = new Map<number, number[]>();
-  for (const p of await paidPairs(db, me)) (fits.get(p.settleId) ?? fits.set(p.settleId, []).get(p.settleId)!).push(p.transactionId);
+  const fits = new Map<number, SettlePair[]>();
+  for (const p of await paidPairs(db, me)) (fits.get(p.settleId) ?? fits.set(p.settleId, []).get(p.settleId)!).push(p);
   const taken = new Set<number>();
-  for (const [settleId, [tx, second]] of fits) {
-    if (second != null || taken.has(tx)) continue;
-    await setSettleRow(db, settleId, tx);
-    taken.add(tx);
+  for (const [settleId, [p, second]] of fits) {
+    if (second || !p.byAccount || taken.has(p.transactionId)) continue;
+    await setSettleRow(db, settleId, p.transactionId);
+    taken.add(p.transactionId);
   }
   return taken.size;
 }
 
 const settleOf = async (db: Db, shareId: string) => (await db.select().from(shareSettlements).where(eq(shareSettlements.shareId, shareId)))[0];
-
-/**
- * The owner confirmed that this credit paid the settle-up they just recorded: it is linked, and the account it came from is that member's from now on.
- * False when the credit is something else's, or another amount.
- */
-export const linkSettlement = (db: Db, settleId: number, transactionId: number): Promise<boolean> => withShareLock(async () => {
-  const h = await getHousehold(db);
-  const s = (await db.select().from(shareSettlements).where(eq(shareSettlements.id, settleId)))[0];
-  if (!h || !s?.shareId || s.toId !== h.myMemberId || (s.transactionId != null && s.transactionId !== transactionId)) return false;
-  if (s.transactionId == null) {
-    const c = (await listSettleCredits(db, addDays(s.day, -366), addDays(s.day, 366))).find((x) => x.id === transactionId && x.amountCents === s.amountCents);
-    if (!c) return false;
-    await setSettleRow(db, settleId, transactionId);
-  }
-  await confirmPayer(db, s.fromId, transactionId, s.shareId);
-  return true;
-});
 
 /**
  * "Not from Sara": the member who received the money takes a settle-up back. The others get a tombstone, the balance is what it was, and the credit
