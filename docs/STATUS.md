@@ -135,7 +135,7 @@ Shared fixed costs and purchases with split modes (equal, by income, custom), yo
 - Two phones on one Wi-Fi with a new dev build (zeroconf and tcp-socket; Android permissions `ACCESS_WIFI_STATE`, `CHANGE_WIFI_MULTICAST_STATE`, `NEARBY_WIFI_DEVICES`): edit on one, run Sync now nearby, watch the other converge, check a third phone sees nothing; then set `wifi.enabled` to true in `config/sharing.json` (the row stays hidden until then).
 - A local Android build needs `KOMPAS_NDK_PATH` set to a space-free copy of NDK 27.1.12297006 (`patches/react-native-zeroconf+0.17.3.patch`).
 - Two members sharing a fixed cost and a purchase, a settle-up on the creditor's phone, and a bank credit proposal on real data.
-- **A joint account (C8), first part built, no page yet:** an account can be marked (`repos/joint.ts`), and nothing paid from it or put on it makes or settles a debt. Before a page may offer the mark:
+- **A joint account (C8), stopped on 26 Dec 2026, no page yet.** Where it stands and what comes first: `docs/superpowers/handoffs/2026-12-26-joint-account.md`. An account can be marked (`repos/joint.ts`), and nothing paid from it or put on it makes or settles a debt; the plan keeps its costs and incomes apart; the sums of what each puts in and of its own forecast are there. Before a page may offer the mark:
   - Left to spend still counts the payments from it, and the pages still list them under Mine.
   - After the mark, and after it goes off, the detector has to look at all rows once (`detectRecurringCandidates` without ids): what the joint account pays beside the owner's own accounts is free then, and a sync looks at new rows only.
   - Another phone does not know that the account is marked here; it can still share a payment from it.
