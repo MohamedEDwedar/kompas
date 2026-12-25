@@ -178,9 +178,9 @@ function claims(w: World, m: PriceModel, judged: Map<number, Judged[]>, against 
   const claim = (what: Claim['what'], cents: number, rows: { id: number; to: string; from: string }[]): Claim => {
     const pairs = rows.map(({ id, to, from }) => {
       const plan = shown(id, to), there = really(w, m, judged, id, from, against);
-      // what is not sold there would be bought where it is cheapest
-      const cheapest = STORES.map((s) => really(w, m, judged, id, s, against)).filter((x) => x != null && x.cost.till < plan.till && x.cost.much < plan.much).sort((a, b) => a!.cost.much - b!.cost.much)[0];
-      return { id, to, from, plan, there: there ?? cheapest ?? null, base: (there ?? cheapest)?.cost ?? plan };
+      // what is not sold there would be bought where it is known to be cheapest
+      const cheapest = m.items.get(id)!.lines.filter((l) => !l.estimated).map((l) => shown(id, l.store)).filter((x) => x.till < plan.till && x.much < plan.much).sort((a, b) => a.much - b.much)[0];
+      return { id, to, from, plan, there, base: there?.cost ?? cheapest ?? plan };
     });
     const short = untrue(cents, pairs.map((p) => p.base), pairs.map((p) => p.plan));
     const about = (id: number) => { const it = w.items[id - 1]; return `${w.wanted.get(id)!.name}${it.unit ? ` ${it.qty} ${it.unit}` : ''}`; };
