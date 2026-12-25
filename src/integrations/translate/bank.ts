@@ -15,7 +15,7 @@ interface Word { low: string; from: number; to: number; letter: boolean }
 
 /**
  * What of a folded bank text is held back, word by word. `taken`: what other rules hold already (in order), names among it.
- * `unknown`: some word is held for no other reason than that no list has it, nor one next to it.
+ * `unknown`: some word is held for no other reason than that no list has it.
  */
 export function bankSpans(t: string, taken: readonly Span[]): { spans: Span[]; unknown: boolean } {
   const words: Word[] = Array.from(t.matchAll(WORD), (m) => { const low = m[0].toLowerCase(); return { low, from: m.index, to: m.index + m[0].length, letter: /^[a-z]$/.test(low) }; });
@@ -49,6 +49,7 @@ export function bankSpans(t: string, taken: readonly Span[]): { spans: Span[]; u
     const { low, to } = words[j];
     if (PARTICLES.has(low)) { if (!/^ ?\|/.test(t.slice(to, to + 2))) why[j] = 'said'; return; } // "mevr. Le"; in "mevr. van |" the name is out already
     if (JOINERS.has(low) || (!letter && TITLES.has(low) && !ALSO_SURNAMES.has(low))) return; // "dhr en mevr", "t.n.v. mevr."
+    if (letter) why[i] = 'said'; // an initial
     why[j] = 'said';
   });
 
@@ -62,7 +63,6 @@ export function bankSpans(t: string, taken: readonly Span[]): { spans: Span[]; u
 
   // Held words next to each other are one name, with the "van" and "de" in front and between.
   const spans: Span[] = [];
-  let unknown = false;
   const joined = (i: number) => gap(i) === ' ' || (words[i].letter && /^[./] ?$/.test(gap(i)));
   for (let i = 0; i <= last; i++) {
     if (why[i] === null) continue;
@@ -70,14 +70,12 @@ export function bankSpans(t: string, taken: readonly Span[]): { spans: Span[]; u
     while (a > 0 && why[a - 1] === null && gap(a - 1) === ' ' && PARTICLES.has(words[a - 1].low)) a--;
     if (i - a === 1 && t.slice(words[a].from, words[a].to) === 'van') a = i; // "verjaardag van |": "of", no part of the name
     let b = i;
-    let said = false;
-    let strange = false;
     for (let k = i; k <= last && (k === i || joined(k - 1)); k++) {
-      if (why[k] !== null) { b = k; said = said || why[k] === 'said'; strange = strange || why[k] === 'unknown'; } else if (!PARTICLES.has(words[k].low)) break;
+      if (why[k] !== null) b = k;
+      else if (!PARTICLES.has(words[k].low)) break;
     }
-    if (strange && !said) unknown = true;
     spans.push([words[a].from, words[b].to]);
     i = b;
   }
-  return { spans: union(spans), unknown };
+  return { spans: union(spans), unknown: why.includes('unknown') };
 }

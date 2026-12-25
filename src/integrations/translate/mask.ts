@@ -451,8 +451,8 @@ export interface Prepared {
   /** Whether there is something to translate, and it is not too long. A line about a person or a place never is. */
   sendable: boolean;
   /**
-   * Bank texts: whether nothing was held back for no other reason than that no list has the word. False for "alimentatie
-   * lisa", true for "huur mevr. Jansen". A payment to a private person may be sent only then (gate.ts).
+   * Bank texts: whether every word was in a list, or is a name for another reason: known, or behind a title or an initial.
+   * False for "alimentatie lisa", true for "huur S. de Boer". A payment to a private person may be sent only then (gate.ts).
    */
   listed: boolean;
 }
