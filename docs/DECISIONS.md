@@ -1192,6 +1192,36 @@ No migration. Two one-time repairs at the first sync, each with its own marker, 
 - **Arabic lines joined with " · "** (`dotLine`). Android takes a line's direction from its first letter. A line that begins with a Latin name ran left to right, and the dot stood beside the digits of an amount: the Arabic zero is a dot, so "Zalando € 103 ·" read as 1030. Such a line now begins with a right-to-left mark and each part is an isolate of its own: Today's Outstanding, a product's line in the price sheet (there the last price also stood away from its own word), the cash the assistant asks to log, a failed run in Diagnostics. Dutch and English are unchanged. **Not solved, because no direction solves it:** right to left, a part that begins with a number has its digits beside the dot before it (a wish, "NAME · € 80"; "14 Sep" after a name; the instalments in "How is this calculated?"), and the prototype has the same. That needs another separator in Arabic, which is a design decision.
 - **An Agenda item that is gone** (an old notification): the sheet closes and says "Item deleted". A deleted mail item's row, which stays without its text, counts as gone.
 
+## 25 Dec 2026: Clarity C6, Plan
+
+Migration 0045. Left to spend gives the same number after the update, apart from what is **bold** here.
+
+**Yearly and quarterly costs**
+- **They are set aside for, a little every period.** A yearly cost counts a twelfth and a quarterly one a third in every period, not all of it in the period it is due. The owner can type another amount; empty means calculated, a typed 0 means "nothing": then the cost counts in full when it is due. A contract that is over or has not started sets nothing aside; a debit outside the contract still counts, in the period it came.
+- A bill counts once: a debit that comes in the period before or after its due day belongs to that due day.
+- **A detected quarterly cost had no month, so it was counted in no period.** It takes the month of its last payment, or the month next to it when that payment slipped over the month's end; the day is worked out first. With 8 to 22 days between the two they are not one bill: no month until the owner picks one, and the money is set aside all the same.
+- The old yearly costs ("potjes") became fixed costs with the same amount set aside. They are estimates until the owner edits them: set aside every period, "Likely" in Due and the Agenda, one notice 30 days ahead. They are no bill: not in "still to pay", no critical alert, no "did not come through", not in Health's fixed share, and not to be shared.
+- **An old yearly cost of the kind "income" was never money to set aside.** It is a yearly income now, without a day and a month, because its sheet could not store the real one; it counts in no period until the owner picks the month. One with the name of a yearly income already known is only switched off.
+- One bill under two names (a potje and a detected cost) stays twice. A name cannot decide it; the owner deletes one.
+- A cost typed by hand or an estimate, and a debit of the same name, become one cost, also with another frequency when the amounts agree per bill or per year (2 %). The bank gives the frequency, the day and the month; the owner's label, category, amount and set-aside stay. Only an amount that is still the calendar's own is replaced.
+- The old tables stay, switched off, so a later migration can still read them.
+
+**Due, and "Left after"**
+- Due and the Agenda have one source (`data/repos/payments.ts`), so they always show the same payments on the same days.
+- A bill is paid when a linked debit lies within 7 days of its day, 14 for a quarterly or yearly one. The same rule holds for the alerts. Left to spend asks something else on purpose: it counts a bill in its period whether it is paid or not.
+- Left after = the balance, plus the income expected by that day, less the payments so far and an amount for each day until then. Days up to the period's end take this period's amount per day; later days take the ordinary one, without what only this period had (a yearly income, a second four-weekly payment). A salary that came up to three days early is in the balance already.
+- Bills whose day has passed without a debit come off from the start, inside those 7 or 14 days, but only costs the bank can match. Of an order paid later, what is still open is found per order, never from the provider's balance, so a typed balance hides no new order; late parts of one provider together are at most its known balance.
+
+**The rest**
+- Coming up on Today is the next three items of the Agenda, whatever they are, so the two never differ.
+- Health is a section of Savings. The Buffer is counted in months of usual costs: this period's fixed costs and the median variable spending of the last six closed periods.
+- While Today is in its first run, or without a payday, Plan and Due show no Left to spend.
+- The plan proposal leaves instalments out: the medians of the categories hold those orders already.
+- **A fixed cost keeps its stored name** when the owner did not change the text. The sheet shows a seeded Dutch name in the language of the app; saving that text renamed the cost for good, also for a partner.
+- The heading of Yearly and quarterly is the engine's `setAsideCents`, the same figure as "Yearly fixed costs" under Left to spend.
+- The page of the yearly costs, Goals and Health of their own are gone; their addresses still work (`src/navigation/legacyTable.json`).
+- The visual job writes the ratio of every frame in its log (`KOMPAS_RATIO_LOG=1`): the gate lets 2 % pass, which hid rows that stood 2 px off.
+
 ## 25 Dec 2026: Clarity C6, what C5 and the refund task had left
 
 - **Left to spend takes a refund filed under Refund off the variable spend** (P-11), in the period the money arrives, as Money takes it off Out. Not one that belongs to an income or a fixed cost. More back than spent is nothing spent, never below.
