@@ -5,7 +5,7 @@ import { seedMoney } from '@/data/__tests__/moneyFixture';
 import { categoryTotals, moneyTotals } from '@/data/repos/money';
 import { insertTransactions, upsertAccount } from '@/data/repos/import';
 import { getSetting, setSetting } from '@/data/repos/settings';
-import { categories, receiptItems, receipts } from '@/data/schema';
+import { categories, receiptItems, receipts, subcategories } from '@/data/schema';
 import { seedTaxonomy } from '@/data/seed';
 import { resolvePeriod } from '@/engine/period';
 import { periodEnv } from '@/hooks/useResolvedPeriod';
@@ -151,6 +151,17 @@ describe('the same days as the rows', () => {
     expect(input.categories.find((c) => c.category === 'Groceries')).toMatchObject({ cents: 4000, previous_cents: 3000 });
     expect(input.movers_up.map((m) => m.delta_cents)).toEqual([200]);
     expect(input.movers_down).toEqual([]);
+  });
+
+  // Clarity C6, Task 12b point 2: a receipt can name a rise in a category that had no payment of its own, so the total does not hold it.
+  test('a rise in a category that is not in the totals is not named', async () => {
+    const own = await ledger();
+    const [other] = await own.select({ id: subcategories.id }).from(subcategories).innerJoin(categories, eq(categories.id, subcategories.categoryId)).where(eq(categories.key, 'vervoer'));
+    const [r] = await own.insert(receipts).values({ source: 'photo', externalId: 'n9', merchant: 'Shell', purchasedAt: '2026-09-02T10:00:00.000Z', totalCents: 5000, rawJson: '{}', status: 'confirmed', createdAt: 't' }).returning({ id: receipts.id });
+    await own.insert(receiptItems).values({ receiptId: r.id, name: 'ding', lineTotalCents: 5000, subcategoryId: other.id });
+    const input = await narrationInput(own, await periodAt(0, own, now), 'en');
+    expect(input.categories.map((c) => c.category)).not.toContain('Transport');
+    expect(input.movers_up.map((m) => [m.category, m.delta_cents])).toEqual([['Groceries', 200]]);
   });
 
   test('a closed period keeps whole periods', async () => {

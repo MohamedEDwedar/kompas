@@ -1,5 +1,5 @@
 import { categoryIdByKey } from '@/data/repos/categories';
-import { listLiabilities, setBalance } from '@/data/repos/liabilities';
+import { deleteLiability, listLiabilities, setBalance } from '@/data/repos/liabilities';
 import { loadDue } from '@/data/repos/payments';
 import { upsertRule } from '@/data/repos/rules';
 import { accounts } from '@/data/schema';
@@ -83,4 +83,13 @@ test('two of three parts paid, the second one early: the last is open, everywher
   const t = await world();
   await t.sync([paid('2026-10-20', 3334), paid('2026-11-16', 3333)], [late({ ...klarna('pay_in_3'), day: '2026-10-20' })]); // 20 Oct, 19 Nov, 19 Dec
   expect(await t.seen()).toMatchObject({ owed: 3333, late: 0, due: [['2026-12-19', 3333]], left: BALANCE - 3333 });
+});
+
+// Clarity C6, Task 12b point 5: without the provider its instalments are counted nowhere, so the order counts on the day it was bought. Once.
+test('a provider the owner deleted: its order is spent on the day it was bought, and no instalment is due', async () => {
+  const t = await mailWorld();
+  await t.sync([], [coming()]);
+  expect([(await t.seen()).variable, await t.instalments()]).toEqual([0, ELDERS]);
+  await deleteLiability(t.db, (await listLiabilities(t.db, NOW))[0].id);
+  expect([(await t.seen()).variable, await t.instalments(), await t.owed()]).toEqual([5000, [], 0]);
 });

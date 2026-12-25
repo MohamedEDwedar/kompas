@@ -3,6 +3,7 @@ import { seedTaxonomy } from '@/data/seed';
 import { budgets, categories, commitments, goals, incomeSources, provisions, shareHousehold, shareMembers, shareSettlements, shareSplits, transactions } from '@/data/schema';
 import { cycleQuantities, reserveOf, type CycleInputs } from '@/engine/budget';
 import { cycleFor } from '@/engine/cycle';
+import { resolvePeriod } from '@/engine/period';
 import { proposePlan, simulatePlan } from '@/engine/plan';
 import { rolloverCyclesIfNeeded } from '@/services/sync/rollover';
 import { syntheticIds } from '@/sharing/yourShare';
@@ -11,6 +12,7 @@ import { ensureCurrentCycle } from '../cycles';
 import { loadCycleInputs, loadPlanInputs } from '../engineInputs';
 import { upsertAccount } from '../import';
 import { addPurchase } from '../liabilities';
+import { moneyTotals } from '../money';
 import { setSetting } from '../settings';
 
 // Clarity C6: the readers hand the engine a fixed cost's contract, reserve and certainty, and a shared one's part of the reserve.
@@ -219,4 +221,32 @@ test('a pay-later habit of 60 a month moves the proposal\'s gap once: through th
   expect(habit.gap - without.gap).toBe(6000);
   expect(habit.free).toBe(without.free); // the limits are the same, and they hold the order
   expect(without.q.safeCents - habit.q.safeCents).toBe(6000); // Left to spend keeps its instalments
+});
+
+// P-11: what a shop gives back, filed under Refund, comes off the variable spend in the period it arrives, as it comes off Money's Out.
+test('a credit filed under Refund lowers the variable spend of its own period, in both readers and as in Money', async () => {
+  const { db, cat, debit } = await setup();
+  await debit('2026-09-01', 10000, { categoryId: cat.kleding });
+  await debit('2026-09-02', 5000, { categoryId: cat.boodschappen });
+  await debit('2026-09-12', -10000, { categoryId: cat.terugbetaling });
+  await debit('2026-09-28', 8000, { categoryId: cat.kleding });
+  await debit('2026-10-02', -3000, { categoryId: cat.terugbetaling });
+  await debit('2027-03-01', 1000, { categoryId: cat.kleding });
+  await debit('2027-03-02', -4000, { categoryId: cat.terugbetaling }); // more back than spent: nothing spent
+  const cycles = [SEP, OCT, MAR];
+  const spent = [5000, 5000, 0];
+  expect(await Promise.all(cycles.map(async (c) => (await loadCycleInputs(db, c)).variableSpentCents))).toEqual(spent);
+  expect((await loadCycleInputsMany(db, cycles)).map((i) => i.variableSpentCents)).toEqual(spent);
+  const money = (c: typeof SEP) => moneyTotals(db, resolvePeriod({ kind: 'range', from: c.start, to: c.end }, { payday: 24, today: c.end, firstBooking: null }));
+  expect([(await money(SEP)).now.outVariableCents, (await money(OCT)).now.outVariableCents]).toEqual([5000, 5000]);
+});
+test('not one that belongs to an income or a fixed cost', async () => {
+  const { db, cat, cost, debit } = await setup();
+  const gym = await cost('Gym', 3000, 'monthly', 1, null);
+  const [{ id: job }] = await db.select({ id: incomeSources.id }).from(incomeSources);
+  await debit('2026-09-01', 10000, { categoryId: cat.kleding });
+  await debit('2026-09-05', -3000, { categoryId: cat.terugbetaling, commitmentId: gym });
+  await debit('2026-09-06', -2000, { categoryId: cat.terugbetaling, incomeSourceId: job });
+  expect((await loadCycleInputs(db, SEP)).variableSpentCents).toBe(10000);
+  expect((await loadCycleInputsMany(db, [SEP]))[0].variableSpentCents).toBe(10000);
 });

@@ -48,8 +48,10 @@ test('renders the title, meta and every source row, in the prototype order', asy
   expect(names).toEqual(['Salary · Employer B.V.', 'Holiday allowance', '13th month']);
   // Only the primary (monthly, salarisdag) source carries the "payday" chip.
   expect(getByText('payday')).toBeTruthy();
-  expect(getByText('+€3,300.00')).toBeTruthy();
-  expect(getByText('+€2,450.00')).toBeTruthy();
+  // The source and, in Seen, each payment of it (T12-a: the frame has the "+" there too).
+  expect(getAllByText('+€3,300.00')).toHaveLength(2);
+  expect(getAllByText('+€2,450.00')).toHaveLength(3);
+  expect(getAllByText('+€4,410.00')).toHaveLength(1);
 });
 
 test('the Seen list shows every row, most recent first', async () => {

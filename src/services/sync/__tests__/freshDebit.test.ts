@@ -60,19 +60,20 @@ test('a payment service\'s row that names the shop links before it has a key', (
   expect(matchReceipt({ merchant: 'Shop', purchasedAt: '2026-11-01', totalCents: 10000 }, [row], new Date('2026-11-20T10:00:00Z'))).toMatchObject({ transactionId: 1, confidence: 1 });
 });
 
-// The debit, its order and the full refund in one sync, beside € 50 spent elsewhere: every total as it was before (5a1f4d5f), pending a
-// ruling on Today, which does not take a credit filed under Refund off the variable spend. The true figures are Elders 5000 and 5000 · 5000 · 5000.
+// The debit, its order and the full refund in one sync, beside € 50 spent elsewhere: the row gets its shop and category as any other, and
+// the figures are those of a debit an earlier sync named. Today takes a credit filed under Refund off the variable spend, as Money does
+// (P-11). A budget is one category's, like its Money row: the credit stands in Refund, so the purchase stays in Clothing in both.
 describe('a full refund in the same sync as its debit', () => {
   test.each([
-    ['new, credited under the shop\'s name', false, 'Shop', { shops: [['Shop', 10000], ['Elders', 5000]], variable: 0, budget: 0, out: 5000 }],
-    ['new, credited under Refund', false, 'Shop Retour', { shops: [['Shop', 10000], ['Elders', 5000]], variable: 5000, budget: 5000, out: 5000 }],
+    ['new, credited under the shop\'s name', false, 'Shop', { shops: [['Elders', 5000]], variable: 5000, budget: 5000, out: 5000 }],
+    ['new, credited under Refund', false, 'Shop Retour', { shops: [['Shop', 10000], ['Elders', 5000]], variable: 5000, budget: 15000, out: 5000 }],
     ['named by an earlier sync, credited under the shop\'s name', true, 'Shop', { shops: [['Elders', 5000]], variable: 5000, budget: 5000, out: 5000 }],
-    ['named by an earlier sync, credited under Refund', true, 'Shop Retour', { shops: [['Shop', 10000], ['Elders', 5000]], variable: 15000, budget: 15000, out: 5000 }],
+    ['named by an earlier sync, credited under Refund', true, 'Shop Retour', { shops: [['Shop', 10000], ['Elders', 5000]], variable: 5000, budget: 15000, out: 5000 }],
   ] as const)('the debit %s', async (_name, named, credit, totals) => {
     const t = await mailWorld();
     await t.sync([{ day: '2026-11-01', cents: -10000, named }, { day: '2026-11-12', cents: 10000, name: credit }, { day: '2026-11-05', cents: -5000, name: 'Elders' }], [orderMail(), refundMail()]);
     expect((await t.orders())[0]).toMatchObject({ refunded: '2026-11-10', tx: 1 });
-    expect((await t.rows())[0].refundedAt).toBe('2026-11-10');
+    expect((await t.rows())[0]).toMatchObject({ refundedAt: '2026-11-10', merchantKey: 'name:SHOP', displayName: 'Shop' });
     expect(await t.seen()).toEqual(totals);
   });
 });
@@ -82,4 +83,16 @@ test('a part refund in the same sync as its new debit: the row is linked, named 
   await t.sync([{ day: '2026-11-01', cents: -10000 }, { day: '2026-11-12', cents: 3000 }], [orderMail(), refundMail({ cents: 3000 })]);
   expect((await t.orders())[0]).toMatchObject({ total: 10000, tx: 1 });
   expect(await t.seen()).toEqual({ shops: [['Shop', 7000]], variable: 7000, budget: 7000, out: 7000 });
+});
+
+// An earlier version left such a row without a name; the next sync files it.
+test('a struck row without a name from an earlier version is named at the next sync', async () => {
+  const t = await mailWorld();
+  const { transactions } = require('@/data/schema') as typeof import('@/data/schema');
+  await t.sync([{ day: '2026-11-01', cents: -10000 }, { day: '2026-11-12', cents: 10000, name: 'Shop Retour' }], [orderMail(), refundMail()]);
+  const { eq } = require('drizzle-orm') as typeof import('drizzle-orm');
+  await t.db.update(transactions).set({ merchantKey: '', displayName: null, categoryId: null, categorySource: null }).where(eq(transactions.id, 1));
+  await t.sync([], [orderMail(), refundMail()]);
+  expect((await t.rows())[0]).toMatchObject({ refundedAt: '2026-11-10', merchantKey: 'name:SHOP', displayName: 'Shop' });
+  expect((await t.seen()).variable).toBe(0);
 });

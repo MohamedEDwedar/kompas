@@ -166,6 +166,14 @@ describe('store_spend', () => {
     expect(JSON.stringify(cool)).not.toMatch(/NL00RABO/);
   });
 
+  // Clarity C6, Task 12b point 7: a path parameter is decoded twice, so a percent sign in the shop's key is encoded once more (pathParam).
+  test('the link of a shop with a percent sign in its name opens that shop', async () => {
+    const { c, bank, rule } = await setup();
+    await rule('name:100% PURE', '100% Pure', 'kleding');
+    await bank('name:100% PURE', '2026-09-03', -1500);
+    expect(await run(c, { store: '100% Pure' })).toMatchObject({ store: { key: 'name:100% PURE' }, total_cents: 1500, link: '/shopping/shops/name%3A100%2525%20PURE' });
+  });
+
   // Stores follow-up 2: a store named by a transfer's "Naam:" line (a possible private person) is not named back.
   test('a transfer-named store without a legal form comes back withheld, with no key or link naming it', async () => {
     const { c, bank, rule } = await setup();
