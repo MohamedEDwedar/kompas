@@ -22,7 +22,7 @@ export const UNSEEN_DAYS = 4;
 export type AffordAnswer = 'yes' | 'notYet' | 'no';
 export type AffordReason = 'fits' | 'tight' | 'below_zero' | 'short' | 'income_not_in' | 'buffer_low';
 
-/** A period as the budget sees it. `days`: those left, today included. `ordinaryPerDayCents`: engine/due.ts, over the whole period. `takenOff`: what Left to spend took off and is still to pay. */
+/** A period as the budget sees it. `days`: those left, today included. `ordinaryPerDayCents`: what is usual, over the whole period. `takenOff`: what Left to spend took off and is still to pay. */
 export interface AffordPeriod { start: string; end: string; days: number; leftCents: number; ordinaryPerDayCents: number; takenOff: { label: string; amountCents: number }[] }
 
 /**
@@ -124,9 +124,20 @@ export interface SharedCosts { commitments: CommitmentRow[]; others: ReadonlyMap
 /** An income booked this many days before its day is that day's: before Christmas a salary comes about a week early. An income of the month before is further away. */
 export const EARLY_DAYS = 10;
 
+/**
+ * What a period usually has for daily life: Left to spend and what is spent, and the part of a quarterly or yearly bill that was not set aside for it, or all of it.
+ * Only this period has that to pay. Counted as usual, half of a little would be enough to stay, and a yes would leave a few euros a day (C-30).
+ */
+function usually(q: CycleQuantities, commitments: readonly CommitmentRow[]): { safeCents: number; variableSpentCents: number } {
+  const monthly = new Set(commitments.flatMap((c) => (c.cadence === 'monthly' ? [c.id] : [])));
+  return { safeCents: q.safeCents + q.fixedForLeft.reduce((sum, x) => (monthly.has(x.id) ? sum : sum + x.amountCents), 0), variableSpentCents: q.variableSpentCents };
+}
+
 /** A period as the budget sees it, from the terms of Left to spend. A later one has all its days left. */
-const periodOf = (c: Cycle, q: CycleQuantities, takenOff: AffordPeriod['takenOff'] = []): AffordPeriod =>
-  ({ start: c.start, end: c.end, days: c.left, leftCents: q.safeCents, ordinaryPerDayCents: ordinaryPerDayCents(q, c.days), takenOff });
+function periodOf(f: CycleInputs, takenOff: AffordPeriod['takenOff'] = [], q = cycleQuantities(f)): AffordPeriod {
+  const c = f.cycle;
+  return { start: c.start, end: c.end, days: c.left, leftCents: q.safeCents, ordinaryPerDayCents: ordinaryPerDayCents(usually(q, f.commitments), c.days), takenOff };
+}
 
 /** A later period: the same incomes and savings, its own fixed costs, shares, instalments, contracts and yearly amounts; nothing spent or paid yet. */
 const projected = (f: AffordFacts, cycle: Cycle, commitments: CommitmentRow[]): CycleInputs =>
@@ -185,7 +196,7 @@ export function affordView(f: AffordFacts, on: string | null): AffordView {
     return cents == null ? [] : [{ label: p.label, amountCents: cents }];
   });
   const shares = cycles.map((c) => f.sharedIn?.(c)); // a share can start or stop in between (C-23)
-  const periods = cycles.map((c, i) => (i === 0 ? periodOf(c, q, takenOff) : periodOf(c, cycleQuantities(projected(f, c, shares[i]?.commitments ?? inputs.commitments)))));
+  const periods = cycles.map((c, i) => (i === 0 ? periodOf(inputs, takenOff, q) : periodOf(projected(f, c, shares[i]?.commitments ?? inputs.commitments))));
   const target = periods[at];
 
   // The bank takes a shared bill whole from the one who pays it; Due and `inputs` have this member's part. The rest is missing until it is settled.
