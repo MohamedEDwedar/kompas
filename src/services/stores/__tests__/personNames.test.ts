@@ -19,8 +19,8 @@ let mockKey: string | null = 'ts-key';
 jest.mock('@/integrations/llm/secrets', () => ({ getApiKey: async (id: string) => (id === 'typesafe' ? mockKey : 'sk') }));
 beforeEach(() => { mockKey = 'ts-key'; });
 
-const PEOPLE = ['J. van As', 'Ab de Vries', 'Maria de Sa', 'Hr B.V. Zwartkruis'];
-const LEAK = /van as|\bab\b|vries|maria|zwartkruis/i;
+const PEOPLE = ['J. van As', 'Ab de Vries', 'Maria de Sa', 'Hr B.V. Zwartkruis', 'bunq B.V. inz. L. Mus'];
+const LEAK = /van as|\bab\b|vries|maria|zwartkruis|l\. mus/i;
 const COMPANY = 'Ziggo Services B.V.';
 const nameKey = (name: string) => `name:${name.toUpperCase()}`;
 const ibanKey = (i: number) => `iban:NL0${i}TEST000000000${i}`;

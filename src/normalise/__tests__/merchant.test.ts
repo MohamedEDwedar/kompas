@@ -84,9 +84,11 @@ test('S6: stripPii masks the whole name and foreign or spaced IBANs', () => {
 // A counterparty name leaves the phone only when it is surely a business's: it ends in a legal form. In doubt it is a person's (known problems, part two).
 test.each([
   'Klarna Bank AB', 'KLARNA BANK AB', 'Ziggo Services BV', 'Ziggo Services B.V.', 'ziggo services b.v.', 'Eneco b.v', 'Shell Nederland N.V.', 'Bakkerij Jansen V.O.F.', 'Stichting Woonzorg',
-  'STICHTING WOONZORG', 'Vereniging Eigen Huis', 'Coöperatie VGZ U.A.', 'Cooperatie Rabobank', 'Riverty GmbH', 'Muster GmbH & Co. KG', 'Adyen N.V.', 'Foo S.A.R.L.', 'Foo SARL', 'Acme Ltd',
+  'STICHTING WOONZORG', 'Vereniging Eigen Huis', 'Coöperatie VGZ U.A.', 'Cooperatie Rabobank', 'Riverty GmbH', 'Muster GmbH & Co. KG', 'Foo S.A.R.L.', 'Foo SARL', 'Acme Ltd',
   'Acme Limited', 'Acme LLC', 'Acme, Inc', 'Acme PLC', 'Van Dijk C.V.', 'Voorbeeld Payments AS', 'Voorbeeld Holding SA', 'Voorbeeld Versicherung AG', 'Voorbeeld Group SE',
-  'Winkel Noord b.v. via Mollie', 'Winkel Noord B.V. via Stichting Mollie Payments',
+  'Winkel Noord b.v. via Mollie', 'Winkel Noord B.V. via Stichting Mollie Payments', 'Stichting Mollie Payments inz. Winkel Noord B.V.', 'Voorbeeld Holding B.V. t/a Winkel Noord B.V.',
+  // The payees of the translation's review (S-20)
+  'Jansen B.V.', 'De Vries C.V.', 'Vereniging De Boog', 'Coöperatie De Hoek U.A.', 'Praktijk Jansen B.V.', 'Bakkerij Jansen VOF', 'Voorbeeld Holding B.V.',
 ])('%s is a business name', (name) => { expect(isBusinessName(name)).toBe(true); });
 
 // Made-up people. A surname, a first name or initials that read as a legal form made each of the first group a company.
@@ -107,6 +109,14 @@ test.each([
   // As before
   'J. de Vries', 'Jan de Vries', 'Abeba', 'A.B. Jansen', 'Woningstichting Zuid', 'Sabine Kas', 'Inge Vos', '', 'Bas', 'B.V.', 'Stichting',
 ])('%s is not', (name) => { expect(isBusinessName(name)).toBe(false); });
+
+// Who holds the account is not who gets the money: an account that collects for others says nothing about the payee (the translation's review, I-2).
+test.each([
+  'bunq B.V. inz. L. Jansen', 'BUNQ B.V. INZ. L. JANSEN', 'Stichting Mollie Payments inz. Lisa Jansen', 'Voorbeeld B.V. inzake Lisa Jansen', 'Voorbeeld B.V. namens L. Jansen',
+  'Tikkie B.V.', 'AAB INZ TIKKIE', 'Betaalverzoek Voorbeeld B.V.', 'Online Payment Platform B.V.', 'Stichting Online Betaalplatform', 'Stichting Derdengelden Buckaroo', 'Stichting Mollie Payments', 'Mollie B.V.', 'Adyen N.V.', 'bunq B.V.',
+  'Remitly Europe Limited', 'Western Union Payment Services Ltd', 'TransferWise Ltd', 'PayPal (Europe) S.à r.l. et Cie, S.C.A.',
+  'J. Bakker/As', 'J. Bakker e/o A. Jansen', 'Lisa Jansen via Tikkie', 'S. de Boer', 'Kees Bloemen', 'Belastingdienst', 'Gemeente Boxtel', 'Autobedrijf Jansen',
+])('%s is not either', (name) => { expect(isBusinessName(name)).toBe(false); });
 
 // Real companies that are withheld since then: the price of the doubt. Their form is a name too, or it does not stand at the end.
 test.each([
