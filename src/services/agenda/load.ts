@@ -1,30 +1,16 @@
 import type { Db } from '@/data/db';
-import { agendaPastCount, agendaTasks, calendarReminders } from '@/data/repos/agenda';
-import { currentCycle, loadCycleInputs } from '@/data/repos/engineInputs';
-import { loadInstalmentFacts } from '@/data/repos/liabilities';
+import { agendaPastCount, agendaTasks } from '@/data/repos/agenda';
+import { loadPayments } from '@/data/repos/payments';
 import { HORIZON_DAYS, PAST_VISIBLE_DAYS, type AgendaPayment, type AgendaTask } from '@/engine/agenda';
-import { commitmentPayments, liabilityPayments, reminderPayments } from '@/engine/agendaPayments';
 import { addDays, amsterdamDay } from '@/lib/dateMath';
 
-/**
- * Everything the Agenda is built from, for `now`: the tasks, the payments of the next HORIZON_DAYS and how many items Past lists. The
- * fixed costs are the cycle engine's own inputs, so a shared one shows your share and one already paid this period is left out.
- */
+/** Everything the Agenda is built from, for `now`: the tasks, the payments of the next HORIZON_DAYS (loadPayments, as Plan, Due) and how many items Past lists. */
 export async function loadAgenda(db: Db, now: Date): Promise<{ today: string; tasks: AgendaTask[]; payments: AgendaPayment[]; pastCount: number }> {
   const today = amsterdamDay(now);
-  const to = addDays(today, HORIZON_DAYS);
-  const { cycle } = await currentCycle(db, now);
-  const [tasks, pastCount, inputs, facts, reminders] = await Promise.all([
+  const [tasks, pastCount, { payments }] = await Promise.all([
     agendaTasks(db, addDays(today, -PAST_VISIBLE_DAYS)),
     agendaPastCount(db, today),
-    loadCycleInputs(db, cycle),
-    loadInstalmentFacts(db),
-    calendarReminders(db),
+    loadPayments(db, now, HORIZON_DAYS),
   ]);
-  const payments = [
-    ...commitmentPayments({ commitments: inputs.commitments, paidIds: new Set(inputs.paidCommitmentIds), cycle, today, to }),
-    ...liabilityPayments(facts, today, to),
-    ...reminderPayments(reminders, today, to),
-  ];
   return { today, tasks, payments, pastCount };
 }

@@ -2,7 +2,7 @@ import { CATEGORY_KEY } from '@/lib/categoryKeys';
 import { z } from 'zod';
 import { cycleQuantities, paceStatus } from '@/engine/budget';
 import { compare, dataStart, movers, patterns, ranked, receiptCoverage, spendTree, totalsBy, type AnalyticsInput, type Ranked, type TreeNode } from '@/engine/itemAnalytics';
-import { occurrenceFrom, occurrencesBetween } from '@/engine/occurrence';
+import { occurrencesBetween } from '@/engine/occurrence';
 import { proposePlan, simulatePlan } from '@/engine/plan';
 import { purchaseCheck } from '@/engine/purchaseCheck';
 import { loadAnalyticsInput } from '@/data/repos/analytics';
@@ -13,7 +13,8 @@ import { listGoals } from '@/data/repos/goals';
 import { listHealth } from '@/data/repos/health';
 import { cycleLeaks } from '@/data/repos/leaks';
 import { listLiabilities } from '@/data/repos/liabilities';
-import { listCalendarEvents, listProvisions } from '@/data/repos/provisions';
+import { loadDue } from '@/data/repos/payments';
+import { listCalendarEvents } from '@/data/repos/provisions';
 import { itemKindTotals, listReceiptItems } from '@/data/repos/receipts';
 import { listCategories, listTransactions } from '@/data/repos/transactions';
 import { addDays, amsterdamYearMonth, monthlyOn } from '@/lib/dateMath';
@@ -126,31 +127,14 @@ defineTool({
 
 defineTool({
   name: 'get_upcoming',
-  description: 'What is still due from today for the next `days` days (1–60), soonest first: unpaid fixed costs, provisions (yearly bills) and financial-calendar costs. amount_cents is integer cents to pay. balance_after_cents is the current balance minus all of them (null without a known balance).',
+  description: 'What is still due from today for the next `days` days (1–60), soonest first: unpaid fixed costs (yearly and quarterly bills among them) and pay-later or debt instalments. amount_cents is integer cents to pay; a payment whose amount is not known and a contract notice date are left out. balance_after_cents is the current balance minus all of them (null without a known balance).',
   input: z.object({ days: z.number().int().min(1).max(60).default(14) }).strip(),
   run: async ({ days }, ctx) => {
-    const today = amsterdamDay(ctx.now);
-    const until = addDays(today, days);
-    const c = cycleAt(ctx, 0);
-    const inputs = await loadCycleInputs(ctx.db, c);
-    const paid = new Set(inputs.paidCommitmentIds);
-    const items: { date: string; label: string; amount_cents: number; kind: 'commitment' | 'provision' | 'calendar' }[] = [];
-    for (const k of inputs.commitments) {
-      for (let d = occurrenceFrom(k, today, 1); d && d <= until; d = occurrenceFrom(k, addDays(d, 1), 1)) {
-        if (!(paid.has(k.id) && d <= c.end)) items.push({ date: d, label: k.label, amount_cents: k.amountCents, kind: 'commitment' });
-      }
-    }
-    for (const p of await listProvisions(ctx.db)) if (p.nextDue && p.nextDue >= today && p.nextDue <= until && p.kind === 'kosten') items.push({ date: p.nextDue, label: p.label, amount_cents: p.annualAmountCents, kind: 'provision' });
-    for (const e of await listCalendarEvents(ctx.db)) {
-      if (e.kind !== 'cost' || e.showInProvisions || !e.typicalAmountCents || e.day == null) continue;
-      for (const y of [Number(today.slice(0, 4)), Number(today.slice(0, 4)) + 1]) {
-        const d = `${y}-${String(e.month).padStart(2, '0')}-${String(e.day).padStart(2, '0')}`;
-        if (d >= today && d <= until) items.push({ date: d, label: e.label, amount_cents: e.typicalAmountCents, kind: 'calendar' });
-      }
-    }
-    items.sort((a, b) => a.date.localeCompare(b.date) || a.label.localeCompare(b.label));
+    // Plan, Due's own list (loadDue), so the answer shows what the screen shows.
+    const due = await loadDue(ctx.db, ctx.now, days);
+    const items = due.items.flatMap((d) => (d.amountCents == null ? [] : [{ date: d.day, label: d.label, amount_cents: d.amountCents, kind: d.source === 'outstanding' ? 'instalment' as const : 'commitment' as const }]));
     const total = items.reduce((s, x) => s + x.amount_cents, 0);
-    return envelope(ctx, 0, { items, balance_after_cents: inputs.balanceNowCents == null ? null : inputs.balanceNowCents - total });
+    return envelope(ctx, 0, { items, balance_after_cents: due.balanceNowCents == null ? null : due.balanceNowCents - total });
   },
 });
 

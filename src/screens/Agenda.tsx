@@ -59,8 +59,10 @@ export function Agenda() {
   }, [item, openSheet, router]);
 
   const open = useCallback((r: AgendaRow) => {
-    if (r.target) router.push(paymentRoute(r.target));
-    else if (r.taskId == null) return;
+    if (r.target) {
+      const to = paymentRoute(r.target);
+      if (to) router.push(to);
+    } else if (r.taskId == null) return;
     else if (r.marker || r.priv) openSheet('share-item', { type: 'task', localId: r.taskId, edit: { sheet: 'agenda-item', props: { id: r.taskId } } });
     else openSheet('agenda-detail', { id: r.taskId });
   }, [router, openSheet]);

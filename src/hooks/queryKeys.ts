@@ -45,6 +45,7 @@ export const QUERY_READS = {
   inboxUnread: ['alerts'],
   agenda: ['tasks', 'mail', 'sharing', 'plan', 'transactions', 'settings'],
   agendaPast: ['tasks', 'mail'],
+  due: ['plan', 'transactions', 'accounts', 'settings', 'sharing'],
   plan: ['plan', 'alerts', 'settings', 'transactions', 'mail'],
   budgets: ['plan', 'transactions', 'settings'],
   fixed: ['plan', 'transactions', 'settings'],

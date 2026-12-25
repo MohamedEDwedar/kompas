@@ -13,11 +13,14 @@ const ORDER: Record<PaymentSource, number> = { fixed_cost: 0, outstanding: 1, co
 /**
  * `payments` from today to `days` on. Left after = the balance, plus the income from tomorrow to that day (today's is in the
  * balance already), less the payments so far and the daily allowance for the days until then. Nothing without a balance, or
- * on a row without an amount.
+ * on a row without an amount. `received`: that income came early and is in the balance, so its paydays up to `until` add nothing.
  */
 export function dueList(i: { payments: readonly AgendaPayment[]; today: string; days?: number; incomes: readonly IncomeRow[]; balanceNowCents: number | null; perDayCents: number; received?: { incomeId: number; until: string } }): DueItem[] {
   const until = addDays(i.today, i.days ?? DUE_DAYS);
   const tomorrow = addDays(i.today, 1);
+  const early = i.incomes.filter((x) => x.id === i.received?.incomeId);
+  const others = i.incomes.filter((x) => x.id !== i.received?.incomeId);
+  const afterReceived = i.received && i.received.until >= tomorrow ? addDays(i.received.until, 1) : tomorrow;
   const listed = i.payments
     .filter((p) => p.target.type !== 'calendar' && p.day >= i.today && p.day <= until)
     .sort((a, b) => a.day.localeCompare(b.day) || ORDER[a.source] - ORDER[b.source] || a.label.localeCompare(b.label));
@@ -26,7 +29,7 @@ export function dueList(i: { payments: readonly AgendaPayment[]; today: string; 
     const row = { ...p, certain: p.certain !== false };
     if (p.amountCents == null || i.balanceNowCents == null) return { ...row, leftAfterCents: null, short: false };
     paid += p.amountCents;
-    const leftAfterCents = i.balanceNowCents + incomeBetween(i.incomes, tomorrow, p.day) - paid - i.perDayCents * daysBetween(i.today, p.day);
+    const leftAfterCents = i.balanceNowCents + incomeBetween(others, tomorrow, p.day) + incomeBetween(early, afterReceived, p.day) - paid - i.perDayCents * daysBetween(i.today, p.day);
     return { ...row, leftAfterCents, short: leftAfterCents < 0 };
   });
 }
