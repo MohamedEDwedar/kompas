@@ -1,6 +1,6 @@
 import type { Db } from '../db';
 import { amsterdamDay } from '@/lib/dateMath';
-import { currentCycle } from './engineInputs';
+import { currentCycle } from './currentCycle';
 
 /**
  * The day an entry of a shared purchase counts when its own `day` lay in a period that is closed by now: today; null while its own day does (D-2, P-10). Written once,

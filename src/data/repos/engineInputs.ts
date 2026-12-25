@@ -1,10 +1,9 @@
 import { CATEGORY_KEY } from '@/lib/categoryKeys';
-import { amsterdamWindow, monthsAgo } from '@/lib/dateMath';
-import { and, desc, eq, gte, lt, lte, sql } from 'drizzle-orm';
+import { amsterdamWindow } from '@/lib/dateMath';
+import { and, eq, gte, lte, sql } from 'drizzle-orm';
 import type { Db } from '../db';
 import { incomeSources, transactions } from '../schema';
-import { cycleFor, type Cycle } from '@/engine/cycle';
-import { getSetting } from './settings';
+import type { Cycle } from '@/engine/cycle';
 import { cycleQuantities, reserveOf, type CommitmentRow, type CycleInputs } from '@/engine/budget';
 import { certainOf, ESTIMATE_KEY, estimateOf } from '@/engine/fixedContract';
 import type { PlanInputs } from '@/engine/plan';
@@ -16,33 +15,12 @@ import { listBudgetsWithSpend } from './budgets';
 import { parseShareDeltas, shareDeltasJson, shareTerms, withOthers } from './myShare';
 import { MEMBERS_INCOME, plannedIds } from './settleRows';
 import { OWN_WISH } from './wishlist';
-import { getClock } from '@/lib/clock';
 import { applyShares, parseSplitData, settledToPayer, SPLIT_JSON } from '@/sharing/yourShare';
 
 // Phase 3: the engine's inputs for one cycle, read with grouped queries over that cycle's rows only
 // (phone spec §19), never every transaction into JS.
 
-// Booking dates of the main income's credits in the last 14 months, newest first: the early-salary snap.
-export async function listSalaryDates(db: Db): Promise<string[]> {
-  // One statement: the first active primary source is a subquery, not a round trip (Q2 added this read to every screen).
-  const since = monthsAgo(getClock()(), 14);
-  const rows = await db
-    .select({ d: transactions.bookingDate })
-    .from(transactions)
-    .where(and(eq(transactions.incomeSourceId, sql`(select id from income_sources where is_primary = 1 and active = 1 limit 1)`), gte(transactions.bookingDate, since)))
-    .orderBy(desc(transactions.bookingDate));
-  return rows.map((r) => r.d);
-}
-
-/**
- * The one current cycle every screen uses: the payday plus the salary's real credit dates (the early-salary snap), as
- * Today shows it. A missing payday is the calendar month (the engine's own fallback). The demo has no real salary.
- */
-export async function currentCycle(db: Db, now: Date, o: { payday?: number | null; demo?: boolean } = {}): Promise<{ cycle: Cycle; payday: number | null; salaryDates: string[] }> {
-  const payday = o.payday !== undefined ? o.payday : (await getSetting<number>(db, 'payday')) ?? null;
-  const salaryDates = o.demo || payday == null ? [] : await listSalaryDates(db);
-  return { cycle: cycleFor(payday, now, salaryDates), payday, salaryDates };
-}
+export { currentCycle, listSalaryDates } from './currentCycle';
 
 /**
  * The rows (`transactions t`, category `k`) whose sum is the variable spend, for loadCycleInputs and loadCycleInputsMany: of the variable categories, and

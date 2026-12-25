@@ -283,7 +283,7 @@ describe('a period that is closed stays as both saw it', () => {
     jest.setSystemTime(on3);
     const t = await october();
     await mailOf(t, { transactionId: t.tx }, '2026-10-22', 4000);
-    await sync(t, on3);
+    await sync(t, new Date('2026-10-22T10:00:00Z')); // read later on her phone it would be November's there (D-2: pages.test.ts)
     expect(await seen(t)).toEqual({ oct: [5000, 3000], nov: [0, 0], balance: [3000, -3000] });
     await bankRow(t.a, { day: '2026-10-27', cents: 4000, category: refund });
     expect(await seen(t)).toEqual({ oct: [5000, 3000], nov: [-2000, 0], balance: [3000, -3000] });
@@ -305,6 +305,7 @@ describe('a period that is closed stays as both saw it', () => {
     await sharePurchase(t.a, { purchaseId }, { cents: 9000, others: { [t.B]: 4500 }, day: '2026-10-20' }, new Date('2026-10-20T10:00:00Z'));
     await sync(t, new Date('2026-10-20T10:00:00Z'));
     await mailOf(t, { receiptId }, '2026-10-22', 3000);
+    await sync(t, new Date('2026-10-22T10:00:00Z'));
     const tx = await bankRow(t.a, { day: '2026-10-25', cents: -9000, category: groceries });
     await t.a.db.update(receipts).set({ transactionId: tx }).where(eq(receipts.id, receiptId));
     await sync(t, on3);
@@ -331,7 +332,7 @@ describe('a period that is closed stays as both saw it', () => {
   test('no credit ever comes (a gift card, another account): a month after the mail what she no longer owes is mine', async () => {
     const t = await october();
     await mailOf(t, { transactionId: t.tx }, '2026-10-15', 4000);
-    await sync(t, on3);
+    await sync(t, new Date('2026-10-15T10:00:00Z'));
     expect(await seen(t)).toEqual({ oct: [5000, 3000], nov: [2000, 0], balance: [3000, -3000] });
     expect((await deltas(t.a, ...NOV)).map((d) => [d.day, d.categoryKey, d.variable])).toEqual([['2026-11-15', groceries, true]]);
   });
@@ -414,6 +415,7 @@ describe('the cases of the review', () => {
     const t = await twoPhones();
     const tx = await order(t.a, { day: '2026-10-05', cents: 30900 });
     await sharePurchase(t.a, { transactionId: tx }, { cents: 30900, others: { [t.B]: 15450 }, day: '2026-10-05', category: clothing }, new Date('2026-10-05T10:00:00Z'));
+    await sync(t, new Date('2026-10-05T10:00:00Z'));
     await t.a.db.update(transactions).set({ amountCents: -20900 }).where(eq(transactions.id, tx)); // lowerOrder: no bank credit will even it out
     const on3 = new Date('2026-11-03T10:00:00Z');
     await on(t.a, () => refundSplit(t.a.db, { transactionId: tx }, { cents: 10000, day: '2026-11-03' }, on3));
