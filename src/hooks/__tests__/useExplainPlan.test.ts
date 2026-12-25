@@ -149,6 +149,9 @@ async function dueWorld() {
   await s.income();
   const rent = await s.cost('Huur', 100000, 24); // in the next period
   const odido = await s.cost('Odido', 2700, 20);
+  // Rows the Due page shows without an amount, both inside the period: a cost whose amount nobody knows, and a contract's notice day.
+  await s.cost('Krant', 0, 19, { amountUnknown: 1 });
+  await s.cost('Energie', 9000, 1, { endDate: '2026-10-20', noticeDays: 30 }); // its next bill is in the next period
   await sharedCost(s.db);
   const id = await klarna(s.db);
   return { ...s, rent, odido, id };
@@ -167,6 +170,7 @@ test("Due: what is still to pay before the period ends, with each payment's day 
   expect(links(m)).toEqual([['fixed', route('/plan/fixed')], ['instalments', route('/plan/outstanding')]]);
   partsAddUp(m);
   const { items, cycle } = await loadDue(db, NOW);
+  expect(items.filter((d) => d.amountCents == null && d.day <= cycle.end).map((d) => d.label).sort()).toEqual(['Energie', 'Krant']); // on the page, not in the sheet
   const screen = buildDue({ items, cycleEnd: cycle.end, lang: 'en', hasBalance: true });
   expect(m.total).toEqual({ label: 'Due this period', cents: screen.periodDueCents });
   expect(sum(m.lines)).toBe(14500);
