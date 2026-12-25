@@ -1,6 +1,6 @@
 import { cycleForDay } from '../cycle';
 import { savingPlan, type AffordPeriod } from '../afford';
-import { plannedInCents, plannedSavedCents, savedBeforeCents, type PlannedSaving } from '../savings';
+import { plannedInCents, plannedSavedCents, savedBeforeCents, stillHereCents, type PlannedSaving } from '../savings';
 
 // Rome: 2.000 in five times 334 and once 330, from 24 October to 24 March.
 const ROME: PlannedSaving = { startsOn: '2026-10-24', deadline: '2027-03-24', monthlyCents: 33400, targetCents: 200000 };
@@ -24,6 +24,16 @@ test('cut short, the periods that are over keep their part', () => {
   const cut = { ...ROME, deadline: '2026-12-23' };
   expect(['2026-10-24', '2026-11-24', '2026-12-24', '2027-01-24'].map((d) => plannedInCents(cut, P(d)))).toEqual([33400, 33400, 0, 0]);
 });
+
+test('what was put aside is on the account, but for what the owner moved to savings beyond the other goals', () => {
+  const end = P('2026-12-24').end; // three parts of 334: 1.002; the Buffer takes 100 a period beside it
+  const moved = (cents: number) => stillHereCents([ROME], 10000, cents, end);
+  expect([0, 30000, 63400, 130200, 200000].map(moved)).toEqual([100200, 100200, 66800, 0, 0]);
+  expect(moved(-50000)).toBe(100200); // money that came back from savings
+  expect(stillHereCents([ROME], 0, 0, P(TODAY).end)).toBe(0); // it has not begun
+  expect(stillHereCents([], 10000, 50000, end)).toBe(0);
+});
+const TODAY = '2026-10-14';
 
 test('for any payday and any plan: the parts are the plan\'s own, and together the price', () => {
   for (const payday of [1, 2, 15, 24, 28, 30, 31]) {

@@ -18,6 +18,8 @@ export const plannedSavedCents = (g: PlannedSaving, periodEnd: string): number =
 /** What the periods before this one put aside. */
 export const savedBeforeCents = (g: PlannedSaving, period: Period): number => within((parts(g, period.end) - 1) * g.monthlyCents, g.targetCents);
 
+export const stillHereCents = (_plans: readonly PlannedSaving[], _monthlyCents: number, _movedCents: number, _periodEnd: string): number => 0;
+
 /** What the plan takes off this period. The four readers of Left to spend have the same in SQL (data/repos/goals.ts, savingsIn). */
 export const plannedInCents = (g: PlannedSaving, period: Period): number =>
   (g.startsOn > period.end || g.deadline < period.start ? 0 : within(g.targetCents - savedBeforeCents(g, period), g.monthlyCents));

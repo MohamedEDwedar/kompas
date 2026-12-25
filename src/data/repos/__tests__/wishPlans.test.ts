@@ -21,8 +21,8 @@ import { decideWish, linkWishTransaction, savePlannedWish } from '../wishlist';
 // half of that: five times 334 and once 330, from 24 October to 24 March.
 const TODAY = '2026-10-14';
 const STARTS = ['2026-09-24', '2026-10-24', '2026-11-24', '2026-12-24', '2027-01-24', '2027-02-24', '2027-03-24', '2027-04-24', '2027-05-24'];
-async function home(balance = 70000) {
-  const h = await affordHome({ balance });
+async function home(balance = 70000, read: 0 | 1 = 1) {
+  const h = await affordHome({ balance, read });
   await h.paid('2026-09-24');
   await h.cost('Huur', 230000, 1, {}, '2026-10-01');
   return h;
@@ -90,6 +90,40 @@ describe('the answer about the thing itself', () => {
     await rome(h);
     expect(await ask(h, TODAY, 1601, { on: '2026-10-24' })).toMatchObject({ answer: 'yes', sum: { leftCents: 36600, usualPerDayCents: 2258 } });
     expect((await ask(h, TODAY, 1602, { on: '2026-10-24' })).reason).toBe('tight');
+  });
+  describe('another thing does not get what the plan put aside', () => {
+    // 24 November, the second period, the bank read this morning. 334 of October is there and 3.000 came in: 668 is Rome's by now, 366 is left.
+    // 16 fits: 3.334 - 668 - 2.300 - 366 = 0.
+    const november = async (balance: number) => {
+      const h = await home(70000, 0);
+      await rome(h);
+      await h.paid('2026-10-24', '2026-11-24');
+      await h.booked('2026-11-01', -230000, { commitmentId: 1 });
+      await h.db.update(accounts).set({ balanceCents: balance });
+      return h;
+    };
+    test('all of it is still on the account', async () => {
+      expect(await ask(await november(333400), '2026-11-24', 1600)).toMatchObject({ answer: 'yes', short: null, sum: { leftCents: 36600 } });
+      expect((await ask(await november(333399), '2026-11-24', 1600)).short).toMatchObject({ day: '2026-12-23', cents: 1, beyondDueCents: 66800 });
+      // A later period takes its own part too.
+      expect((await ask(await november(333400), '2026-11-24', 1600, { on: '2027-01-24' })).answer).toBe('yes');
+      expect((await ask(await november(333399), '2026-11-24', 1600, { on: '2027-01-24' })).short).toMatchObject({ day: '2027-02-23', cents: 1, beyondDueCents: 133600 });
+    });
+    test('the part of October was moved to savings: it is neither on the account nor taken off again', async () => {
+      const moved = async (balance: number) => {
+        const h = await november(balance);
+        await h.db.insert(accounts).values({ provider: 'x', name: 'Spaar', role: 'savings', iban: 'NL00SPAR0000000009', inBudget: 0, createdAt: 't' });
+        await h.booked('2026-10-25', -33400, { counterpartyIban: 'NL00SPAR0000000009' });
+        return h;
+      };
+      expect((await ask(await moved(300000), '2026-11-24', 1600)).answer).toBe('yes');
+      expect((await ask(await moved(299999), '2026-11-24', 1600)).short).toMatchObject({ cents: 1, beyondDueCents: 33400 });
+    });
+    test('bought or let go, it is free again', async () => {
+      const h = await november(333400);
+      await decideWish(h.db, 1, 'dropped', at('2026-11-24'));
+      expect((await viewOf(h, '2026-11-24')).beyondDue).toEqual([]);
+    });
   });
   test('a second plan sees the first: half of 366 is 183, so 1.000 takes six times 167 (the last time 165)', async () => {
     const h = await home();
