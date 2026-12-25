@@ -261,18 +261,6 @@ describe('Check prices: real data, fake sources', () => {
     expect(r.getByText('Albert Heijn + Lidl')).toBeTruthy(); // the bigger spend first
   });
 
-  // Clarity C11: a shop is named as failed when the owner misses its prices, not when only its price file did not come.
-  test('the price file fails: a shop with a price from its app is not named, a shop left without one is', async () => {
-    const { list } = await fixture(['Melk'], ['ah', 'jumbo', 'spar']);
-    const app = (store: string) => fakeSource({ id: `${store}-app`, stores: [store], search: async (q) => [fakeQuote(store, q.text, { priceCents: 150, sourceId: `${store}-app` })] });
-    const file = fakeSource({ id: 'checkjebon', kind: 'file', stores: ['jumbo', 'spar'], search: async () => { throw new PriceSourceUnavailable('price file HTTP 500'); } });
-    const r = await renderReal(list, [app('ah'), app('jumbo'), file]);
-    await act(async () => { fireEvent.press(r.getByText('Check prices')); });
-    await waitFor(() => expect(r.getByTestId('screen-list-detail-prices')).toBeTruthy(), { timeout: 4000 });
-    expect(r.getByText('Spar prices are not available right now.')).toBeTruthy();
-    expect(r.queryByText('Jumbo prices are not available right now.')).toBeNull();
-  });
-
   test('a price from the owner\'s receipts has the receipt icon and its day, in the prices, when no shop can be reached, and in a chosen plan', async () => {
     const receipts = fakeSource({ id: 'receipts', kind: 'receipt', stores: ['lidl'], search: async () => [fakeQuote('lidl', 'HUISMERK MELK', { kind: 'receipt', sourceId: 'receipts', priceCents: 120, fetchedAt: '2026-09-22' })] });
     const app = (up: boolean) => fakeSource({ id: 'lidl-app', stores: ['lidl'], search: async () => { if (!up) throw new PriceSourceUnavailable('network'); return []; } });
@@ -295,29 +283,68 @@ describe('Check prices: real data, fake sources', () => {
     }
   });
 
-  // The review of steps 1 to 3 (S-1): a check that ends without a price must not look as if it did nothing.
-  const NOTHING = 'Prices checked. No current price was found for this list.';
-  test.each<[string, string[], () => PriceSource[]]>([
-    ['every price is too old', ['jumbo', 'spar'], () => [fakeSource({ id: 'checkjebon', kind: 'file', stores: ['jumbo', 'spar'], search: async () => { throw new PriceTooOld(15); } })]],
-    ['a shop with receipts only, and none of it', ['plus'], () => [fakeSource({ id: 'receipts', kind: 'receipt', stores: ['plus'], search: async () => [] })]],
-    ['no shop of the list can be asked', ['name:oost-west'], () => []],
-  ])('no price at the end of a check, %s: the list says so in one line', async (_name, stores, using) => {
-    const { list } = await fixture(['Melk'], stores);
-    const r = await renderReal(list, using());
-    expect(r.queryByText(NOTHING)).toBeNull(); // nothing was checked yet
-    await act(async () => { fireEvent.press(r.getByText('Check prices')); });
-    await waitFor(() => expect(r.getByText(NOTHING)).toBeTruthy(), { timeout: 4000 });
-    expect(r.getByTestId('screen-list-detail')).toBeTruthy();
-    expect(useOverlay.getState().toast).toBeNull();
-  });
+  // What the list says after a check: every situation, one row each (the table is in the report of C11 steps 1 to 3). `says` is all of it.
+  describe('the message after a check', () => {
+    const NOTHING = 'Prices checked. No current price was found for this list.';
+    const TOAST = 'No connection. Try again.';
+    const OLD = 'No connection. These prices are from 3 Sep.';
+    const away = (shop: string) => `${shop} prices are not available right now.`;
+    const EVERY = [NOTHING, OLD, ...['Albert Heijn', 'Lidl', 'Jumbo', 'Plus', 'Spar'].map(away)];
+    const fails = (store: string, reason: string) => fakeSource({ id: `${store}-app`, stores: [store], search: async () => { throw new PriceSourceUnavailable(reason); } });
+    const answers = (store: string, cents?: number) => fakeSource({ id: `${store}-app`, stores: [store], search: async (q) => (cents ? [fakeQuote(store, q.text, { priceCents: cents, sourceId: `${store}-app` })] : []) });
+    const file = (stores: string[], e: Error) => fakeSource({ id: 'checkjebon', kind: 'file', stores, search: async () => { throw e; } });
+    const NO_FILE = new PriceSourceUnavailable('no price file yet and not on Wi-Fi');
+    /** What was paid at a shop on 3 Sep; without a size it counts for "Melk" and not for "Cola 1,5 L". */
+    const paid = (store: string) => fakeSource({ id: 'receipts', kind: 'receipt', stores: [store], search: async () => [fakeQuote(store, 'HUISMERK', { kind: 'receipt', sourceId: 'receipts', priceCents: 95, fetchedAt: '2026-09-03' })] });
+    const paidNothing = (...stores: string[]) => fakeSource({ id: 'receipts', kind: 'receipt', stores, search: async () => [] });
 
-  test('no shop could be reached, on a list that also has a shop with receipts only: no connection, not "no price found"', async () => {
-    const { list } = await fixture(['Melk'], ['ah', 'plus']);
-    const down = fakeSource({ id: 'ah-app', stores: ['ah'], search: async () => { throw new PriceSourceUnavailable('network'); } });
-    const r = await renderReal(list, [down, fakeSource({ id: 'receipts', kind: 'receipt', stores: ['ah', 'plus'], search: async () => [] })]);
-    await act(async () => { fireEvent.press(r.getByText('Check prices')); });
-    await waitFor(() => expect(useOverlay.getState().toast?.text).toBe('No connection. Try again.'), { timeout: 4000 });
-    expect(r.queryByText(NOTHING)).toBeNull();
+    interface Row { stores: string[]; sources: PriceSource[]; item?: string; phase?: 'prices' | 'offline'; says: string[] }
+    test.each<[string, Row]>([
+      // prices to show
+      ['prices, and every shop answered', { stores: ['ah', 'lidl'], sources: [answers('ah', 150), answers('lidl')], phase: 'prices', says: [] }],
+      ['prices, and the app of one shop failed', { stores: ['ah', 'jumbo'], sources: [answers('ah', 150), fails('jumbo', 'HTTP 403')], phase: 'prices', says: [away('Jumbo')] }],
+      ['prices, and only the price file failed for a shop whose app gave a price', { stores: ['jumbo'], sources: [answers('jumbo', 150), file(['jumbo'], NO_FILE)], phase: 'prices', says: [] }],
+      ['prices, and the price file failed for a shop that is left without one', { stores: ['ah', 'spar'], sources: [answers('ah', 150), file(['spar'], NO_FILE)], phase: 'prices', says: [away('Spar')] }],
+      ['prices from a receipt, and the only app failed for another reason than the connection', { stores: ['jumbo', 'plus'], sources: [fails('jumbo', 'open the Jumbo sign-in once'), paid('plus')], phase: 'prices', says: [away('Jumbo')] }],
+      ['prices from a receipt, and no app could be reached', { stores: ['ah', 'plus'], sources: [fails('ah', 'network'), paid('plus')], phase: 'offline', says: [OLD] }],
+      // no price to show
+      ['no price, and no app could be reached', { stores: ['ah', 'plus'], sources: [fails('ah', 'network'), paidNothing('ah', 'plus')], says: [TOAST] }],
+      ['no price, and the page of a shop had no connection', { stores: ['jumbo'], sources: [fails('jumbo', 'HTTP 0')], says: [TOAST] }],
+      ['no price, one app could not be reached and the other refused', { stores: ['ah', 'jumbo'], sources: [fails('ah', 'network'), fails('jumbo', 'HTTP 403')], says: [TOAST] }],
+      ['no app could be reached, and all there is is a receipt that is not counted', { stores: ['ah', 'plus'], item: 'Cola 1,5 L', sources: [fails('ah', 'network'), paid('plus')], says: [TOAST] }],
+      ['no price, and the only app failed for another reason than the connection', { stores: ['jumbo', 'plus'], sources: [fails('jumbo', 'open the Jumbo sign-in once'), paidNothing('plus')], says: [away('Jumbo')] }],
+      ['no price, one app failed and the other has nothing', { stores: ['ah', 'lidl'], sources: [fails('ah', 'HTTP 403'), answers('lidl')], says: [away('Albert Heijn')] }],
+      ['no price, and there is no price file yet (mobile data)', { stores: ['spar'], sources: [file(['spar'], NO_FILE), paidNothing('spar')], says: [away('Spar')] }],
+      ['no price: every one is too old', { stores: ['jumbo', 'spar'], sources: [file(['jumbo', 'spar'], new PriceTooOld(15))], says: [NOTHING] }],
+      ['no price: every shop was asked and has nothing', { stores: ['ah', 'plus'], sources: [answers('ah'), paidNothing('ah', 'plus')], says: [NOTHING] }],
+      ['no price: no shop of the list can be asked', { stores: ['name:oost-west'], sources: [], says: [NOTHING] }],
+    ])('%s', async (_name, row) => {
+      const { list } = await fixture([row.item ?? 'Melk'], row.stores);
+      const r = await renderReal(list, row.sources);
+      const said = () => { const toast = useOverlay.getState().toast?.text; return [...(toast ? [toast] : []), ...EVERY.filter((x) => r.queryByText(x))]; };
+      expect(said()).toEqual([]); // nothing was checked yet
+      await act(async () => { fireEvent.press(r.getByText('Check prices')); });
+      const screen = row.phase ? `screen-list-detail-${row.phase}` : 'screen-list-detail';
+      await waitFor(() => { expect(said()).toEqual(row.says); expect(r.getByTestId(screen)).toBeTruthy(); }, { timeout: 4000 });
+      await settle();
+      expect(said()).toEqual(row.says); // and nothing more after it
+    });
+
+    test('a product or a shop that was added after the check was not asked about: no message until the next one', async () => {
+      const { db, list } = await fixture(['Melk'], ['plus']);
+      const reopen = async () => { const r = await renderReal(list, [paidNothing('plus', 'aldi')]); const says = !!r.queryByText(NOTHING); await r.unmount(); return says; };
+      const r = await renderReal(list, [paidNothing('plus', 'aldi')]);
+      await act(async () => { fireEvent.press(r.getByText('Check prices')); });
+      await waitFor(() => expect(r.getByText(NOTHING)).toBeTruthy(), { timeout: 4000 });
+      await r.unmount();
+      expect(await reopen()).toBe(true); // the same list
+      await updateList(db, list, { stores: ['plus', 'aldi'] }, NOW);
+      expect(await reopen()).toBe(false);
+      await updateList(db, list, { stores: ['plus'] }, NOW);
+      expect(await reopen()).toBe(true);
+      await addItem(db, { listId: list, text: 'Brood', productId: null, origin: 'typed' }, NOW);
+      expect(await reopen()).toBe(false);
+    });
   });
 
   test('a price of the file shows its day when that is before yesterday', async () => {
@@ -343,15 +370,6 @@ describe('Check prices: real data, fake sources', () => {
     expect(r.queryByText('Price file (Checkjebon)')).toBeNull();
     await act(async () => { answer(); });
     await waitFor(() => expect(r.getByTestId('screen-list-detail-prices')).toBeTruthy(), { timeout: 4000 });
-  });
-
-  test('every source down and no old prices: the screen stays and says there is no connection', async () => {
-    const { list } = await fixture(['Melk']);
-    const down = ['ah', 'lidl', 'jumbo'].map((store) => fakeSource({ id: `${store}-app`, stores: [store], search: async () => { throw new PriceSourceUnavailable('offline'); } }));
-    const r = await renderReal(list, down);
-    await act(async () => { fireEvent.press(r.getByText('Check prices')); });
-    await waitFor(() => expect(useOverlay.getState().toast?.text).toBe('No connection. Try again.'), { timeout: 4000 });
-    expect(r.getByTestId('screen-list-detail')).toBeTruthy();
   });
 
   test('a check that could not ask everything says how many are left', async () => {

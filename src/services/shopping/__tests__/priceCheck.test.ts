@@ -51,7 +51,7 @@ test('a failing source is named and the others still count; it is not asked agai
   const calls: string[] = [];
   const bad = fakeSource({ id: 'jumbo', stores: ['jumbo'], search: async (q) => { calls.push(q.text); throw new PriceSourceUnavailable('down'); } });
   const r = await runPriceCheck(db, listId, { fetch: fetchStub, now: NOW, sources: [src('ah', []), src('lidl', []), bad] });
-  expect(r.failed).toEqual([{ store: 'jumbo', sourceId: 'jumbo' }]); // named once
+  expect(r.failed).toEqual([{ store: 'jumbo', sourceId: 'jumbo', reason: 'down' }]); // named once
   expect(calls.length).toBeLessThan(8); // only the first concurrent wave was asked
   expect(r.quotes.get(ids[0])!.map((q) => q.store).sort()).toEqual(['ah', 'lidl']);
 });
@@ -76,7 +76,7 @@ test('progress arrives in store order, busy then ok/failed; no source for a stor
   const seen: CheckProgress[] = [];
   const bad = fakeSource({ id: 'lidl', stores: ['lidl'], search: async () => { throw new PriceSourceUnavailable('down'); } });
   const r = await runPriceCheck(db, listId, { fetch: fetchStub, now: NOW, sources: [src('ah', []), bad], onProgress: (p) => seen.push(p) });
-  expect(r.failed).toEqual([{ store: 'lidl', sourceId: 'lidl' }, { store: 'jumbo', sourceId: '' }]);
+  expect(r.failed).toEqual([{ store: 'lidl', sourceId: 'lidl', reason: 'down' }, { store: 'jumbo', sourceId: '', reason: 'no source' }]);
   expect(r.requests).toBe(2); // the store with no source is not counted
   expect(seen.map((p) => p.map((s) => `${s.store}:${s.state}`).join(','))).toEqual([
     'ah:busy', 'ah:ok', 'ah:ok,lidl:busy', 'ah:ok,lidl:failed', 'ah:ok,lidl:failed,jumbo:busy', 'ah:ok,lidl:failed,jumbo:failed',

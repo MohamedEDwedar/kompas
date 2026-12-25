@@ -61,7 +61,7 @@ test('Check prices shows progress per store, names the failed source, and the pl
   await act(async () => { gate.release(); });
   await waitFor(() => expect(r.result.current.check.running).toBe(false));
   expect(r.result.current.check.progress).toEqual([{ store: 'ah', state: 'ok' }, { store: 'lidl', state: 'ok' }, { store: 'jumbo', state: 'failed' }]);
-  expect(r.result.current.check.failed).toEqual([{ store: 'jumbo', sourceId: 'jumbo-app', kind: null }]);
+  expect(r.result.current.check.failed).toEqual([{ store: 'jumbo', sourceId: 'jumbo-app', reason: 'down', kind: null }]);
   await waitFor(() => expect(r.result.current.prices.model).toBeTruthy());
   const m = r.result.current.prices.model!;
   expect(m.items.get(ids[0])!.best).toMatchObject({ store: 'lidl', cents: 120 }); // melk: Lidl 1,20 against AH 1,50
@@ -151,7 +151,7 @@ describe('the price file fails for every shop', () => {
 
   test('the shop apps answer: not offline, and each shop names the file', async () => {
     const { check, model } = await checked(['ah', 'lidl', 'jumbo']);
-    expect(check!.failed).toEqual(['ah', 'lidl', 'jumbo'].map((store) => ({ store, sourceId: 'checkjebon', kind: 'file' })));
+    expect(check!.failed).toEqual(['ah', 'lidl', 'jumbo'].map((store) => ({ store, sourceId: 'checkjebon', reason: 'no price file yet and not on Wi-Fi', kind: 'file' })));
     expect(check!.offline).toBe(false);
     expect(model).toBeTruthy();
   });
