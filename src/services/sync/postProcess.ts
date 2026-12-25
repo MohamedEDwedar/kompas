@@ -1,6 +1,6 @@
 import { CATEGORY_KEY } from '@/lib/categoryKeys';
 import { and, eq, inArray, isNull, or, sql } from 'drizzle-orm';
-import { ownPurchases } from '@/data/repos/purchases';
+import { ownPurchases, relinkSharedPurchases } from '@/data/repos/purchases';
 import type { Db } from '@/data/db';
 import { accounts, categories, purchases, receipts, transactions } from '@/data/schema';
 import { getRules } from '@/data/repos/rules';
@@ -133,6 +133,12 @@ export async function postProcessNew(db: Db, newIds: number[], opts: { fetchImpl
     out.receiptsLinked = (await rematchReceipts(db, now, { full: opts.fullRematch || rows.some((r) => fresh.has(r.id) && r.bookingDate < reach) })).linked;
   } catch (e) {
     log.error('rematchReceipts failed', String(e));
+  }
+  // After (5): a receipt may have given a payment service's row the shop's key, which the purchase was made with.
+  try {
+    await relinkSharedPurchases(db);
+  } catch (e) {
+    log.error('relinkSharedPurchases failed', String(e));
   }
   // Phase 6b: a debit that pays a parked wish closes it (§15.5).
   try {

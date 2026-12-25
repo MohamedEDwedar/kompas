@@ -32,6 +32,22 @@ export async function getPurchaseByTransaction(db: Db, transactionId: number): P
   return r ?? null;
 }
 
+/**
+ * After "Reset transactions" and an import the rows are back under new ids. A shared purchase of mine that lost its bank row takes it again: the
+ * same amount, day and merchant key. One match only: two rows that fit, or two purchases that want one row, stay as they
+ * are (a wrong link is a wrong debt), and a row another purchase holds is never taken. Returns how many were linked. One statement when nothing is.
+ */
+export async function relinkSharedPurchases(db: Db): Promise<number> {
+  const fits = (await db.values<[number, number, number]>(sql`
+    select p.id, t.id, exists (select 1 from purchases q where q.origin = 'own' and q.transaction_id = t.id)
+    from share_splits s join purchases p on p.id = s.attached_id join transactions t on t.merchant_key = p.merchant_key and t.booking_date = substr(p.purchased_at, 1, 10) and t.amount_cents = -p.total_cents
+    where s.kind = 'purchase' and p.origin = 'own' and p.merchant_key <> '' and not exists (select 1 from transactions x where x.id = p.transaction_id)`)) as unknown as [number, number, number][];
+  const times = (n: number, col: 0 | 1) => fits.filter((f) => f[col] === n).length;
+  const sure = fits.filter(([p, t, taken]) => !Number(taken) && times(p, 0) === 1 && times(t, 1) === 1);
+  for (const [p, t] of sure) await db.update(purchases).set({ transactionId: t }).where(eq(purchases.id, p));
+  return sure.length;
+}
+
 /** The newest purchases a member shared for one shop (matched by its name), one statement: id, day and amount only. */
 export async function memberPurchasesAt(db: Db, merchant: string, limit = 50): Promise<{ id: number; purchasedAt: string; totalCents: number }[]> {
   return db.select({ id: purchases.id, purchasedAt: purchases.purchasedAt, totalCents: purchases.totalCents }).from(purchases)
