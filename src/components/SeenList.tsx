@@ -9,12 +9,13 @@ import { useTheme } from '@/lib/theme';
 // is a visually different, plainer shape — no card, default `.kv{min-height:32px}`, amount at the
 // lighter `.money`-inherited 14px size, not this one — task-3 (CandidateEdit.tsx) builds that one
 // directly with List/KvRow rather than overloading this component for a shape it doesn't share.
-export function SeenList({ rows }: { rows: { date: string; cents: number; muted?: boolean }[] }) {
+// `income`: money in, with the "+" of the frame.
+export function SeenList({ rows, income }: { rows: { date: string; cents: number; muted?: boolean }[]; income?: boolean }) {
   const { color } = useTheme();
   return (
     <List card>
       {rows.map((r, i) => (
-        <KvRow key={i} minHeight={44} k={r.date} v={<MoneyText cents={r.cents} size="m" color={r.muted ? color['ink-2'] : undefined} />} />
+        <KvRow key={i} minHeight={44} k={r.date} v={<MoneyText cents={r.cents} size="m" sign={income ? 'plus' : undefined} color={r.muted ? color['ink-2'] : undefined} />} />
       ))}
     </List>
   );

@@ -48,7 +48,7 @@ export function PlanIncome() {
         </List>
 
         <SectionHeader title={t('seen', lang)} />
-        <SeenList rows={model.seen.map((r) => ({ date: formatDay(r.date, lang), cents: r.cents }))} />
+        <SeenList income rows={model.seen.map((r) => ({ date: formatDay(r.date, lang), cents: r.cents }))} />
       </ScrollView>
     </View>
   );
