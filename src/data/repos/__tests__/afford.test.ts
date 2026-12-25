@@ -114,7 +114,8 @@ describe('a later period has its own terms', () => {
       const inputs = await loadCycleInputs(h.db, cycle);
       const q = cycleQuantities(inputs); // of a day when nothing is spent or paid yet
       // Usual is without what only this period has: the part of a yearly or quarterly bill that was not set aside, all of it when nothing is (C-30).
-      const once = q.fixedForLeft.filter((x) => inputs.commitments.find((c) => c.id === x.id)?.cadence !== 'monthly').reduce((sum, x) => sum + x.amountCents, 0);
+      // Nor is it with what was paid later (C-37).
+      const once = q.instalmentsDueCents + q.fixedForLeft.filter((x) => inputs.commitments.find((c) => c.id === x.id)?.cadence !== 'monthly').reduce((sum, x) => sum + x.amountCents, 0);
       read.push({ start: cycle.start, end: cycle.end, days: cycle.left, leftCents: q.safeCents, ordinaryPerDayCents: Math.round((q.safeCents + once) / cycle.days), takenOff: [] });
     }
     expect(v.ahead).toEqual(read);

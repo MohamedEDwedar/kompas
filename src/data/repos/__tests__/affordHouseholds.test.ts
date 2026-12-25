@@ -120,9 +120,10 @@ test('4c. 1.000 left, 1.000 there, the bill on 5 November: 400 is yes, the next 
 test('5. an order paid later: 300 to Klarna on 28 October', async () => {
   const h = await home({ balance: 150000, spent: 100000 });
   await h.order(30000, '2026-10-28');
-  // It is the next period's: 3.000 - 1.000 - 300 = 1.700 for 31 days, usually 54,84; 850,02 must stay.
-  // 800 on the 24th: 900 stays. The account: 1.500 - 1.000 + 3.000 - 800 - 300 - 1.000 - 900 = 500.
-  expect(await ask(h, TODAY, 80000, { on: '2026-10-24' })).toMatchObject({ answer: 'yes', sum: { leftCents: 170000, remainingCents: 90000 } });
+  // It is the next period's: 3.000 - 1.000 - 300 = 1.700 for 31 days. Usually it has 2.000, 64,52 a day (C-37); 1.000,06 must stay.
+  // 699,94 on the 24th leaves that. The account: 1.500 - 1.000 + 3.000 - 699,94 - 300 - 1.000 - 1.000,06 = 500.
+  expect(await ask(h, TODAY, 69994, { on: '2026-10-24' })).toMatchObject({ answer: 'yes', sum: { leftCents: 170000, remainingCents: 100006, usualPerDayCents: 6452 } });
+  expect((await ask(h, TODAY, 69995, { on: '2026-10-24' })).reason).toBe('tight');
   // 900: 800 stays, too little. The period after it has 2.000 for 30 days: 1.100 stays, 1.000,05 must.
   // The account: 1.500 - 1.000 = 500; + 3.000 - 300 - 1.000 - 1.700 = 500; + 3.000 - 900 - 1.000 - 1.100 = 500.
   expect(await ask(h, TODAY, 90000, { on: '2026-10-24' })).toMatchObject({ answer: 'notYet', reason: 'tight', fitsOn: '2026-11-24' });
@@ -601,6 +602,44 @@ test('33. a shared thing of 240 now, half of it yours: after this period your pa
   expect(await ask(await both(30000, 147500), TODAY, 100)).toMatchObject({ answer: 'yes', laterShort: { mostCents: 3500, mostDay: '2026-11-23' } });
 });
 
+test('34. an order of 1.500 paid later, due on 28 October: 500 is left for 31 days, and what is usual there is 64,52, not 16,13 (C-37)', async () => {
+  const h = await home({ balance: 500000, spent: 100 });
+  await h.order(150000, '2026-10-28');
+  // 249 would leave 8,10 a day where 32,26 must stay. Today's amount still fits: 16,12. The period after it has 2.000.
+  expect(await ask(h, TODAY, 24900, { on: '2026-10-28' })).toMatchObject({ answer: 'notYet', reason: 'tight', fitsOn: '2026-11-24', sum: { leftCents: 50000, days: 31, usualPerDayCents: 6452 } });
+  expect((await ask(h, TODAY, 1612, { on: '2026-10-28' })).answer).toBe('yes');
+  expect((await ask(h, TODAY, 1613, { on: '2026-10-28' })).reason).toBe('tight');
+});
+
+describe('35. rows of the bank that are newer than its balance come off it, or on (C-40)', () => {
+  const statement = async (balance: number) => { const h = await home({ balance, spent: 80000, asOf: '2026-10-10' }); await h.groceries('2026-10-12', 20000); return h; };
+  test('1.200 on 10 October, 200 of groceries on the 12th: 1.000 is there', async () => {
+    // Left 3.000 - 1.000 - 1.000 = 1.000. The 13th is in no statement: 66,67. The account: 1.200 - 200 - 66,67 - 400 - 533,33 = 0.
+    expect(await ask(await statement(120000), TODAY, 40000)).toMatchObject({ answer: 'yes', short: null, sum: { leftCents: 93333 }, since: { day: '2026-10-12', cents: 6667 } });
+    expect(await ask(await statement(119999), TODAY, 40000)).toMatchObject({ reason: 'short', short: { day: '2026-10-23', cents: 1, beyondDueCents: 26667 } });
+  });
+  test('money that came in counts as well, and a row of the day of the balance is in it', async () => {
+    const h = await statement(114999);
+    await h.booked('2026-10-13', 5001); // and now no day is missing: 66,67 back on both sides
+    await h.booked('2026-10-10', -30000);
+    expect(await ask(h, TODAY, 40000)).toMatchObject({ answer: 'yes', short: null, sum: { leftCents: 100000 }, since: null });
+  });
+  test('the salary of Monday is newer than the balance of Friday: it is in, and it is there', async () => {
+    const h = await affordHome({ balance: 6000, asOf: '2026-10-23' });
+    await h.paid('2026-09-24', '2026-10-26');
+    await h.cost('Huur', 100000, 1, {}, '2026-10-01');
+    // Left 2.000 - 64,52 for the 27th = 1.935,48. The account: 60 + 3.000 - 64,52 - 1.000 - 1.935,48 = 60.
+    expect(await ask(h, '2026-10-28', 15000)).toMatchObject({ answer: 'yes', short: null, sum: { leftCents: 193548 } });
+  });
+  test('two banks: each from its own balance', async () => {
+    const h = await statement(100000);
+    const [{ id }] = await h.db.insert(accounts).values({ provider: 'x', name: 'Bank', balanceCents: 20000, balanceAsOf: '2026-10-13', createdAt: 't' }).returning({ id: accounts.id });
+    await h.booked('2026-10-12', -7000, { accountId: id });
+    await h.booked('2026-10-12', -9900, { source: 'manual' }); // cash the owner typed is in no bank
+    expect((await viewOf(h, TODAY)).beyondDue.filter((x) => x.day === TODAY).reduce((sum, x) => sum + x.cents, 0)).toBe(26667);
+  });
+});
+
 // The money worked out here, day by day, from the household as it was typed in: without Due, without the money check and without the engine's budget. What
 // those share they can get wrong together; this cannot.
 test('forty generated households, asked in this period and the next two', async () => {
@@ -622,7 +661,7 @@ test('forty generated households, asked in this period and the next two', async 
     const h = await home({ balance, spent, asOf });
     await h.share({ id: null, label: 'Internet', cents: 2 * half, dueDay: halfDay, payer: 'sa' });
     await h.cost('Getypt', typed, typedDay, { merchantKey: null });
-    const typedOn = `2026-10-${String(typedDay).padStart(2, '0')}`, paid = shown && typedOn <= asOf; // a later debit is not in the statement
+    const typedOn = `2026-10-${String(typedDay).padStart(2, '0')}`, paid = shown && typedOn < TODAY, newer = paid && typedOn > asOf; // newer than the balance: a statement without one brought it in (C-40)
     if (paid) await h.booked(typedOn, -typed);
     if (bought) await h.bought(bought, '2026-10-12');
     await h.income({ label: 'Bijbaan', amountCents: second, dayOfMonth: dom, isPrimary: 0 });
@@ -637,13 +676,13 @@ test('forty generated households, asked in this period and the next two', async 
       return bill.day < from || bill.day > to || (times === 12 && aside >= twelfth) ? 0 : Math.max(0, bill.cents - times * aside);
     };
     const left = PERIODS.map(([from, to], k) => 300000 + second - 100000 - aside - half - typed - missing(from, to, k) - (order.day >= from && order.day <= to ? order.cents : 0) - (k === 0 ? spent + bought : 0));
-    // Usual is what a period has without the bill that was not set aside for (C-30). The days that no statement shows go at that pace (C-32).
-    const usually = PERIODS.map(([from, to], k) => Math.max(0, left[k] + missing(from, to, k) + (k === 0 ? spent + bought : 0)));
-    const since = Math.round((usually[0] * (daysBetween(asOf, TODAY) - 1)) / 30);
+    // Usual is what a period has without the bill that was not set aside for (C-30) and without what was paid later (C-37). The days that no statement shows go at that pace (C-32).
+    const usually = PERIODS.map(([from, to], k) => Math.max(0, left[k] + missing(from, to, k) + (order.day >= from && order.day <= to ? order.cents : 0) + (k === 0 ? spent + bought : 0)));
+    const since = Math.round((usually[0] * (daysBetween(newer ? typedOn : asOf, TODAY) - 1)) / 30);
     left[0] -= since;
     // Gone, or not yours, and still in the balance; Due knows of the thing only.
     const open = typedOn < TODAY && !paid && (typedOn >= '2026-10-10' || typedOn > asOf) ? typed : 0;
-    const unseen = since + open + (halfDay === 20 ? 0 : half);
+    const unseen = since + open + (newer ? typed : 0) + (halfDay === 20 ? 0 : half);
     // What the bank does on a day from tomorrow on; today is in the balance.
     const bank = (day: string) => (day === TODAY ? 0
       : (day.endsWith('-24') ? 300000 : 0) + (Number(day.slice(8)) === dom ? second : 0) - (day.endsWith('-01') ? 100000 : 0) - (day === bill.day ? bill.cents : 0) - (day === order.day ? order.cents : 0) - (Number(day.slice(8)) === halfDay ? half : 0) - (Number(day.slice(8)) === typedDay ? typed : 0));
