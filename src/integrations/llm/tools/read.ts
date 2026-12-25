@@ -180,7 +180,9 @@ defineTool({
         usual_per_day_cents: r.sum.usualPerDayCents, due_cents: r.takenOff.reduce((sum, x) => sum + x.amountCents, 0),
       },
       period: { start: r.period.start, end: r.period.end },
-      short: shortOut(r.short), later_short: shortOut(r.laterShort), fits_on: r.fitsOn,
+      // A saving plan of something else that is the reason, as the sheet says it (C-50), but without its name: that is what the owner is saving for.
+      short: r.short && { ...shortOut(r.short), put_aside_by_saving_plans_cents: r.heldBack.reduce((sum, x) => (x.kind === 'plan' ? sum + x.cents : sum), 0) }, saving_plan_in_the_way: r.blockedBy && { cents_a_period: r.blockedBy.cents },
+      later_short: shortOut(r.laterShort), fits_on: r.fitsOn,
       plan: r.plan && { per_period_cents: r.plan.perPeriodCents, periods: r.plan.periods, last_cents: r.plan.lastCents, starts_on: r.plan.startsOn, ready_on: r.plan.readyOn },
       balance_known: r.balance === 'known', balance_as_of: r.balanceAsOf, counted_since: r.since && { day: r.since.day, cents: r.since.cents }, amounts_not_known: r.unknown,
       ...(b && { category: b.key, category_after_cents: b.spentCents + a.amount_cents, category_limit_cents: b.limitCents }),
