@@ -1,6 +1,6 @@
 import { render } from '@testing-library/react-native';
 import { FigureTile, FigureMeta } from '../FigureTile';
-import { StyleSheet } from 'react-native';
+import { PixelRatio, StyleSheet } from 'react-native';
 import { CompassRing } from '../CompassRing';
 import { CategoryTile } from '../CategoryTile';
 import { DayBarsChart } from '../DayBars';
@@ -52,6 +52,18 @@ test('DayBars draws one bar per cycle day: days above the allowance in tight, to
 test('DayBars paints today in tight when it is above the allowance', async () => {
   const { getAllByTestId } = await render(<DayBarsChart valuesCents={[1000, 4790]} days={4} allowanceCents={3700} startLabel="a" todayLabel="t" endLabel="z" />);
   expect(flat(getAllByTestId('day-bar')[1].props.style).backgroundColor).toBe(color.light.tight);
+});
+
+// K-14: late in a period the needle of today stood on the "€" of the amount per day. Then the label stands at the other end of its line; with larger text it is wider, so sooner.
+test.each<[spent: number, fontScale: number, side: 'start' | 'end']>([
+  [21, 1, 'end'], [22, 1, 'end'], [24, 1, 'start'], [31, 1, 'start'], [13, 2, 'end'], [15, 2, 'start'],
+])('DayBars: on day %d of 31, text %d times as large, the amount per day stands at the %s', async (spent, fontScale, side) => {
+  jest.spyOn(PixelRatio, 'getFontScale').mockReturnValue(fontScale);
+  const { getByTestId, getAllByTestId } = await render(<DayBarsChart valuesCents={Array(spent).fill(1000)} days={31} allowanceCents={3700} startLabel="a" todayLabel="t" endLabel="z" />);
+  const label = flat(getByTestId('allowance-label').props.style);
+  expect([label.start, label.end]).toEqual(side === 'start' ? [0, undefined] : [undefined, 0]);
+  expect(getAllByTestId(/^(day-needle|allowance-label)$/).map((n) => n.props.testID)).toEqual(['day-needle', 'allowance-label']); // the text is over the needle where they still meet
+  jest.restoreAllMocks();
 });
 
 test('StackBar legend lists the three biggest categories, biggest first', async () => {
