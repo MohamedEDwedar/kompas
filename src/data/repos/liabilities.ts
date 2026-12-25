@@ -12,6 +12,7 @@ import { categoryIdByKey } from './categories';
 import { PAYLATER_PROVIDER_LABEL, payLaterLabel } from '@/lib/paylater';
 import { payLaterProvider } from './payLater';
 import { stampOwnerEdit } from './receipts';
+import { endSplitOf } from './split';
 import { deleteSetting, getSetting, setSetting } from './settings';
 import { atomic } from '../atomic';
 import { afterLiabilityChange } from './liabilityLedger';
@@ -288,6 +289,7 @@ export async function updatePurchase(db: Db, id: number, v: { merchant: string; 
 export async function deletePurchase(db: Db, id: number): Promise<void> {
   const [p] = await db.select().from(liabilityPurchases).where(eq(liabilityPurchases.id, id));
   if (!p) return;
+  if (p.source === 'manual' && p.transactionId != null) await endSplitOf(db, { transactionId: p.transactionId }, getClock()()); // the order goes whole: the others owe no part of it
   await atomic(db, async () => {
     await db.delete(liabilityPurchases).where(eq(liabilityPurchases.id, id));
     if (p.receiptId != null) await stampOwnerEdit(db, p.receiptId); // taking an order off pay later is an edit of it

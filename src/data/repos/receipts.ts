@@ -10,12 +10,14 @@ import { addDays, daysBetween } from '@/lib/dateMath';
 import { checkKindOf, parseCheckNote, sumNote, type CheckNote } from '@/match/receiptValidate';
 import { paidItemCents } from './paid';
 import { likeEscape } from './transactions';
-import { SHARED_TX, type Scope } from '@/sharing/scope';
+import { SHARED_RECEIPT, type Scope } from '@/sharing/scope';
 import { nameNorm } from '@/normalise/item';
 import { storeKeyForName } from '@/normalise/merchant';
 import { deleteSetting, getSetting, setSetting } from './settings';
 import { recordLocalChange } from '@/sharing/record';
 import { recordVariant } from './stores';
+import { keepBankRow, keepReceipt } from './purchases';
+import { endDoubleSplits, endSplitOf, restoreSplit } from './split';
 import { afterLiabilityChange } from './liabilityLedger';
 
 export interface ReceiptDetail {
@@ -114,6 +116,7 @@ export async function uncancelOrder(db: Db, id: number, mailAt?: string): Promis
     await db.update(receipts).set({ refundedAt: null }).where(eq(receipts.id, id));
     await forgetCancelled(db, id);
   });
+  await restoreSplit(db, { receiptId: id }, getClock()());
 }
 /** Its refund came: from now on it is an order that was refunded. */
 export const forgetCancelled = (db: Db, id: number): Promise<void> => deleteSetting(db, cancelledKey(id));
@@ -162,12 +165,14 @@ export async function countReceiptsSince(db: Db, source: string, since: string):
 
 /** Link a receipt and a bank debit both ways (§9.1). One transaction: a crash between the
  *  two writes leaves neither side linked, never a claimed debit. `totalCents`: an order that a
- *  refund had lowered meets its full debit, and has its total back (the bank's credit evens it out). */
-export async function linkReceipt(db: Db, receiptId: number, transactionId: number, confidence: number, totalCents?: number): Promise<void> {
+ *  refund had lowered meets its full debit, and has its total back (the bank's credit evens it out). True when both were
+ *  shared already: one payment has one split, and the younger one ended (D-6). */
+export async function linkReceipt(db: Db, receiptId: number, transactionId: number, confidence: number, totalCents?: number): Promise<boolean> {
   await atomic(db, async () => {
     await db.update(receipts).set({ transactionId, matchConfidence: confidence, ...(totalCents != null && { totalCents }) }).where(eq(receipts.id, receiptId));
     await db.update(transactions).set({ receiptId }).where(eq(transactions.id, transactionId));
   });
+  return endDoubleSplits(db, transactionId, getClock()()); // not in the transaction: it takes the lock of the shared records
 }
 
 /** The owner changed this receipt: from now on a later order mail leaves it alone. Automatic steps never call this. */
@@ -176,9 +181,9 @@ export async function stampOwnerEdit(db: Db, id: number): Promise<void> {
 }
 
 /** A link the owner chose (LinkReceipt sheet). The matcher and the pipeline use linkReceipt, which is no edit. */
-export async function linkReceiptByOwner(db: Db, receiptId: number, transactionId: number): Promise<void> {
+export async function linkReceiptByOwner(db: Db, receiptId: number, transactionId: number): Promise<boolean> {
   await stampOwnerEdit(db, receiptId); // first: a crash after it only keeps more
-  await linkReceipt(db, receiptId, transactionId, 1);
+  return linkReceipt(db, receiptId, transactionId, 1);
 }
 
 export interface NewReceipt { source: string; externalId?: string | null; merchant: string; store: string | null; purchasedAt: string; totalCents: number; imagePath: string | null; rawJson: string | null; rawSource?: string | null; checkNote?: CheckNote | null; orderId?: string | null; messageRef?: string | null; paymentMethod?: string | null }
@@ -391,6 +396,7 @@ export async function removeReceiptSpend(db: Db, receiptId: number): Promise<voi
   if (r?.txId == null) return;
   const [t] = await db.select({ h: transactions.dedupeHash }).from(transactions).where(eq(transactions.id, r.txId));
   if (t?.h !== `receipt:${receiptId}`) return;
+  await keepReceipt(db, r.txId, receiptId); // a shared order stays shared: its split follows the receipt to the debit that comes
   await db.update(receipts).set({ transactionId: null, matchConfidence: null }).where(eq(receipts.id, receiptId));
   await db.update(liabilityPurchases).set({ transactionId: null }).where(eq(liabilityPurchases.transactionId, r.txId));
   await db.delete(transactions).where(eq(transactions.id, r.txId));
@@ -487,8 +493,10 @@ export async function countSameNameNorm(db: Db, itemId: number): Promise<number>
 
 /** Removes the receipt and its lines and unlinks its transaction; the caller deletes the image file. */
 export async function deleteReceipt(db: Db, id: number): Promise<{ imagePath: string | null }> {
-  const [r] = await db.select({ imagePath: receipts.imagePath, source: receipts.source, externalId: receipts.externalId, merchant: receipts.merchant, orderId: receipts.orderId, rawJson: receipts.rawJson }).from(receipts).where(eq(receipts.id, id));
+  const [r] = await db.select({ imagePath: receipts.imagePath, rowHash: transactions.dedupeHash, source: receipts.source, externalId: receipts.externalId, merchant: receipts.merchant, orderId: receipts.orderId, rawJson: receipts.rawJson }).from(receipts).leftJoin(transactions, eq(transactions.id, receipts.transactionId)).where(eq(receipts.id, id));
   if (!r) return { imagePath: null };
+  // Nothing on this phone stands for the payment after this (an order paid later goes whole, a receipt without its debit too): the others owe no part of it.
+  if (r.rowHash == null || r.rowHash === `receipt:${id}`) await endSplitOf(db, { receiptId: id }, getClock()());
   // Before the row goes, so privacy is still readable; the receipt's share link stays as the delete's tombstone.
   if (r.source === 'mail') await recordLocalChange(db, 'receipt', id, 'deleted', new Date());
   await atomic(db, async () => {
@@ -501,6 +509,7 @@ export async function deleteReceipt(db: Db, id: number): Promise<{ imagePath: st
     }
     // A pay-later order goes whole: its spend row (receipt:<id>) and its debt, then what is owed is worked out again. Not nested in another atomic.
     const debts = await db.select({ id: liabilityPurchases.id, liabilityId: liabilityPurchases.liabilityId }).from(liabilityPurchases).where(eq(liabilityPurchases.receiptId, id));
+    await keepBankRow(db, sql`r.id = ${id}`); // shared: the debit has the split from now on
     await removeReceiptSpend(db, id);
     for (const d of debts) await db.delete(liabilityPurchases).where(eq(liabilityPurchases.id, d.id));
     await db.update(transactions).set({ receiptId: null }).where(eq(transactions.receiptId, id));
@@ -586,10 +595,9 @@ export async function listReceiptsPage(db: Db, f: ReceiptListFilter): Promise<Re
     const p = likeText(search);
     cond.push(sql`(r.merchant like ${p} escape '\\' or exists (select 1 from receipt_items i where i.receipt_id = r.id and i.name like ${p} escape '\\'))`);
   }
-  // A receipt is shared when its debit is; one with no debit is Mine.
+  // A receipt is shared when its debit is, or by itself while it has none.
   if (f.scope && f.scope !== 'all') {
-    const shared = sql`exists (select 1 from transactions t where t.id = r.transaction_id and ${SHARED_TX})`;
-    cond.push(f.scope === 'shared' ? shared : sql`not ${shared}`);
+    cond.push(f.scope === 'shared' ? SHARED_RECEIPT : sql`not ${SHARED_RECEIPT}`);
   }
   if (f.after) cond.push(sql`(r.purchased_at, r.id) < (${f.after.purchasedAt}, ${f.after.id})`);
   const rows = (await db.values<[number, string, string, number, string, number, number | null, number, number]>(sql`

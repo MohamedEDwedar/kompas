@@ -3,6 +3,7 @@ import type { Db } from '@/data/db';
 import { listBankConnections } from '@/data/repos/banks';
 import { listMailAccounts } from '@/data/repos/mail';
 import { afterLiabilityChange } from '@/data/repos/liabilityLedger';
+import { keepBankRow } from '@/data/repos/purchases';
 import { endCommitmentSplits } from '@/data/repos/split';
 import { getClock } from '@/lib/clock';
 import { disconnect } from '@/integrations/bank/connect';
@@ -118,10 +119,10 @@ const FORGET_REFUNDS = sql`delete from alerts where kind in ('refund_received', 
 async function resetReceipts(db: Db) {
   await forgetReceiptSources(db);
   const photos = ((await db.values<[string]>(sql`select image_path from receipts where image_path is not null`)) as [string][]).map((r) => r[0]);
+  await keepBankRow(db, sql`1`); // first: a purchase that was shared on its receipt stays shared on its debit
   await run(db, [
     sql`update shopping_items set receipt_item_id = null, paid_cents = null`,
     sql`update transactions set receipt_id = null`,
-    sql`update purchases set receipt_id = null`,
     // A pay-later order's spend row (receipt:<id>) goes with its receipt; the debt lets go of both first.
     sql`update liability_purchases set transaction_id = null where transaction_id in (select id from transactions where dedupe_hash like 'receipt:%')`,
     sql`update liability_purchases set receipt_id = null`,
@@ -139,6 +140,7 @@ async function resetReceipts(db: Db) {
 /** The mailboxes (their tokens and seen messages), the senders, and the orders and to-dos read from mail. */
 async function resetMail(db: Db) {
   for (const a of await listMailAccounts(db)) await disconnectMailbox(db, a.id);
+  await keepBankRow(db, sql`r.source = 'mail'`);
   await run(db, [
     sql`delete from tasks`,
     // The to-dos' reminders go with them, shown or not: a tap on one would open nothing.
