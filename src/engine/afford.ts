@@ -75,7 +75,7 @@ export interface AffordReady {
   incomePendingCents: number; // this period's main income while it is not in; else 0
   payday: number; buffer: { balanceCents: number; monthlyFixedCents: number } | null;
   balanceAsOf: string | null; // the day of the oldest balance that counts; null: not known
-  periods: AffordPeriod[]; // this one and every later one that is looked at, in order
+  periods: AffordPeriod[]; // this one and every later one that is looked at, in order: each spends what it has itself, not what this one has (C-17)
   unknown: readonly { label: string; day: string | null }[]; // the bills the money check cannot see: on a day with an amount nobody knows, or on a day nobody knows
 }
 /** Without a payday or an income there is no answer (P-17), nor for a day further than a year (P-7). */
@@ -192,8 +192,10 @@ export function affordView(f: AffordFacts, on: string | null): AffordView {
 
 /** An amount that a period pays from its own amount per day. */
 interface Spend { period: AffordPeriod; cents: number }
-/** What such a period then has per day, rounded as Left to spend is. */
-const perDayAfter = (s: Spend) => Math.round(Math.max(0, s.period.leftCents - s.cents) / Math.max(1, s.period.days));
+/** What such a period has left over for daily life. */
+const restOf = (s: Spend) => Math.max(0, s.period.leftCents - s.cents);
+/** The same per day, rounded as Left to spend is. */
+const perDayAfter = (s: Spend) => Math.round(restOf(s) / Math.max(1, s.period.days));
 
 // Due's figure of a day, kept with the money it was read from: every amount that is typed asks for the same days again.
 const dueDays = new WeakMap<MoneyAhead, Map<string, number>>();
@@ -207,21 +209,24 @@ function dueOn(m: MoneyAhead, day: string): number {
 
 /**
  * The money check: the first day from `day` to the end of the last period of `spends` on which the accounts go below zero with `fullCents` paid on
- * `day`, or null. It is Due with the thing as one more payment. A period that pays for it has less per day, or its cost would come off twice.
+ * `day`, or null. It is Due with the thing as one more payment. `spends` are all the periods from this one on: Due has one amount per day for the days after
+ * this period, here each goes at its own pace (C-17), and one that pays for the thing has less per day, or its cost would come off twice.
  * `extraCents`: money that is not in yet, to see whether that alone is what is missing.
  */
 function shortOn(v: AffordReady, m: MoneyAhead, day: string, fullCents: number, spends: readonly Spend[], extraCents = 0): AffordResult['short'] {
   const last = spends[spends.length - 1], p = last.period;
   const from = (q: AffordPeriod) => (q.start > m.today ? q.start : m.today);
+  // What Due takes for the days of a period that are past on `d`, less what they really take: to the cent once the period is over, per day while it runs.
   const freed = (s: Spend, d: string) => {
-    const to = d > s.period.end ? addDays(s.period.end, 1) : d;
-    return to > from(s.period) ? (perDayOn(m, from(s.period)) - perDayAfter(s)) * daysBetween(from(s.period), to) : 0;
+    const first = from(s.period), due = perDayOn(m, first);
+    if (d > s.period.end) return due * daysBetween(first, addDays(s.period.end, 1)) - restOf(s);
+    return d > first ? (due - perDayAfter(s)) * daysBetween(first, d) : 0;
   };
   const beyond = (d: string) => v.beyondDue.reduce((sum, x) => (x.day <= d && (!x.returns || x.day >= p.start) ? sum + x.cents : sum), 0);
   const left = (d: string) => dueOn(m, d) + extraCents - beyond(d) - fullCents + spends.reduce((sum, s) => sum + freed(s, d), 0);
   for (let d = day; d <= p.end; d = addDays(d, 1)) if (left(d) < 0) return { day: d, cents: -left(d), mostCents: -left(d), mostDay: d, beyondDueCents: beyond(d) };
   // Due does not take the amount of the day itself. On the last evening it is gone too, and the next income is not in: all that the period had left, to the cent.
-  const evening = left(p.end) + perDayAfter(last) * daysBetween(from(p), p.end) - Math.max(0, p.leftCents - last.cents);
+  const evening = left(p.end) + perDayAfter(last) * daysBetween(from(p), p.end) - restOf(last);
   return evening < 0 ? { day: p.end, cents: -evening, mostCents: -evening, mostDay: p.end, beyondDueCents: beyond(p.end) } : null;
 }
 
@@ -232,7 +237,8 @@ export function affordAnswer(v: AffordReady, r: AffordRequest): AffordResult | n
   const cents = Math.max(0, yourCents - savedCents);
   const m = v.money, half = budgetHalf(v.target, cents);
   const budgetFits = (p: AffordPeriod) => budgetHalf(p, cents).budgetFits;
-  const shortage = (p: AffordPeriod, day: string, extraCents = 0) => (m ? shortOn(v, m, day, fullCents, [{ period: p, cents }], extraCents) : null);
+  const before = (p: AffordPeriod): Spend[] => v.periods.filter((q) => q.start < p.start).map((period) => ({ period, cents: 0 }));
+  const shortage = (p: AffordPeriod, day: string, extraCents = 0) => (m ? shortOn(v, m, day, fullCents, [...before(p), { period: p, cents }], extraCents) : null);
   // The income that is not in is all that is missing. Without a balance nothing says that this period can do without it.
   const waits = (p: AffordPeriod, day: string) => v.incomePendingCents > 0 && budgetFits(p) && (m ? !!shortage(p, day) && !shortage(p, day, v.incomePendingCents) : p.start <= v.today);
 
@@ -256,7 +262,8 @@ export function affordAnswer(v: AffordReady, r: AffordRequest): AffordResult | n
   const breaksBuffer = !!b && b.monthlyFixedCents > 0 && b.balanceCents >= b.monthlyFixedCents && b.balanceCents - missing < b.monthlyFixedCents;
   // A plan is offered when the accounts can also pay all of it on its last day.
   const plan = savingPlan(cents, v.ahead, v.payday);
-  const pays = plan && (!m || !shortOn(v, m, plan.readyOn, fullCents, v.ahead.slice(0, plan.periods).map((period, k) => ({ period, cents: k === plan.periods - 1 ? plan.lastCents : plan.perPeriodCents }))));
+  const saves = plan ? [...before(v.ahead[0]), ...v.ahead.slice(0, plan.periods).map((period, k) => ({ period, cents: k === plan.periods - 1 ? plan.lastCents : plan.perPeriodCents }))] : [];
+  const pays = plan && (!m || !shortOn(v, m, plan.readyOn, fullCents, saves));
   return result('no', breaksBuffer ? 'buffer_low' : reason, { plan: pays ? plan : null });
 }
 
