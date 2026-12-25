@@ -71,7 +71,7 @@ describe('the table of the amendments: exactly this leaves the phone', () => {
     ['order_line', 'Bestelnr 1027 4331 02 lamp', 'Bestelnr ⟦1⟧ lamp'],
     ['order_line', 'Simkaart 0612345678', 'Simkaart ⟦1⟧'],
   ];
-  test.each(TABLE)('%s: %s', (kind, raw, source, known) => {
+  test.each(TABLE)('%s: %s', (...[kind, raw, source, known]) => { // a rest parameter: Jest would pass `done` for a missing one
     expect(sound(kind, raw, known).source).toBe(source);
   });
 });
@@ -182,7 +182,7 @@ describe('attacks on a bank text', () => {
     ['Abonnement sportschool maandag en woensdag', 'Abonnement sportschool maandag en woensdag'],
     ['Huur van de woning', 'Huur van de woning', ['Vereniging Van De Eigenaren']],
   ];
-  test.each(T)('%s', (raw, source, known) => {
+  test.each(T)('%s', (...[raw, source, known]) => {
     expect(sound('tx_text', raw, known).source).toBe(source);
   });
   test('everything at once', () => {

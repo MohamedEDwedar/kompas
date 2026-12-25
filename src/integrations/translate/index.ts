@@ -1,5 +1,5 @@
 // The translate module (config/translate.json): incoming texts in the app language. Feature code imports from here only.
-// The vendor itself (registry.ts engine()) is not handed out: a text goes there through the flow, masked and checked.
+// The vendor itself (registry.ts) is not handed out: a text goes there through the flow, masked and checked.
 export * from './types';
 export { translateConfig } from './config';
 export { registerEngine } from './registry';
