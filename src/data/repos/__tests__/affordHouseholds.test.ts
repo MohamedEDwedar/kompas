@@ -54,6 +54,16 @@ test('4. a yearly bill of 600 in the next period, of which only 50 a period is s
   expect((await ask(h, TODAY, 50000, { on: '2026-10-24' })).answer).toBe('yes');
 });
 
+test('4b. the same bill, bought today: the money is looked at to the evening before payday and no further (amendments 0.1)', async () => {
+  const h = await home({ balance: 120000, spent: 95000 });
+  await h.cost('Autoverzekering', 60000, 5, { cadence: 'yearly', dueMonth: 11 });
+  // 500 leaves 500. The account: 1.200 - 500 - 500 = 200 on the 23rd, so yes.
+  expect(await ask(h, TODAY, 50000)).toMatchObject({ answer: 'yes', short: null, sum: { leftCents: 100000, remainingCents: 50000 } });
+  // The next period is short all the same, with or without the thing: 200 + 3.000 - 1.000 - 600 - 1.950 = -350. Asked for payday, even 1 euro says so:
+  // 1.200 - 1.000 + 3.000 - 1 - 1.600 = 1.599, and 1.949 for 31 days is 62,87 a day: 1.571,75 after 25 days, 1.634,62 after 26, on 19 November.
+  expect(await ask(h, TODAY, 100, { on: '2026-10-24' })).toMatchObject({ reason: 'short', short: { day: '2026-11-19', cents: 3562 } });
+});
+
 test('5. an order paid later: 300 to Klarna on 28 October', async () => {
   const h = await home({ balance: 150000, spent: 100000 });
   await h.order(30000, '2026-10-28');

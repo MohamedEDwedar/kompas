@@ -202,6 +202,14 @@ test('a rent that you pay and share, not booked yet: the partner\'s half is miss
   expect(v.beyondDue.slice(0, 2)).toEqual([{ day: TODAY, cents: 50000, returns: true }, { day: '2026-11-12', cents: 50000, returns: true }]);
 });
 
+// Clarity C6 keeps a month nobody knows unknown: such a bill has no day, so neither Due nor the money check can see it coming.
+test('a yearly or quarterly cost without a month is named too; an estimate is no bill', async () => {
+  const h = await home();
+  await h.cost('Riool', 12000, 5, { cadence: 'yearly', dueMonth: null });
+  await h.cost('Potje', 120000, 5, { cadence: 'yearly', dueMonth: null, merchantKey: 'provision:1', detectedJson: '{"origin":"provision"}' });
+  expect((await viewOf(h, TODAY)).unknown).toEqual(['Riool']);
+});
+
 test('what falls due with an amount nobody knows is named, up to the end of the period asked', async () => {
   const h = await home();
   await h.cost('Water', 0, 20);
