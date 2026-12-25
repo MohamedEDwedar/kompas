@@ -92,23 +92,36 @@ export function stripPii(description: string): string {
   return description.replace(/\s+/g, ' ').replace(ibanRegex(), 'IBAN').replace(NAME_FIELD, 'Naam: [naam]').trim();
 }
 
-// Legal forms that make a counterparty name clearly a business's (a structural rule, not a brand list). A form
-// written with dots also counts without them ("B.V." / "BV" / "b.v"); a form listed without dots counts only as
-// written, so a person's initials ("A.B. Jansen") never read as "AB".
-const LEGAL_FORMS_DOTTED = ['B.V.', 'N.V.', 'V.O.F.', 'C.V.', 'S.A.R.L.'];
-const LEGAL_FORMS = ['BV', 'NV', 'VOF', 'CV', 'SARL', 'Stichting', 'Vereniging', 'Coöperatie', 'GmbH', 'AG', 'AB', 'SA', 'SE', 'Ltd', 'Limited', 'LLC', 'Inc', 'PLC', 'Oy', 'AS', 'ApS'];
-const fold = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
-const FORMS = new Set(LEGAL_FORMS.map(fold));
-const DOTTED = new Set(LEGAL_FORMS_DOTTED.map((f) => fold(f).replace(/\./g, '')));
+// Legal forms, a structural rule and no brand list. BV, NV, VOF, CV and SARL count with dots too ("B.V.", "b.v").
+const FORMS = new Set(['bv', 'nv', 'vof', 'cv', 'sarl', 'gmbh', 'ltd', 'limited', 'llc', 'inc', 'plc']);
+const DOTTED = new Set(['bv', 'nv', 'vof', 'cv', 'sarl']);
+// Forms that are a name as well (J. van As, Ab de Vries, Maria de Sá, Ayşe Ağ, Aydın Oy) or too short to trust: only right behind a word that says company.
+const FORMS_OR_NAMES = new Set(['ab', 'as', 'sa', 'se', 'ag', 'oy', 'aps', 'kg']);
+const COMPANY_WORDS = new Set(['bank', 'banking', 'holding', 'holdings', 'group', 'groep', 'gruppe', 'groupe', 'payment', 'payments', 'insurance', 'versicherung', 'verzekeringen', 'services', 'international', 'airlines', 'telecom', 'software', 'co', 'co.']);
+const BODIES = new Set(['stichting', 'vereniging', 'coöperatie', 'cooperatie']);
+const TITLED = /^(?:de heer|dhr|hr|mevrouw|mevr|mw|mej|mr|familie|fam)\b/;
+const REQUEST = /\b(?:tikkie|betaalverzoek|payment request)\b/;
+// Accounts that hold money for others, beside the shops' payment services (intermediary.ts). ponytail: a short list that is never complete.
+const HOLDS_FOR_OTHERS = /derdengelden|betaalplatform|payment platform|\bbunq\b|remitly|western union|moneygram|worldremit|\b(?:transfer)?wise\b/;
+// A second party in the name: who the money is for ("… inz. L. Jansen"), who collects it ("… via Mollie"), or the other holder of the account.
+const SECOND_PARTY = /\s(?:via|inz[.:]?|inzake|namens|tnv|t\.n\.v\.|t\/a|h\/o|c\/o|e\/o|en\/of)\s/;
 
-/** Whether a counterparty name carries a legal-form token as a whole word (Klarna Bank AB, Ziggo B.V.). */
+/**
+ * Whether a counterparty name is surely a business's: its last word is a legal form behind another word (Klarna Bank AB, Ziggo B.V.), or it starts with what such a body
+ * is (Stichting Woonzorg). The one rule for what may leave the phone by name, so in doubt it is a person's: a form elsewhere can be initials (Hr B.V. Jansen), some
+ * forms are names, and an account that collects for others (Tikkie B.V.) does not say who gets the money. Of two parties both must be a business or collect for one.
+ */
 export function isBusinessName(name: string): boolean {
-  return name.split(/[\s,;:()\/&+]+/).some((raw) => {
-    const w = fold(raw);
-    if (FORMS.has(w)) return true;
-    // "b.v." / "b.v" / "bv.": letters with optional dots between and after them.
-    return /^([a-z]\.?)+$/.test(w) && w.includes('.') && DOTTED.has(w.replace(/\./g, ''));
-  });
+  const n = name.normalize('NFC').trim().toLowerCase();
+  if (TITLED.test(n) || REQUEST.test(n)) return false;
+  const collects = (x: string) => isIntermediary(x, '') || HOLDS_FOR_OTHERS.test(x);
+  const parties = n.split(SECOND_PARTY);
+  if (parties.length > 1) return parties.some((p) => isBusinessName(p)) && parties.every((p) => isBusinessName(p) || collects(p));
+  if (collects(n)) return false;
+  const words = n.split(/[\s,;:()\/&+]+/).filter(Boolean);
+  if (words.length < 2) return false;
+  const last = words[words.length - 1];
+  return BODIES.has(words[0]) || FORMS.has(last) || DOTTED.has(last.replace(/\./g, '')) || (FORMS_OR_NAMES.has(last) && COMPANY_WORDS.has(words[words.length - 2]));
 }
 
 /**

@@ -60,7 +60,7 @@ export async function transferNamedKeys(db: Db, keys?: string[]): Promise<Set<st
 
 /**
  * Whether a key's name may leave the phone (to Jev or the owner's model): always for a card, receipt or order
- * name; for an `iban:` key or a transfer-named `name:` key only when it carries a legal form (isBusinessName).
+ * name; for an `iban:` key or a transfer-named `name:` key only when it is surely a business's (isBusinessName).
  */
 export function maySendName(key: string, name: string, transferNamed: ReadonlySet<string>): boolean {
   return !(key.startsWith('iban:') || transferNamed.has(key)) || isBusinessName(name);
