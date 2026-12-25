@@ -8,14 +8,14 @@ import { getSetting, setSetting, deleteSetting, invoiceNewestKey } from './setti
 import { categoryIdByKey } from './categories';
 import { CATEGORY_KEY } from '@/lib/categoryKeys';
 import { ensureBufferGoal } from './buffer';
-import { provisionsFromCalendar, seedCalendar } from './calendar';
+import { seedCalendar, yearlyCostsFromCalendar } from './calendar';
 import { getClock } from '@/lib/clock';
 import { recordLocalChange } from '@/sharing/record';
 import { syncCommitmentSplit } from './split';
 import type { Candidate } from '@/engine/recurring';
 import { band } from '@/engine/bands';
 import { RECURRING_TASK } from '@/engine/classifierTasks';
-import { suggestContract, type ContractGuess, type FixedType } from '@/engine/fixedContract';
+import { estimateOf, suggestContract, type ContractGuess, type FixedType } from '@/engine/fixedContract';
 
 // Auto-record (owner, 4 Oct 2026): what the detector finds is recorded in the plan at once (`confirmed = 1`), there is no
 // confirm queue. The owner edits, adds and deletes every row; a deleted detected row is remembered as settings
@@ -48,17 +48,33 @@ export async function listConfirmedKeys(db: Db): Promise<Set<string>> {
   return new Set([...fixed.filter((r) => r.key && mine(r.j)).map((r) => `commitment:${r.key}`), ...income.filter((r) => r.key && mine(r.j)).map((r) => `income:${r.key}`)]);
 }
 
+const plainName = (x: string) => x.toLowerCase().normalize('NFD').replace(/[^a-z0-9]/g, '');
 const sameName = (a: string, b: string) => {
-  const n = (x: string) => x.toLowerCase().normalize('NFD').replace(/[^a-z0-9]/g, '');
-  const [x, y] = [n(a), n(b)];
+  const [x, y] = [plainName(a), plainName(b)];
   return x.length > 0 && (x === y || (Math.min(x.length, y.length) >= 4 && (x.startsWith(y) || y.startsWith(x))));
 };
+/**
+ * The fixed cost already in the plan that a detected one is: entered by hand under the same name, or an estimate (a converted provision, a seeded
+ * yearly cost) with the same frequency and exactly that name (P-8: no guessing). It takes the merchant's key, so its debits are linked to it. An
+ * estimate also takes the bank's day and month: its own is the first of a month nobody chose, and with a bank key it can be asked about.
+ */
 async function adoptManual(db: Db, c: Candidate) {
-  const manual = await db.select().from(commitments).where(and(isNull(commitments.merchantKey), eq(commitments.confirmed, 1), eq(commitments.active, 1)));
-  const hit = manual.find((m) => sameName(m.label, c.displayName));
-  if (!hit) return undefined;
-  await db.update(commitments).set({ merchantKey: c.merchantKey }).where(eq(commitments.id, hit.id));
-  return { ...hit, merchantKey: c.merchantKey };
+  const rows = await db.select().from(commitments).where(and(eq(commitments.confirmed, 1), eq(commitments.active, 1)));
+  const byHand = rows.find((m) => m.merchantKey == null && sameName(m.label, c.displayName));
+  if (byHand) {
+    await db.update(commitments).set({ merchantKey: c.merchantKey }).where(eq(commitments.id, byHand.id));
+    return { ...byHand, merchantKey: c.merchantKey };
+  }
+  const name = plainName(c.displayName);
+  const estimate = rows.find((m) => estimateOf(m.merchantKey, m.detectedJson) && m.cadence === c.cadence && name !== '' && plainName(m.label) === name);
+  if (!estimate) return undefined;
+  const bank = { merchantKey: c.merchantKey, dueDay: c.typicalDay, dueMonth: c.typicalMonth };
+  await atomic(db, async () => {
+    await tombstone(db, 'commitment', estimate.merchantKey); // it lives on under the bank's key: seeding does not make it again
+    await db.update(commitments).set(bank).where(eq(commitments.id, estimate.id));
+  });
+  await syncCommitmentSplit(db, estimate.id, getClock()());
+  return { ...estimate, ...bank };
 }
 
 const PER_MONTH = { monthly: 1, quarterly: 3, yearly: 12 } as const;
@@ -79,7 +95,7 @@ export async function upsertCandidates(db: Db, cs: Candidate[], dismissed: Set<s
     const detectedJson = detectedJsonOf(c);
     if (c.kind === 'commitment') {
       let row: typeof commitments.$inferSelect | undefined = (await db.select().from(commitments).where(eq(commitments.merchantKey, c.merchantKey)))[0];
-      // A fixed cost the owner entered by hand has no merchant key; one with the same name takes this
+      // A fixed cost the owner entered by hand has no merchant key, an estimate one of its own; one with the same name takes this
       // merchant's key instead of the merchant being recorded next to it.
       if (!row) row = await adoptManual(db, c);
       if (!row) {
@@ -188,7 +204,7 @@ export interface IncomeInput {
 }
 
 // The main income sets the payday (phone spec §15.2); only one source is primary. The Buffer goal (F21)
-// and the calendar's provisions (F22) follow as soon as there is a main income.
+// and the Dutch calendar with its yearly costs (F22) follow as soon as there is a main income.
 // `source` says who chose the payday: 'detected' (the salary found by detection, Today says so and may follow a later detection) or
 // 'manual' (the owner, who is never overruled by detection).
 export async function setPrimaryIncome(db: Db, id: number, source: 'detected' | 'manual' = 'manual'): Promise<void> {
@@ -200,9 +216,9 @@ export async function setPrimaryIncome(db: Db, id: number, source: 'detected' | 
     await setSetting(db, 'payday.source', source);
   }
   await ensureBufferGoal(db);
-  // F22: with a payday the Dutch calendar and its potjes follow (both idempotent).
+  // F22: with a payday the Dutch calendar and its yearly costs follow (both idempotent).
   await seedCalendar(db);
-  await provisionsFromCalendar(db, getClock()());
+  await yearlyCostsFromCalendar(db);
 }
 
 // The payment date a 4-weekly income counts 28 days from (U3).
@@ -259,7 +275,7 @@ export async function saveCommitment(db: Db, input: CommitmentInput): Promise<nu
   const facts = {
     ...(input.type !== undefined && { type: input.type }), ...(input.provider !== undefined && { provider: input.provider }),
     ...(input.startDate !== undefined && { startDate: input.startDate }), ...(input.endDate !== undefined && { endDate: input.endDate }),
-    ...(input.noticeDays !== undefined && { noticeDays: input.noticeDays }), ...(input.notes !== undefined && { notes: input.notes }),
+    ...(input.noticeDays !== undefined && { noticeDays: input.noticeDays }), ...(input.notes !== undefined && { notes: input.notes }), ...(input.reserveCents !== undefined && { reserveCents: input.reserveCents }),
   };
   const values = { label: input.label, amountCents: input.amountCents, cadence: input.cadence, dueDay: input.dueDay, dueMonth: input.dueMonth, categoryId: input.categoryId, confirmed: 1, ...(input.amountCents > 0 && { amountUnknown: 0 }), ...facts };
   let id = input.id;

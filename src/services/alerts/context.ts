@@ -1,6 +1,6 @@
 import { and, eq, gte, inArray, isNotNull, lt, or, sql } from 'drizzle-orm';
 import type { Db } from '@/data/db';
-import { calendarEvents, commitments, goals, provisions, receipts, transactions } from '@/data/schema';
+import { commitments, goals, transactions } from '@/data/schema';
 import { listLiabilities } from '@/data/repos/liabilities';
 import { listSourceRows } from '@/data/repos/receiptSources';
 import { sourceById } from '@/integrations/receipts/registry';
@@ -25,7 +25,6 @@ import { MAX_TIMES, NO_DUE_DAY_LOOKBACK, riseWindow, type LinkedDebit, type Reco
 
 export const MISSING_AFTER_DAYS = 5; // a fixed cost not seen five days after its due day is "missing" (C10 spec §9)
 const medianOrNull = (xs: number[]) => (xs.length ? median(xs) : null);
-const pad = (n: number) => String(n).padStart(2, '0');
 const PAID_WINDOW_DAYS = 7;
 const RISE_MAX_AGE_DAYS = 31; // a first import carries months of history: only a recent debit says the price rose
 /** A linked debit booked on or after this day, however late, shows the cost is alive for the occurrence due on `due`. */
@@ -33,7 +32,7 @@ export const aliveSince = (due: string) => addDays(due, -PAID_WINDOW_DAYS);
 
 /**
  * The overdue occurrences the app can know are unpaid, in one statement. Only a cost the bank linker can recognise (its
- * own row with a merchant key: not a hand-entered one, nor a member's share line), from its start date to its end date,
+ * own row with a bank's merchant key: not a hand-entered, converted or seeded one, nor a member's share line), from its start date to its end date,
  * that no other member pays on this phone (live as in yourShare.ts, on the due day), once bank data reaches past the
  * grace days: the newest booking, not the last sync, which can run while the bank fails. The amount is the full one.
  */
@@ -47,7 +46,7 @@ async function askable(db: Db, overdue: { id: number; label: string; expectedDat
         where s.kind = 'commitment' and s.attached_id = c.id and s.payer_id <> (select my_member_id from share_household limit 1)
           and s.share_id is not null and s.since is not null and s.cadence is not null and s.category_key is not null)
     from commitments c
-    where c.id in (${sql.join(overdue.map((o) => sql`${o.id}`), sql`, `)}) and c.merchant_key is not null`);
+    where c.id in (${sql.join(overdue.map((o) => sql`${o.id}`), sql`, `)}) and c.merchant_key is not null and c.merchant_key not like 'provision:%' and c.merchant_key not like 'calendar:%'`);
   const known = new Map(rows.map(([id, amountCents, start, end, newest, others]) => [id, { amountCents, start, end, newest, others: JSON.parse(others) as { since: string; until: string | null; removedAt: string | null }[] }]));
   return overdue.flatMap((o) => {
     const c = known.get(o.id);
@@ -115,11 +114,13 @@ export async function buildAlertContext(db: Db, now: Date, extras: { newTransact
     .where(and(gte(transactions.bookingDate, addDays(today, -(RISE_MAX_AGE_DAYS + NO_DUE_DAY_LOOKBACK + 1))), isNotNull(transactions.commitmentId), lt(transactions.amountCents, 0))))
     .map((x) => ({ id: x.id, commitmentId: x.commitmentId!, d: x.d, cents: -x.amount }));
   const paidNear = (id: number, d: string) => debits.some((x) => x.commitmentId === id && Math.abs(daysBetween(x.d, d)) <= PAID_WINDOW_DAYS);
-  const commitmentRows = inputs.commitments.flatMap((c) => {
+  // An estimate (a converted provision or a seeded yearly cost, until the owner edits it) is set aside for, never a bill to pay (Clarity C6, P-1).
+  const bills = inputs.commitments.filter((c) => !c.estimate);
+  const commitmentRows = bills.flatMap((c) => {
     const next = occurrenceFrom(c, today, 1);
     return next ? [{ id: c.id, label: c.label, amountCents: c.amountCents, dueDate: next, paidThisCycle: paidNear(c.id, next), riskShortCents: risk.get(c.id) ?? null }] : [];
   });
-  const overdue = inputs.commitments.flatMap((c) => {
+  const overdue = bills.flatMap((c) => {
     const last = occurrenceFrom(c, addDays(today, -1), -1);
     return last && daysBetween(last, today) >= MISSING_AFTER_DAYS && daysBetween(last, today) <= 31 && !debits.some((x) => x.commitmentId === c.id && x.d >= aliveSince(last)) ? [{ id: c.id, label: c.label, expectedDate: last }] : [];
   });
@@ -176,14 +177,10 @@ export async function buildAlertContext(db: Db, now: Date, extras: { newTransact
     return { id: l.id, label: l.label, nextInstalment: { date, amountCents: l.instalmentCents }, projectedShort };
   });
 
-  // Calendar events in the next 30 days; funded = no potje behind it, or its potje is covered.
-  const provisionCovered = new Map((await db.select({ id: provisions.id, covered: provisions.covered }).from(provisions)).map((p) => [p.id, !!p.covered]));
-  const calendar = (await db.select().from(calendarEvents).where(eq(calendarEvents.kind, 'cost'))).flatMap((e) => {
-    const [y] = today.split('-').map(Number);
-    const at = (yy: number) => `${yy}-${pad(e.month)}-${pad(e.day ?? 1)}`;
-    const date = at(y) >= today ? at(y) : at(y + 1);
-    if (daysBetween(today, date) > 30) return [];
-    return [{ id: e.id, label: e.label, date, amountCents: e.typicalAmountCents ?? 0, funded: e.provisionId == null || (provisionCovered.get(e.provisionId) ?? true) }];
+  // Clarity C6: a yearly fixed cost is announced 30 days ahead, unless a debit paid it already or its amount is not known. A quarterly one has its three-day notice.
+  const calendar = inputs.commitments.filter((c) => c.cadence === 'yearly' && c.amountCents > 0).flatMap((c) => {
+    const date = occurrenceFrom(c, today, 1);
+    return date && daysBetween(today, date) <= 30 && !paidNear(c.id, date) ? [{ id: c.id, label: c.label, date, amountCents: c.amountCents }] : [];
   });
 
   const banks = await listConnections(db, now); // never a revoked one

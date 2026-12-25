@@ -2,7 +2,7 @@ import { CATEGORY_KEY } from '@/lib/categoryKeys';
 import { z } from 'zod';
 import { cycleQuantities, paceStatus } from '@/engine/budget';
 import { compare, dataStart, movers, patterns, ranked, receiptCoverage, spendTree, totalsBy, type AnalyticsInput, type Ranked, type TreeNode } from '@/engine/itemAnalytics';
-import { occurrenceFrom } from '@/engine/occurrence';
+import { occurrenceFrom, occurrencesBetween } from '@/engine/occurrence';
 import { proposePlan, simulatePlan } from '@/engine/plan';
 import { purchaseCheck } from '@/engine/purchaseCheck';
 import { loadAnalyticsInput } from '@/data/repos/analytics';
@@ -16,7 +16,7 @@ import { listLiabilities } from '@/data/repos/liabilities';
 import { listCalendarEvents, listProvisions } from '@/data/repos/provisions';
 import { itemKindTotals, listReceiptItems } from '@/data/repos/receipts';
 import { listCategories, listTransactions } from '@/data/repos/transactions';
-import { addDays } from '@/lib/dateMath';
+import { addDays, amsterdamYearMonth, monthlyOn } from '@/lib/dateMath';
 import { amsterdamDay } from '@/lib/dates';
 import { findStore, linkKeyFor } from '@/services/stores/find';
 import { maySendName, transferNamedKeys } from '@/services/stores/identity';
@@ -216,10 +216,14 @@ defineTool({
   description: 'The financial calendar for the next `months` months (1–12): yearly bills, taxes and extra incomes like vakantiegeld, with typical amounts in integer cents (null when unknown). kind is cost|income|admin.',
   input: z.object({ months: z.number().int().min(1).max(12).default(3) }).strip(),
   run: async ({ months }, ctx) => {
-    const m0 = Number(amsterdamDay(ctx.now).slice(5, 7));
+    const [y, m0] = amsterdamYearMonth(ctx.now);
     const ahead = Array.from({ length: months }, (_, n) => ((m0 - 1 + n) % 12) + 1);
-    const events = (await listCalendarEvents(ctx.db)).filter((e) => ahead.includes(e.month)).sort((a, b) => ahead.indexOf(a.month) - ahead.indexOf(b.month) || (a.day ?? 0) - (b.day ?? 0));
-    return envelope(ctx, 0, { events: events.map((e) => ({ label: e.label, month: e.month, day: e.day, kind: e.kind, amount_cents: e.typicalAmountCents })) });
+    const events = (await listCalendarEvents(ctx.db)).filter((e) => ahead.includes(e.month)).map((e) => ({ label: e.label, month: e.month, day: e.day, kind: e.kind, amount_cents: e.typicalAmountCents }));
+    // Clarity C6: the yearly and quarterly bills are fixed costs, each on every date it falls due in these months.
+    const [from, to] = [monthlyOn(y, m0, 1), addDays(monthlyOn(y, m0 + months, 1), -1)];
+    const costs = (await listCommitmentDetails(ctx.db)).filter((c) => c.confirmed && c.cadence !== 'monthly').flatMap((c) => occurrencesBetween({ ...c, dueMonth: c.dueMonth ?? null }, from, to)
+      .map((d) => ({ label: c.label, month: Number(d.slice(5, 7)), day: Number(d.slice(8)), kind: 'cost' as const, amount_cents: c.amountUnknown ? null : c.amountCents })));
+    return envelope(ctx, 0, { events: [...costs, ...events].sort((a, b) => ahead.indexOf(a.month) - ahead.indexOf(b.month) || (a.day ?? 0) - (b.day ?? 0)) });
   },
 });
 

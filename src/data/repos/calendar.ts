@@ -1,46 +1,46 @@
-import { and, eq, isNull } from 'drizzle-orm';
+import { like } from 'drizzle-orm';
 import type { Db } from '../db';
-import { calendarEvents, categories, provisions } from '../schema';
+import { calendarEvents, commitments, settings } from '../schema';
 import CALENDAR from '../seed/calendar.nl.json';
 import { categoryIdByKey } from './categories';
 import { CATEGORY_KEY } from '@/lib/categoryKeys';
-import { nextFirstOfMonth } from '@/lib/dateMath';
 
 // F22: the Dutch financial year (phone spec §15.8). Labels are the Dutch source strings the screens pass
-// through tr(); amounts are typical defaults the owner edits in the Provision sheet.
-interface SeedEvent { label: string; month: number; kind: 'cost' | 'income' | 'admin'; typicalAmountCents: number | null; provision?: boolean }
+// through tr(); amounts are typical defaults the owner edits.
+interface SeedEvent { label: string; month: number; kind: 'cost' | 'income' | 'admin'; typicalAmountCents: number | null; provision?: boolean; categoryKey?: string }
 const EVENTS = CALENDAR as SeedEvent[];
 
-// Idempotent: an event whose label already exists (the owner's own, or the demo's) is left alone.
+// Incomes and reminders only: the yearly costs are fixed costs (yearlyCostsFromCalendar). Idempotent: an event whose label
+// already exists (the owner's own, or the demo's) is left alone.
 export async function seedCalendar(db: Db): Promise<number> {
   const have = new Set((await db.select({ label: calendarEvents.label }).from(calendarEvents)).map((r) => r.label));
-  const missing = EVENTS.filter((e) => !have.has(e.label));
+  const missing = EVENTS.filter((e) => e.kind !== 'cost' && !have.has(e.label));
   if (missing.length) await db.insert(calendarEvents).values(missing.map((e) => ({ label: e.label, month: e.month, kind: e.kind, typicalAmountCents: e.typicalAmountCents, seeded: 1 })));
   return missing.length;
 }
 
-// The first day of `month` on or after today.
-export function nextOccurrence(month: number, now: Date): string {
-  return nextFirstOfMonth(month, now, true);
-}
+// The key migration 0045 gives the same cost ("APK & onderhoud" → calendar:apk-onderhoud).
+const seedKey = (label: string) => `calendar:${label.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`;
+const DELETED = 'recurring.dismissed.commitment:';
 
-/** STUB */
-export async function yearlyCostsFromCalendar(_db: Db): Promise<number> {
-  return 0;
-}
-
-// Every seeded cost event marked as a provision gets its own potje (set aside monthly, ÷ 12) and is linked
-// to it; events already linked are skipped. Returns the number created.
-export async function provisionsFromCalendar(db: Db, now: Date): Promise<number> {
-  const wanted = new Set(EVENTS.filter((e) => e.provision).map((e) => e.label));
-  const open = (await db.select().from(calendarEvents).where(and(eq(calendarEvents.seeded, 1), eq(calendarEvents.kind, 'cost'), isNull(calendarEvents.provisionId)))).filter((e) => wanted.has(e.label) && e.typicalAmountCents);
-  if (!open.length) return 0;
-  const fallback = (await categoryIdByKey(db, CATEGORY_KEY.savings)) ?? (await categoryIdByKey(db, CATEGORY_KEY.other));
-  if (fallback == null) return 0;
-  for (const e of open) {
-    const annual = e.typicalAmountCents!;
-    const [p] = await db.insert(provisions).values({ label: e.label, annualAmountCents: annual, monthlySetAsideCents: Math.round(annual / 12), nextDue: nextOccurrence(e.month, now), categoryId: fallback, active: 1 }).returning({ id: provisions.id });
-    await db.update(calendarEvents).set({ provisionId: p.id }).where(eq(calendarEvents.id, e.id));
+/**
+ * Clarity C6: each seeded Dutch yearly cost becomes a yearly fixed cost, set aside for a twelfth at a time. Not one the owner has under that
+ * name, nor one whose key is on any fixed cost (renamed, no longer active) or remembered as deleted. Returns the number recorded.
+ */
+export async function yearlyCostsFromCalendar(db: Db): Promise<number> {
+  const rows = await db.select({ label: commitments.label, key: commitments.merchantKey, active: commitments.active }).from(commitments);
+  const names = new Set(rows.filter((r) => r.active).map((r) => r.label.trim().toLowerCase()));
+  const deleted = await db.select({ key: settings.key }).from(settings).where(like(settings.key, `${DELETED}calendar:%`));
+  const known = new Set([...rows.map((r) => r.key), ...deleted.map((r) => r.key.slice(DELETED.length))]);
+  const other = await categoryIdByKey(db, CATEGORY_KEY.other);
+  let made = 0;
+  for (const e of EVENTS) {
+    const key = seedKey(e.label);
+    if (e.kind !== 'cost' || !e.provision || !e.typicalAmountCents || names.has(e.label.toLowerCase()) || known.has(key)) continue;
+    const categoryId = (e.categoryKey ? await categoryIdByKey(db, e.categoryKey) : null) ?? other;
+    if (categoryId == null) continue;
+    await db.insert(commitments).values({ label: e.label, amountCents: e.typicalAmountCents, cadence: 'yearly', dueDay: 1, dueMonth: e.month, categoryId, confirmed: 1, active: 1, detectedJson: '{"origin":"calendar"}', merchantKey: key });
+    made++;
   }
-  return open.length;
+  return made;
 }

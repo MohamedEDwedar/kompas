@@ -130,24 +130,24 @@ export async function closeAlerts(db: Db, keys: string[], now: Date): Promise<vo
 export async function closeAndFreeAlerts(db: Db, keys: string[], now: Date): Promise<void> {
   if (keys.length) await db.update(alerts).set({ acknowledgedAt: now.toISOString(), dedupeKey: sql`${alerts.dedupeKey} || ':closed:' || ${alerts.id}` }).where(and(inArray(alerts.dedupeKey, keys), isNull(alerts.acknowledgedAt)));
 }
-/** Marks a fixed cost's open rows of these kinds read, but `keep`; how many. Their keys start `<kind>:<fixed cost id>:`. */
-async function closeOpenOfCost(db: Db, kinds: string[], commitmentId: number, now: Date, keep = ''): Promise<number> {
-  const mine = or(...kinds.map((k) => and(gte(alerts.dedupeKey, `${k}:${commitmentId}:`), lt(alerts.dedupeKey, `${k}:${commitmentId};`))));
+/** Marks a fixed cost's open rows read, but `keep`; how many. `starts`: what comes before the fixed cost's id in their keys, `<start><id>:…`. */
+async function closeOpenOfCost(db: Db, starts: string[], commitmentId: number, now: Date, keep = ''): Promise<number> {
+  const mine = or(...starts.map((s) => and(gte(alerts.dedupeKey, `${s}${commitmentId}:`), lt(alerts.dedupeKey, `${s}${commitmentId};`))));
   return (await db.update(alerts).set({ acknowledgedAt: now.toISOString() }).where(and(mine, isNull(alerts.acknowledgedAt), ne(alerts.dedupeKey, keep))).returning({ id: alerts.id })).length;
 }
-/** A fixed cost that ended or was deleted: its reminders that were not shown yet go, and what is still asked about it is settled. */
+/** A fixed cost that ended or was deleted: its reminders that were not shown yet go, and what is still said or asked about it is settled. */
 export async function endCommitmentAlerts(db: Db, commitmentId: number, now: Date): Promise<void> {
   await dropPendingAlerts(db, `commitment_due:${commitmentId}:`, now);
   await dropPendingAlerts(db, `contract_expiring:${commitmentId}:`, now);
-  await closeOpenOfCost(db, ['commitment_missing', 'commitment_price_rise', 'invoice_match_question'], commitmentId, now);
+  await closeOpenOfCost(db, ['commitment_missing:', 'commitment_price_rise:', 'invoice_match_question:', 'calendar_upcoming:c'], commitmentId, now);
 }
 /** A fixed cost's open price rises are out of date (a newer one, or its amount changed): all read, but `keep`; how many. */
 export async function closeOpenPriceRises(db: Db, commitmentId: number, now: Date, keep = ''): Promise<number> {
-  return closeOpenOfCost(db, ['commitment_price_rise'], commitmentId, now, keep);
+  return closeOpenOfCost(db, ['commitment_price_rise:'], commitmentId, now, keep);
 }
 /** A fixed cost's open "does this invoice belong to …?" are out of date (a newer invoice, or its amount changed): all read, but `keep`. No "No" is kept. */
 export async function closeOpenInvoiceQuestions(db: Db, commitmentId: number, now: Date, keep = ''): Promise<number> {
-  return closeOpenOfCost(db, ['invoice_match_question'], commitmentId, now, keep);
+  return closeOpenOfCost(db, ['invoice_match_question:'], commitmentId, now, keep);
 }
 /** The payload of the open row under this dedupe key; undefined when there is none or it was read. */
 export async function openAlertPayload(db: Db, key: string): Promise<Payload | undefined> {
