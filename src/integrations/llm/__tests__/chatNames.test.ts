@@ -73,10 +73,10 @@ const words = (sent: Messages) => sent.filter((m) => m.role === 'user').map(text
 describe('what the tools give', () => {
   test.each<[string, object]>([
     ['query_transactions', RANGE], ['get_commitments', {}], ['get_upcoming', { days: 30 }], ['get_calendar', { months: 3 }], ['get_fixed_with_end_date', {}], ['get_liabilities', {}],
-    ['get_goals', {}], ['get_leaks', {}], ['get_receipt_items', RANGE], ['store_spend', { store: 'Lisa Anker' }],
+    ['get_goals', {}], ['get_leaks', {}], ['get_receipt_items', RANGE], ['store_spend', { store: '[p-1]' }], // the one in the question
   ])('%s: codes in place of names', async (name, args) => {
     const { db } = await household();
-    const r = await ask(db, 'laat zien', once(name, args));
+    const r = await ask(db, 'laat Lisa Anker zien', once(name, args));
     expect(r.wire).not.toMatch(PRIVATE);
     expect(JSON.stringify(r.results)).toMatch(/\[p-\d+\]/);
   });

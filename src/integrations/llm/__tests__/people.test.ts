@@ -2,7 +2,7 @@ import { codesFor, PersonName } from '../people';
 
 // The codes themselves; chatNames.test.ts has them in the Assistant. The people are made up.
 const known = {
-  people: ['Lisa Anker', 'Lisa Mus', 'Jansen', 'Hr. Zwartkruis', 'Kees Voorbeeld via Tikkie', 'Kees Voorbeeld', 'Albert Sluis', 'Ayşe Ağ', 'Gemeente Boxtel', 'محمد السيد', 'Huur'],
+  people: ['Lisa Anker', 'Lisa Mus', 'Jansen', 'Hr. Zwartkruis', 'Kees Voorbeeld via Tikkie', 'Kees Voorbeeld', 'Albert Sluis', 'Ayşe Ağ', 'Gemeente Boxtel', 'محمد السيد', 'Huur', 'Bo Smit', 'Al Sayed', 'J. de Wit'],
   companies: ['Albert Heijn 1427', 'Bakkerij Jansen', 'Lisa Anker Fotografie B.V.'],
   words: ['Huur/Hypotheek'],
 };
@@ -19,6 +19,8 @@ test.each<[text: string, own: boolean, sent: string]>([
   ['albert heijn en Lisa Anker Fotografie B.V.', true, 'albert heijn en Lisa Anker Fotografie B.V.'],
   ['Lisa-Marie, Lisanne, Kees’ fiets', false, 'Lisa-Marie, Lisanne, [p-1]’ fiets'],
   ['ayse kreeg niets', true, '[p-1] kreeg niets'],
+  ['wat kreeg bo, en al het andere?', true, 'wat kreeg [p-1], en al het andere?'],
+  ['J. de Wit, J. en De Wit', false, '[p-1], J. en De Wit'],
   ['دفع محمد', false, 'دفع [p-1]'],
   ['mijn huur en de gemeente', true, 'mijn huur en de gemeente'],
   ['Zwartkruis en Anker', false, 'Zwartkruis en Anker'], // a surname on its own

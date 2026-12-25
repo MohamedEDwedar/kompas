@@ -54,14 +54,13 @@ const JOINS = /^[\s.'’&/-]{1,4}$/;
 // A capital, or a script that has none.
 const isCapital = (w: string) => { const c = [...w][0]; return c !== c.toLowerCase() || c.toLowerCase() === c.toUpperCase(); };
 
-const SHORTEST_FIRST_NAME = 3;
 // First words that are no first name: titles, particles, articles, and what a body calls itself.
-const NO_FIRST_NAME = new Set(['heer', 'dhr', 'mevrouw', 'mevr', 'mrs', 'mej', 'familie', 'fam', 'erven', 'van', 'von', 'der', 'den', 'des', 'ten', 'ter', 'het', 'een', 'the', 'and', 'abu', 'bin', 'ibn',
+const NO_FIRST_NAME = new Set(['hr', 'mw', 'mr', 'ms', 'dr', 'ir', 'jr', 'de', 'la', 'le', 'du', 'da', 'di', 'el', 'al', 'in', 'op', 'te', 'st', 'heer', 'dhr', 'mevrouw', 'mevr', 'mrs', 'mej', 'familie', 'fam', 'erven', 'van', 'von', 'der', 'den', 'des', 'ten', 'ter', 'het', 'een', 'the', 'and', 'abu', 'bin', 'ibn',
   'stichting', 'vereniging', 'gemeente', 'provincie', 'waterschap', 'maatschap', 'praktijk', 'bakkerij', 'restaurant', 'garage', 'kapsalon', 'school', 'hotel']);
-/** The first name of a name that reads as a person's: letters only, two to five words. */
+/** The first name of a name that reads as a person's: letters only, two to five words, and no initial. */
 function firstNameOf(name: Word[]): string | null {
   const [first] = name;
-  return name.length >= 2 && name.length <= 5 && first.fold.length >= SHORTEST_FIRST_NAME && !NO_FIRST_NAME.has(first.fold) && name.every((w) => !/\p{N}/u.test(w.raw)) ? first.fold : null;
+  return name.length >= 2 && name.length <= 5 && first.fold.length >= 2 && !NO_FIRST_NAME.has(first.fold) && name.every((w) => !/\p{N}/u.test(w.raw)) ? first.fold : null;
 }
 
 /** A tool's fields that hold one name of a payment or a shop: such a name is a person's as a whole, or nobody's. */
