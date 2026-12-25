@@ -50,9 +50,9 @@ function readDay(text: string, today: string): string | null {
   if (modifiers > 1) return null;
   const has = (words: Set<string>) => tokens.some((w) => words.has(w));
 
+  const weekday = (new Date(`${today}T00:00:00Z`).getUTCDay() + 6) % 7; // 0 Monday … 6 Sunday
   if (core.length === 1) {
     const [word] = core;
-    const weekday = (new Date(`${today}T00:00:00Z`).getUTCDay() + 6) % 7; // 0 Monday … 6 Sunday
     if (!modifiers && TODAY.has(word)) return today;
     if (!modifiers && TOMORROW.has(word)) return addDays(today, 1);
     if (modifiers && WEEK.has(word)) return addDays(today, 7);
@@ -67,6 +67,10 @@ function readDay(text: string, today: string): string | null {
       return addDays(today, thisWeek > 0 || (thisWeek === 0 && !modifiers) ? thisWeek : thisWeek + 7);
     }
   }
+
+  // "Next week Friday" is what "next Friday" means here (C-5). "Coming week" can be this one.
+  const [day, week] = WEEKDAYS.has(core[0]) ? core : [core[1], core[0]];
+  if (core.length === 2 && modifiers && !has(COMING) && WEEK.has(week) && WEEKDAYS.has(day)) return addDays(today, WEEKDAYS.get(day)! - weekday + 7);
 
   const months = core.filter((w) => MONTHS.has(w));
   const years = core.filter((w) => /^\d{4}$/.test(w));
