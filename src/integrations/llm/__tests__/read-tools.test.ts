@@ -1,7 +1,7 @@
 import { makeTestDb } from '@/data/__tests__/testDb';
 import { seedDemo } from '@/data/demo/seed';
 import { seedTaxonomy } from '@/data/seed';
-import { accounts, categories, commitments } from '@/data/schema';
+import { accounts, categories, commitments, goals } from '@/data/schema';
 import { DEMO_NOW } from '@/lib/clock';
 import { affordHome, at, type AffordHome } from '@/test-utils/affordHome';
 import { registry, runTool, type ToolCtx } from '../tools';
@@ -73,7 +73,7 @@ describe('check_purchase', () => {
     expect(await purchase(await ordinary(), { amount_cents: 60000 })).toEqual({
       ready: true, day: TODAY, answer: 'yes', word: 'fits', reason: 'fits', amount_cents: 60000, your_share_cents: 60000, share_note: null,
       sum: { left_cents: 100000, this_cents: 60000, remaining_cents: 40000, days: 10, per_day_after_cents: 4000, usual_per_day_cents: 6667, due_cents: 0 },
-      period: { start: '2026-09-24', end: '2026-10-23' }, short: null, later_short: null, fits_on: null, plan: null, balance_known: true, balance_as_of: '2026-10-13', counted_since: null, amounts_not_known: [],
+      period: { start: '2026-09-24', end: '2026-10-23' }, short: null, later_short: null, fits_on: null, plan: null, balance_known: true, balance_as_of: '2026-10-13', counted_since: null, amounts_not_known: [], saving_plan_in_the_way: null,
       as_of: at(TODAY).toISOString(), cycle: { start: '2026-09-24', end: '2026-10-23' },
     });
   });
@@ -81,6 +81,19 @@ describe('check_purchase', () => {
     expect(await purchase(await ordinary(), { amount_cents: 66666 })).toMatchObject({ answer: 'notYet', word: 'tight', reason: 'tight', fits_on: '2026-10-24', plan: null });
     // 500 - 600 = -100 today, and -500 on the last evening, for 400 more may be spent
     expect(await purchase(await ordinary(50000), { amount_cents: 60000 })).toMatchObject({ word: expect.not.stringMatching(/^fits$/), reason: 'short', short: { day: TODAY, cents: 10000, most_cents: 50000, most_day: '2026-10-23', not_on_due_cents: 0 } });
+  });
+  test('a saving plan of something else is the reason, as on the sheet (C-50): its amount, not its name', async () => {
+    const planned = async (balance: number) => {
+      const h = await ordinary(balance);
+      await h.db.insert(goals).values({ label: 'Rome', targetCents: 250000, monthlyContributionCents: 50000, startsOn: '2026-09-24', deadline: '2027-01-24', isBuffer: 0, active: 1 });
+      return h;
+    };
+    // 3.000 - 1.000 - 500 - 1.000 = 500 left. 300 leaves 200 for 10 days, 333,35 must stay; without the plan 700 would.
+    const fits = await purchase(await planned(120000), { amount_cents: 30000 });
+    expect(fits).toMatchObject({ answer: 'notYet', reason: 'tight', fits_on: '2026-10-24', short: null, saving_plan_in_the_way: { cents_a_period: 50000 } });
+    expect(JSON.stringify(fits)).not.toMatch(/Rome/);
+    // 900 - 500 - 300 - 200 = -100: the accounts are short as well, for 500 of what is there is the plan's.
+    expect(await purchase(await planned(90000), { amount_cents: 30000 })).toMatchObject({ short: { most_cents: 10000, most_day: '2026-10-23', not_on_due_cents: 0, put_aside_by_saving_plans_cents: 50000 } });
   });
   test('no, with a plan: 5.000 in five times 1.000, half of the 2.000 that every period has', async () => {
     // On 24 February: 1.200 - 1.000 + 15.000 - 4.000 rent - 4 x 1.000 = 7.200, less 5.000; then the rent of 1 March and the other 1.000: 200 is left.
