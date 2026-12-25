@@ -81,8 +81,8 @@ export function PlanSavings() {
           <>
             {/* The explanation is of the figures, so only with them. */}
             <SectionHeader title={t('health', lang)} link={health.cards.length > 0 ? { label: t('how-is-this-calculated', lang), onPress: () => openSheet('explain', { kind: 'health' }) } : undefined} />
-            {health.empty ? <HealthEmpty reason={health.empty} /> : health.cards.map((c) => (
-              <HealthBlock key={c.label} value={c.value} glyph={c.glyph} tone={c.tone} title={c.label} meaning={c.meaning} points={c.series} color={categoryColor(c.colorKey)} />
+            {health.empty ? <HealthEmpty reason={health.empty} /> : health.cards.map((c, n) => (
+              <HealthBlock key={c.label} first={n === 0} value={c.value} glyph={c.glyph} tone={c.tone} title={c.label} meaning={c.meaning} points={c.series} color={categoryColor(c.colorKey)} />
             ))}
           </>
         )}

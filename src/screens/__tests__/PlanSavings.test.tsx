@@ -1,3 +1,4 @@
+import { StyleSheet } from 'react-native';
 import { render, fireEvent } from '@testing-library/react-native';
 import { PlanSavings } from '../PlanSavings';
 import { useGoals, type GoalsModel } from '@/hooks/useGoals';
@@ -97,6 +98,12 @@ test('the four health blocks in the prototype order', async () => {
   const { getAllByText } = await renderScreen(MODEL);
   const found = getAllByText(/^(Savings rate|Buffer months|Fixed costs|Discretionary)$/).map((el) => el.children[0]);
   expect(found).toEqual(['Savings rate', 'Buffer months', 'Fixed costs', 'Discretionary']);
+});
+
+// The frame's gap under the heading is 16 (its 10 and the card's 16 collapse), not 26; the pixel gate lets the difference through.
+test('the first health block stands 16 px under the heading, the others 16 px apart', async () => {
+  const { getAllByTestId } = await renderScreen(MODEL);
+  expect(getAllByTestId('health-block').map((b) => StyleSheet.flatten(b.props.style).marginTop)).toEqual([6, 16, 16, 16]);
 });
 
 test('a falling share keeps the down glyph but the fine (up) tone', async () => {
