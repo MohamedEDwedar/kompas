@@ -1,4 +1,4 @@
-import { commitmentPayments, liabilityPayments, yearlyPayments } from '../agendaPayments';
+import { commitmentPayments, liabilityPayments, reminderPayments } from '../agendaPayments';
 import { occurrencesBetween } from '../occurrence';
 import type { CommitmentRow } from '../budget';
 import type { LiabilityFacts } from '../outstanding';
@@ -13,7 +13,7 @@ test('occurrencesBetween lists every due day in a range, across the year end', (
 });
 
 describe('commitmentPayments', () => {
-  const base = { contracts: new Map(), paidIds: new Set<number>(), cycle, today: '2026-10-05', to: '2026-11-30' };
+  const base = { paidIds: new Set<number>(), cycle, today: '2026-10-05', to: '2026-11-30' };
   test('lists monthly occurrences with their amount', () => {
     const p = commitmentPayments({ ...base, commitments: [C({})] });
     expect(p.map((x) => [x.day, x.amountCents, x.source])).toEqual([['2026-10-23', 115000, 'fixed_cost'], ['2026-11-23', 115000, 'fixed_cost']]);
@@ -28,17 +28,24 @@ describe('commitmentPayments', () => {
     expect(p[0].target).toEqual({ type: 'commitment', id: -123456 });
   });
   test('nothing is predicted after the contract end date, and a notice date already behind us is left out', () => {
-    const contracts = new Map([[1, { endDate: '2026-11-01', noticeDays: 30 }]]);
-    const p = commitmentPayments({ ...base, commitments: [C({})], contracts });
+    const p = commitmentPayments({ ...base, commitments: [C({ endDate: '2026-11-01', noticeDays: 30 })] });
     expect(p.filter((x) => x.source === 'fixed_cost').map((x) => x.day)).toEqual(['2026-10-23']);
     expect(p.filter((x) => x.source === 'contract_notice')).toEqual([]);
   });
   test('a notice date still ahead shows as a payment-free item; no notice days counts 30', () => {
-    const contracts = new Map([[1, { endDate: '2026-12-31', noticeDays: 60 }]]);
-    expect(commitmentPayments({ ...base, commitments: [C({})], contracts }).find((x) => x.source === 'contract_notice'))
+    expect(commitmentPayments({ ...base, commitments: [C({ endDate: '2026-12-31', noticeDays: 60 })] }).find((x) => x.source === 'contract_notice'))
       .toMatchObject({ day: '2026-11-01', amountCents: null, label: 'Rent', target: { type: 'commitment', id: 1 } });
-    const dflt = new Map([[1, { endDate: '2026-11-20', noticeDays: null }]]);
-    expect(commitmentPayments({ ...base, commitments: [C({})], contracts: dflt }).find((x) => x.source === 'contract_notice')?.day).toBe('2026-10-21');
+    expect(commitmentPayments({ ...base, commitments: [C({ endDate: '2026-11-20', noticeDays: null })] }).find((x) => x.source === 'contract_notice')?.day).toBe('2026-10-21');
+  });
+  test('a cost that has not started is not predicted; an unknown amount shows none', () => {
+    const p = commitmentPayments({ ...base, commitments: [C({ startDate: '2026-11-01' }), C({ id: 2, label: 'Water', amountCents: 0 })] });
+    expect(p.map((x) => [x.label, x.day, x.amountCents])).toEqual([['Rent', '2026-11-23', 115000], ['Water', '2026-10-23', null], ['Water', '2026-11-23', null]]);
+  });
+  test('likely only when the cost says so; a notice date is certain', () => {
+    const p = commitmentPayments({ ...base, commitments: [C({ certain: false, endDate: '2026-12-15' }), C({ id: 2 })] });
+    expect(p.map((x) => [x.target.id, x.source, x.certain])).toEqual([
+      [1, 'fixed_cost', false], [1, 'fixed_cost', false], [1, 'contract_notice', true], [2, 'fixed_cost', true], [2, 'fixed_cost', true],
+    ]);
   });
 });
 
@@ -57,6 +64,10 @@ describe('liabilityPayments (wraps instalmentsDue)', () => {
   test('an instalment due today is listed', () => {
     expect(liabilityPayments([L({ dueDay: 5 })], '2026-10-05', '2026-10-05').map((x) => [x.day, x.amountCents])).toEqual([['2026-10-05', 4000]]);
   });
+  test('certain with a purchase table, likely for the learned instalment', () => {
+    const table = L({ id: 6, schedule: [{ merchant: '', due: '2026-10-06', amountCents: 100 }] });
+    expect(liabilityPayments([table, L({})], '2026-10-05', '2026-10-31').map((x) => [x.target.id, x.certain])).toEqual([[6, true], [5, false]]);
+  });
   test('an unknown balance keeps the learned instalment going', () => {
     expect(liabilityPayments([L({ balanceKnown: false, balanceCents: 0 })], '2026-10-05', '2026-12-31').map((x) => x.amountCents)).toEqual([4000, 4000, 4000]);
   });
@@ -65,14 +76,13 @@ describe('liabilityPayments (wraps instalmentsDue)', () => {
   });
 });
 
-describe('yearlyPayments', () => {
-  test('provisions by next due date, events by month; same day sorts by label', () => {
-    const y = {
-      provisions: [{ id: 1, label: 'Wegenbelasting', nextDue: '2026-11-01', annualAmountCents: 40000 }, { id: 2, label: 'Far', nextDue: '2027-09-01', annualAmountCents: 100 }],
-      events: [{ id: 7, label: 'Vakantiegeld', month: 11, day: null, typicalAmountCents: null }, { id: 8, label: 'Aangifte', month: 12, day: 31, typicalAmountCents: null }],
-    };
-    expect(yearlyPayments(y, '2026-10-05', '2027-01-03').map((x) => [x.label, x.day, x.amountCents, x.target.type])).toEqual([
-      ['Vakantiegeld', '2026-11-01', null, 'calendar'], ['Wegenbelasting', '2026-11-01', 40000, 'provision'], ['Aangifte', '2026-12-31', null, 'calendar'],
+describe('reminderPayments', () => {
+  test('calendar events by month, this year and the next; same day sorts by label', () => {
+    const events = [{ id: 7, label: 'Vakantiegeld', month: 11, day: null, typicalAmountCents: null }, { id: 9, label: 'Belasting', month: 11, day: 1, typicalAmountCents: 500 }, { id: 8, label: 'Aangifte', month: 12, day: 31, typicalAmountCents: null }];
+    expect(reminderPayments(events, '2026-10-05', '2027-01-03').map((x) => [x.key, x.label, x.day, x.amountCents, x.source, x.target.type])).toEqual([
+      ['pay:yearly_cost:e9:2026-11-01', 'Belasting', '2026-11-01', 500, 'yearly_cost', 'calendar'],
+      ['pay:yearly_cost:e7:2026-11-01', 'Vakantiegeld', '2026-11-01', null, 'yearly_cost', 'calendar'],
+      ['pay:yearly_cost:e8:2026-12-31', 'Aangifte', '2026-12-31', null, 'yearly_cost', 'calendar'],
     ]);
   });
 });

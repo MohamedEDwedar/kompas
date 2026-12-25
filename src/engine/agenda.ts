@@ -19,11 +19,11 @@ export interface AgendaTask {
   /** Mail triage: Kompas is unsure of it ("Is this right?"), or a later mail changed or cancelled it. */
   summary?: string | null; needsCheck?: boolean; change?: 'changed' | 'cancelled' | null;
 }
-export interface AgendaPayment { key: string; source: PaymentSource; label: string; amountCents: number | null; day: string; target: PaymentTarget; /** A fixed cost's category key: its row's tile hue. */ category?: string }
+export interface AgendaPayment { key: string; source: PaymentSource; label: string; amountCents: number | null; day: string; target: PaymentTarget; certain?: boolean; /** A fixed cost's category key: its row's tile hue. */ category?: string }
 export interface AgendaItem {
   key: string; type: 'appointment' | 'todo' | 'payment'; sourceKind: 'mail' | 'manual' | PaymentSource;
   day: string | null; time: string | null; title: string; place: string | null; sender: string | null; amountCents: number | null;
-  alertAt: string | null; done: boolean; past: boolean; urgent: boolean; check: boolean; change: 'changed' | 'cancelled' | null; taskId?: number; target?: PaymentTarget; category?: string;
+  alertAt: string | null; done: boolean; past: boolean; urgent: boolean; check: boolean; change: 'changed' | 'cancelled' | null; taskId?: number; target?: PaymentTarget; category?: string; certain?: boolean;
 }
 export interface AgendaView { overdue: AgendaItem[]; days: { day: string; items: AgendaItem[] }[]; noDate: AgendaItem[] }
 
@@ -96,4 +96,8 @@ export function buildAgenda(i: { today: string; tasks: AgendaTask[]; payments: A
   for (const x of dated) byDay.set(x.day!, [...(byDay.get(x.day!) ?? []), x]);
   const days = [...byDay].sort((a, b) => a[0].localeCompare(b[0])).map(([day, list]) => ({ day, items: list.sort(byTime) }));
   return { overdue, days, noDate };
+}
+
+export function nextItems(_i: { today: string; time: string; tasks: AgendaTask[]; payments: AgendaPayment[] }, _n = 3): AgendaItem[] {
+  return [];
 }

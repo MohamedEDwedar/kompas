@@ -153,6 +153,10 @@ function incomeDue(i: IncomeRow, cycle: Cycle): number {
   return 0;
 }
 
+export function incomeBetween(_incomes: readonly IncomeRow[], _from: string, _to: string): number {
+  return 0;
+}
+
 export function cycleQuantities(i: CycleInputs): CycleQuantities {
   const paid = new Set(i.paidCommitmentIds);
   const due = i.commitments.flatMap((c) => {

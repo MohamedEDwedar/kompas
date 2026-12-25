@@ -10,12 +10,12 @@ import { instalmentsDue, type LiabilityFacts } from './outstanding';
 // A negative commitment id is a shared line's synthetic id (applyShares): its row opens /plan/shared, not /plan/fixed/<id>.
 
 export function commitmentPayments(i: {
-  commitments: CommitmentRow[]; contracts: Map<number, { endDate: string | null; noticeDays: number | null }>; paidIds: ReadonlySet<number>;
+  commitments: CommitmentRow[]; contracts?: Map<number, { endDate: string | null; noticeDays: number | null }>; paidIds: ReadonlySet<number>;
   cycle: { start: string; end: string }; today: string; to: string;
 }): AgendaPayment[] {
   const out: AgendaPayment[] = [];
   for (const c of i.commitments) {
-    const contract = i.contracts.get(c.id);
+    const contract = i.contracts?.get(c.id);
     for (const day of occurrencesBetween(c, i.today, i.to)) {
       if (contract?.endDate && day > contract.endDate) break; // a fixed cost past its contract end is not predicted
       if (i.paidIds.has(c.id) && day >= i.cycle.start && day <= i.cycle.end) continue; // already paid this period
@@ -60,6 +60,11 @@ export function liabilityPayments(ls: LiabilityFacts[], today: string, to: strin
 export interface YearlyInput {
   provisions: { id: number; label: string; nextDue: string | null; annualAmountCents: number }[];
   events: { id: number; label: string; month: number; day: number | null; typicalAmountCents: number | null }[];
+}
+
+export type ReminderEvent = YearlyInput['events'][number];
+export function reminderPayments(_events: ReminderEvent[], _today: string, _to: string): AgendaPayment[] {
+  return [];
 }
 
 /** Yearly costs by date, then label: provisions by their next due date, calendar events by month (the repo leaves out those linked to a provision). */

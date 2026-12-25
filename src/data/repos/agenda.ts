@@ -37,6 +37,10 @@ export async function yearlyCostRows(db: Db): Promise<YearlyInput> {
   return { provisions: p, events: e };
 }
 
+export async function calendarReminders(_db: Db): Promise<YearlyInput['events']> {
+  return [];
+}
+
 /** How many items Past lists (the same predicate as the list: pastWhere in tasks.ts). */
 export async function agendaPastCount(db: Db, today: string): Promise<number> {
   const [r] = await db.select({ n: sql<number>`count(*)`.mapWith(Number) }).from(tasks).where(pastWhere(today));
