@@ -13,7 +13,7 @@ import { compareHlc, decodeHlc, encodeHlc, receive, type Hlc } from './hlc';
 import { acceptable, applyRecords, isLive, type EntityState } from './merge';
 import { clampClock } from './record';
 import { switchOf, type ChangeRecord, type SharedType } from './records';
-import { getHousehold, localIdOf, sharedTypes } from './repo';
+import { getHousehold, localIdOf, sharedTypes, takeLists } from './repo';
 import { shareableFields } from './shareable';
 
 const DEFERRED = 'share.deferred';
@@ -48,7 +48,7 @@ async function priorState(db: Db, ids: string[], types: Map<string, SharedType>)
 
 /**
  * Merges a member's records into this phone: last-writer-wins per field against the stored winning clocks, then the adapter writes
- * the row. Writes no outbox row (no echo). Records of a switched-off type are skipped; an item whose list has not arrived is parked
+ * the row. Writes no outbox row (no echo). Records of a switched-off type are skipped (lists: only when the owner switched them off); an item whose list has not arrived is parked
  * and retried with the next call. Idempotent: the same records twice change nothing the second time.
  */
 export async function applyIncoming(db: Db, records: ChangeRecord[], now: Date): Promise<{ applied: number; areas: Set<ShareArea> }> {
@@ -59,6 +59,8 @@ export async function applyIncoming(db: Db, records: ChangeRecord[], now: Date):
   const { accepted, dropped } = acceptable([...parked, ...records].filter(wellFormed), now.getTime());
   if (dropped) log.warn('share: records beyond the clock limit dropped', { dropped });
   const on = await sharedTypes(db);
+  // A list is shared by its own switch (P-8), so it has to arrive on a phone where lists were never on; none of that phone's own lists goes out by it.
+  if (!on.has('list') && accepted.some((r) => r.entity.type === 'list' && r.field === '_created') && (await takeLists(db))) on.add('list');
   const ok = await vetMemberRecords(db, h.myMemberId, accepted.filter((r) => {
     const t = r.entity.type;
     return (t === 'member' || (!!adapterFor(t) && on.has(switchOf(t)))) && (META.has(r.field) || shareableFields(t).includes(r.field));

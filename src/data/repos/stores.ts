@@ -157,3 +157,13 @@ export function personKeysSql(db: Db) {
     sql`json_extract(${settings.value}, '$.confidence') >= ${bandsFor(PAYEE_TYPE_TASK).act}`,
   ));
 }
+
+/** Whether the classifier is sure (act) that a store key is a business: a shop, a service or a bill payee, not a person or an own account. */
+export async function isBusinessPayee(db: Db, key: string): Promise<boolean> {
+  const [r] = await db.select({ v: settings.value }).from(settings).where(and(
+    eq(settings.key, `${PAYEE_TYPE_PREFIX}${key}`),
+    sql`json_extract(${settings.value}, '$.type') in ('shop', 'service', 'bill')`,
+    sql`json_extract(${settings.value}, '$.confidence') >= ${bandsFor(PAYEE_TYPE_TASK).act}`,
+  ));
+  return !!r;
+}

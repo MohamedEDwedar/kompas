@@ -1,7 +1,7 @@
-import { eq, and, isNull, sql } from 'drizzle-orm';
+import { eq, and, isNull, ne, sql } from 'drizzle-orm';
 import { randomBytes } from '@noble/hashes/utils.js';
 import type { Db } from '@/data/db';
-import { goals, purchases, receipts, shareHousehold, shareSettlements, shareSplits, shareMembers, shareLinks, shoppingItems, shoppingLists, tasks, wishlist } from '@/data/schema';
+import { goals, purchases, receipts, shareFields, shareHousehold, shareSettlements, shareSplits, shareMembers, shareLinks, shoppingItems, shoppingLists, tasks, wishlist } from '@/data/schema';
 import { deleteSetting, getSetting, setSetting } from '@/data/repos/settings';
 import { secretStore } from '@/integrations/secrets/registry';
 import { secretKey } from '@/integrations/secrets/keys';
@@ -49,9 +49,53 @@ export async function setSharedType(db: Db, type: SharedType, on: boolean): Prom
   if (ALWAYS_ON.includes(type)) return;
   const t = await sharedTypes(db);
   if (on) t.add(type); else t.delete(type);
+  if (type === 'list') { // the switch in Settings is about all of them
+    await deleteSetting(db, LISTS_ONE_BY_ONE);
+    if (on) await deleteSetting(db, LISTS_OFF); else await setSetting(db, LISTS_OFF, true);
+  }
   await setSetting(db, TYPES_KEY, [...t].sort());
   if (!on) await deleteSetting(db, backfillKey(type));
   else if (await getHousehold(db)) await setSetting(db, backfillKey(type), { afterId: 0 });
+}
+
+const LISTS_ONE_BY_ONE = 'share.list.single';
+const LISTS_OFF = 'share.list.off'; // the owner switched them off in Settings: a list of another member is not taken either
+/** Lists are shared one at a time (P-8): one made by hand starts Private, until its own switch goes on. */
+export const listsOneByOne = async (db: Db): Promise<boolean> => (await getSetting<boolean>(db, LISTS_ONE_BY_ONE)) === true;
+/**
+ * The first list that is shared by its own switch: the type goes on, and every other list, closed ones too, becomes Private before that, so that nothing
+ * but this list can go. No backfill marker: the caller sends the list. Without `listId` for the member who gets it: hers all stay hers.
+ */
+export async function shareListsOneByOne(db: Db, listId?: number): Promise<void> {
+  await db.update(shoppingLists).set({ private: 1 }).where(listId == null ? undefined : ne(shoppingLists.id, listId));
+  await setSetting(db, LISTS_ONE_BY_ONE, true);
+  await setSetting(db, TYPES_KEY, [...(await sharedTypes(db)).add('list')].sort());
+}
+/** Another member shared a list and lists were never on here: taken, one at a time. False when the owner switched them off. */
+export async function takeLists(db: Db): Promise<boolean> {
+  if (await getSetting<boolean>(db, LISTS_OFF)) return false;
+  await shareListsOneByOne(db);
+  return true;
+}
+
+const REMOVED = 'share.list.removed.';
+type RemovedItem = [localId: number, shareId: string];
+/** An item goes off a list that is not shared now but that the others still have: remembered, so that it goes there too when the list is shared again. */
+export async function noteRemovedItem(db: Db, itemId: number): Promise<void> {
+  const [r] = await db.select({ listId: shoppingItems.listId, shareId: shareLinks.shareId, private: shoppingLists.private }).from(shoppingItems)
+    .innerJoin(shoppingLists, eq(shoppingLists.id, shoppingItems.listId))
+    .innerJoin(shareLinks, and(eq(shareLinks.entityType, 'listItem'), eq(shareLinks.localId, shoppingItems.id), isNull(shareLinks.deletedHlc)))
+    .innerJoin(shareFields, and(eq(shareFields.shareId, shareLinks.shareId), eq(shareFields.field, '_created')))
+    .where(eq(shoppingItems.id, itemId));
+  if (!r || (!r.private && (await sharedTypes(db)).has('list'))) return; // shared: its tombstone goes now
+  await setSetting(db, REMOVED + r.listId, [...((await getSetting<RemovedItem[]>(db, REMOVED + r.listId)) ?? []), [itemId, r.shareId]]);
+}
+/** The items that went off a list while it was not shared, with their links in place again (a sync drops the link of a row that is gone); forgotten here. */
+export async function takeRemovedItems(db: Db, listId: number): Promise<number[]> {
+  const gone = (await getSetting<RemovedItem[]>(db, REMOVED + listId)) ?? [];
+  for (const [localId, shareId] of gone) await db.insert(shareLinks).values({ entityType: 'listItem', localId, shareId }).onConflictDoNothing();
+  if (gone.length) await deleteSetting(db, REMOVED + listId);
+  return gone.map(([localId]) => localId);
 }
 
 /** The share id of a local row: the existing one, or a new random one (a lost insert race reads the winner's). */

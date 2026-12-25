@@ -3,11 +3,10 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { eq, isNull } from 'drizzle-orm';
 import { getDb, type Db } from '@/data/db';
 import { purchases, shareMembers, transactions } from '@/data/schema';
-import { payeeLabel } from '@/sharing/adapters/split';
 import type { SplitPurchase } from '@/components/sheets/ShareSplit';
 import { getHousehold, randomHex } from '@/sharing/repo';
 import { ratioOf } from '@/sharing/yourShare';
-import { getPurchaseByTransaction } from '@/data/repos/purchases';
+import { getPurchaseByTransaction, payableCents, paymentLabel } from '@/data/repos/purchases';
 import { loadPurchaseSplit, recordSettlement } from '@/data/repos/split';
 import { getClock } from '@/lib/clock';
 import { amsterdamDay } from '@/lib/dates';
@@ -98,7 +97,7 @@ const DEMO_TX_SPLIT = (state: string | null): TxSplit => ({
 const dayOf = (v: string): string => (v.length > 10 ? amsterdamDay(new Date(v)) : v);
 
 export async function loadTxSplit(db: Db, transactionId: number): Promise<TxSplit | null> {
-  const t = (await db.select({ day: transactions.bookingDate, cents: transactions.amountCents, name: transactions.displayName, key: transactions.merchantKey }).from(transactions).where(eq(transactions.id, transactionId)))[0];
+  const t = (await db.select({ day: transactions.bookingDate, cents: transactions.amountCents }).from(transactions).where(eq(transactions.id, transactionId)))[0];
   if (!t || t.cents >= 0) return null;
   const anchor = await getPurchaseByTransaction(db, transactionId); // its own, or that of the receipt it is linked to: one payment, one split
   const p = anchor && (await db.select().from(purchases).where(eq(purchases.id, anchor.id)))[0];
@@ -110,7 +109,7 @@ export async function loadTxSplit(db: Db, transactionId: number): Promise<TxSpli
   const s = p ? await loadPurchaseSplit(db, p.id) : null;
   const shared = s && s.othersCents > 0 ? s : null; // one that was shared and is no longer is offered like any other
   const purchase: SplitPurchase = {
-    attachedId: p?.id ?? 0, label: payeeLabel(p?.merchant ?? t.name, t.key), amountCents: s?.amountCents ?? p?.totalCents ?? -t.cents, day: dayOf(p?.purchasedAt ?? t.day),
+    attachedId: p?.id ?? 0, label: await paymentLabel(db, transactionId), amountCents: shared?.amountCents ?? (await payableCents(db, transactionId)), day: dayOf(p?.purchasedAt ?? t.day),
     purchaseShareId: s?.base.purchaseShareId ?? p?.shareId ?? randomHex(16), ...(p ? {} : { transactionId }), ...(shared && { current: { mode: shared.mode, percents: shared.percents ?? undefined } }),
   };
   if (!shared) return { purchase, split: null };

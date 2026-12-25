@@ -4,6 +4,7 @@ import type { RhythmInput } from '@/engine/shopping';
 import { getSetting, setSetting } from './settings';
 import { chainOf } from './products';
 import { recordLocalChange } from '@/sharing/record';
+import { listsOneByOne, noteRemovedItem } from '@/sharing/repo';
 import { onlyShareable } from '@/sharing/shareable';
 import type { SharedType } from '@/sharing/records';
 import { categories, priceQuotes, priceVerdicts, products, shoppingItems, shoppingLists, shoppingWordLinks, subcategories } from '../schema';
@@ -25,10 +26,10 @@ async function share(db: Db, type: SharedType, id: number, change: Record<string
 
 const toList = (r: ListRow): List => ({ ...r, storeKeys: JSON.parse(r.stores) as string[] });
 
-/** `private` is written with the row: "created" is recorded for the household in the same call, so a switch set afterwards would come too late. */
+/** `private` is written with the row: "created" is recorded for the household in the same call, so a switch set afterwards would come too late. Not given (a list made by hand): Private while lists are shared one at a time. */
 export async function createList(db: Db, l: { name: string; rhythm: Rhythm; startsOn: string; endsOn: string; stores: string[]; shoppingDay?: string | null; private?: boolean }, now: Date): Promise<number> {
   const at = now.toISOString();
-  const [row] = await db.insert(shoppingLists).values({ name: l.name, rhythm: l.rhythm, startsOn: l.startsOn, endsOn: l.endsOn, stores: JSON.stringify(l.stores), shoppingDay: l.shoppingDay ?? null, private: l.private ? 1 : 0, createdAt: at, updatedAt: at }).returning({ id: shoppingLists.id });
+  const [row] = await db.insert(shoppingLists).values({ name: l.name, rhythm: l.rhythm, startsOn: l.startsOn, endsOn: l.endsOn, stores: JSON.stringify(l.stores), shoppingDay: l.shoppingDay ?? null, private: (l.private ?? (await listsOneByOne(db))) ? 1 : 0, createdAt: at, updatedAt: at }).returning({ id: shoppingLists.id });
   await share(db, 'list', row.id, 'created', now);
   return row.id;
 }
@@ -105,6 +106,7 @@ export async function deleteList(db: Db, id: number, now: Date = new Date()): Pr
 }
 
 export async function removeItem(db: Db, id: number, now: Date = new Date()): Promise<void> {
+  await noteRemovedItem(db, id);
   await share(db, 'listItem', id, 'deleted', now); // before the delete: the share link and the privacy flag are still readable
   await db.delete(shoppingItems).where(eq(shoppingItems.id, id));
 }

@@ -1,8 +1,10 @@
-import { payeeLabel } from '@/sharing/adapters/split';
-import { BANK_ROW } from '@/sharing/scope';
-import { and, asc, eq, sql } from 'drizzle-orm';
+import { NEUTRAL_LABEL, payeeLabel, safeLabel } from '@/sharing/adapters/split';
+import { BANK_ROW, SHARED_NOW } from '@/sharing/scope';
+import { isBusinessName, isTransferNamed, storeKeyForName } from '@/normalise/merchant';
+import { and, asc, eq, sql, type SQL } from 'drizzle-orm';
 import type { Db } from '../db';
 import { purchases, receipts, transactions } from '../schema';
+import { isBusinessPayee } from './stores';
 
 /** A received purchase (origin 'member') is never ours: every read that feeds money, matching or store totals filters on this. */
 export const ownPurchases = eq(purchases.origin, 'own');
@@ -18,10 +20,10 @@ export const ownPurchases = eq(purchases.origin, 'own');
 export async function ensurePurchaseForTransaction(db: Db, transactionId: number, now: Date): Promise<number> {
   const have = await getPurchaseByTransaction(db, transactionId);
   if (have) return have.id;
-  const [t] = await db.select({ day: transactions.bookingDate, cents: transactions.amountCents, name: transactions.displayName, key: transactions.merchantKey, categoryId: transactions.categoryId }).from(transactions).where(eq(transactions.id, transactionId));
+  const [t] = await db.select({ day: transactions.bookingDate, cents: transactions.amountCents, key: transactions.merchantKey, categoryId: transactions.categoryId }).from(transactions).where(eq(transactions.id, transactionId));
   if (!t || t.cents >= 0) throw new Error('purchase: only a bank debit can be split');
   const [row] = await db.insert(purchases).values({
-    source: 'manual', merchant: payeeLabel(t.name, t.key), merchantKey: t.key, purchasedAt: t.day, totalCents: -t.cents, categoryId: t.categoryId, status: 'matched',
+    source: 'manual', merchant: await paymentLabel(db, transactionId), merchantKey: t.key, purchasedAt: t.day, totalCents: -t.cents, categoryId: t.categoryId, status: 'matched',
     transactionId, dedupeHash: `split-tx:${transactionId}`, createdAt: now.toISOString(),
   }).returning({ id: purchases.id });
   return row.id;
@@ -29,12 +31,12 @@ export async function ensurePurchaseForTransaction(db: Db, transactionId: number
 
 /**
  * The purchase behind a bank row (the split anchor), if there is one. A debit can have two: its own, and the one of the receipt linked to it. The
- * one that is shared comes first, so the same payment is never shared a second time; then its own.
+ * one that is shared now comes first, so the same payment is never shared a second time; then one that was, then its own.
  */
 export async function getPurchaseByTransaction(db: Db, transactionId: number): Promise<{ id: number } | null> {
   const [r] = (await db.values<[number]>(sql`select p.id from purchases p
     where p.origin = 'own' and (p.transaction_id = ${transactionId} or (p.transaction_id is null and p.receipt_id in (select id from receipts where transaction_id = ${transactionId})))
-    order by exists (select 1 from share_splits s where s.kind = 'purchase' and s.attached_id = p.id) desc, p.transaction_id is null, p.id limit 1`)) as unknown as [number][];
+    order by p.id in (select pid from ${SHARED_NOW}) desc, exists (select 1 from share_splits s where s.kind = 'purchase' and s.attached_id = p.id) desc, p.transaction_id is null, p.id limit 1`)) as unknown as [number][];
   return r ? { id: Number(r[0]) } : null;
 }
 
@@ -49,11 +51,65 @@ export async function getPurchaseByReceipt(db: Db, receiptId: number): Promise<{
 }
 
 /**
+ * What the household reads for a payment (P-7): the shop, or "Payment" when the payee may be a private person. The shop is the one on its receipt; else the
+ * bank's name, which a transfer or a direct debit gives a person too: there it has to carry a legal form, or be a payee the classifier is sure is a business.
+ */
+export async function paymentLabel(db: Db, transactionId: number): Promise<string> {
+  const [t] = (await db.values<[string | null, string, string, string | null]>(sql`select t.display_name, t.merchant_key, t.description_raw,
+    (select r.merchant from receipts r where r.transaction_id = t.id and trim(r.merchant) <> '' order by r.id limit 1) from transactions t where t.id = ${transactionId}`)) as unknown as [string | null, string, string, string | null][];
+  if (!t) return NEUTRAL_LABEL;
+  const [name, key, description, shop] = t;
+  if (shop) return safeLabel(shop.trim());
+  const transfer = key.startsWith('iban:') || isTransferNamed(description);
+  return !transfer || isBusinessName(name ?? '') || (await isBusinessPayee(db, key)) ? payeeLabel(name, key) : NEUTRAL_LABEL;
+}
+
+/** What there is to share of a debit: what was paid less the refunds the app knows of. The own row of an order paid later was lowered by them already. */
+export async function payableCents(db: Db, transactionId: number): Promise<number> {
+  const [r] = (await db.values<[number]>(sql`select -t.amount_cents - case when t.source = 'manual' then 0 else coalesce((select sum(json_extract(a.payload_json, '$.cents')) from receipts r join alerts a
+      on a.dedupe_key >= 'refund_received:' || r.id || ':' and a.dedupe_key < 'refund_received:' || r.id || ';' where r.transaction_id = t.id), 0) end
+    from transactions t where t.id = ${transactionId}`)) as unknown as [number][];
+  return r ? Math.max(0, Number(r[0])) : 0;
+}
+
+/**
+ * The purchase a receipt is shared through: that of its bank debit, else one of its own that stands for the receipt until the debit comes. It carries no
+ * lines (what was bought never goes with a split), and the Receipts switch does not send it (sharing/adapters/purchase.ts). Idempotent.
+ */
+export async function ensurePurchaseForReceipt(db: Db, receiptId: number, now: Date): Promise<number> {
+  const have = await getPurchaseByReceipt(db, receiptId);
+  if (have) return have.id;
+  const [r] = await db.select({ merchant: receipts.merchant, day: receipts.purchasedAt, cents: receipts.totalCents, tx: receipts.transactionId }).from(receipts).where(eq(receipts.id, receiptId));
+  if (!r) throw new Error('purchase: no such receipt');
+  if (r.tx != null) return ensurePurchaseForTransaction(db, r.tx, now);
+  const [row] = await db.insert(purchases).values({
+    source: 'manual', merchant: r.merchant.trim() ? safeLabel(r.merchant.trim()) : NEUTRAL_LABEL, merchantKey: storeKeyForName(r.merchant), purchasedAt: r.day.slice(0, 10), totalCents: r.cents, status: 'matched',
+    receiptId, dedupeHash: `split-rc:${receiptId}`, createdAt: now.toISOString(),
+  }).returning({ id: purchases.id });
+  return row.id;
+}
+
+/**
+ * Before receipts go (`gone`: a condition on receipts `r`): a purchase that is known by such a receipt alone takes the bank row that receipt is linked to, with
+ * what a later "Reset transactions" finds it by (relinkSharedPurchases). The own row of an order paid later goes with its receipt; when the mail is read again
+ * the purchase finds the new one the same way. Without a row it keeps nothing here; its split is in the balance as before.
+ */
+export async function keepBankRow(db: Db, gone: SQL): Promise<void> {
+  await db.run(sql`update purchases set (transaction_id, merchant_key, purchased_at, total_cents) = (select t.id, t.merchant_key, t.booking_date, -t.amount_cents from receipts r join transactions t on t.id = r.transaction_id where r.id = purchases.receipt_id)
+    where origin = 'own' and transaction_id is null and receipt_id in (select r.id from receipts r join transactions t on t.id = r.transaction_id where t.dedupe_hash <> 'receipt:' || r.id and ${gone})`);
+  await db.run(sql`update purchases set transaction_id = null where transaction_id in (select t.id from receipts r join transactions t on t.id = r.transaction_id where t.dedupe_hash = 'receipt:' || r.id and ${gone})`);
+  await db.run(sql`update purchases set receipt_id = null where receipt_id in (select r.id from receipts r where ${gone})`);
+}
+
+/** Before the own row of a pay-later order goes and its receipt stays: a purchase that is known by the row hangs on the receipt, and so on the debit it gets. */
+export const keepReceipt = async (db: Db, transactionId: number, receiptId: number): Promise<unknown> =>
+  db.update(purchases).set({ transactionId: null, receiptId }).where(and(ownPurchases, eq(purchases.transactionId, transactionId)));
+
+/**
  * After "Reset transactions" and an import the rows are back under new ids. A shared purchase of mine that lost its bank row takes it again: the
  * same amount, day and merchant key. Payments that are equal in all three are paired in the order they were made: which of them is which changes no
  * cent (the debt is in the split), and one left without its row would be shared a second time. A row that another purchase holds, by itself or through
- * its receipt, is never taken,
- * and a purchase of a receipt has its row through that receipt. Returns how many were linked. One statement when nothing is.
+ * its receipt, is never taken, and a purchase of a receipt has its row through that receipt. Returns how many were linked. One statement when nothing is.
  */
 export async function relinkSharedPurchases(db: Db): Promise<number> {
   const fits = (await db.values<[number, number]>(sql`

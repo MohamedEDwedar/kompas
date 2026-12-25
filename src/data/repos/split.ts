@@ -3,6 +3,8 @@ import type { Db } from '../db';
 import { categories, commitments, incomeSources, shareFields, shareMembers, shareOutbox, shareSettlements, shareSplits } from '../schema';
 import { getPurchaseByReceipt, getPurchaseByTransaction } from './purchases';
 import { knownMemberIds, validatedSplit, validDay, viewOf } from '@/sharing/adapters/split';
+import { BANK_ROW, SHARED_NOW } from '@/sharing/scope';
+import { CATEGORY_KEY } from '@/lib/categoryKeys';
 import { validatedSettle } from '@/sharing/adapters/settle';
 import { decodeHlc } from '@/sharing/hlc';
 import { validIncome } from '@/sharing/members';
@@ -76,7 +78,7 @@ async function endWindow(db: Db, row: Row, today: string, now: Date): Promise<vo
 }
 
 /** The live window of a commitment: the row not ended yet. */
-const liveOf = async (db: Db, commitmentId: number): Promise<Row | undefined> =>
+export const liveOf = async (db: Db, commitmentId: number): Promise<Row | undefined> =>
   (await db.select().from(shareSplits).where(and(eq(shareSplits.kind, 'commitment'), eq(shareSplits.attachedId, commitmentId), isNull(shareSplits.until))).orderBy(asc(shareSplits.id)).limit(1))[0];
 
 /**
@@ -87,7 +89,8 @@ const liveOf = async (db: Db, commitmentId: number): Promise<Row | undefined> =>
  */
 export const setSplit = (db: Db, input: SplitInput, now: Date): Promise<number> => withShareLock(() => setSplitNow(db, input, now)); // read-then-insert: one at a time (a double tap)
 
-async function setSplitNow(db: Db, input: SplitInput, now: Date): Promise<number> {
+/** The same for a caller that holds the lock (sharing/shareTarget.ts). */
+export async function setSplitNow(db: Db, input: SplitInput, now: Date): Promise<number> {
   const ids = await knownMemberIds(db);
   if (input.kind === 'commitment') {
     const today = amsterdamDay(now);
@@ -198,12 +201,15 @@ async function stopPurchase(db: Db, purchaseId: number, now: Date): Promise<void
   await correct(db, p, { amountCents: 0, shares: { ...turned(p.shares), [p.base.payerId]: p.othersCents } }, { day: today }, await knownMemberIds(db), now);
 }
 
+type Payment = { transactionId: number } | { receiptId: number };
+const anchorOf = (db: Db, of: Payment) => ('receiptId' in of ? getPurchaseByReceipt(db, of.receiptId) : getPurchaseByTransaction(db, of.transactionId));
+
 /**
  * Money that came back for a shared purchase (D-1): an entry of its own on `day`, with the parts as they stand and the sign turned, so that it lowers
  * what each spent in the period in which it came. The split itself stays. Never more than is still shared. False when the purchase is not shared.
  */
-export const refundSplit = (db: Db, of: { transactionId: number } | { receiptId: number }, r: { cents: number; day: string }, now: Date): Promise<boolean> => withShareLock(async () => {
-  const anchor = 'receiptId' in of ? await getPurchaseByReceipt(db, of.receiptId) : await getPurchaseByTransaction(db, of.transactionId);
+export const refundSplit = (db: Db, of: Payment, r: { cents: number; day: string }, now: Date): Promise<boolean> => withShareLock(async () => {
+  const anchor = await anchorOf(db, of);
   const p = anchor && (await loadPurchaseSplit(db, anchor.id));
   const cents = p ? Math.min(r.cents, p.amountCents) : 0;
   if (!p || cents <= 0 || p.othersCents === 0) return false;
@@ -211,6 +217,48 @@ export const refundSplit = (db: Db, of: { transactionId: number } | { receiptId:
   await correct(db, p, { amountCents: -cents, shares: turned(inRatio(cents, p.shares, p.base.payerId)) }, { day: validDay(r.day, today) ? r.day : today }, await knownMemberIds(db), now);
   return true;
 });
+
+/** An order that was cancelled went on after all: the others have the part of it again that they had, from today. */
+export const restoreSplit = (db: Db, of: Payment, now: Date): Promise<void> => withShareLock(async () => {
+  const anchor = await anchorOf(db, of);
+  const p = anchor && (await loadPurchaseSplit(db, anchor.id));
+  const last = p?.rows[p.rows.length - 1];
+  if (!p || p.amountCents !== 0 || !last || last.amountCents >= 0) return;
+  await correct(db, p, { amountCents: -last.amountCents, shares: turned(mapOf(last.sharesJson)) }, { day: amsterdamDay(now) }, await knownMemberIds(db), now);
+});
+
+/** The payment itself is deleted here (an order paid later, a receipt that has no debit): what the others have of it goes back to the payer. */
+export async function endSplitOf(db: Db, of: Payment, now: Date): Promise<void> {
+  const anchor = await anchorOf(db, of);
+  if (anchor) await withShareLock(() => stopPurchase(db, anchor.id, now));
+}
+
+/**
+ * One payment has one split (D-6): a receipt and a debit that were each shared, and are now joined, keep the older split and the younger one ends. True when one ended.
+ */
+export async function endDoubleSplits(db: Db, transactionId: number, now: Date): Promise<boolean> {
+  const shared = (await db.values<[number]>(sql`select p.id from ${SHARED_NOW} x join purchases p on p.id = x.pid where p.origin = 'own' and ${BANK_ROW} = ${transactionId}
+    order by (select min(s.id) from share_splits s where s.kind = 'purchase' and s.attached_id = p.id)`)) as unknown as [number][];
+  if (shared.length < 2) return false;
+  await withShareLock(async () => { for (const [id] of shared.slice(1)) await stopPurchase(db, Number(id), now); });
+  return true;
+}
+
+/**
+ * The others get the category a shared payment has now (R-2): the owner or the app filed it again, or it had none when it was shared. Looked up before
+ * anything is sent, so no writer of categories needs to know of sharing. Not one that counts as no spending, and nothing of a purchase that is shared no
+ * longer or Private. One statement when nothing changed.
+ */
+export async function followCategories(db: Db, now: Date): Promise<number> {
+  const rows = (await db.values<[number, string]>(sql`select p.id, k.key from ${SHARED_NOW} x join purchases p on p.id = x.pid join transactions t on t.id = ${BANK_ROW} join categories k on k.id = t.category_id
+    where p.origin = 'own' and p.private = 0 and k.kind in ('variable', 'fixed') and k.key <> ${CATEGORY_KEY.outstanding}
+      and exists (select 1 from share_splits s where s.kind = 'purchase' and s.attached_id = p.id and s.category_key is not k.key)`)) as unknown as [number, string][];
+  for (const [id, categoryKey] of rows) {
+    const p = await loadPurchaseSplit(db, Number(id));
+    if (p) await describePurchase(db, p, { categoryKey }, now);
+  }
+  return rows.length;
+}
 
 /**
  * Stops sharing a cost. A window with an occurrence behind it is history: it gets `until` = today (a shareable field, so the others get it) and every
