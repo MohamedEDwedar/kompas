@@ -190,6 +190,16 @@ test('already taken off: what Left to spend took in full and is still to pay bef
   expect(leftCents).toBe(300000 - 10000 - 101200 - takenOff.reduce((sum, x) => sum + x.amountCents, 0));
 });
 
+test('a period that holds two days of one bill: Left to spend took it once, so it is named once', async () => {
+  const h = await affordHome({ balance: 120000 });
+  await setSetting(h.db, 'payday', 1);
+  await h.paid('2026-10-01', '2026-10-30');
+  await h.cost('Huur', 100000, 31, {}, '2026-09-30');
+  const { target, money } = await viewOf(h, '2026-10-30'); // up to 30 November: the rent of 31 October and that of 30 November
+  expect([target.end, target.leftCents, target.takenOff]).toEqual(['2026-11-30', 200000, [{ label: 'Huur', amountCents: 100000 }]]);
+  expect(money?.payments.filter((p) => p.day <= target.end).map((p) => p.day)).toEqual(['2026-10-31', '2026-11-30']); // the accounts pay both
+});
+
 describe('the income of this period', () => {
   test('not in: only with a salary that was seen before, on or after its payday', async () => {
     const h = await home();
