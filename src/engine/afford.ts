@@ -115,10 +115,12 @@ export interface AffordResult {
 export interface AffordFacts {
   today: string; payday: number | null; cycle: Cycle; salaryDates: string[]; inputs: CycleInputs; liabilities: LiabilityFacts[]; debitDays: ReadonlyMap<number, readonly string[]>;
   openCents: number; received?: { incomeId: number; until: string }; buffer: { balanceCents: number } | null; split: AffordSplit | null;
-  balanceDays: readonly (string | null)[]; // of each account that counts, the day of its balance; null: no balance, or no day of it
+  accounts: readonly AffordAccount[]; // those that count
   sharedIn: ((cycle: Cycle) => SharedCosts) | null; // null: no fixed cost is shared
   credits: readonly { incomeId: number; day: string }[]; // the incomes that came, from EARLY_DAYS before this period on: a credit of at least half its amount. The employer can pay other things too (C-22)
 }
+/** `name`: the bank's, when it is `connected`, for that is what is connected again. `balanceDay`: the day of its balance, or up to which a statement without one ran. */
+export interface AffordAccount { name: string; connected: boolean; hasBalance: boolean; balanceDay: string | null }
 /** The fixed costs of one period, with the shares that hold in it. `others`, by the id of a cost that this member pays: the part of it that is not theirs. */
 export interface SharedCosts { commitments: CommitmentRow[]; others: ReadonlyMap<number, number> }
 /** An income booked this many days before its day is that day's: before Christmas a salary comes about a week early. An income of the month before is further away. */
@@ -170,8 +172,10 @@ export function affordView(f: AffordFacts, on: string | null): AffordView {
   const [y, m, d] = today.split('-').map(Number);
   if (on != null && on > monthlyOn(y, m + 12, d)) return { ready: false, missing: 'date' };
   const day = on != null && on > today ? on : today;
-  const oldest = f.balanceDays.reduce((a, b) => (a == null || (b != null && b < a) ? b : a), null);
-  if (inputs.balanceNowCents != null && oldest != null && oldest < addDays(today, -BALANCE_MAX_DAYS)) return { ready: false, missing: 'balance', balanceAsOf: oldest, account: '', connected: false, old: 0, total: 0 };
+  const known = f.accounts.flatMap((a) => (a.balanceDay == null ? [] : [{ ...a, day: a.balanceDay }])).sort((a, b) => (a.day < b.day ? -1 : a.day > b.day ? 1 : 0));
+  const tooOld = known.filter((a) => a.day < addDays(today, -BALANCE_MAX_DAYS));
+  if (tooOld.length) return { ready: false, missing: 'balance', balanceAsOf: tooOld[0].day, account: tooOld[0].name, connected: tooOld[0].connected, old: tooOld.length, total: f.accounts.length };
+  const oldest = known[0]?.day ?? null;
 
   // This period, those up to the one that holds the day, LATER_PERIODS more, and at least what a saving plan may run through (C-1).
   const cycles = [cycle];
@@ -241,7 +245,7 @@ export function affordView(f: AffordFacts, on: string | null): AffordView {
     since: null,
     incomePendingCents: missing ? main.amountCents : 0,
     buffer: f.buffer && { balanceCents: f.buffer.balanceCents, monthlyFixedCents: monthlyFixedCents(inputs.commitments.filter((c) => inContract(c, today))) },
-    balanceAsOf: f.balanceDays.includes(null) ? null : oldest,
+    balanceAsOf: f.accounts.some((a) => !a.hasBalance || a.balanceDay == null) ? null : oldest,
     unknown: [
       ...payments.filter((p) => p.source === 'fixed_cost' && p.amountCents == null).map((p) => ({ label: p.label, day: p.day })),
       ...inputs.commitments.filter((c) => c.cadence !== 'monthly' && c.dueMonth == null && !c.estimate).map((c) => ({ label: c.label, day: null })),

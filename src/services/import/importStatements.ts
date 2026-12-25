@@ -113,9 +113,11 @@ export async function importStatementFiles(db: Db, picked: (PickedFile | string)
     const prev = latest.get(st.iban);
     if (!prev || (st.closingBalanceDate ?? '') >= (prev.closingBalanceDate ?? '')) latest.set(st.iban, st);
   }
+  // The files of one import were taken from the bank together: an account without a booking for days is known up to the newest day of them all (Clarity C7, C-33).
+  const upTo = parsed.reduce<string | null>((day, { st }) => (st.closingBalanceDate && (!day || st.closingBalanceDate > day) ? st.closingBalanceDate : day), null);
   try {
     for (const st of latest.values()) {
-      accountIds.set(st.iban, await upsertAccount(db, { iban: st.iban, provider: 'camt', currency: st.currency, balanceCents: st.closingBalanceCents, balanceAsOf: st.closingBalanceDate }));
+      accountIds.set(st.iban, await upsertAccount(db, { iban: st.iban, provider: 'camt', currency: st.currency, balanceCents: st.closingBalanceCents, balanceAsOf: upTo }));
     }
   } catch (e) {
     // A database error ends the import cleanly (the screen leaves "reading"); nothing is inserted yet.

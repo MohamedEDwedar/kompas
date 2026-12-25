@@ -28,7 +28,7 @@ function sharedCosts(rows: readonly CommitmentRow[], whole: readonly WholeCost[]
 }
 
 /**
- * What "Can I afford it?" is worked out from: Due's own read and one statement more. No name and no bank detail of the household is in it.
+ * What "Can I afford it?" is worked out from: Due's own read and one statement more. Of the household's bank only what an account is called is in it, for the sheet.
  * One read serves every day and every amount (affordView, affordAnswer).
  */
 export async function loadAffordFacts(db: Db, now: Date): Promise<AffordFacts> {
@@ -38,7 +38,8 @@ export async function loadAffordFacts(db: Db, now: Date): Promise<AffordFacts> {
     loadPayments(db, now, 0),
     db.values<(string | null)[]>(sql`select
       (select json_object('manualBalanceCents', g.manual_balance_cents, 'accountConnectionId', a.connection_id, 'accountBalanceCents', a.balance_cents) from goals g left join accounts a on a.id = g.savings_account_id where g.is_buffer = 1 and g.active = 1 limit 1),
-      (select json_group_array(case when balance_cents is not null then balance_as_of end) from accounts where in_budget = 1),
+      (select json_group_array(json_object('name', coalesce(b.aspsp_name, a.name), 'connected', a.connection_id is not null, 'hasBalance', a.balance_cents is not null, 'balanceDay', a.balance_as_of))
+        from accounts a left join bank_connections b on b.id = a.connection_id where a.in_budget = 1),
       ${me},
       (select json_group_array(json_object('id', id, 'splitIncomeCents', split_income_cents)) from (select id, split_income_cents from share_members where removed_at is null order by joined_at, id)),
       ${SPLIT_JSON},
@@ -47,7 +48,7 @@ export async function loadAffordFacts(db: Db, now: Date): Promise<AffordFacts> {
       (select json_group_array(json_object('incomeId', t.income_source_id, 'day', t.booking_date)) from income_sources s join transactions t on t.income_source_id = s.id
         where s.active = 1 and t.booking_date >= ${addDays(today, -LONGEST_PERIOD - EARLY_DAYS)} and t.booking_date <= ${today} and t.amount_cents > 0 and t.amount_cents * 2 >= s.amount_cents)`),
   ]);
-  const [buffer, asOf, myId, members, splits, whole, credits] = row as unknown as (string | null)[];
+  const [buffer, accounts, myId, members, splits, whole, credits] = row as unknown as (string | null)[];
   const list = <T,>(json: string | null): T[] => (json ? (JSON.parse(json) as T[]) : []);
   const { cycle, payday, salaryDates, inputs, debitDays, facts } = loaded;
 
@@ -59,7 +60,8 @@ export async function loadAffordFacts(db: Db, now: Date): Promise<AffordFacts> {
   return {
     today, payday, cycle, salaryDates, inputs, liabilities: facts, debitDays, ...moneyNow(loaded),
     buffer: buffer ? { balanceCents: savedCentsOf({ isBuffer: 1, ...(JSON.parse(buffer) as { manualBalanceCents: number | null; accountConnectionId: number | null; accountBalanceCents: number | null }) }) } : null,
-    balanceDays: list<string | null>(asOf).map((d) => (d == null || d.length === 10 ? d : amsterdamDay(new Date(d)))), // a statement has a day, a bank an instant
+    accounts: list<{ name: string; connected: number; hasBalance: number; balanceDay: string | null }>(accounts)
+      .map((a) => ({ name: a.name, connected: !!a.connected, hasBalance: !!a.hasBalance, balanceDay: a.balanceDay == null || a.balanceDay.length === 10 ? a.balanceDay : amsterdamDay(new Date(a.balanceDay)) })), // a statement has a day, a bank an instant
     split: myId && here.length > 1 ? { me: myId, members: here } : null,
     sharedIn: sharedCosts(inputs.commitments, list(whole), parseSplitData(splits)), credits: list(credits),
   };
