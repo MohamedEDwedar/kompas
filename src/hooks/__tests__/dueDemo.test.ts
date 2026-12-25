@@ -8,7 +8,7 @@ import { useSession, type Lang } from '@/state/session';
 import { testQueryClient, withQueryClient } from '@/test-utils/query';
 import { useDue } from '../useDue';
 
-// Plan → Due in the demo: the figures of Screen/PlanDue, -Short and -Empty, worked out by the engine from the frame's balance, daily amounts (rulings T7-h, T7-n) and income.
+// Plan → Due in the demo: the figures of Screen/PlanDue, -Short and -Empty, worked out by the engine from the frame's balance, daily amounts (rulings T7-h, T7-n; from 24 September on € 29,00, that period's own, C-17), income and the € 250 for savings of the next payday (M-3).
 const demo = async (state: string | null, lang: Lang = 'en') => {
   useSession.setState({ demo: true, state, lang });
   const client = testQueryClient();
@@ -24,14 +24,14 @@ test('nine payments with what is left after each, 27 of them due in this period'
   const m = await demo(null);
   expect(m.rows.map((r) => [r.title, r.dateLabel, r.certaintyLabel, r.amountText, r.leftAfterText])).toEqual([
     ['Odido', '15 Sep', 'Certain', '€27.00', '€1,969.31'],
-    ['Rent', '24 Sep', 'Certain', '€1,150.00', '€3,866.23'],
-    ['Health insurance', '28 Sep', 'Certain', '€142.00', '€3,601.39'],
-    ['Klarna', '28 Sep', 'Certain', '€206.00', '€3,395.39'],
-    ['Energy · Eneco', '1 Oct', 'Certain', '€145.00', '€3,158.26'],
-    ['Gym', '1 Oct', 'Likely', '€29.00', '€3,129.26'],
-    ['Car insurance', '3 Oct', 'Certain', '€68.00', '€2,999.84'],
-    ['Klarna', '5 Oct', 'Certain', '€103.00', '€2,835.42'],
-    ['Netflix', '6 Oct', 'Certain', '€12.00', '€2,792.71'],
+    ['Rent', '24 Sep', 'Certain', '€1,150.00', '€3,616.23'],
+    ['Health insurance', '28 Sep', 'Certain', '€142.00', '€3,358.23'],
+    ['Klarna', '28 Sep', 'Certain', '€206.00', '€3,152.23'],
+    ['Energy · Eneco', '1 Oct', 'Certain', '€145.00', '€2,920.23'],
+    ['Gym', '1 Oct', 'Likely', '€29.00', '€2,891.23'],
+    ['Car insurance', '3 Oct', 'Certain', '€68.00', '€2,765.23'],
+    ['Klarna', '5 Oct', 'Certain', '€103.00', '€2,604.23'],
+    ['Netflix', '6 Oct', 'Certain', '€12.00', '€2,563.23'],
   ]);
   expect(m).toMatchObject({ periodDueCents: 2700, hasBalance: true });
   expect(m.leftCents).toBeUndefined(); // Today's own figure

@@ -22,9 +22,9 @@ async function household(o: { monthly?: number; second?: number; balance?: numbe
   if (o.second) await db.insert(goals).values({ label: 'Fiets', targetCents: 100000, monthlyContributionCents: o.second, isBuffer: 0, active: 1 });
   for (const [label, amountCents, dueDay] of [['Huur', 100000, 1], ['Krant', 1000, 24]] as const) await db.insert(commitments).values({ label, amountCents, cadence: 'monthly', dueDay, categoryId: cat.wonen, confirmed: 1, active: 1 });
   let n = 0;
-  const moved = async (bookingDate: string, cents: number, counterpartyIban = SAVINGS) => {
+  const moved = async (bookingDate: string, cents: number, counterpartyIban = SAVINGS, key = 'overboeking') => {
     n++;
-    await db.insert(transactions).values({ accountId, bookingDate, amountCents: -cents, descriptionRaw: 'x', merchantKey: 'transfer:own', counterpartyIban, categoryId: cat.sparen, source: 'camt', dedupeHash: `h${n}`, createdAt: 't' });
+    await db.insert(transactions).values({ accountId, bookingDate, amountCents: -cents, descriptionRaw: 'x', merchantKey: 'transfer:own', counterpartyIban, categoryId: cat[key], source: 'camt', dedupeHash: `h${n}`, createdAt: 't' });
   };
   const left = async (today: string) => {
     const r = await loadDue(db, at(today));
@@ -61,6 +61,15 @@ test.each<[string, [string, number, string?][], number]>([
   const { perDay, rows } = await s.left('2026-09-28');
   expect(rows['2026-10-01']).toBe(200000 - 100000 - 3 * perDay - off);
   expect(rows['2026-10-24']).toBe(200000 + 300000 - 101000 - 26 * perDay - off - 20000);
+});
+
+// A savings account is often not in Kompas at all: banks do not share it. Its transfer is then known by the category that the owner or the app gave it.
+test('a transfer filed under Savings is one too, whatever account it goes to; money that comes back is none', async () => {
+  const s = await household();
+  await s.moved('2026-09-25', 20000, 'NL00TEST0000000055', 'sparen');
+  await s.moved('2026-09-26', -15000, 'NL00TEST0000000055', 'sparen');
+  const { perDay, rows } = await s.left('2026-09-28');
+  expect(rows['2026-10-01']).toBe(200000 - 100000 - 3 * perDay);
 });
 
 test('on payday itself it comes off that day: a row of today takes it', async () => {

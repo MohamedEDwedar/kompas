@@ -104,6 +104,29 @@ test('a period that closes keeps its rent as paid', async () => {
   expect(JSON.parse(closed.summaryJson!).fixed).toEqual({ dueCents: 100000, paidCents: 100000 });
 });
 
+// C7 M-e: the salary of 24 January came on Friday the 22nd, so its period holds the rent of the 23rd twice: of January, and of February.
+test('a bill that falls due twice in one period: the pages show the one that is open, and Left to spend takes both', async () => {
+  const { db, rent, booked } = await household();
+  await db.update(commitments).set({ dueDay: 23 });
+  await booked('2027-01-22', 300000, { incomeSourceId: 1, merchantKey: 'name:salary' });
+  const read3 = async () => {
+    const q = cycleQuantities(await loadCycleInputs(db, (await currentCycle(db, mockNow)).cycle));
+    return [q.safeCents, q.fixedRemainingCents, (await read(useFixed)).groups[0].rows[0].status.text, (await read(() => useFixedDetail(rent)))!.status.text];
+  };
+  try {
+    mockNow = new Date('2027-01-22T11:00:00Z');
+    expect(await read3()).toEqual([100000, 200000, 'expected 23 Jan', 'expected 23 Jan']);
+    await booked('2027-01-25', -100000, { commitmentId: rent });
+    mockNow = new Date('2027-01-26T11:00:00Z');
+    expect(await read3()).toEqual([100000, 100000, 'expected 23 Feb', 'expected 23 Feb']);
+    await booked('2027-02-22', -100000, { commitmentId: rent });
+    mockNow = new Date('2027-02-22T11:00:00Z');
+    expect(await read3()).toEqual([100000, 0, 'paid 22 Feb', 'paid 22 Feb']);
+  } finally {
+    mockNow = new Date('2027-01-17T11:00:00Z');
+  }
+});
+
 test('a rent that did not go off is still to pay', async () => {
   const { db } = await household();
   await db.delete(transactions);
