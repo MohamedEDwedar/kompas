@@ -318,7 +318,7 @@ Build these as components with the listed variants/states. Names are the Figma c
 
 **FigureRow** — a button with a label, its figure (`figure`) and the change under it ("+ € 120 compared with last period", `meta`, `ink-2`, left out at zero). Quiet rows that belong to it follow below (Fixed and Variable under Out, Saved under Kept). A tap opens Sheet/Explain.
 
-**DueRow** (C6) — 64 px, on a Card, no tile: the name; "24 Sep" and a small neutral chip `Certain` or `Likely`; at the end the amount over "Left after € 3.866,23" (`meta`, `ink-2`). When the balance does not cover it, a small `over` chip "Not enough" takes the place of that line. A notice deadline reads "8 Oct · Notice deadline" and has nothing at the end. No status colour on Certain or Likely.
+**DueRow** (C6) — 64 px, on a Card, no tile: the name; "24 Sep" and a small neutral chip `Certain` or `Likely`; at the end the amount over "Left after € 3.863,64" (`meta`, `ink-2`). When the balance does not cover it, a small `over` chip "Not enough" takes the place of that line. A notice deadline reads "8 Oct · Notice deadline" and has nothing at the end. No status colour on Certain or Likely.
 
 **ComingUp** (C6) — SectionHeader "Coming up" with `All` (opens the Agenda) and one Card with the next three Agenda items: a payment as a DueRow with only its amount at the end, an appointment or to-do with its day and time. Not drawn when nothing is ahead.
 
@@ -470,11 +470,11 @@ States: everything empty → each row shows "Nog niets" and the To confirm block
 
 ### 5.9a Plan — Due (`plan-due`, `plan-due-short`, `plan-due-empty`; Clarity C6)
 Every payment of the next 60 days in day order: fixed costs, instalments and notice deadlines, the same ones on the same days as the Agenda (reminders without money stay in the Agenda). On top a card "Due this period" (what is still to pay before the next payday) with Left to spend under it; it opens `sh-explain-due`. Then one DueRow per payment.
-- **Left after** = the balance now + the income expected by that day − the payments so far, this one included − the amount per day × the days until then. Without a known balance the line is left out.
+- **Left after** = the balance now + the income expected by that day − the payments so far, this one included − an amount for each day until then. The days up to and including the end of this period take this period's amount per day; later days take the ordinary amount per day: (left to spend + variable spent so far), never below 0, ÷ the days of the period, rounded to the cent. Without a known balance the line is left out.
 - **Certain**: a contract, an instalment, or a cost the owner entered or edited. **Likely**: read from earlier payments, or a yearly cost that is an estimate.
 - A cost past its end date is not predicted.
 - Nothing in 60 days: EmptyState "Nothing due soon" with `To fixed costs`.
-- Demo (balance € 2.052,55, € 28,12 a day, € 3.300 on the 24th): Odido 15 Sep 27,00 → 1.969,31 · Rent 24 Sep 1.150,00 → 3.866,23 · Health insurance 28 Sep 142,00 → 3.611,75 · Klarna 28 Sep 206,00 → 3.405,75 · Energy 1 Oct 145,00 → 3.176,39 · Gym 1 Oct 29,00 (likely) → 3.147,39 · Car insurance 3 Oct 68,00 → 3.023,15 · Klarna 5 Oct 103,00 → 2.863,91 · Netflix 6 Oct 12,00 → 2.823,79. The short frame is the negative Today: € 940 on the accounts, nothing per day, the income not in; Odido leaves 913,00 and every later row says "Not enough".
+- Demo (balance € 2.052,55; € 28,12 a day to 23 Sep, then € 952,00 ÷ 31 = € 30,71; € 3.300 on the 24th): Odido 15 Sep 27,00 → 1.969,31 · Rent 24 Sep 1.150,00 → 3.863,64 · Health insurance 28 Sep 142,00 → 3.598,80 · Klarna 28 Sep 206,00 → 3.392,80 · Energy 1 Oct 145,00 → 3.155,67 · Gym 1 Oct 29,00 (likely) → 3.126,67 · Car insurance 3 Oct 68,00 → 2.997,25 · Klarna 5 Oct 103,00 → 2.832,83 · Netflix 6 Oct 12,00 → 2.790,12. The short frame is the negative Today: € 940 on the accounts, nothing per day, the income not in; Odido leaves 913,00 and every later row says "Not enough".
 
 ### 5.10 Plan — To confirm (queue)
 Full list of ConfirmCards, newest first. Header count "14 te bevestigen". Filter chips: Vaste lasten / Inkomen. Bulk action "Bevestig alles met hoge zekerheid" (candidates with amount CV < 5%). Empty: "Alles bevestigd. Nieuwe posten verschijnen hier vanzelf."
