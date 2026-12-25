@@ -9,6 +9,7 @@ import migrations from '../migrations/migrations';
 import { listBudgetsWithSpend } from '../repos/budgets';
 import { categoryActualsMany, categorySpendMany, loadCycleInputsMany } from '../repos/cycleBatch';
 import { loadCycleInputs } from '../repos/engineInputs';
+import { upsertAccount } from '../repos/import';
 import { loadInstalmentFacts } from '../repos/liabilities';
 import { categoryAndUnbanked, categoryOutMany, categoryTotals, explainFigures, moneyTotals } from '../repos/money';
 import { shareDeltas } from '../repos/myShare';
@@ -48,7 +49,7 @@ async function fill(db: Db): Promise<void> {
   const cats = new Map((await db.select().from(s.categories)).map((c) => [c.key, c.id])), cat = (k: string) => cats.get(k)!;
   await createHouseholdRow(db, { name: 'Home', myMemberId: 'me', now: new Date('2026-09-01T10:00:00Z') });
   for (const [id, name] of [['me', 'Sam'], ['sa', 'Sara']]) await addMember(db, { id, name, color: 'brand', publicKey: 'AAAA', joinedAt: '2026-09-01T10:00:00.000Z' });
-  await db.insert(s.accounts).values({ iban: 'NL00TEST0000000001', provider: 'camt', currency: 'EUR' });
+  await upsertAccount(db, { iban: 'NL00TEST0000000001', provider: 'camt', currency: 'EUR' });
   await db.insert(s.commitments).values({ label: 'Rent', amountCents: 99000, cadence: 'monthly', dueDay: 1, categoryId: cat(CATEGORY_KEY.housing), confirmed: 1, active: 1 });
   await db.insert(s.incomeSources).values({ label: 'Sara', amountCents: 5000, cadence: 'monthly', dayOfMonth: 12, isPrimary: 0, confirmed: 1, active: 1, merchantKey: 'iban:NL00TEST0000000011' });
   const tx = (id: number, day: string, cents: number, category: string, o: Partial<typeof s.transactions.$inferInsert> = {}) => db.insert(s.transactions).values({
