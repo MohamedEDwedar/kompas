@@ -3,6 +3,7 @@ import type { Db } from '@/data/db';
 import { listBankConnections } from '@/data/repos/banks';
 import { listMailAccounts } from '@/data/repos/mail';
 import { afterLiabilityChange } from '@/data/repos/liabilityLedger';
+import { endCommitmentSplits } from '@/data/repos/split';
 import { getClock } from '@/lib/clock';
 import { disconnect } from '@/integrations/bank/connect';
 import { clearCredentials } from '@/integrations/bank/credentials';
@@ -74,6 +75,7 @@ async function resetShops(db: Db) {
 
 /** Fixed costs, income, budgets, set-asides, goals, debts, wishes, cash notes and shopping lists (with their word links and price quotes); the payday too. */
 async function resetPlan(db: Db) {
+  await endCommitmentSplits(db, getClock()()); // first: a split that outlives its cost keeps the partner paying a share of it for ever
   await run(db, [
     sql`update transactions set commitment_id = null, income_source_id = null`,
     sql`delete from liability_payments`,
