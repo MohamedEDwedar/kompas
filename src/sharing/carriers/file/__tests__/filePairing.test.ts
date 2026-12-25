@@ -6,6 +6,7 @@ import {
 } from '../../../household';
 import { recordLocalChange } from '../../../record';
 import { getHousehold, setSharedType } from '../../../repo';
+import { withShareLock } from '../../../sync';
 import { NOW } from '../../../testHelpers';
 import { exportChanges, exportInvite, fileCarrier, importFile, openIncoming } from '..';
 import { packFile, unpackFile } from '../receive';
@@ -219,4 +220,24 @@ test('removing a member rotates the key over files: the others get it from the n
   const next = (await sendFrom(a, at(20)))!;
   expect(await on(b, () => importFile(b.db, next.uri, at(21)))).not.toHaveProperty('error');
   expect((await on(b, () => getHousehold(b.db)))!.keyGen).toBe(2); // B picked up the new key from the entries in the file
+});
+
+test('C8: a new key in an opened file is taken under the lock of the shared records', async () => {
+  const a = await owner(), b = phone(), c = phone();
+  await pair(a, b, 'Bea');
+  await pair(a, c, 'Cal');
+  const calId = (await a.db.select().from(shareMembers)).find((m) => m.name === 'Cal')!.id;
+  await on(a, () => removeMember(a.db, calId, carrierOf(a), at(20)));
+  const next = (await sendFrom(a, at(20)))!;
+  const gen = async () => (await on(b, () => getHousehold(b.db)))!.keyGen;
+  let release = () => {};
+  const gate = new Promise<void>((r) => { release = r; });
+  const writer = withShareLock(() => gate);
+  const opened = on(b, () => openIncoming(b.db, next.uri, at(21)));
+  await new Promise((r) => setTimeout(r, 200));
+  expect(await gen()).toBe(1);
+  release();
+  await writer;
+  await opened;
+  expect(await gen()).toBe(2);
 });

@@ -14,8 +14,8 @@ import { setSetting } from '../settings';
 
 const at = (day: string) => new Date(`${day}T12:00:00+02:00`);
 const NOW = at('2026-09-13');
-// T7-h: the daily allowance of `before` days up to the period's end and `after` days past it.
-const allowance = ({ q, cycle }: { q: CycleQuantities; cycle: Cycle }, before: number, after: number) => q.perDayCents * before + ordinaryPerDayCents(q, cycle.days) * after;
+// T7-h: the daily allowance of `before` days up to the period's end and `after` days past it, in a period of `days` days (C-17: its own pace; here with the same income and costs).
+const allowance = ({ q, cycle }: { q: CycleQuantities; cycle: Cycle }, before: number, after: number, days = cycle.days) => q.perDayCents * before + ordinaryPerDayCents(q, days) * after;
 
 async function setup(payday: number | null = 24) {
   const { db } = makeTestDb();
@@ -94,7 +94,7 @@ describe('an early salary', () => {
   const rent = async (s: Awaited<ReturnType<typeof setup>>) => { await s.cost('Huur', 100000, 'monthly', 1, null); };
   const left = async (db: Awaited<ReturnType<typeof setup>>['db'], today: string) => {
     const r = await loadDue(db, at(today));
-    return { first: r.items[0].leftAfterCents, second: r.items[1].leftAfterCents, days: r.items.map((x) => x.day), allowance: (before: number, after = 0) => allowance(r, before, after) };
+    return { first: r.items[0].leftAfterCents, second: r.items[1].leftAfterCents, days: r.items.map((x) => x.day), allowance: (before: number, after = 0, of?: number) => allowance(r, before, after, of) };
   };
 
   test.each([['2026-09-22', 9], ['2026-09-23', 8], ['2026-09-24', 7]])('booked on the 22nd, today %s: the salary of the 24th adds nothing, the next one counts', async (today, days) => {
@@ -105,7 +105,7 @@ describe('an early salary', () => {
     const r = await left(s.db, today);
     expect(r.days.slice(0, 2)).toEqual(['2026-10-01', '2026-11-01']);
     expect(r.first).toBe(500000 - 100000 - r.allowance(days));
-    expect(r.second).toBe(500000 + 300000 - 200000 - r.allowance(days + 23, 8)); // the period ends 23 October
+    expect(r.second).toBe(500000 + 300000 - 200000 - r.allowance(days + 23, 8, 31)); // the period ends 23 October
   });
 
   test('not early: last month\'s salary on its day, this one not in: the payday counts', async () => {
@@ -114,26 +114,26 @@ describe('an early salary', () => {
     await rent(s);
     await s.booked('2026-08-24', 300000, { incomeSourceId: id });
     const r = await left(s.db, '2026-09-22');
-    expect(r.first).toBe(500000 + 300000 - 100000 - r.allowance(2, 7));
+    expect(r.first).toBe(500000 + 300000 - 100000 - r.allowance(2, 7, 30));
   });
 
-  test('no main income: nothing is left out', async () => {
+  test('not the main income: it is in the balance too (C-13)', async () => {
     const s = await setup();
     const id = await s.income({ isPrimary: 0 });
     await rent(s);
     await s.booked('2026-09-22', 300000, { incomeSourceId: id });
     const r = await left(s.db, '2026-09-22');
-    expect(r.first).toBe(500000 + 300000 - 100000 - r.allowance(2, 7));
+    expect(r.first).toBe(500000 - 100000 - r.allowance(2, 7, 30));
   });
 
-  test('a calendar-month period: nothing is left out', async () => {
+  test('a calendar-month period: the income of the 2nd that came on the 1st is in the balance (C-13)', async () => {
     const s = await setup(null);
     const id = await s.income({ dayOfMonth: 2 });
     await rent(s);
     await s.booked('2026-09-01', 300000, { incomeSourceId: id });
     const { items, q } = await loadDue(s.db, at('2026-09-01'));
     expect(items[0].day).toBe('2026-09-01');
-    expect(items[1].leftAfterCents).toBe(500000 + 300000 - 200000 - q.perDayCents * 30);
+    expect(items[1].leftAfterCents).toBe(500000 - 200000 - q.perDayCents * 30);
   });
 });
 
@@ -270,7 +270,7 @@ describe('pay-later orders', () => {
   });
 });
 
-// T7-h: 22 October with € 255 left and 2 days to go: the rows of the next period take that period's own amount per day.
+// T7-h: 22 October with € 255 left and 2 days to go: the rows of the next period, of 31 days, take that period's own amount per day (C-17).
 describe('the daily allowance past the period', () => {
   const run = async (spent: number) => {
     const s = await setup();
@@ -283,15 +283,15 @@ describe('the daily allowance past the period', () => {
     return { q, left: items[0].leftAfterCents };
   };
 
-  test('€ 255 left: 127,50 for today and the 23rd, then 76,67', async () => {
+  test('€ 255 left: 127,50 for today and the 23rd, then 74,19', async () => {
     const r = await run(204500);
     expect([r.q.safeCents, r.q.perDayCents]).toEqual([25500, 12750]);
-    expect(r.left).toBe(500000 + 330000 - 100000 - 25500 - 7667 * 8);
+    expect(r.left).toBe(500000 + 330000 - 100000 - 25500 - 7419 * 8);
   });
   test('overspent: nothing for this period, the ordinary amount after it', async () => {
     const r = await run(300000);
     expect([r.q.safeCents < 0, r.q.perDayCents]).toEqual([true, 0]);
-    expect(r.left).toBe(500000 + 330000 - 100000 - 7667 * 8);
+    expect(r.left).toBe(500000 + 330000 - 100000 - 7419 * 8);
   });
 });
 
@@ -329,9 +329,9 @@ describe('the ordinary amount per day leaves out what only this period has', () 
     const s = await setup();
     await s.income({ amountCents: 200000, cadence: 'fourweekly', anchorDate: '2026-11-25', dayOfMonth: null });
     await s.cost('Huur', 100000, 'monthly', 24, null);
-    const { items, q, cycle } = await loadDue(s.db, at('2026-12-01'));
+    const { items, q } = await loadDue(s.db, at('2026-12-01'));
     expect(q.incomeExpectedCents).toBe(400000); // 25 November and 23 December
-    const next = Math.round((q.safeCents + q.variableSpentCents - 200000) / cycle.days);
+    const next = Math.round((q.safeCents + q.variableSpentCents - 200000) / 31); // the days of the next one (C-17)
     // 24 December to 23 January brings one payment (20 January).
     expect(items[1].leftAfterCents! - items[0].leftAfterCents!).toBe(200000 - 100000 - next * 31);
   });

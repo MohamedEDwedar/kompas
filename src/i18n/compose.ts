@@ -301,6 +301,11 @@ export const accountLine = (ibanMasked: string, time: string, cents: number, goa
   return localizeText(goal ? `${base} · ${GOAL_WORD[lang]} ${goal}` : base, lang);
 };
 
+// The same line of an account without a connection: the day of its balance, not a time of today. A statement can hold no balance. The word before the day
+// keeps its digit away from the dot, which is a zero in Arabic.
+export const importedAccountLine = (ibanMasked: string, day: string | null, cents: number | null, lang: Lang = useSession.getState().lang) =>
+  localizeText([ibanMasked, ...(cents == null ? [] : [...(day ? [updatedAt(formatDay(day, 'en'), lang)] : []), formatCents(cents, { lang })])].filter(Boolean).join(' · '), lang);
+
 // Task 6 (Settings: AI/Import/Backup). Sheet/AiTest's misclassified rows ("Groceries → expected Coffee & snacks"):
 // got/expected are category labels (stored values), each translated on its own.
 export const expectedCategory = (got: string, expected: string, lang?: Lang) => {

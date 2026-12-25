@@ -1,4 +1,4 @@
-import { and, asc, eq, isNull } from 'drizzle-orm';
+import { and, asc, eq, isNotNull, isNull } from 'drizzle-orm';
 import type { Db } from '../db';
 import { categories, commitments, incomeSources, shareMembers, shareSettlements, shareSplits } from '../schema';
 import { knownMemberIds, validatedSplit, viewOf } from '@/sharing/adapters/split';
@@ -126,6 +126,15 @@ export async function removeSplit(db: Db, shareId: string, now: Date): Promise<v
   const today = amsterdamDay(now);
   if (!hasPastOccurrence(row, today)) return deleteSplit(db, shareId, now);
   await endWindow(db, row, today, now);
+}
+
+/**
+ * "Reset plan" deletes every fixed cost of this phone at once: each split that hangs on one ends first, as it does when the owner deletes that
+ * cost. What a partner pays hangs on nothing here and is theirs to end. One select when nothing is shared.
+ */
+export async function endCommitmentSplits(db: Db, now: Date): Promise<void> {
+  const live = await db.select({ shareId: shareSplits.shareId }).from(shareSplits).where(and(eq(shareSplits.kind, 'commitment'), isNotNull(shareSplits.attachedId), isNull(shareSplits.until))).orderBy(asc(shareSplits.id));
+  for (const s of live) if (s.shareId) await removeSplit(db, s.shareId, now);
 }
 
 /** A real delete, only for a mark that never had a due occurrence: a tombstone for the others, then the row goes. */

@@ -7,6 +7,7 @@ import { applyBatchDetailed } from '../../incoming';
 import { clearProblem, noteProblem } from '../../problems';
 import { switchOf } from '../../records';
 import { getHousehold } from '../../repo';
+import { withShareLock } from '../../sync';
 import { inboxCarrier, MAX_ENTRY, storeEntries, type Entry } from './entries';
 
 export const MIME = 'application/x-kompas';
@@ -122,8 +123,11 @@ export async function previewBytes(db: Db, bytes: Uint8Array): Promise<{ error: 
  * picked up), then its batches apply: a batch already applied counts as seen (its records are counted from the decoded batch).
  * A file of another household, or one that does not decode, changes nothing. A file of entries only is fine.
  * Logs counts and reasons only. `sender` (the file's `from` frame) is the member the file came from: seen now when a batch applied.
+ * Under the lock of every writer of shared records: a sync, a match of settle-ups or a Save of a split never runs in between.
  */
-export async function importBytes(db: Db, bytes: Uint8Array, now: Date): Promise<ImportResult> {
+export const importBytes = (db: Db, bytes: Uint8Array, now: Date): Promise<ImportResult> => withShareLock(() => importNow(db, bytes, now));
+
+async function importNow(db: Db, bytes: Uint8Array, now: Date): Promise<ImportResult> {
   const f = splitFrames(bytes);
   if (!f) { await noteFileProblem(db); return { applied: 0, alreadySeen: 0, error: 'unreadable' }; }
   await absorbEntries(db, f.entries, now);

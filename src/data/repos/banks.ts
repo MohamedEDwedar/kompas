@@ -1,4 +1,4 @@
-import { count, isNull, ne } from 'drizzle-orm';
+import { asc, count, isNull, ne } from 'drizzle-orm';
 import type { Db } from '../db';
 import { accounts, bankConnections } from '../schema';
 
@@ -35,3 +35,6 @@ export async function countUnlinkedAccounts(db: Db): Promise<number> {
   const [row] = await db.select({ n: count() }).from(accounts).where(isNull(accounts.connectionId));
   return row?.n ?? 0;
 }
+
+/** Those accounts: the page behind the row (Screen/SettingsBankImported). */
+export const listUnlinkedAccounts = (db: Db) => db.select().from(accounts).where(isNull(accounts.connectionId)).orderBy(asc(accounts.id));

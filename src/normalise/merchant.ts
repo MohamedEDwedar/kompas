@@ -53,14 +53,14 @@ export function rawName(i: MerchantInput): string | null {
   const first = i.descriptionRaw.trim().split(/\s{2,}/);
   return first.length > 1 && first[0].length >= 3 ? first[0] : null;
 }
-/**
- * The bank row's name comes from a SEPA transfer's or direct debit's "Naam:" (or structured "/NAME/") field, not from a
- * card payment: such a name may be a private person's, like an `iban:` key's counterparty (stores follow-up, privacy).
- */
-export function isTransferNamed(descriptionRaw: string): boolean {
-  const d = descriptionRaw.replace(/\s+/g, ' ').trim();
-  return !cardLine(d) && (/Naam:\s*\S/i.test(d) || /\/NAME\/\s*[^/\s]/.test(d));
-}
+// The bank's own words that a payment was made by card or collected by the payee. Read at the start, where the bank or the statement's own column puts them (" · " joins that
+// column in the import), or by the collector's number: never the word anywhere, because in a file without labels the text is what somebody typed ("Incasso huur").
+const OTHER_BANKS_CARD = /^\s*(?:betaalautomaat(?:\s·|\s\d{1,2}:\d{2}\s+pasnr\b)|card[ _]payment\s·|bea\s·)/i; // ING; Rabobank and Triodos; Revolut; ASN Bank
+/** Paid with a card: a person has no card terminal. */
+export const isCardPayment = (descriptionRaw: string): boolean => cardLine(descriptionRaw) != null || OTHER_BANKS_CARD.test(descriptionRaw);
+/** Collected by the payee ("SEPA Incasso …", "/TRTP/SEPA Incasso …/", ING's "Incasso · …", ASN's "INC · …"): a person cannot. */
+export const isDirectDebit = (descriptionRaw: string): boolean =>
+  /^\s*(?:\/TRTP\/)?SEPA\s+incasso\b|^\s*inc(?:asso)?\s·|\s·\s\/TRTP\/SEPA\s+incasso\b|\bincassant(?:\s?ID)?:\s*[A-Z]{2}\d{2}|\/CSID\/[A-Z]{2}\d{2}/i.test(descriptionRaw);
 export function normaliseName(s: string): string {
   let n = s.toUpperCase().replace(/[^A-Z0-9&.\- ]/g, ' ').replace(/\s+/g, ' ').trim();
   n = n.split(' ').filter((tok) => !/^\d+$/.test(tok) && !/^\d{3,5}$/.test(tok)).join(' ');
@@ -88,27 +88,45 @@ export function displayNameFrom(i: MerchantInput): string {
 }
 // The name after "Naam:" goes up to the next field label (or the end), so a surname and a middle name go too.
 const NAME_FIELD = /Naam:\s*.+?(?=\s(?:Omschrijving|IBAN|Kenmerk|Machtiging|BIC|Naam|Datum|Referentie|Betalingskenmerk|Incassant)\b|$)/g;
+// The same field in ABN AMRO's structured text (imported statements), up to the next tag of that text: a name can hold a slash ("L JANSEN E/O P BAKKER").
+const NAME_TAG = /\/NAME\/.+?(?=\/(?:TRTP|IBAN|BIC|REMI|EREF|MARF|CSID|ORDP|BENM|PREF|PURP|ISDT|ADDR|SVCL|ID)\/|$)/g;
 export function stripPii(description: string): string {
-  return description.replace(/\s+/g, ' ').replace(ibanRegex(), 'IBAN').replace(NAME_FIELD, 'Naam: [naam]').trim();
+  return description.replace(/\s+/g, ' ').replace(ibanRegex(), 'IBAN').replace(NAME_FIELD, 'Naam: [naam]').replace(NAME_TAG, '/NAME/[naam]').trim();
 }
 
-// Legal forms that make a counterparty name clearly a business's (a structural rule, not a brand list). A form
-// written with dots also counts without them ("B.V." / "BV" / "b.v"); a form listed without dots counts only as
-// written, so a person's initials ("A.B. Jansen") never read as "AB".
-const LEGAL_FORMS_DOTTED = ['B.V.', 'N.V.', 'V.O.F.', 'C.V.', 'S.A.R.L.'];
-const LEGAL_FORMS = ['BV', 'NV', 'VOF', 'CV', 'SARL', 'Stichting', 'Vereniging', 'Coöperatie', 'GmbH', 'AG', 'AB', 'SA', 'SE', 'Ltd', 'Limited', 'LLC', 'Inc', 'PLC', 'Oy', 'AS', 'ApS'];
-const fold = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
-const FORMS = new Set(LEGAL_FORMS.map(fold));
-const DOTTED = new Set(LEGAL_FORMS_DOTTED.map((f) => fold(f).replace(/\./g, '')));
+// Legal forms, a structural rule and no brand list. BV, NV, VOF, CV and SARL count with dots too ("B.V.", "b.v").
+const FORMS = new Set(['bv', 'nv', 'vof', 'cv', 'sarl', 'gmbh', 'ltd', 'limited', 'llc', 'plc']);
+const DOTTED = new Set(['bv', 'nv', 'vof', 'cv', 'sarl']);
+// Forms that are a name as well (J. van As, Ab de Vries, Maria de Sá, Ayşe Ağ, Aydın Oy, Mustafa İnç) or too short to trust: only right behind a word that says company.
+const FORMS_OR_NAMES = new Set(['ab', 'as', 'sa', 'se', 'ag', 'oy', 'aps', 'kg', 'inc', 'inc.']);
+const COMPANY_WORDS = new Set(['bank', 'banking', 'holding', 'holdings', 'group', 'groep', 'gruppe', 'groupe', 'payment', 'payments', 'insurance', 'versicherung', 'services', 'international', 'airlines', 'telecom', 'software', 'co', 'co.']);
+const BODIES = new Set(['stichting', 'vereniging', 'coöperatie', 'cooperatie']);
+const TITLED = /^(?:de heer|dhr|hr|mevrouw|mevr|mw|mej|mr|familie|fam)\b/;
+const REQUEST = /\b(?:tikkie|betaalverzoek|payment request)\b/;
+// Accounts that hold money for others, beside the shops' payment services (intermediary.ts). ponytail: a short list that is never complete.
+const HOLDS_FOR_OTHERS = /derdengelden|betaalplatform|payment platform|\bbunq\b|remitly|western union|moneygram|worldremit|\b(?:transfer)?wise\b/;
+// A second party in the name: who the money is for ("… inz. L. Jansen", "… t.a.v. L. Jansen"), who collects it ("… via Mollie"), the other holder of the account, or
+// the person beside the company ("J. Jansen - Bakkerij De Hoek B.V.").
+const SECOND_PARTY = /\s(?:via|inz[.:]?|inzake|namens|tnv|t\.n\.v\.|t\.?a\.?v\.?|t\/a|h\/o|c\/o|p\/a|e\/o|en\/of|penningmeester|[-–])\s|\(/;
+// Behind a comma they are somebody's initials: "Jansen, B.V.".
+const INITIALS = /,\s*[bnc]\.?v\.?$/;
 
-/** Whether a counterparty name carries a legal-form token as a whole word (Klarna Bank AB, Ziggo B.V.). */
+/**
+ * Whether a counterparty name is surely a business's: its last word is a legal form behind another word (Klarna Bank AB, Ziggo B.V.), or it starts with what such a body
+ * is (Stichting Woonzorg). The one rule for what may leave the phone by name, so in doubt it is a person's: a form elsewhere can be initials (Hr B.V. Jansen), some
+ * forms are names, and an account that collects for others (Tikkie B.V.) does not say who gets the money. Of two parties both must be a business or collect for one.
+ */
 export function isBusinessName(name: string): boolean {
-  return name.split(/[\s,;:()\/&+]+/).some((raw) => {
-    const w = fold(raw);
-    if (FORMS.has(w)) return true;
-    // "b.v." / "b.v" / "bv.": letters with optional dots between and after them.
-    return /^([a-z]\.?)+$/.test(w) && w.includes('.') && DOTTED.has(w.replace(/\./g, ''));
-  });
+  const n = name.normalize('NFC').trim().toLowerCase();
+  if (TITLED.test(n) || REQUEST.test(n) || INITIALS.test(n)) return false;
+  const collects = (x: string) => isIntermediary(x, '') || HOLDS_FOR_OTHERS.test(x);
+  const parties = n.split(SECOND_PARTY);
+  if (parties.length > 1) return parties.some((p) => isBusinessName(p)) && parties.every((p) => isBusinessName(p) || collects(p));
+  if (collects(n)) return false;
+  const words = n.split(/[\s,;:()\/&+]+/).filter(Boolean);
+  if (words.length < 2) return false;
+  const last = words[words.length - 1];
+  return BODIES.has(words[0]) || FORMS.has(last) || DOTTED.has(last.replace(/\./g, '')) || (FORMS_OR_NAMES.has(last) && COMPANY_WORDS.has(words[words.length - 2]));
 }
 
 /**

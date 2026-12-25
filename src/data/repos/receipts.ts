@@ -129,9 +129,9 @@ export async function listUnlinkedReceipts(db: Db, range?: { from?: string; to?:
   return rows.map(({ rawJson, ...r }) => ({ ...r, manual: r.source === 'photo' && rawJson == null, itemCount: counts.get(r.id) ?? 0 }));
 }
 
-/** An order that waits for its debit, no mail of which has said how it was paid, and that the owner left as it is. */
+/** An order that waits for its debit, or was struck by a cancellation, no mail of which has said how it was paid, and that the owner left as it is. */
 export async function waitsWithoutMethod(db: Db, id: number): Promise<boolean> {
-  const [r] = await db.select({ id: receipts.id }).from(receipts).where(and(eq(receipts.id, id), eq(receipts.paymentMethod, 'unknown'), isNull(receipts.ownerEditedAt), waitsForDebit));
+  const [r] = await db.select({ id: receipts.id }).from(receipts).where(and(eq(receipts.id, id), eq(receipts.paymentMethod, 'unknown'), isNull(receipts.ownerEditedAt), or(waitsForDebit, and(isNull(receipts.transactionId), struckByCancellation))));
   return !!r;
 }
 

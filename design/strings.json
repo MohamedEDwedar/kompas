@@ -1,8 +1,8 @@
 {
-  "generated": "2026-12-25T22:16:04.167Z",
+  "generated": "2026-12-25T22:34:25.863Z",
   "source": "prototype/parts/8-ar.html, 9-i18n.html, 10-extra-i18n.html",
   "note": "English is the source: each record is { en, nl, ar } and its key is a stable slug of the English (a second translation of the same English gets \"-2\"). Patterns match English composed sentences and give Dutch (nl) and Arabic (ar). Numbers and amounts are written in the source notation (Dutch's own, € 1.234,56); `numbers` holds each language's own notation (decimal and group marks, the currency label and its place, sign spacing, default digits), which the prototype's t() and the app's formatter show them in; Arabic wraps each amount in an LRI/PDI isolate at render time.",
-  "count": 1858,
+  "count": 1862,
   "missingNl": 0,
   "missingAr": 1,
   "strings": {
@@ -2696,11 +2696,6 @@
       "nl": "bank ✓ · e-mail ✓",
       "ar": "بنك ✓ · بريد ✓"
     },
-    "bank-receipts-and-e-mail-are-processed-locally-o": {
-      "en": "Bank, receipts and e-mail are processed locally only.",
-      "nl": "Bank, bonnen en e-mail worden alleen lokaal verwerkt.",
-      "ar": "البنك والإيصالات والبريد تُعالج محليًا فقط."
-    },
     "banks": {
       "en": "Banks",
       "nl": "Banken",
@@ -3095,11 +3090,6 @@
       "en": "monthly, 28th",
       "nl": "maandelijks, 28e",
       "ar": "شهريًا، يوم 28"
-    },
-    "your-data-stays-on-your-phone": {
-      "en": "Your data stays on your phone.",
-      "nl": "Je gegevens blijven op je telefoon.",
-      "ar": "بياناتك تبقى على هاتفك."
     },
     "you-sign-in-at-ing-in-the-browser-kompas-only-se": {
       "en": "You sign in at ING in the browser. Kompas only sees the accounts you choose there, 180 days.",
@@ -8006,10 +7996,15 @@
       "nl": "no-reply@thuisbezorgd.nl · 'Bevestiging #88213' · 9 sep",
       "ar": "no-reply@thuisbezorgd.nl · 'تأكيد #88213' · 9 سبتمبر"
     },
-    "shop-and-item-names-receipt-photos-the-mail-you-": {
-      "en": "Shop and item names, receipt photos, the mail you chose and the figures the Assistant needs",
-      "nl": "Winkel- en productnamen, bonfoto's, de mail die je koos en de cijfers die de assistent nodig heeft",
-      "ar": "أسماء المتاجر والأصناف وصور الإيصالات والبريد الذي اخترته والأرقام التي يحتاجها المساعد"
+    "shop-and-item-names-receipt-photos-the-figures-t": {
+      "en": "Shop and item names, receipt photos, the figures the Assistant needs and the mail you chose, and with the mail check on also mail that looks important",
+      "nl": "Winkel- en productnamen, bonfoto's, de cijfers die de assistent nodig heeft en de mail die je koos, en met de mailcontrole aan ook mail die belangrijk lijkt",
+      "ar": "أسماء المتاجر والأصناف وصور الإيصالات والأرقام التي يحتاجها المساعد والبريد الذي اخترته، ومع تفعيل فحص البريد أيضًا البريد الذي يبدو مهمًا"
+    },
+    "the-assistant-sends-the-names-of-people-you-pay-": {
+      "en": "The Assistant sends the names of people you pay, with amount and day, to your AI model when a question needs them. A name inside a description, an e-mail or a receipt can go along too, also to TypeSafe.",
+      "nl": "De assistent stuurt de namen van mensen die je betaalt, met bedrag en dag, naar je AI-model als een vraag die nodig heeft. Ook een naam in een omschrijving, een mail of een bon kan mee, ook naar TypeSafe.",
+      "ar": "يرسل المساعد أسماء الأشخاص الذين تدفع لهم، مع المبلغ واليوم، إلى نموذج الذكاء الاصطناعي الخاص بك عندما يحتاج السؤال إليها. وقد يُرسل أيضًا اسم موجود في وصف أو بريد أو إيصال، وإلى TypeSafe كذلك."
     },
     "transactions-and-receipts-older-than-this-are-re": {
       "en": "Transactions and receipts older than this are removed from this phone. Yearly costs need 3 years of history to be found.",
@@ -8985,6 +8980,31 @@
       "en": "This budget counts cash, and what you still owe in full on the day you bought it. Money shows what left your account.",
       "nl": "Dit budget telt ook contant geld mee, en wat je nog moet betalen volledig op de dag dat je het kocht. Geld laat zien wat er van je rekening ging.",
       "ar": "تشمل هذه الميزانية المدفوعات النقدية، وكل ما لم تسدده بعد بكامل مبلغه في يوم شرائه. أما صفحة المال فتعرض ما خرج من حسابك."
+    },
+    "nl-3456-updated-1-sep-eur-4-200-00": {
+      "en": "NL•• •••• 3456 · updated 1 Sep · € 4.200,00",
+      "nl": "NL•• •••• 3456 · bijgewerkt 1 sep · € 4.200,00",
+      "ar": "NL•• •••• 3456 · حُدّث 1 سبتمبر · € 4.200,00"
+    },
+    "these-accounts-have-no-bank-connection-a-new-sta": {
+      "en": "These accounts have no bank connection. A new statement updates them.",
+      "nl": "Deze rekeningen hebben geen bankverbinding. Een nieuw afschrift werkt ze bij.",
+      "ar": "هذه الحسابات غير مرتبطة ببنك. يحدّثها كشف حساب جديد."
+    },
+    "switch-count-off-for-money-that-is-not-for-daily": {
+      "en": "Switch \"Count\" off for money that is not for daily life, such as savings. Your balance and Due then leave it out.",
+      "nl": "Zet \"Meetellen\" uit voor geld dat niet voor elke dag is, zoals spaargeld. Je saldo en Te betalen laten het dan weg.",
+      "ar": "أوقف \"احتساب\" للمال غير المخصص للحياة اليومية، مثل المدخرات. عندها لا يُحسب في رصيدك ولا في \"مستحق الدفع\"."
+    },
+    "your-data-is-stored-on-this-phone-not-on-a-serve": {
+      "en": "Your data is stored on this phone, not on a server of Kompas.",
+      "nl": "Je gegevens staan op deze telefoon, niet op een server van Kompas.",
+      "ar": "بياناتك محفوظة على هذا الهاتف، لا على خادم لـ Kompas."
+    },
+    "what-goes-to-services-you-switch-on-is-listed-un": {
+      "en": "What goes to services you switch on is listed under Assistant.",
+      "nl": "Wat naar diensten gaat die jij aanzet, staat bij Assistent.",
+      "ar": "ما يُرسل إلى الخدمات التي تفعّلها مذكور في صفحة المساعد."
     },
     "price-file-and-your-receipts": {
       "en": "price file and your receipts",
@@ -11567,6 +11587,11 @@
       "source": "/^(\\d+) items without a price$/",
       "nl": "$1 producten zonder prijs",
       "ar": "$1 منتجًا بلا سعر"
+    },
+    {
+      "source": "/^updated (\\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec))$/",
+      "nl": "bijgewerkt $1",
+      "ar": "حُدّث $1"
     }
   ],
   "brands": [

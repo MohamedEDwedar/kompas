@@ -6,7 +6,7 @@
 It REMOVES the app and its data from the device first, so it refuses anything but an emulator.
 """
 import argparse
-import contextlib
+import calendar
 import json
 import re
 import sqlite3
@@ -14,6 +14,7 @@ import sys
 import tempfile
 import time
 import traceback
+from contextlib import contextmanager
 from datetime import date, timedelta
 from pathlib import Path
 
@@ -29,6 +30,8 @@ euro = lambda cents: f'€{cents / 100:,.2f}'  # noqa: E731
 DAY_TYPED = f'{DAY.day}-{DAY.month}-{DAY.year}'
 DAY_SHOWN = f"{'Mon Tue Wed Thu Fri Sat Sun'.split()[DAY.weekday()]} {DAY.day} {'Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split()[DAY.month - 1]}"
 
+
+BALANCE, RENT, SAVING = 220000, 90000, 25000  # enough for the bills that are open, not for the rent once more
 
 BAD_END = r'reason=(?:4|5|6) \([^\n]*'  # crash, native crash, ANR (ApplicationExitInfo)
 
@@ -164,6 +167,53 @@ class Run:
             raise Failed(f'the explanation has no Left to spend: {lines}')
         return lines
 
+    def tile(self, kicker):
+        """The amount of one of Today's tiles."""
+        self.top()
+        n = self.d.scroll_to(text=kicker)
+        below = [m for m in self.d.dump() if AMOUNT.match(m.text) and m.y1 >= n.y1 and m.x1 < n.x2 and m.x2 > n.x1]
+        if not below:
+            raise Failed(f'no amount under "{kicker}"')
+        return in_cents(min(below, key=lambda m: m.y1).text)
+
+    def due(self, name):
+        """The rows of Plan → Due from top to bottom, as the screen reads them out: [(row, left after)]."""
+        d = self.d
+        self.tab('Plan', 'screen-plan')
+        d.scroll_to(text='Due')
+        d.tap(text='Due')
+        d.wait(30, id='screen-plan-due')
+        rows, before = {}, None
+        for i in range(8):
+            s = d.dump()
+            for n in sorted(s, key=lambda n: n.y1):
+                m = re.search(r'Left after ([−-]?€[\d,.]+\d)', n.desc)
+                if m and n.pkg == PKG:
+                    rows.setdefault(n.desc, in_cents(m.group(1)))
+            if s.shape() == before:
+                break
+            before = s.shape()
+            self.row['shots'].append(self.shot(f'{name}-due-{i + 1}'))
+            d.swipe()
+        d.back()
+        d.wait(30, id='screen-plan')
+        if not rows:
+            raise Failed('Due has no row with what is left after it')
+        return list(rows.items())
+
+    def inbox(self, name):
+        """The notices, in pictures; what they are is read from the database."""
+        d = self.d
+        self.tab('Today', 'screen-today')
+        self.top()
+        d.tap(starts='Inbox')
+        d.wait(30, id='screen-inbox')
+        self.row['shots'].append(self.shot(f'{name}-inbox'))
+        d.swipe()
+        self.row['shots'].append(self.shot(f'{name}-inbox-2'))
+        d.back()
+        d.wait(30, id='screen-today')
+
     def tab(self, label, id):
         """A tab of the bar, by its name; an area left before comes back at its overview."""
         bar = self.d.wait(id='tab-bar')
@@ -181,6 +231,17 @@ class Run:
                 return
 
 
+def month_on(day, n):
+    """The same day of the month `n` months on; the last day of a month that has no such day."""
+    m = day.year * 12 + day.month - 1 + n
+    y, mo = m // 12, m % 12 + 1
+    return date(y, mo, min(day.day, calendar.monthrange(y, mo)[1]))
+
+
+# The next payday lies in the coming week, when the app warns about bills it cannot pay, on a day that every month has.
+NEXT = next(x for x in (date.today() + timedelta(days=n) for n in range(4, 8)) if x.day <= 28)
+
+
 def database(d):
     """The real database as it is on the device (needs a rootable image): a copy, read here."""
     with tempfile.TemporaryDirectory() as tmp:
@@ -190,34 +251,23 @@ def database(d):
         try:
             one = lambda q: db.execute(q).fetchone()[0]  # noqa: E731
             cols = lambda t: {r[1] for r in db.execute(f'pragma table_info({t})')}  # noqa: E731
+            synced = db.execute("select value from settings where key = 'lastSyncAt'").fetchone()
             return {
                 'integrity': one('pragma integrity_check'), 'migrations': one('select count(*) from __drizzle_migrations'),
-                '0043': 'owner_edited_at' in cols('receipts'), '0044': {'booking_ref', 'mail_at', 'moved_from'} <= cols('tasks'),
+                '0043': 'owner_edited_at' in cols('receipts'), '0044': {'booking_ref', 'mail_at', 'moved_from'} <= cols('tasks'), '0045': 'reserve_since' in cols('commitments'),
                 'tasks': db.execute('select title, due_at, due_time from tasks order by id').fetchall(),
                 'cash': db.execute('select amount_cents, note from cash_log order by id').fetchall(),
-                'fixed': db.execute('select label, amount_cents, due_day from commitments order by id').fetchall(),
-                '0045': 'reserve_cents' in cols('commitments'),
-                # What is set aside a month: the old yearly costs' own column, else each quarterly or yearly fixed cost's reserve or its share.
-                'provisions': dict(db.execute('select label, monthly_set_aside_cents from provisions where active = 1').fetchall()),
-                'reserves': dict(db.execute("select label, coalesce(reserve_cents, round(amount_cents / case cadence when 'quarterly' then 3.0 else 12.0 end)) from commitments where cadence <> 'monthly' and active = 1").fetchall())
-                if 'reserve_cents' in cols('commitments') else {},
-                'since': dict(db.execute("select label, reserve_since from commitments where cadence <> 'monthly'").fetchall()) if 'reserve_since' in cols('commitments') else {},
-                'months': dict(db.execute("select label, due_month from commitments where cadence <> 'monthly'").fetchall()),
+                'fixed': db.execute('select label, amount_cents, due_day, reserve_cents from commitments order by id').fetchall(),
+                'notices': db.execute('select kind, dedupe_key, payload_json from alerts where acknowledged_at is null order by id').fetchall(),
+                'synced': synced and synced[0],
             }
         finally:
             db.close()
 
 
-def day_in(n, day):
-    """The `day` of the month `n` months from this one; 0 is the last day of the month before it."""
-    m = date.today().year * 12 + date.today().month - 1 + n
-    first = date(m // 12, m % 12 + 1, 1)
-    return first - timedelta(days=1) if day == 0 else first.replace(day=day)
-
-
-@contextlib.contextmanager
-def written(d):
-    """The real database, to write in: the app is stopped, a copy comes here, and goes back as the file it was."""
+@contextmanager
+def edited(d):
+    """The database of the stopped app, to write in: it goes back as one file with the owner and the rights it had."""
     d.stop()
     folder = f'/data/data/{PKG}/files/SQLite'
     with tempfile.TemporaryDirectory() as tmp:
@@ -245,7 +295,7 @@ GOODS = (('Halfvolle melk', 'l', 1, 109, 139), ('Volkoren brood', 'pc', 1, 139, 
 def put_lists(d):
     """Two shopping lists of five products and the two receipts behind their prices. The first compares Lidl and PLUS, the second Lidl and Albert Heijn, which is really asked."""
     today, now = date.today(), f'{date.today()}T08:00:00.000Z'
-    with written(d) as db:
+    with edited(d) as db:
         add, sub = adder(db), db.execute('select min(id) from subcategories').fetchone()[0]
         product = {name: add('products', subcategory_id=sub, canonical_name=name, unit=unit, created_at=now) for name, unit, *_ in GOODS}
         for shop, at in (('Lidl', 3), ('PLUS', 4)):
@@ -261,18 +311,35 @@ def put_lists(d):
     return 'two lists of five products; receipts of Lidl for €14.95 and of PLUS for €16.16, without eggs'
 
 
+def started(d, before):
+    """Starts the app and waits for the end of its first sync, which works out the notices: `before` is the time of the last one."""
+    d.launch()
+    d.wait(60, id='screen-today')
+    end = time.time() + 90
+    while time.time() < end:
+        time.sleep(3)
+        try:
+            now = database(d)
+        except sqlite3.DatabaseError:  # copied while the app was writing
+            continue
+        if now['synced'] and now['synced'] != before:
+            return now
+    raise Failed('the first sync did not end in 90 s')
+
+
 def put_data(d):
     """
-    A bank account with its payments, a salary and payday, a rent, a quarterly bill, a yearly bill still due in this period, two yearly costs with
-    their set-aside and an order paid later: written into the older version's database, because nothing on an emulator can bring them in. Only columns every version has.
+    A household written into the older version's database, because nothing on an emulator can bring it in: a bank account with its payments, a salary that came five days
+    early, a rent of payday that went off the day before, savings with what was moved filed under Savings, a quarterly bill, a yearly bill still due in this period, two
+    yearly costs that are only set aside for, and an order paid later.
     """
     today, now = date.today(), f'{date.today()}T08:00:00.000Z'
-    with written(d) as db:
+    with edited(d) as db:
         add = adder(db)
         cat = dict(db.execute('select key, id from categories').fetchall())
-        for key, value in (('payday', '24'), ('payday.source', '"manual"')):
+        for key, value in (('payday', str(NEXT.day)), ('payday.source', '"manual"')):
             db.execute('insert or replace into settings (key, value, updated_at) values (?, ?, ?)', (key, value, now))
-        account = add('accounts', provider='camt', iban='NL00SMOK0000000001', name='Smoke account', balance_cents=260000, balance_as_of=str(today), created_at=now)
+        account = add('accounts', provider='camt', iban='NL00SMOK0000000001', name='Smoke account', balance_cents=BALANCE, balance_as_of=str(today), created_at=now)
         n = 0
 
         def paid(day, cents, name, category, **more):
@@ -282,29 +349,36 @@ def put_data(d):
                 add('transactions', account_id=account, booking_date=str(day), amount_cents=cents, description_raw=name, counterparty_name=name, merchant_key=f'name:{name.upper()}', display_name=name,
                     category_id=cat[category], category_source='rule', source='camt', dedupe_hash=f'smoke:{n}', created_at=now, **more)
 
-        salary = add('income_sources', label='Smoke salary', amount_cents=300000, cadence='monthly', day_of_month=24, is_primary=1, confirmed=1, active=1, merchant_key='name:SMOKE SALARY')
-        rent = add('commitments', label='Smoke rent', amount_cents=90000, cadence='monthly', due_day=1, category_id=cat['wonen'], confirmed=1, active=1, merchant_key='name:SMOKE RENT', last_seen=str(day_in(0, 1)))
-        # A bill of the 1st, the last one booked a day early: on the last day of the month before. It is this month's all the same.
-        seen = [day_in(-9, 1), day_in(-6, 1), day_in(-3, 1), day_in(0, 0)]
-        water = add('commitments', label='Smoke water', amount_cents=9000, cadence='quarterly', due_day=1, category_id=cat['wonen'], confirmed=1, active=1, merchant_key='name:SMOKE WATER',
-                    last_seen=str(seen[-1]), detected_json=json.dumps({'seen': 4, 'lastSeen': str(seen[-1]), 'dates': [str(x) for x in reversed(seen)]}))
-        # A yearly bill found by the bank that falls due in the period of the update, and is still to be paid.
-        due = min(today + timedelta(days=5), day_in(1 if today.day >= 24 else 0, 23))
-        paid_on = [str(due.replace(year=due.year - y, day=min(due.day, 28))) for y in (1, 2, 3)]
-        add('commitments', label='Smoke car', amount_cents=60000, cadence='yearly', due_day=due.day, due_month=due.month, category_id=cat['wonen'], confirmed=1, active=1, merchant_key='name:SMOKE CAR',
-            last_seen=paid_on[0], detected_json=json.dumps({'seen': 3, 'lastSeen': paid_on[0], 'dates': paid_on}))
-        for back in range(7, -1, -1):
-            paid(day_in(-back, 24), 300000, 'Smoke salary', 'inkomen', income_source_id=salary)
-            paid(day_in(-back, 1), -90000, 'Smoke rent', 'wonen', commitment_id=rent)
-            for day in (6, 13, 27):
-                paid(day_in(-back, day), -5500, 'Smoke grocer', 'boodschappen')
-        for day in seen:
+        def found(label, cents, cadence, day, key, dates=(), **more):
+            seen = {'last_seen': str(dates[0]), 'detected_json': json.dumps({'seen': len(dates), 'lastSeen': str(dates[0]), 'dates': [str(x) for x in dates]})} if dates else {}
+            return add('commitments', **{'label': label, 'amount_cents': cents, 'cadence': cadence, 'due_day': day.day, 'due_month': None if cadence == 'monthly' else day.month, 'category_id': cat['wonen'],
+                                         'confirmed': 1, 'active': 1, 'merchant_key': key, **seen, **more})
+
+        paydays = [month_on(NEXT, -k) for k in range(1, 9)]  # this period's first, then back
+        salary = add('income_sources', label='Smoke salary', amount_cents=300000, cadence='monthly', day_of_month=NEXT.day, is_primary=1, confirmed=1, active=1, merchant_key='name:SMOKE SALARY')
+        rents = [paydays[0] - timedelta(days=1), *paydays[1:]]
+        rent = found('Smoke rent', RENT, 'monthly', NEXT, 'name:SMOKE RENT', rents)
+        water_due = paydays[0] + timedelta(days=3)
+        waters = [month_on(water_due, -3 * k) for k in range(4)]
+        water = found('Smoke water', 9000, 'quarterly', water_due, 'name:SMOKE WATER', waters)
+        car_due = today + timedelta(days=3)
+        found('Smoke car', 60000, 'yearly', car_due, 'name:SMOKE CAR', [car_due.replace(year=car_due.year - y, day=min(car_due.day, 28)) for y in (1, 2, 3)])
+        for i, (label, year, a_month) in enumerate((('Smoke holiday', 120000, 10000), ('Smoke insurance', 38500, 3000)), 1):  # the second one is not a twelfth: the owner's own
+            found(label, year, 'yearly', month_on(today.replace(day=1), 5), f'provision:{i}', category_id=cat['sparen'], reserve_cents=a_month, detected_json='{"origin":"provision"}')
+        db.execute('update goals set active = 0 where is_buffer = 1')
+        add('goals', label='Smoke buffer', target_cents=300000, monthly_contribution_cents=SAVING, manual_balance_cents=50000, is_buffer=1, active=1)
+        for k, day in enumerate(paydays):
+            paid(day - timedelta(days=0 if k else 5), 300000, 'Smoke salary', 'inkomen', income_source_id=salary)
+            paid(rents[k], -RENT, 'Smoke rent', 'wonen', commitment_id=rent)
+            for after in (2, 9, 16):
+                paid(day + timedelta(days=after), -5500, 'Smoke grocer', 'boodschappen')
+        for day in waters:
             paid(day, -9000, 'Smoke water', 'wonen', commitment_id=water)
-        for label, year, month in (('Smoke holiday', 120000, 10000), ('Smoke insurance', 38500, 3000)):  # the second one is not a twelfth: the owner's own
-            add('provisions', label=label, annual_amount_cents=year, monthly_set_aside_cents=month, next_due=str(day_in(5, 1)), category_id=cat['sparen'], active=1)
+        paid(paydays[0] + timedelta(days=2), -SAVING, 'Smoke savings', 'sparen')  # to an account the bank does not show
         klarna = add('liabilities', label='Klarna', provider='klarna', opening_balance_cents=7500, current_balance_cents=7500, updated_at=now)
         add('liability_purchases', liability_id=klarna, merchant='Smoke shop', amount_cents=7500, plan='pay_later_30', first_due=str(today + timedelta(days=9)), instalments=1, remaining_cents=7500, source='mail', created_at=now)
-    return f'{n} payments, a salary, a rent, a quarterly bill, a yearly bill of €600 due on {due}, two yearly costs and an order paid later'
+    return (f'{n} payments, payday {NEXT}, the last salary on {paydays[0] - timedelta(days=5)}, the last rent on {rents[0]}, {euro(SAVING)} filed under Savings, '
+            f'a yearly bill of €600 due on {car_due}, a quarterly bill, two yearly costs and an order paid later')
 
 
 def main():
@@ -405,24 +479,31 @@ def walk(r, a):
     figures = {}
     said = lambda lines: ', '.join(f'{k} {v}' for k, v in lines.items())  # noqa: E731
 
+    def look(name):
+        """Today, Due and the Inbox at this moment: the figures from the screen, the notices from the database."""
+        seen = {'left': r.left_to_spend(), 'open': r.tile('Fixed costs still to pay')}
+        r.row['shots'].append(r.shot(f'{name}-today'))
+        seen['due'] = r.due(name)
+        r.inbox(name)
+        return seen
+
+    kinds = lambda state: sorted({k for k, *_ in state['notices']})  # noqa: E731
+
     def bank_data():
+        before = database(d)['synced']
         note = put_data(d)
-        d.launch()
-        d.wait(60, id='screen-today')
-        time.sleep(5)  # the start's own sync
-        figures['before'] = r.left_to_spend()
-        return f"{note}. {said(figures['before'])}"
+        figures['old'] = started(d, before)
+        figures['before'] = look('old')
+        return f"{note}. Notices: {', '.join(kinds(figures['old']))}. {said(figures['before']['left'])}"
 
     def update():
         d.sh('input keyevent KEYCODE_HOME')
         time.sleep(3)
-        before = figures['old'] = database(d)
-        if before['0045']:
-            raise Failed(f'the older version has the new columns already: {before}')
+        before = database(d)
+        if not before['0045']:
+            raise Failed(f'the older version is from before Clarity C6: {before}')
         d.adb('install', '-r', a.new, timeout=180)
-        d.launch()
-        d.wait(60, id='screen-today')
-        time.sleep(5)  # the start's own sync, and the logger's file
+        started(d, before['synced'])
         if not d.pid():
             raise Failed('the app is not running')
         d.sh('input keyevent KEYCODE_HOME')
@@ -430,49 +511,52 @@ def walk(r, a):
         after = figures['new'] = database(d)
         d.launch()
         d.wait(30, id='screen-today')
-        if after['integrity'] != 'ok' or not (after['0043'] and after['0044'] and after['0045']) or after['migrations'] <= before['migrations']:
+        if after['integrity'] != 'ok' or not (after['0043'] and after['0044'] and after['0045']) or after['migrations'] < before['migrations']:
             raise Failed(f'the migrations did not land: {after}')
-        # The fixed costs that were there stay as they were; the yearly costs of the older version join them.
-        if any(after[t] != before[t] for t in ('tasks', 'cash')) or after['fixed'][:len(before['fixed'])] != before['fixed']:
+        if any(after[t] != before[t] for t in ('tasks', 'cash', 'fixed')):
             raise Failed(f'the rows changed: {before} -> {after}')
-        return f"migrations {before['migrations']} to {after['migrations']}, integrity ok, unchanged in the database: {len(after['tasks'])} task, {len(before['fixed'])} fixed costs, {len(after['cash'])} cash payment; {len(after['fixed']) - len(before['fixed'])} yearly costs joined the fixed costs"
+        return f"migrations {before['migrations']} to {after['migrations']}, integrity ok, unchanged in the database: {len(after['tasks'])} task, {len(after['fixed'])} fixed costs, {len(after['cash'])} cash payment"
 
-    def set_aside():
-        """Clarity C6: what the older version set aside for its yearly costs is still set aside, and every quarterly or yearly fixed cost now is."""
-        old, new, term = figures['old'], figures['new'], '− Yearly fixed costs'
-        after = r.left_to_spend()
-        note = f"BEFORE {said(figures['before'])}. AFTER {said(after)}. Set aside in the database: {old['provisions']} -> {new['reserves']}"
-        lost = {k: v for k, v in old['provisions'].items() if new['reserves'].get(k) != v}
-        if lost or new['provisions']:
-            raise Failed(f'not set aside any more: {lost}, still a yearly cost of the old kind: {new["provisions"]}. {note}')
-        for lines, cents in ((figures['before'], sum(old['provisions'].values())), (after, sum(new['reserves'].values()))):
-            if lines.get(term) != euro(cents):
-                raise Failed(f'{term} is {lines.get(term)} on the screen, {euro(cents)} in the database. {note}')
-        if new['months'].get('Smoke water') != date.today().month:
-            raise Failed(f"the quarterly bill of the 1st, booked a day early, is due in month {new['months'].get('Smoke water')}. {note}")
-        # Set aside from today on, but for the two yearly costs that were before. What could not be set aside yet still counts in the bill's own period, so the
-        # yearly bill of €600 takes off as much as it did. Only the quarterly one is new: it had no month, and counted in no period.
-        day = d.sh('date +%F').strip()
-        if new['since'] != {'Smoke water': day, 'Smoke car': day, 'Smoke holiday': None, 'Smoke insurance': None}:
-            raise Failed(f"set aside since {new['since']}. {note}")
-        water = 3000 + (6000 if date.today().day < 24 else 0)
-        fell = in_cents(figures['before']['Left to spend']) - in_cents(after['Left to spend'])
-        if fell != water or after.get('Smoke car') != euro(55000):
-            raise Failed(f"Left to spend fell by {euro(fell)}, not by the quarterly bill's {euro(water)}; the yearly bill of €600 counts {after.get('Smoke car')} under Fixed costs, not {euro(55000)}. {note}")
-        return f"Left to spend {figures['before']['Left to spend']} -> {after['Left to spend']}: less {euro(water)}, the quarterly bill that counted nowhere. {note}"
+    FALSE = ('commitment_risk', 'income_missing', 'savings_not_moved')
+
+    def compare():
+        """The older version is main, with known problems part two in it. A shopping list touches no money, so every figure, every row of Due and the notices stay as they are."""
+        old, before, after = figures['old'], figures['before'], look('new')
+        note = f"BEFORE {before}, notices {kinds(old)}. AFTER {after}, notices {kinds(figures['new'])}"
+        print(note, flush=True)
+        wrong = [f'{what} is not the same' for what, key in (('Left to spend or a line of it', 'left'), ('Fixed costs still to pay', 'open'), ('Due', 'due')) if before[key] != after[key]]
+        if not before['due']:
+            wrong.append('Due lists nothing')
+        if not set(kinds(old)) <= set(kinds(figures['new'])) or set(FALSE) & set(kinds(figures['new'])):
+            wrong.append('the notices are not the same, or one is false')
+        if wrong:
+            raise Failed('; '.join(wrong) + '. ' + note)
+        return f"Left to spend {after['left']['Left to spend']}, still to pay {euro(after['open'])}, {len(after['due'])} rows of Due and the notices {kinds(figures['new'])}: all the same"
+
+    def fresh():
+        """A better rule does not take a notice away. With all of them gone, the new version gives its own."""
+        with edited(d) as db:
+            db.execute('delete from alerts')
+        now = started(d, figures['new']['synced'])
+        r.inbox('fresh')
+        if set(FALSE) & set(kinds(now)):
+            raise Failed(f"a false notice: {[x for x in now['notices'] if x[0] in FALSE]}")
+        return f'its own notices: {kinds(now)}'
 
     step('Old version: install and start', install_old)
     step('Old version: add a reminder with a date', add_reminder)
     step('Old version: add a fixed cost', add_fixed)
     step('Old version: add a cash payment', add_cash)
-    step('Old version: a bank account and yearly costs in its database, and Left to spend', bank_data)
+    step('Old version: a household in its database, and Today, Due and the Inbox', bank_data)
     old = [s['step'] for s in r.steps]
     updated = 'Update: install over it and start'
     step(updated, update, needs=old)
 
     step('Update: the reminder is still in the Agenda', lambda: (r.tab('Agenda', 'screen-agenda'), see_reminder())[1], needs=(updated,))
     step('Update: the fixed cost is still there', see_fixed, needs=(updated,))
-    step('Update: Left to spend and what is set aside, before and after', set_aside, needs=(updated,))
+    compared = 'Update: Today, Due and the Inbox, before and after'
+    step(compared, compare, needs=(updated,))
+    step('Update: no false notice comes back', fresh, needs=(updated,))
 
     def yearly(chip='Yearly and quarterly'):
         drawer('fixed', 'screen-plan-fixed')
@@ -481,7 +565,6 @@ def walk(r, a):
 
     step('Update: the yearly costs are fixed costs', lambda: (r.tab('Plan', 'screen-plan'), yearly(), r.read(
         'Smoke holiday', '€1,200.00', '€100 per month set aside', 'Smoke insurance', '€385.00', '€30 per month set aside', 'Smoke water', 'quarterly', 'Smoke car', '€600.00', scroll=2))[2], needs=(updated,))
-    step('Update: Due', lambda: (r.tab('Plan', 'screen-plan'), d.scroll_to(text='Due'), d.tap(text='Due'), r.read('Due this period', 'Klarna', '€75.00', 'Smoke rent', '€900.00', 'Smoke car', '€600.00', id='screen-plan-due', scroll=3))[3], needs=(updated,))
 
     # ------------------------------------------------------------------------------------------ 2. shopping lists on real data
     # Clarity C11, without an AI key: what the receipts say, the page's words about it, and what the owner can say. Lidl and PLUS are asked nothing.
@@ -543,7 +626,7 @@ def walk(r, a):
         d.wait(10, gone=True, text='Change')
         follow(text='This is it')()
         r.read('Other products found', 'Change', scroll=4, shots='item-answered')
-        with written(d) as db:
+        with edited(d) as db:
             kept = db.execute("select title_norm, verdict from price_verdicts where prompt_version = 'owner'").fetchall()
         d.launch()
         d.wait(60, id='tab-bar')
@@ -646,7 +729,7 @@ def walk(r, a):
     page('Receipts', follow(text='Receipts'), read('Search receipts', 'Lidl', '€34.18', 'Thuisbezorgd', '€30.95', 'Coolblue', id='screen-money-receipts', scroll=2))
     page('Back returns from Receipts to Money', back_to('screen-money'))
     page('Plan', tab('Plan', 'screen-plan'), read('Your plan', 'Left to spend', '€309.30', 'Due', '€27 this period', 'Income', 'Fixed costs', 'Outstanding', 'Budgets', 'Savings', 'Wishes', '€384 in wishes', scroll=2))
-    due = read('Due this period', '€27.00', 'Odido', 'Certain', 'Left after €1,969.31', 'Rent', '€1,150.00', 'Left after €3,866.23', id='screen-plan-due', scroll=5, shots='due-scroll')
+    due = read('Due this period', '€27.00', 'Odido', 'Certain', 'Left after €1,969.31', 'Rent', '€1,150.00', 'Left after €3,616.23', id='screen-plan-due', scroll=5, shots='due-scroll')
     fixed_yearly = read('€165 per month set aside', 'Holiday', 'yearly, July', '€1,200.00', '€100 per month set aside', id='screen-plan-fixed-yearly', scroll=3, shots='yearly-scroll')
     page('Due', follow(text='Due'), due)
     page('Back returns from Due to Plan', back_to('screen-plan'))
@@ -687,6 +770,9 @@ def walk(r, a):
     page('Settings Sources', settings, tap(text='Sources'), read('Bank', 'Statement import', 'Shop apps', 'E-mail', 'Scan', id='screen-settings-sources', scroll=2))
     page('Settings Banks', tap(text='Bank'), read('ABN AMRO', 'connected', 'bunq', 'expires in 3 days', 'Imported statements', 'Add bank', id='screen-settings-banks'))
     page('Back returns from Banks step by step to Today', back_to('screen-settings-sources'), back_to('screen-settings'), back_to('screen-today'))
+    sent = 'the-assistant-sends-the-names-of-people-you-pay-'  # below the fold of its frame, so no comparison of pictures sees it
+    page('Settings Assistant says what is sent', settings, follow(text='Assistant'), read('What is sent', EN[sent], id='screen-settings-ai', scroll=4, shots='what-is-sent'))
+    page('Back returns from the Assistant to Today', back_to('screen-settings'), back_to('screen-today'))
 
     # ------------------------------------------------------------------------------------------- 4. Dutch and Arabic on real data
     # Demo mode does not keep the language over the start that the text size needs, so both read the real list.
@@ -769,6 +855,7 @@ def walk(r, a):
     step('Arabic: Yearly and quarterly', lambda: (r.tab('الخطة', 'screen-plan'), yearly(AR['yearly-and-quarterly']))[1], needs=(ar_on,))
     step('Arabic: What changed, and back', lambda: (r.tab('المال', 'screen-money'), follow(text='ما الذي تغيّر')(), r.read('التسريبات', id='screen-money-changed'),
                                                    r.row['shots'].append(r.shot('arabic-changed')), back_to('screen-money')())[4], needs=(ar_on,))
+    step('Arabic: Settings, what is sent', lambda: (r.tab('اليوم', 'screen-today'), settings('الإعدادات'), follow(text=AR['assistant'])(), r.read(AR['what-is-sent'], AR[sent], id='screen-settings-ai', scroll=4, shots='arabic-what-is-sent'))[3], needs=(ar_on,))
     # Last: the demo stays in the state "prices" after a check, and that is in the id of other pages.
     step('Arabic: the shops of a list', lambda: (r.tab('التسوق', 'screen-shopping'), r.top(), follow(id='list-card-1')(), d.wait(30, id='screen-list-detail'), follow(text=AR['shops'])(), r.read(
         AR['shops-for-this-list'], AR['lidl-plus-offers-prices-from-your-own-receipts'], AR['from-your-receipts-only'], scroll=2))[5], needs=(ar_on,))

@@ -17,6 +17,23 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      # A migration written by hand can leave its snapshot behind the schema. The next `npm run db:generate` would then repeat or undo it on a phone.
+      - name: The migrations match the schema
+        run: |
+          # drizzle-kit also ends well and writes nothing when it could not compare: two snapshots with one parent, or a rename it wants to ask about. Its own words count.
+          npx drizzle-kit generate --name not_in_a_migration < /dev/null 2>&1 | tee /tmp/drizzle.txt
+          if ! grep -q 'No schema changes' /tmp/drizzle.txt || [ -n "$(git status --porcelain src/data/migrations)" ]; then
+            git status --short src/data/migrations
+            cat src/data/migrations/*_not_in_a_migration.sql 2> /dev/null || true
+            echo "::error::src/data/schema.ts and the last snapshot in src/data/migrations/meta differ, or drizzle-kit could not compare them: see above. Generate the migration again on the merged tree."
+            exit 1
+          fi
+          # A phone runs only a migration whose `when` is later than that of the last one it ran, so one out of order never runs there. An empty database runs them all.
+          node -e '
+            const { entries } = require("./src/data/migrations/meta/_journal.json");
+            const late = entries.filter((e, i) => i > 0 && e.when <= entries[i - 1].when).map((e) => e.tag);
+            if (late.length) { console.log(`::error::Not later than the migration before it in _journal.json, so phones skip it: ${late.join(", ")}. Generate it again.`); process.exit(1); }
+          '
       - run: npm run typecheck
       # A leaked handle (timer, socket, open DB) keeps an in-band jest alive after the last test, and the job would hang until cancelled.
       # The timeout turns that into a failure within minutes of the normal runtime (about 10 minutes for npm test on 2 cores).
@@ -51,8 +68,8 @@ jobs:
         with:
           node-version: 22
           cache: npm
-      # better-sqlite3 (devDependency) tries to build from source on the Windows runner and fails;
-      # it ships win32 prebuilds, so skip install scripts entirely — the same remedy local worktrees use.
+      # better-sqlite3 (devDependency) fetches or builds its binary in an install script. Only the tests need it, and they run in the job above,
+      # so skip install scripts entirely, as local worktrees do.
       - run: npm ci --ignore-scripts
       - run: npx playwright install chromium
       - name: Export static web build

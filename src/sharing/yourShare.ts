@@ -1,7 +1,7 @@
 import { sql } from 'drizzle-orm';
 import type { Db } from '@/data/db';
 import type { Cycle } from '@/engine/cycle';
-import { dueDate, type CommitmentRow } from '@/engine/budget';
+import { dueDates, type CommitmentRow } from '@/engine/budget';
 import { renormalise, shareOf, type SplitMode } from '@/engine/split';
 import { amsterdamDay } from '@/lib/dateMath';
 import { log } from '@/lib/log';
@@ -82,7 +82,7 @@ export function applyShares(
   const pool = { ...settlesToPayerCents };
   const out = new Map<number, CommitmentRow>();
   const labelled: Labelled[] = [];
-  const synthetic: { row: CommitmentRow; due: string; payerId: string }[] = [];
+  const synthetic: { row: CommitmentRow; due: string; bills: number; payerId: string }[] = [];
   const spreadRows: CommitmentRow[] = [];
 
   for (const line of lines) {
@@ -96,7 +96,9 @@ export function applyShares(
     if (end && !cycle && end <= today) continue; // a list shows the cost as it is now: whole once sharing has ended
     // The occurrence is the window's own (its cadence and due day), so a commitment edited later does not move an older window's dates.
     // The contract dates stay out of it: a cost past its contract that is still debited is still shared.
-    const due = cycle ? dueDate({ ...row, cadence: line.cadence as CommitmentRow['cadence'], dueDay: line.dueDay, dueMonth: line.dueMonth, startDate: null, endDate: null }, cycle) : '';
+    // A long period can hold two of a monthly one: the window of the first is that of both.
+    const dues = cycle ? dueDates({ ...row, cadence: line.cadence as CommitmentRow['cadence'], dueDay: line.dueDay, dueMonth: line.dueMonth, startDate: null, endDate: null }, cycle) : [''];
+    const due = dues[0] ?? null;
     const spread = !!cycle && due == null && line.cadence !== 'monthly' && line.since <= cycle.end && (end == null || end > cycle.end);
     if (cycle && !spread && (due == null || due < line.since || (end != null && due >= end))) continue;
     let r;
@@ -110,14 +112,16 @@ export function applyShares(
     const { cadence, dueDay, dueMonth } = standIn(line);
     if (source) out.set(source.id, { ...source, amountCents: mine, ...(cadence !== source.cadence && { cadence, dueDay, dueMonth }), ...(source.reserveCents != null && line.amountCents > 0 && { reserveCents: Math.round((source.reserveCents * mine) / line.amountCents) }) });
     else if (spread) spreadRows.push({ ...row, amountCents: mine });
-    else synthetic.push({ row: { ...row, amountCents: mine }, due: due ?? '', payerId: line.payerId });
+    else synthetic.push({ row: { ...row, amountCents: mine }, due: due ?? '', bills: dues.length, payerId: line.payerId });
   }
 
   const paidSyntheticIds: number[] = [];
   for (const s of synthetic.sort((a, b) => a.due.localeCompare(b.due))) {
-    const left = pool[s.payerId] ?? 0;
-    if (s.payerId === me) paidSyntheticIds.push(s.row.id);
-    else if (left >= s.row.amountCents) { paidSyntheticIds.push(s.row.id); pool[s.payerId] = left - s.row.amountCents; }
+    for (let n = 0; n < s.bills; n++) { // the id once for each bill that is paid (CycleInputs.paidCommitmentIds)
+      const left = pool[s.payerId] ?? 0;
+      if (s.payerId === me) paidSyntheticIds.push(s.row.id);
+      else if (left >= s.row.amountCents) { paidSyntheticIds.push(s.row.id); pool[s.payerId] = left - s.row.amountCents; }
+    }
   }
   return { commitments: [...commitments.map((c) => out.get(c.id) ?? c), ...synthetic.map((s) => s.row), ...spreadRows], paidSyntheticIds, labelled };
 }

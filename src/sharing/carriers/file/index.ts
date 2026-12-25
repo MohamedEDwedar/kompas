@@ -8,6 +8,7 @@ import { decodeBatch, encodeBatch } from '../../batch';
 import { finishJoin, HouseholdFull, loadKeys, pendingJoin } from '../../household';
 import { snapshotRecords } from '../../compact';
 import { getHousehold, randomHex } from '../../repo';
+import { withShareLock } from '../../sync';
 import type { Carrier } from '../types';
 import { entryFrame, fromFrame, inboxCarrier, queuedFrames, storeEntries } from './entries';
 import { absorbEntries, importBytes, MIME, noteFileProblem, packFile, previewBytes, splitFrames, type ImportArea, type ImportResult } from './receive';
@@ -148,7 +149,7 @@ export async function openIncoming(db: Db, uri: string, now: Date): Promise<Inco
   }
   const h = (await getHousehold(db))!;
   const keyGen = h.keyGen;
-  await absorbEntries(db, entries, now);
+  await withShareLock(() => absorbEntries(db, entries, now)); // a new key changes what every writer of shared records seals with
   // A welcome (or key) for this very household and member that brings no newer key and nothing this phone has not applied: already in.
   const mine = `pair-key-${h.id}-${h.myMemberId}-`;
   if (entries.some((e) => e.name.startsWith(mine)) && (await getHousehold(db))?.keyGen === keyGen && (await allApplied(db, f.batches)) && !(await pendingJoin(db, carrier, now).catch(() => null))) return { kind: 'already-member' };

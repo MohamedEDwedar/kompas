@@ -68,8 +68,9 @@ const sideOfRefunded = (r: RefundedOrder): Side => (
 const open = (s: Side) => Math.max(0, s.owed - s.paid);
 
 /**
- * The order this payment is exactly an instalment of: the nearest due day first; on one due day, and after a refund that ended what was owed
- * on an order, one that is still owed goes first. `part`: which instalment; -1: all of it at once.
+ * The order this payment is exactly an instalment of: the nearest due day first. An order that owes less than the payment (it was paid, or a
+ * refund lowered it below its old price) comes after one that owes it all: when both fall due on one day, and after that refund whatever
+ * the days. `part`: which instalment; -1: all of it at once.
  */
 function exactFit(sides: Side[], p: Payment): { side: Side; part: number } | null {
   const same = (cents: number) => cents > 0 && Math.abs(cents - p.amountCents) <= 1;
@@ -79,10 +80,10 @@ function exactFit(sides: Side[], p: Payment): { side: Side; part: number } | nul
     const away = (x: Instalment) => Math.abs(daysBetween(x.due, p.day));
     const fits = side.parts.flatMap((x, part) => (same(x.amountCents) ? [{ part, away: away(x) }] : []));
     if (same(side.whole)) fits.push({ part: -1, away: Math.min(...side.parts.map(away), 999) });
-    const settled = open(side) === 0;
-    const last = settled && side.refundedOn != null && p.day > side.refundedOn ? 1e6 : 0; // more than any number of days
+    const less = open(side) < p.amountCents - 1; // the cent of rounding, as in `same`
+    const last = less && side.refundedOn != null && p.day > side.refundedOn ? 1e6 : 0; // more than any number of days
     for (const f of fits) {
-      const rank = last + 2 * f.away + (settled ? 1 : 0);
+      const rank = last + 2 * f.away + (less ? 1 : 0);
       if (!best || rank < best.rank) best = { side, part: f.part, rank };
     }
   }
@@ -147,7 +148,7 @@ export function instalmentsDue(ls: LiabilityFacts[], cycle: Cycle): DueInstalmen
       continue;
     }
     if (l.instalmentCents == null || l.dueDay == null || (l.balanceKnown && l.balanceCents <= 0)) continue;
-    const date = dueDate({ id: l.id, label: l.label, amountCents: l.instalmentCents, cadence: 'monthly', dueDay: l.dueDay, dueMonth: null, categoryKey: '' }, cycle);
+    const date = dueDate({ cadence: 'monthly', dueDay: l.dueDay, dueMonth: null }, cycle); // one of two in a long period, as Left to spend takes a fixed cost (cycleQuantities)
     if (date) out.push({ liabilityId: l.id, label: l.label, date, amountCents: l.instalmentCents });
   }
   return out.sort((a, b) => a.date.localeCompare(b.date) || a.label.localeCompare(b.label));

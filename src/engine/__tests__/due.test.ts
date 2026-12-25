@@ -158,7 +158,7 @@ test('incomeBetween over New Year', () => {
   expect(incomeBetween([income({ cadence: 'yearly', month: 1, amountCents: 100 })], '2026-12-01', '2027-01-31')).toBe(100);
 });
 
-// T7-h: this period's amount per day up to its end, after it the ordinary amount of a period.
+// T7-h: this period's amount per day up to its end, after it that of the period a day lies in (C-17).
 describe('the daily allowance past the period', () => {
   const pay = (day: string, amountCents: number, label = 'x') => ({ key: `${label}:${day}`, source: 'fixed_cost' as const, label, amountCents, day, target: { type: 'commitment' as const, id: 1 } });
 
@@ -169,16 +169,15 @@ describe('the daily allowance past the period', () => {
   });
 
   test('up to the day before a payment: this period\'s amount for at most the days it has left, today included', () => {
-    const list = dueList({ payments: [pay('2026-10-23', 0, 'a'), pay('2026-10-24', 0, 'b'), pay('2026-10-25', 0, 'c')], today: '2026-10-22', incomes: [], balanceNowCents: 100000, perDayCents: 12750, periodEnd: '2026-10-23', nextPerDayCents: 3000 });
+    const list = dueList({ payments: [pay('2026-10-23', 0, 'a'), pay('2026-10-24', 0, 'b'), pay('2026-10-25', 0, 'c')], today: '2026-10-22', incomes: [], balanceNowCents: 100000, perDayCents: 12750, periodEnd: '2026-10-23', later: [{ until: '2026-11-23', perDayCents: 3000 }] });
     expect(list.map((x) => x.leftAfterCents)).toEqual([100000 - 12750, 100000 - 25500, 100000 - 25500 - 3000]);
   });
 
-  test('the demo\'s nine rows: 11 days of 28,12, then 30,71', () => {
-    const next = ordinaryPerDayCents({ safeCents: 30930, variableSpentCents: 64270 }, 31);
+  test('the demo\'s nine rows: 11 days of 28,12, then 29,00, and 250 for savings on payday', () => {
     const payments = ([['Odido', '2026-09-15', 2700], ['Rent', '2026-09-24', 115000], ['Health insurance', '2026-09-28', 14200], ['Klarna', '2026-09-28', 20600],
       ['Energy', '2026-10-01', 14500], ['Gym', '2026-10-01', 2900], ['Car insurance', '2026-10-03', 6800], ['Klarna', '2026-10-05', 10300], ['Netflix', '2026-10-06', 1200]] as const)
       .map(([label, day, cents]) => pay(day, cents, label));
-    const list = dueList({ payments, today: TODAY, incomes: [income({ amountCents: 330000 })], balanceNowCents: 205255, perDayCents: 2812, periodEnd: '2026-09-23', nextPerDayCents: next });
-    expect(list.map((x) => [x.label, x.leftAfterCents])).toEqual([['Odido', 196931], ['Rent', 386623], ['Health insurance', 360139], ['Klarna', 339539], ['Energy', 315826], ['Gym', 312926], ['Car insurance', 299984], ['Klarna', 283542], ['Netflix', 279271]]);
+    const list = dueList({ payments, today: TODAY, incomes: [income({ amountCents: 330000 })], balanceNowCents: 205255, perDayCents: 2812, periodEnd: '2026-09-23', later: [{ until: '2026-10-23', perDayCents: 2900 }], savings: [{ day: '2026-09-24', cents: 25000 }] });
+    expect(list.map((x) => [x.label, x.leftAfterCents])).toEqual([['Odido', 196931], ['Rent', 361623], ['Health insurance', 335823], ['Klarna', 315223], ['Energy', 292023], ['Gym', 289123], ['Car insurance', 276523], ['Klarna', 260423], ['Netflix', 256323]]);
   });
 });

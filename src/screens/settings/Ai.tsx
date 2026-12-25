@@ -117,8 +117,10 @@ export function Ai() {
         <SectionHeader title={t('what-is-sent', lang)} />
         <List card>
           <ListRow two title={t('typesafe', lang)} sub={t('shop-and-item-names-cleaned-up-descriptions-and-', lang)} />
-          <ListRow two title={t('your-ai-model', lang)} sub={t('shop-and-item-names-receipt-photos-the-mail-you-', lang)} />
+          <ListRow two title={t('your-ai-model', lang)} sub={t('shop-and-item-names-receipt-photos-the-figures-t', lang)} />
         </List>
+        {/* Names of people go along: the page says so until the Assistant sends codes instead (known problems, K-1). */}
+        <Txt style="meta" color={color['ink-2']} textStyle={{ marginTop: 8, marginHorizontal: 4 }}>{t('the-assistant-sends-the-names-of-people-you-pay-', lang)}</Txt>
       </ScrollView>
     </View>
   );
