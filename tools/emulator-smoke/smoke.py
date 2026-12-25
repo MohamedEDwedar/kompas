@@ -257,7 +257,7 @@ def database(d):
                 'fixed': db.execute('select label, amount_cents, due_day, reserve_cents from commitments order by id').fetchall(),
                 'notices': db.execute('select kind, dedupe_key, payload_json from alerts where acknowledged_at is null order by id').fetchall(),
                 'synced': synced and synced[0],
-                'chat': db.execute('select role, content from chat_messages order by id').fetchall(), 'asked': db.execute('select task, ok, error from llm_calls order by id').fetchall(),
+                'chat': db.execute('select role, content from chat_messages order by id').fetchall(), 'asked': db.execute("select task, ok, error from llm_calls where task = 'chat' order by id").fetchall(),
             }
         finally:
             db.close()
