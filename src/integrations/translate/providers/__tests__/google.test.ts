@@ -67,7 +67,7 @@ describe('what a refusal means', () => {
 
 test('an answer of the wrong shape is a bad reply', async () => {
   const bodies = [{}, null, { data: {} }, { data: { translations: [{ translatedText: 'one' }] } }, { data: { translations: [{ translatedText: 'one' }, {}] } }, { data: { translations: [{ translatedText: 'one' }, { translatedText: 2 }] } }];
-  for (const body of bodies) expect([body, (await caught(reply(200, body), ['a', 'b']))?.code]).toEqual([body, 'bad-reply']);
+  for (const body of bodies) expect([body, (await caught(reply(200, body), ['a', 'b']))?.code]).toEqual([body, 'network']);
 });
 
 test('a request over the limits is refused here and never sent', async () => {

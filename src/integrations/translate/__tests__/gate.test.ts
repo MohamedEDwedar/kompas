@@ -149,7 +149,7 @@ describe('Google: costs and refusals', () => {
     }
     expect(await charsThisMonth(db, NOW)).toBe(wire);
     const odd = (async () => ({ ok: true, status: 200, json: async () => ({ data: {} }) })) as unknown as typeof fetch;
-    expect((await send(db, 'google', one, o(odd))).stop).toBe('bad-reply');
+    expect((await send(db, 'google', one, o(odd))).stop).toBe('network');
     expect(await charsThisMonth(db, NOW)).toBe(2 * wire);
   });
   test('no network and a refusal cost nothing', async () => {
@@ -198,9 +198,9 @@ describe('S-14: the names that never leave are read here, not left to the caller
     expect((await sendTo(db, to, items, p.f)).withheld).toEqual([0, 1, 2, 3, 4]);
     expect([p.requests(), p.all().match(/cadeau (?:school|kerst)|huur (?:week|bank)|mok noor/gi)]).toEqual([1, null]);
   });
-  test('a setting that is no list of names stops nothing and breaks nothing', async () => {
+  test('a setting that holds no names stops nothing and breaks nothing', async () => {
     const db = await ready();
-    for (const value of [null, 'Noor', { a: 1 }, [1, null, '']]) {
+    for (const value of [null, { a: 1 }, [1, null, '']]) {
       await setSetting(db, 'translate.names', value);
       expect((await sendTo(db, 'google', [text('Huur september')], peers().f)).withheld).toEqual([]);
     }

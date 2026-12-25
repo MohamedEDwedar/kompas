@@ -4,8 +4,8 @@ import type { TextKind } from '../types';
 // The privacy contract of the incoming texts: what of a received text may leave the phone. Every name, number and address
 // here is made up. A character that is not in `source` is not sent; `tokens` stay on the phone.
 //   - A bank text: only words of the lists in words.ts, in every case (ruling S-10).
-//   - An order or receipt line: whole or not at all. With any sign of a person or a place it is not sent (S-12): `null` in
-//     the tables. Otherwise its words go, and prices, numbers and codes stay here.
+//   - An order or receipt line: with any sign of a person or a place it is not sent at all (S-12, S-22), `null` in the tables.
+//     Otherwise it goes without its prices, numbers and codes, and without the words with a capital no list has (S-21).
 //   - An agenda text: the owner's own model only, without the names that show themselves.
 
 /** What the reader of a request sees: the source without its placeholders, in small letters. */
@@ -77,11 +77,12 @@ describe('the contract: exactly this leaves the phone', () => {
     ['order_line', 'AH Kipfilet 500g', 'AH Kipfilet 500g'],
     ['order_line', 'Melk halfvol 2L', 'Melk halfvol 2L'],
     ['order_line', 'Zwarte Leren Jas maat 52', 'Zwarte Leren Jas maat 52'],
-    ['order_line', 'Philips Hue E27 1100lm', 'Philips Hue ⟦1⟧'],
+    ['order_line', 'Philips Hue E27 1100lm', null], // a brand and its codes: nothing is left to translate
     // The whole order number, its short last group too.
     ['order_line', 'Bestelnr 1027 4331 02 lamp', 'Bestelnr ⟦1⟧ lamp'],
     ['order_line', 'Simkaart 0612345678', 'Simkaart ⟦1⟧'],
     ['order_line', 'Verzending naar Lisa Jansen', null],
+    ['order_line', 'Hoes voor Samsung', 'Hoes voor ⟦1⟧'], // S-21: a word with a capital that no list has
   ];
   test.each(TABLE)('%s: %s', (...[kind, raw, source, known]) => gives(kind, raw, source, known)); // a rest parameter: Jest would pass `done` for a missing one
 });
@@ -97,15 +98,17 @@ describe('known misses', () => {
     ['tx_text', 'cadeau voor Om en To', 'cadeau voor Om en To'],
     ['tx_text', 'huur Er', 'huur Er'],
     ['tx_text', 'huur lisa zondag', 'huur ⟦1⟧ zondag'], // a surname that is one, behind a first name
-    ['tx_text', 'sophiekosten september', 'sophiekosten september'], // a name no one told us, glued to a word of money (S-11)
-    ['order_line', 'Mok Lisa', 'Mok Lisa'], // a name on a product, without a word that says so
-    ['order_line', 'Cadeau voor Lisa', 'Cadeau voor Lisa'],
-    ['order_line', 'Kussen "Lisa & Tom"', 'Kussen "Lisa & Tom"'],
+    ['tx_text', 'Betaling Emma Huis oktober', 'Betaling ⟦1⟧ Huis oktober'],
+    ['tx_text', 'huur okt a.m. kowalska', 'huur okt a.m. ⟦1⟧'], // two initials that read as an abbreviation
+    ['order_line', 'MOK LISA', 'MOK LISA'], // a line without small letters: only the signs of line.ts
+    ['order_line', 'FOTOALBUM SANNE DE VRIES', 'FOTOALBUM SANNE DE VRIES'],
+    ['order_line', 'mok lisa', 'mok lisa'], // a name in small letters
+    ['order_line', 'Lisa mok', 'Lisa mok'], // the first word in front of an ordinary one
+    ['order_line', 'Mok Lisa Groen', 'Mok ⟦1⟧ Groen'], // a surname that is a word of a product
     ['order_line', 'Kussen m. jansen', 'Kussen m. jansen'], // an initial that reads like "z. suiker"
     ['order_line', 'كيك أحمد', 'كيك أحمد'], // a name in Arabic script without a title
-    ['order_line', 'Koffer JANSEN/LISA', 'Koffer JANSEN/LISA'], // reads like "ZWART/WIT"
     ['order_line', 'Kaas 4 voor 5', 'Kaas 4 voor 5'], // a small number nothing labels
-    ['order_line', 'Folie AB 12 CD', 'Folie AB 12 CD'], // a plate with spaces nothing labels
+    ['order_line', 'FOLIE AB 12 CD', 'FOLIE AB 12 CD'], // a plate with spaces nothing labels
     ['order_line', 'Veghel', 'Veghel'], // a town alone
   ];
   test.each(MISSES)('%s: %s', (...[kind, raw, source, known]) => gives(kind, raw, source, known));
@@ -261,13 +264,13 @@ describe('attacks on an order or receipt line', () => {
     ['TEGOED 15,-', 'TEGOED ⟦1⟧'],
     ['بطاقة هدية ٥٠ يورو', 'بطاقة هدية ⟦1⟧'],
     // customer, order, card and phone numbers
-    ['Pin: 482', 'Pin: ⟦1⟧'],
+    ['Pin: 482', null], // S-22: a colon behind a word that is not about the product
     ['Bestelnr. 123 lamp', 'Bestelnr. ⟦1⟧ lamp'],
     ['order nr 12 lamp', 'order nr ⟦1⟧ lamp'],
     ['Kaart 1234 567 89', 'Kaart ⟦1⟧'],
     ['Tel 06-12 34 56 78', 'Tel ⟦1⟧'],
     ['Klantenservice (0413) 12 34 56', 'Klantenservice (⟦1⟧'],
-    ['IBAN NL 91 ABNA 0417 1643 00', 'IBAN ⟦1⟧'],
+    ['IBAN NL 91 ABNA 0417 1643 00', null],
     ['Kenteken AB-123-C folie', 'Kenteken ⟦1⟧ folie'],
     ['Kenteken AB 12 CD', 'Kenteken ⟦1⟧'],
     ['Concert vak 124 rij 12 stoel 8', 'Concert vak ⟦1⟧ rij ⟦2⟧ stoel ⟦3⟧'],
@@ -281,7 +284,7 @@ describe('attacks on an order or receipt line', () => {
     ['Verzending Kerkstraat 12', null],
     ['Verzending naar Lisa Jansen, Lange Kerkstraat 12, 5461 AB Veghel', null],
     ['T.n.v. Lisa Jansen', null],
-    ['Bestelling J. de Boer', null],
+    ['Bestelling J. de Boer', 'Bestelling ⟦1⟧'],
     ['Fotoboek familie de Boer', null],
     ['Naam: Lisa', null],
     ['Mok met naam Lisa', null],
@@ -304,7 +307,7 @@ describe('attacks on an order or receipt line', () => {
 
 // Every private value behind every sign, in every kind of text: no part of it may be left.
 test('a private value is kept back whatever stands in front of it or behind it', () => {
-  const VALUES: [value: string, parts: string[], name?: boolean][] = [
+  const VALUES: [value: string, parts: string[]][] = [
     ['NL91ABNA0417164300', ['nl91', 'abna', '0417', '4300']], ['NL91 ABNA 0417 1643 00', ['nl91', 'abna', '0417', '1643']], ['nl91abna0417164300', ['nl91', 'abna', '0417']],
     ['GB29 NWBK 6016 1331 9268 19', ['gb29', 'nwbk', '6016', '9268']], ['DE12ZZZ00000012345', ['de12', 'zzz', '12345']],
     ['0612345678', ['0612', '5678']], ['06-12345678', ['12345678']], ['06 1234 5678', ['1234', '5678']], ['+31612345678', ['3161']], ['+31 (0)6 1234 5678', ['1234', '5678']], ['0031 6 12345678', ['0031', '12345678']],
@@ -313,14 +316,13 @@ test('a private value is kept back whatever stands in front of it or behind it',
     ['12-09-2026', ['09', '2026']], ['12/9', ['12/', '/9']], ['2026-09-12', ['2026', '-09']], ['10:30', ['10', '30']],
     ['AB-12345-X', ['ab-', '12345']], ['Z12345', ['z1', '2345']], ['lisa@example.com', ['lisa', 'example']], ['https://example.com/a?b=c', ['example', 'a?b']], ['www.example.com/x', ['example']],
     ['5461 AB', ['5461', 'ab']], ['Kerkstraat 12', ['kerkstraat', '12']], ['Kerkstraat 12, 5461 AB Veghel', ['kerkstraat', '12', '5461', 'veghel']], ['S. de Boer', ['boer']], ['Van den Berg', ['berg']],
-    ['Lisa Jansen', ['lisa', 'jansen'], true], ['Łukasz', ['ukasz'], true], ['Lisa', ['lisa'], true], ['Jansen-de Vries', ['jansen', 'vries'], true],
+    ['Lisa Jansen', ['lisa', 'jansen']], ['Łukasz', ['ukasz']], ['Lisa', ['lisa']], ['Jansen-de Vries', ['jansen', 'vries']],
   ];
   const BEFORE = ['huur ', 'huur: ', 'huur, ', 'huur; ', 'huur - ', 'huur – ', 'huur/', 'huur (', 'huur & ', 'huur + ', 'huur. ', 'huur "', 'huur ‘', 'huur\u00A0', 'huur\u200B ', 'HUUR: ', 'إيجار ', 'huur 2 '];
   const AFTER = ['', ' betaald', ', betaald', ') betaald', '. Betaald', '/betaald', '" betaald', ' 2026'];
   const left: string[] = [];
   for (const kind of ['tx_text', 'agenda_text', 'order_line', 'receipt_line'] as const) {
-    for (const [value, parts, name] of VALUES) {
-      if (name && !free(kind)) continue; // a name on a product: a known miss
+    for (const [value, parts] of VALUES) {
       for (const b of BEFORE) for (const a of AFTER) {
         const raw = b + value + a;
         const p = prepare(kind, raw);

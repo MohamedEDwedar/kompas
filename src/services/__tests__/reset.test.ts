@@ -77,12 +77,13 @@ test('reset everything: a first run, with the taxonomy, AI settings, language an
   await seedDemo(db, null);
   await setSetting(db, 'lang', 'nl');
   await setSetting(db, 'ai.default', { provider: 'x' });
+  await setSetting(db, 'translate.mode', 'original'); // the key of the translation service stays too, so what limits it stays
   await setSetting(db, 'payday', 24);
   const categories = count(raw, 'categories');
   await resetEverything(db);
   for (const table of ['transactions', 'accounts', 'commitments', 'receipts', 'purchases', 'mail_accounts', 'chat_messages', 'merchant_rules']) expect([table, count(raw, table)]).toEqual([table, 0]);
   expect(count(raw, 'categories')).toBe(categories);
-  expect((raw.prepare(`select key from settings order by key`).all() as { key: string }[]).map((r) => r.key)).toEqual(['ai.default', 'lang']);
+  expect((raw.prepare(`select key from settings order by key`).all() as { key: string }[]).map((r) => r.key)).toEqual(['ai.default', 'lang', 'translate.mode', 'translate.names']);
 });
 
 describe('shopping lists', () => {

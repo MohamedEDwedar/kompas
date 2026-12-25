@@ -37,7 +37,7 @@ test('clearHousehold empties every share table (foreign keys off), the share set
   await clearHousehold(db);
   for (const t of ['share_household', 'share_members', 'share_links', 'share_fields', 'share_outbox', 'share_inbox_seen', 'share_state'])
     expect((await db.all<{ n: number }>(sql.raw(`select count(*) as n from ${t}`)))[0].n).toBe(0);
-  expect((await db.all<{ key: string }>(sql`select key from settings`)).map((r) => r.key)).toEqual(['keep']);
+  expect((await db.all<{ key: string }>(sql`select key from settings`)).map((r) => r.key)).toEqual(['keep', 'translate.names']); // the members' names stay on the phone's list
   expect(deleted).toEqual(expect.arrayContaining(['share.key.1', 'share.member.private']));
   expect(await getHousehold(db)).toBeNull();
 });

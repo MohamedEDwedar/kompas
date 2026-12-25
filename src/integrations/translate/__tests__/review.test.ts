@@ -56,7 +56,7 @@ describe('order and receipt lines of the review', () => {
     ['Naam: Jansen, Lisa', null], // 32
     ['Ticket op naam van Lisa Jansen', null], // 33
     ['VERZENDING NAAR LISA JANSEN', null], // 34
-    ['Pincode: 4 8 2 1', 'Pincode: ⟦1⟧'], // 35
+    ['Pincode: 4 8 2 1', null], // 35
     ['Cadeaukaart code 48 21', 'Cadeaukaart code ⟦1⟧'], // 36
     ['Cadeaukaart code: XKQF-PLMW', 'Cadeaukaart code: ⟦1⟧'], // 37
     ['Kentekenplaat AB 12 CD', 'Kentekenplaat ⟦1⟧'], // 38
@@ -139,7 +139,8 @@ describe('more on the same weak spots', () => {
     ['Levering 5461 TE Bergen op Zoom', null],
     ['VERZENDING MOLENAKKER 12, 5461 TE VEGHEL', null],
     ['Cadeaukaart XKQF-PLMW', 'Cadeaukaart ⟦1⟧'],
-    ['Voucher: XKQF PLMW', 'Voucher: ⟦1⟧'],
+    ['Voucher: XKQF PLMW', null],
+    ['CADEAUKAART CODE: XKQF PLMW', 'CADEAUKAART CODE: ⟦1⟧'],
     ['Kaart 12 * 34 * 56', 'Kaart ⟦1⟧'],
     ['Prijs per stuk 3', 'Prijs per stuk ⟦1⟧'],
     ['Passagier Lisa Jansen', null],

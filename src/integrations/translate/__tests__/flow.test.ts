@@ -50,6 +50,9 @@ const agenda = (raw: string): FlowItem => ({ kind: 'agenda_text', raw, known: []
 const RENT = 'Huur van september 12-09-2026 NL91ABNA0417164300';
 const brief = (store: MemoryStore) => store.rows.map((r) => [r.source, r.text, r.origin, r.checked]);
 afterEach(() => { jest.restoreAllMocks(); });
+/** The model's server is there but fails (500), or never says anything. */
+const away = (f: typeof fetch) => ((url: string, init: RequestInit) => (String(url).includes('chat/completions') ? Promise.resolve({ ok: false, status: 500, text: async () => '' }) : f(url, init))) as unknown as typeof fetch;
+const letters = (n: number) => String.fromCharCode(97 + Math.floor(n / 676), 97 + (Math.floor(n / 26) % 26), 97 + (n % 26));
 
 describe('what each receiver gets, one text of every kind (table 0.1)', () => {
   const PRIVATE = /lisa|jansen|noor|karin|zandberg|marieke|12-09|2026|12,50|49,95|2,49|NL91|0417|4821773|10:30|dorpsstraat|boxtel/i;
@@ -251,9 +254,9 @@ describe('the model alone', () => {
     expect(await translateTexts(db, [agenda('Tandarts controle')], opts(store, p.f))).toMatchObject({ handled: 0, stored: 0, stop: 'no-model' });
     expect([p.sent(), store.rows]).toEqual([[0, 0, 0], []]);
   });
-  test('its request fails: nothing is stored; it answers with rubbish: "none"; with the text itself: the same', async () => {
+  test('its request fails: nothing is stored; a number made up: "none"; the text itself: the same', async () => {
     const { db, store } = await setup({ model: true });
-    expect(await translateTexts(db, [agenda('Tandarts controle')], opts(store, peers({ model: () => 'garbage' }).f))).toMatchObject({ handled: 0, stored: 0, stop: 'network' });
+    expect(await translateTexts(db, [agenda('Tandarts controle')], opts(store, away(peers().f)))).toMatchObject({ handled: 0, stored: 0, stop: 'network' });
     const some = peers({ model: (items) => items.map((i) => ({ id: i.id, text: i.ORIGINAL.startsWith('Keuring') ? 'Car check 2026' : i.ORIGINAL })) });
     expect(await translateTexts(db, [agenda('Tandarts controle'), agenda('Keuring auto')], opts(store, some.f))).toMatchObject({ handled: 2, stored: 2, stop: null });
     expect(brief(store)).toEqual([['Tandarts controle', 'Tandarts controle', 'same', 'ok'], ['Keuring auto', 'Keuring auto', 'none', 'ok']]);
@@ -261,7 +264,6 @@ describe('the model alone', () => {
 });
 
 describe('limits', () => {
-  const letters = (n: number) => String.fromCharCode(97 + Math.floor(n / 676), 97 + (Math.floor(n / 26) % 26), 97 + (n % 26));
   const products = (n: number) => Array.from({ length: n }, (_v, i) => line(`Zwarte leren jas maat ${letters(i)}`));
   test('at most 100 texts a request, and maxBatches requests a run', async () => {
     const { db, store } = await setup();
@@ -292,13 +294,11 @@ describe('limits', () => {
     expect(await translateTexts(db, products(20), opts(store, g))).toMatchObject({ handled: 20, stored: 20, batches: 1, stop: null });
     expect(store.rows.filter((r) => r.origin === 'none').map((r) => r.source)).toEqual(['Zwarte leren jas maat aai']);
   });
-  test('when Google refuses everything the halving ends soon, and does not write everything off', async () => {
+  test.each([9, 100])('F2: when Google refuses everything, %s texts: one question with the constant, and nothing is written off', async (n) => {
     const { db, store } = await setup();
     const { g, refused } = refusing(/./, peers().f);
-    const r = await translateTexts(db, products(100), opts(store, g));
-    expect(r.stop).toBe('bad-reply');
-    expect(refused()).toBeLessThanOrEqual(17);
-    expect(store.rows.length).toBeLessThan(10);
+    expect(await translateTexts(db, products(n), opts(store, g))).toMatchObject({ handled: 0, stored: 0, stop: 'bad-reply' });
+    expect([refused(), store.rows]).toEqual([2, []]);
   });
   test('after the time budget nobody is asked, and what Google already answered is kept', async () => {
     const { db, store } = await setup({ jev: true, model: true });
@@ -352,11 +352,121 @@ describe('repolishFlagged: doubted texts, once a model is there', () => {
     await doubted(db, store);
     await withModel(db);
     const o = (f: typeof fetch, until?: number) => ({ store, target: 'en' as const, now: NOW, fetchImpl: f, until });
-    await repolishFlagged(db, o(peers({ model: () => 'garbage' }).f));
+    await repolishFlagged(db, o(away(peers().f)));
     const p = peers({ model: better });
     await repolishFlagged(db, o(p.f, Date.now() - 1));
     mockKeys.delete('google-translate');
     await repolishFlagged(db, o(p.f));
     expect([p.sent(), store.rows.map((r) => r.checked)]).toEqual([[0, 0, 0], ['flagged', 'flagged']]);
+  });
+});
+
+describe('F1: what Google was paid for is stored before anybody else is asked', () => {
+  test('the app stops between Google’s answer and the model’s: nothing is lost', async () => {
+    const { db, store } = await setup({ jev: true, model: true });
+    let during: unknown = null;
+    const p = peers({ model: (items) => { during = brief(store); return better(items); } }, 'food');
+    await translateTexts(db, [bank('Huur september')], opts(store, p.f));
+    expect(during).toEqual([['Huur september', 'Rent September', 'machine', 'flagged']]);
+    expect(brief(store)).toEqual([['Huur september', 'Rent September.', 'ai', 'polished']]);
+  });
+  test('a model that never answers: the run ends after 30 seconds, the next one goes on, and it is not asked again that day', async () => {
+    const { db, store } = await setup({ model: true });
+    let asked = 0;
+    const p = peers();
+    const f = ((url: string, init: RequestInit) => (String(url).includes('chat/completions') ? (asked++, new Promise(() => undefined)) : p.f(url, init))) as unknown as typeof fetch;
+    jest.useFakeTimers();
+    try {
+      const first = translateTexts(db, [bank('Huur september')], opts(store, f));
+      const second = translateTexts(db, [bank('huur oktober')], opts(store, f));
+      await jest.advanceTimersByTimeAsync(1_000);
+      expect(brief(store)).toEqual([['Huur september', 'Rent September', 'machine', 'flagged']]);
+      await jest.advanceTimersByTimeAsync(30_000);
+      expect([await first, await second]).toMatchObject([{ handled: 1, stored: 1 }, { handled: 1, stored: 1 }]);
+    } finally {
+      jest.useRealTimers();
+    }
+    expect([asked, store.rows.map((r) => r.checked)]).toEqual([1, ['flagged', 'flagged']]);
+    expect(await translateTexts(db, [agenda('Tandarts controle')], opts(store, f))).toMatchObject({ handled: 0, stop: 'silent' });
+    expect(asked).toBe(1);
+    const awake = peers({ model: better });
+    expect(await translateTexts(db, [agenda('Tandarts controle')], opts(store, awake.f, { now: new Date('2026-10-11T09:00:00Z') }))).toMatchObject({ handled: 1, stored: 1, stop: null });
+  });
+});
+
+describe('F2: a good text is never written off', () => {
+  test('an answer of Google that cannot be read is no refused text: nothing is stored, and it is asked once', async () => {
+    const { db, store } = await setup();
+    let asked = 0;
+    const f = (async () => { asked++; return { ok: true, status: 200, json: async () => ({ data: {} }) }; }) as unknown as typeof fetch;
+    expect(await translateTexts(db, [bank('Huur september'), bank('huur oktober')], opts(store, f))).toMatchObject({ handled: 0, stored: 0, stop: 'network' });
+    expect([asked, store.rows]).toEqual([1, []]);
+  });
+  test('a text the model leaves out of its answer is asked again by itself; "none" only when it is left out then too', async () => {
+    const { db, store } = await setup({ model: true });
+    const p = peers({ model: (items) => (items.length > 1 ? better(items.slice(0, 1)) : items[0].ORIGINAL.startsWith('Keuring') ? [] : better(items)) });
+    const r = await translateTexts(db, [agenda('Tandarts controle'), agenda('Gesprek school'), agenda('Keuring auto')], opts(store, p.f));
+    expect(p.calls.model.map((c) => c.ITEMS.length)).toEqual([3, 1, 1]);
+    expect([r.handled, r.stop, store.rows.map((x) => [x.source, x.origin, x.checked])]).toEqual([3, null, [['Tandarts controle', 'ai', 'polished'], ['Gesprek school', 'ai', 'polished'], ['Keuring auto', 'none', 'ok']]]);
+  });
+});
+
+describe('F3: an answer of the model that is no JSON', () => {
+  const visits = (n: number) => Array.from({ length: n }, (_v, i) => agenda(`Controle ${letters(i)}`));
+  test('the texts are halved once and then left for a later version: the next run asks nothing', async () => {
+    const { db, store } = await setup({ model: true });
+    const p = peers({ model: () => 'garbage' });
+    expect(await translateTexts(db, visits(10), opts(store, p.f))).toMatchObject({ handled: 10, stored: 10, stop: null });
+    const asked = p.calls.model.length;
+    expect(asked).toBe(6); // three requests; the model layer asks each one twice
+    expect(new Set(store.rows.map((r) => `${r.origin} ${r.checked}`))).toEqual(new Set(['none left']));
+    await translateTexts(db, visits(10), opts(store, p.f));
+    expect(p.calls.model.length).toBe(asked);
+  });
+  test('one text that breaks the answer costs its half, not the others', async () => {
+    const { db, store } = await setup({ model: true });
+    const p = peers({ model: (items) => (items.some((i) => i.ORIGINAL.endsWith('aaa')) ? 'garbage' : better(items)) });
+    await translateTexts(db, visits(8), opts(store, p.f));
+    expect(store.rows.map((r) => r.checked)).toEqual([...Array(4).fill('left'), ...Array(4).fill('polished')]);
+  });
+  test('doubted texts too: Google’s translation stays, and nobody asks again', async () => {
+    const { db, store } = await setup();
+    await translateTexts(db, [bank('Huur september 12-09-2026'), bank('huur oktober')], opts(store, peers().f));
+    mockKeys.set('deepseek', 'M-KEY');
+    await setTaskConfig(db, 'default', { providerId: 'deepseek', baseUrl: 'https://x/v1', model: 'm' });
+    const p = peers({ model: () => 'garbage' });
+    for (let i = 0; i < 2; i++) expect(await repolishFlagged(db, { store, target: 'en', now: NOW, fetchImpl: p.f })).toBe(0);
+    expect([p.calls.model.length, store.rows.map((r) => [r.origin, r.checked])]).toEqual([6, [['machine', 'left'], ['machine', 'left']]]);
+  });
+  test('requests to the model are small: 25 texts and 1,500 characters', async () => {
+    const { db, store } = await setup({ model: true });
+    const p = peers({ model: better });
+    await translateTexts(db, visits(60), opts(store, p.f));
+    expect(p.calls.model.map((c) => c.ITEMS.length)).toEqual([25, 25, 10]);
+    const long = Array.from({ length: 8 }, (_v, i) => agenda(`Controle ${letters(i)} ${'neem een pasje mee '.repeat(20).trim()}`));
+    const q = peers({ model: better });
+    await translateTexts(db, long, opts(store, q.f, { maxBatches: 9 }));
+    for (const c of q.calls.model) expect(c.ITEMS.reduce((n: number, i: { ORIGINAL: string }) => n + i.ORIGINAL.length, 0)).toBeLessThanOrEqual(1500);
+    expect(store.rows).toHaveLength(68);
+  });
+});
+
+describe('F4 and errors', () => {
+  test('an edit the owner makes during a run is given back', async () => {
+    const { db, store } = await setup({ jev: true, model: true });
+    const key = keyOf('tx_text', 'Huur september');
+    const early = peers({ google: { translate: (h) => { store.edit('tx_text', 'Huur september', 'en', 'My rent'); return english(h); } } });
+    expect((await translateTexts(db, [bank('Huur september')], opts(store, early.f))).results.get(key)).toEqual({ text: 'My rent', origin: 'user' });
+    const other = memoryStore();
+    const late = peers({ model: (items) => { other.edit('tx_text', 'Huur september', 'en', 'My rent'); return better(items); } }, 'food');
+    expect((await translateTexts(db, [bank('Huur september')], opts(other, late.f))).results.get(key)).toEqual({ text: 'My rent', origin: 'user' });
+  });
+  test('a database error does not carry the texts along', async () => {
+    const { db, store } = await setup();
+    const e = Object.assign(new Error('Failed query: insert into t\nparams: Huur september'), { name: 'DrizzleQueryError', cause: new Error('disk full') });
+    const broken = { ...store, add: async () => { throw e; } } as MemoryStore;
+    const said = await translateTexts(db, [bank('Huur september')], opts(broken, peers().f)).catch((x: unknown) => String(x));
+    expect(said).toContain('disk full');
+    expect(said).not.toContain('Huur');
   });
 });
