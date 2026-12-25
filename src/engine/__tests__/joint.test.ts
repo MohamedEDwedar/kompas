@@ -162,6 +162,12 @@ describe('it does not stay silent either (D-8)', () => {
     expect(of({ today: '2026-10-09', spent: { '2026-10-03': 140 } }).perDayCents).toBe(2500); // the shopping of a week is
     expect(of({ today: '2026-10-09', spent: { '2026-10-03': 280, '2026-10-06': 280 } }).perDayCents).toBe(3500); // and so is the second one
   });
+  test('money that one of us takes out every month belongs to the usual; taken out once it is no pace', () => {
+    const out = (e: Euros) => rows(e).map((x) => ({ ...x, moved: true }));
+    const at = (e: Euros) => { const f = facts({ today: '2026-10-09' }); return pot({ ...f, spent: [...f.spent, ...out(e)] }).perDayCents; };
+    expect(at({ '2026-10-05': 140 })).toBe(1500);
+    expect(at({ '2026-07-05': 300, '2026-08-05': 310, '2026-09-05': 310, '2026-10-05': 300 })).toBe(2500); // 10 a day more, in each of the three months
+  });
   test('the usual is the middle one of the last three months', () => {
     expect(of({ today: '2026-09-26', spent: { '2026-08-30': 900 } }).perDayCents).toBe(1500);
     expect(of({ today: '2026-09-26', spent: { '2026-07-30': 310, '2026-08-30': 620 } }).perDayCents).toBe(2500);

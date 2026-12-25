@@ -22,7 +22,7 @@ export interface PotFacts {
   bills: readonly PotBill[]; // up to POT_DAYS ahead
   yearly: readonly CommitmentRow[]; // its quarterly and yearly fixed costs
   incomes: readonly Dated[]; // what is expected on it from elsewhere and has not come
-  spent: readonly Dated[]; // what left it beside the bills; money back is below zero
+  spent: readonly (Dated & { moved?: boolean })[]; // what left it beside the bills; money back is below zero. `moved`: to one of us or to savings, no spending
   people: readonly PotPerson[];
 }
 export interface Pot {
