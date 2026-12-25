@@ -205,6 +205,13 @@ describe('what Kompas does not know keeps a shop from being the best', () => {
     expect(best(model(milk(unjudged('a', 120))))).toBe('b'); // 21,20 is still dearer
     expect(best(model(milk(unjudged('b', 95))))).toBe('b'); // its own can only make it cheaper
   });
+  test('a shop of which no milk was judged yet may have the whole list, and be cheaper: no best; judged to be other milks it lacks one', () => {
+    const milks = (third: Judged) => [[at('a', 129), at('b', 139), third], [at('a', 2000), at('b', 2000), at('c', 1500)]];
+    const m = model(milks(unjudged('c', 95)));
+    expect([best(m), m.totals.map((t) => [t.store, t.missing])]).toEqual([null, [['a', 0], ['b', 0], ['c', 1]]]);
+    expect(best(model(milks(other('c', 95))))).toBe('a');
+    expect(best(model(milks(unjudged('c', 700))))).toBe('a'); // 22,00 would be dearer
+  });
   test('nor one of a size that is not compared', () => {
     const milk = (size: number) => [[at('a', 129, { sizeNorm: 1, unit: 'l' }), unjudged('a', 45, { sizeNorm: size, unit: 'l' }), at('b', 115, { sizeNorm: 1, unit: 'l' })]];
     expect([best(model(milk(0.25))), best(model(milk(0.5)))]).toEqual(['b', null]); // 0,90 a litre
@@ -246,11 +253,11 @@ describe('which plan the owner is offered first', () => {
     const m = (guessed: number): PriceModel => ({ ...model([[at('a', 100)]]), plans: { one_store: plan([6], 0), two_stores: plan([], guessed), per_item: plan([], 0) } });
     expect([worthSplitting(m(0)), worthSplitting(m(1))]).toEqual([true, false]);
   });
-  test('what a third stop saves leaves out what two shops have only a guess for', () => {
+  test('what a third stop saves is what is left when two shops could have had the guessed product for less', () => {
     // a and b ask 1,2 times the average, so both are guessed at € 1,20 for the product that c sells at € 1,00
     const m = model([[at('a', 100), at('b', 500), at('c', 500)], [at('a', 500), at('b', 100), at('c', 500)], [at('a', 300), at('b', 300), at('c', 200)], [at('a', 300), at('b', 300), at('c', 200)], [at('c', 100)]]);
     expect([m.plans.two_stores.totalCents, m.plans.two_stores.estimatedItems, m.plans.per_item.totalCents]).toEqual([920, 1, 700]);
-    expect(thirdStopSaves(m)).toBe(200); // not 2,20
+    expect(thirdStopSaves(m)).toBe(160); // 8,00 against 6,00 for the four; the fifth costs 1,00 at c and can be 0,60 at a
   });
 });
 

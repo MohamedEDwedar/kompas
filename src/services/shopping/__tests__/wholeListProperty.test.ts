@@ -44,6 +44,7 @@ function anyCase(next: () => number): Case {
     for (const s of stores) {
       if (next() < 0.1) {
         if (next() < 0.3) rows.push({ quote: quote(s), verdict: 'alternative', yes: 0.6 });
+        else if (next() < 0.5) rows.push({ quote: quote(s), verdict: 'alternative', yes: null, unjudged: true });
         else if (!out.complete && next() < 0.5) out.blocked.set(id, (out.blocked.get(id) ?? new Set()).add(s));
         continue;
       }
@@ -101,7 +102,7 @@ function bounds(c: Case, it: Item, lines: StoreLine[], way: Way): Map<string, Bo
 
 test('through the whole model: the best shop is the cheapest at the till and for as much, and what is named is saved, whatever Kompas did not know', () => {
   const next = random(20261225);
-  const seen = { named: 0, namedOnGuess: 0, namedByWeight: 0, withheld: 0, splits: 0, splitsWithGuess: 0, savesOnGuess: 0, unanswered: 0 };
+  const seen = { named: 0, namedOnGuess: 0, namedByWeight: 0, withheld: 0, splits: 0, splitsWithGuess: 0, savesOnGuess: 0, unanswered: 0, perhaps: 0 };
   for (let n = 0; n < 4000; n++) {
     const c = anyCase(next);
     const m = buildPriceModel(c.items, c.judged, 'a', DAY, c.wanted, { whole: true, complete: c.complete, blocked: c.blocked });
@@ -128,6 +129,18 @@ test('through the whole model: the best shop is the cheapest at the till and for
       for (const way of ['till', 'unit'] as const) for (const other of whole) if (other !== top.store) {
         const mine = priced.reduce((a, it) => a + all[way].get(it.id)!.get(top.store)!.high, 0), theirs = priced.reduce((a, it) => a + all[way].get(it.id)!.get(other)!.low, 0);
         if (!(mine < theirs + near * 2)) fail(`${top.store} is called the best and costs ${mine} (${way}), ${other} ${theirs}`);
+      }
+      // a shop that lacks something only because nobody judged what it has there
+      for (const s of c.stores.filter((x) => !whole.includes(x))) {
+        const could = priced.map((it) => {
+          if (line(it.id, s)) return all.till.get(it.id)!.get(s)!.low;
+          const size = sizeOf(c, it.id);
+          const waiting = c.judged.get(it.id)!.filter((j) => j.unjudged && j.quote.store === s && (size == null || j.quote.sizeNorm == null || (j.quote.sizeNorm >= size / 2 && j.quote.sizeNorm <= size * 2)));
+          return waiting.length ? Math.min(...waiting.map((j) => till(j.quote, it))) : Infinity;
+        });
+        const mine = priced.reduce((a, it) => a + all.till.get(it.id)!.get(top.store)!.high, 0), theirs = could.reduce((a, x) => a + x, 0);
+        if (theirs < Infinity) seen.perhaps++;
+        if (!(mine < theirs)) fail(`${top.store} is called the best and costs ${mine}, ${s} perhaps ${theirs}`);
       }
     } else if (c.complete && whole.length > 1 && m.totals[0].totalCents < m.totals[1].totalCents) seen.withheld++;
 
