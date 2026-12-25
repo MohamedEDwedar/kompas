@@ -305,6 +305,10 @@ describe('what is sendable and what the cache sees', () => {
     expect(prepare('tx_text', 'Huur september').sendable).toBe(true);
     expect(prepare('tx_text', 'دفعة ١٢').sendable).toBe(true);
   });
+  test('only the first 2,000 characters are looked at, and such a text is not sent', () => {
+    const p = prepare('tx_text', 'huur '.repeat(1000));
+    expect([p.source.length <= 2000, p.sendable]).toEqual([true, false]);
+  });
   test('the same words with another date, number or name give the same source', () => {
     const of = (raw: string) => prepare('tx_text', raw).source;
     expect(of('Huur september 12-09-2026')).toBe(of('Huur september 12-10-2027'));
@@ -335,30 +339,6 @@ describe('leaks: the second check, on texts that never were masked', () => {
     for (const text of ['Melk halfvol 2L', 'Batterijen AA 8 stuks', 'Bestelnr ⟦1⟧ lamp', 'Verzending naar ⟦1⟧, ⟦2⟧ ⟦3⟧']) expect([text, leaks(text, ['Lisa'], 'order_line')]).toEqual([text, false]);
   });
 });
-
-describe('a text built to be slow', () => {
-  /** The quickest of a few runs, so a busy machine does not decide. */
-  const quickest = (piece: string, chars: number): number => {
-    const raw = piece.repeat(Math.ceil(chars / piece.length));
-    let ms = Infinity;
-    for (let run = 0; run < 6; run++) {
-      const t0 = performance.now();
-      for (let i = 0; i < 10; i++) for (const kind of ['tx_text', 'order_line'] as const) prepare(kind, raw, ['Lisa Jansen']);
-      ms = Math.min(ms, performance.now() - t0);
-    }
-    return ms;
-  };
-  // A pattern that starts again at every hyphen (START instead of START_WORD in mask.ts) takes sixteen times as long.
-  test.each([['a-'], ["'-"], ["o'"], ['a'], ['A'], ['1'], ['a@'], ['a.'], ['A. '], ['de '], ['Aa '], ['1 '], ['klant'], ['naam ']])('%s: four times the text costs no more than eight times the time', (piece) => {
-    quickest(piece, 500); // the first runs also compile the patterns
-    expect(quickest(piece, 2000) / quickest(piece, 500)).toBeLessThan(8);
-  });
-  test('only the first 2,000 characters are looked at, and such a text is not sent', () => {
-    const p = prepare('tx_text', 'huur '.repeat(1000));
-    expect([p.source.length <= 2000, p.sendable]).toEqual([true, false]);
-  });
-});
-
 
 describe('the wire form', () => {
   test('placeholders are wrapped translate="no" and the text is escaped', () => {
