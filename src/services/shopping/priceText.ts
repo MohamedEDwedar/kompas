@@ -2,6 +2,7 @@ import type { PriceKind, Quote } from '@/engine/priceTypes';
 import type { StoreLine } from './prices';
 import { priceFor } from '@/engine/offers';
 import type { Lang } from '@/state/session';
+import { addDays } from '@/lib/dateMath';
 import { relativeDay, amsterdamDay, formatTime } from '@/lib/dates';
 import { formatCents } from '@/lib/money';
 import { couponWords } from '@/integrations/prices';
@@ -49,8 +50,12 @@ export function sourceIcons(line: StoreLine, lang: Lang): Extract<SubPart, { sou
   return { sources: kinds.map((kind) => ({ kind, label: priceSourceName(kind, lang) })) };
 }
 
-/** The day a line's price was paid, when it is one from the owner's receipts: such a price never stands without its day. */
-export const paidOn = (line: StoreLine, lang: Lang): string[] => (line.chosen.kind === 'receipt' ? [dayLabel(amsterdamDay(new Date(line.chosen.fetchedAt)), lang)] : []);
+/** The day of a line's price, when it is not one of now: a receipt's always, the price file's when it is before yesterday (it is made once
+ * a day). Empty for a shop's app. */
+export function priceDay(line: StoreLine, now: Date, lang: Lang): string[] {
+  const day = amsterdamDay(new Date(line.chosen.fetchedAt));
+  return line.chosen.kind === 'receipt' || (line.chosen.kind === 'file' && day < addDays(amsterdamDay(now), -1)) ? [dayLabel(day, lang)] : [];
+}
 
 /** "today 11:42" / "yesterday 18:20" / "12 Sep 09:15": the day and time of a fetch, as the banner and the footnote say it; a receipt's day has no time. */
 export function whenLabel(iso: string, now: Date, lang: Lang): string {

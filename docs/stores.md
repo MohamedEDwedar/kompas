@@ -154,7 +154,8 @@ Per-store notes follow. AH, Lidl and Jumbo were recorded live on 4 Oct 2026 and 
   raw.githubusercontent.com. 10 MB, 2.3 MB over the wire. The project updated it roughly daily until 12 Dec 2026; that is the last
   commit as of 25 Dec 2026, and its issue #26 (23 Dec) asks whether the updates have ended.
 - **Licence**: MIT, "Copyright (c) 2022 supermarkt", checked 25 Dec 2026. The notice is in `docs/licences/checkjebon-MIT.txt`,
-  because `tests/fixtures/prices/checkjebon` holds a slice of the file.
+  because `tests/fixtures/prices/checkjebon` holds a slice of the file: rows of Albert Heijn, Dirk, Jumbo and Plus. Rows that the file
+  took from another site (Lidl's) are not in it.
 - **Most of the file is old, and the file does not say so**: it holds no date, for the whole or per shop. Its rows compared with
   the same rows in five older commits (measured 25 Dec 2026, 107 498 rows):
 
@@ -171,8 +172,12 @@ Per-store notes follow. AH, Lidl and Jumbo were recorded live on 4 Oct 2026 and 
 - **How old a price is**: `Quote.fetchedAt` of a file quote is the day since which the shop has these prices, not the day of the
   download. The stored copy keeps per shop a checksum of its links and prices; a shop whose checksum is the same after a new download
   keeps its day, any other gets the day of the file's last commit (one small request to `checkjebon.datesUrl` on api.github.com after a
-  real download, 60 an hour without a key; no answer: the moment of the download). More than `limits.fileMaxAgeDays` (14) days ago:
-  `PriceTooOld`, so the shop has no price from the file. The 14th day still counts.
+  real download, 60 an hour without a key, at most 10 seconds). Without an answer the moment of the download stands in, and the question
+  is asked again at the next refresh, also when the file has not changed, until it is answered (`dated` in the stored copy). No price is
+  dated after its file, nor after today: a phone clock that was ahead is put right at the next refresh. More than
+  `limits.fileMaxAgeDays` (14) days ago: `PriceTooOld`, so the shop has no price from the file. The 14th day still counts. One commit
+  date stands for every shop whose prices changed since the last copy, so on a first download a shop that stopped earlier can be dated
+  too young, by at most the 14 days.
 - **Shape**: `[{ n: chainId, c: label, u: productUrlBase, i: logo, d: [{ n: name, l: link, p: euros, s: sizeText }] }]`.
   `n` is the file's chain id, `c` its label (the adapter maps the label to a store through `priceStoreOf`; chains with
   no known store are dropped). `p` is a decimal in euros. A product link is `u + l`. Some chains (aldi, ekoplaza) have
@@ -190,24 +195,33 @@ Per-store notes follow. AH, Lidl and Jumbo were recorded live on 4 Oct 2026 and 
   every query word must match. Matching near words ("brood" in "Volkorenbrood") was measured and left out while the file stands still.
 - **Failure**: no file and no Wi-Fi, a failed download or a malformed file throws `PriceSourceUnavailable`. A download in which none
   of the shops that count has a readable row (a changed format) counts as malformed and never replaces a good copy; a single shop
-  without a readable row keeps the rows and the day it had. The file failing alone is not "No connection" (`usePriceCheck.ts`),
-  and a shop is named as failed for it only when it is left without a price.
+  without a readable row keeps the rows and the day it had. The file failing alone is not "No connection": only the shops with an app
+  of their own can tell (`usePriceCheck.ts`). A shop is named as failed for the file only when it is left without a price.
+- **Shown** with its day on the list when that is before yesterday (the file is made once a day), and always in the price sheet.
 
 ### The owner's receipts
 
 - **What** (`providers/receipts/`, `paidLines` in `src/data/repos/products.ts`): what was last paid for the product at a shop, on any
   receipt (the shop's app, a photo, a mail), is a price of that shop: one pack (line total ÷ quantity), before the discount, dated by
-  the receipt. The line is found by the product of the list item, or by its printed name when the item has no product. A refund, a
-  free line and a line without a quantity are no price. A weighed line (a quantity that is no whole number) is a price per kilo.
-- **Age**: at most `limits.receiptMaxAgeDays` (90) days, the 90th included. The same limit decides which shops compete for "Cheapest
-  now" on a product's page (`/money/product/[key]`): older prices stay on the page with their day.
+  the receipt; the newest for each size that was bought. The line is found by the product of the list item, or by its printed name when
+  the item has no product. A refund, a free line and a line without a quantity are no price. A weighed line (a quantity that is no whole
+  number) is a price per kilo.
+- **Not a line Kompas doubts**: a guessed product (`needs_review`), a receipt that does not add up or whose date cannot be right
+  (`check_note`), a day still to come. At a shop with receipts only, nothing would contradict it.
+- **Age**: at most `limits.receiptMaxAgeDays` (90) days, the 90th included.
+- **"Cheapest now" on a product's page** (`/money/product/[key]`) follows the same two rules: shops whose last price is at most 90 days
+  old compete, by the price before the discount. The figure beside the badge is that price; "Price over time" is what was paid.
 - **Counts only where the shop has no counted price of its own** (`buildPriceModel`): it never replaces or contradicts a shop's current
   price and is then not shown either. It is the only price for Plus, Dirk, Hoogvliet, DekaMarkt, Vomar, Aldi and the others without an
   app or rows in the price file, and for what Lidl does not have on offer.
 - **Privacy**: it reads the database and makes no request. A receipt line is never sent to the classifier and gets no row in
-  `price_verdicts` (`equivalence.ts`): it is the list's own product. When the usual size is known its size has to fit within 2 %;
-  another or an unknown size is shown as "not counted". "Reset receipts" and "Reset mail" also delete the lines kept as prices.
+  `price_verdicts` (`equivalence.ts`): it is the list's own product. Its size has to fit within 2 %: the usual size, else the one in the
+  words on the list ("Cola 1,5 L"). With neither, the last size that was bought is taken. Another or an unknown size is shown as "not
+  counted", unless the shop has a counted price. Deleting a receipt, "Reset receipts" and "Reset mail" also delete the lines kept as
+  prices.
 - **Shown** with the receipt icon ("Your receipts") and its day, on the list, in a plan and in the price sheet.
+
+A check that ends without any price says so under "Check prices", for as long as prices are kept (6 hours).
 
 ### Albert Heijn (prices)
 

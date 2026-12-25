@@ -39,7 +39,7 @@ import { useListPrices, usePriceCheck } from '@/hooks/usePriceCheck';
 import { planStops, type ItemPrice } from '@/services/shopping/prices';
 import { priceStoreOf, sourcesFor } from '@/integrations/prices';
 import type { PriceSource } from '@/integrations/prices/types';
-import { agreementChip, offerChip, paidOn, sourceIcons, whenLabel } from '@/services/shopping/priceText';
+import { agreementChip, offerChip, priceDay, sourceIcons, whenLabel } from '@/services/shopping/priceText';
 import type { ItemView } from '@/services/shopping/detail';
 import type { Due } from '@/services/shopping/lists';
 import { listTitle, periodLabel } from '@/services/shopping/listName';
@@ -77,13 +77,14 @@ function priced(i: ItemView, px: PriceCtx, sub: ItemRowView['sub'], amount: numb
     if (!i.plannedStore) return { sub, amountCents: undefined };
     const at = priceStoreOf(i.plannedStore) ?? i.plannedStore;
     const line = p?.lines.find((l) => l.store === at);
-    return { sub: line ? [sourceIcons(line, lang), ...paidOn(line, lang), ...[offerChip(line, i.qty, px.shoppingDay, lang, i.unit)].filter((c) => c != null)] : [], amountCents: amount };
+    return { sub: line ? [sourceIcons(line, lang), ...priceDay(line, px.now, lang), ...[offerChip(line, i.qty, px.shoppingDay, lang, i.unit)].filter((c) => c != null)] : [], amountCents: amount };
   }
   const best = p?.best;
   if (!best) return phase === 'checking' && px.pending ? { sub: [{ spin: true }, tr('checking…', lang)], amountCents: undefined } : { sub: [tr('no price', lang)], amountCents: null };
   const day = amsterdamDay(new Date(best.chosen.fetchedAt));
   const parts: ItemRowView['sub'] = [{ store: best.store, label: storeLabel(best.store, px.storeNames) }, sourceIcons(best, lang)];
-  if (best.chosen.kind === 'receipt') parts.push(...paidOn(best, lang));
+  const dated = priceDay(best, px.now, lang);
+  if (dated.length) parts.push(...dated);
   else if (phase === 'offline' && day !== amsterdamDay(px.now)) parts.push(relativeDay(day, px.now, lang));
   for (const c of [offerChip(best, i.qty, px.shoppingDay, lang, i.unit), agreementChip(best.state, lang)]) if (c) parts.push(c);
   const cheaper = p!.alternatives.filter((q) => best.cents - q.priceCents > 0);
@@ -331,6 +332,7 @@ export function ListDetail({ id, priceSources }: { id: string; priceSources?: Pr
             <ProgressBar fraction={total ? done / total : 0} />
           </Card>}
           {!empty && <View style={{ marginTop: 16 }}><Button label={tr('Check prices', lang)} variant="secondary" icon="search" onPress={check.start} /></View>}
+          {!empty && pr.nothing && <Txt style="meta" color={color['ink-2']} textStyle={{ marginTop: 12, marginHorizontal: 4 }}>{tr('Prices checked. No current price was found for this list.', lang)}</Txt>}
         </>
       )}
 

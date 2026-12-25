@@ -11,7 +11,7 @@
     { "id": "plus", "label": "Plus", "pattern": "^plus\\b" }, { "id": "dirk", "label": "Dirk", "pattern": "^dirk\\b" },
     { "id": "aldi", "label": "Aldi", "pattern": "^aldi\\b" }, { "id": "vomar", "label": "Vomar", "pattern": "^vomar\\b" },
     { "id": "hoogvliet", "label": "Hoogvliet", "pattern": "^hoogvliet\\b" }, { "id": "coop", "label": "Coop", "pattern": "^coop\\b" },
-    { "id": "spar", "label": "Spar", "pattern": "^(euro)?spar\\b", "hint": "price file only" }, { "id": "ekoplaza", "label": "Ekoplaza", "pattern": "^eko\\s?plaza\\b" },
-    { "id": "dekamarkt", "label": "DekaMarkt", "pattern": "^deka\\s?markt\\b" }, { "id": "poiesz", "label": "Poiesz", "pattern": "^poiesz\\b", "hint": "price file only" },
+    { "id": "spar", "label": "Spar", "pattern": "^(euro)?spar\\b", "hint": "price file and your receipts" }, { "id": "ekoplaza", "label": "Ekoplaza", "pattern": "^eko\\s?plaza\\b" },
+    { "id": "dekamarkt", "label": "DekaMarkt", "pattern": "^deka\\s?markt\\b" }, { "id": "poiesz", "label": "Poiesz", "pattern": "^poiesz\\b", "hint": "price file and your receipts" },
     { "id": "janlinders", "label": "Jan Linders", "pattern": "^jan\\s?linders\\b" }]
 }

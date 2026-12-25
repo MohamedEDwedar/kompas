@@ -20,6 +20,7 @@ import { getClock } from '@/lib/clock';
 import { amsterdamDay } from '@/lib/dates';
 import { log, safeErr } from '@/lib/log';
 import { useSession } from '@/state/session';
+import config from '../../config/prices.json';
 
 export interface FailedSource { store: string; sourceId: string; kind: PriceKind | null }
 /** What the last check of a list said (kept for the session; the verdicts are in price_verdicts). */
@@ -35,7 +36,8 @@ async function offlineNow(): Promise<boolean> {
 
 const kindOf = (sourceId: string): PriceKind | null => priceSources().find((s) => s.id === sourceId)?.kind ?? null;
 
-export interface ListPrices { model: PriceModel | null; check: CheckInfo | null }
+/** `nothing`: the shops were asked, as lately as prices are kept, and no price came of it. */
+export interface ListPrices { model: PriceModel | null; check: CheckInfo | null; nothing: boolean }
 
 /** The list's prices as the page and the sheets read them; `choose` writes the plan and regroups the list. */
 export function useListPrices(idParam: string, enabled = true) {
@@ -47,19 +49,20 @@ export function useListPrices(idParam: string, enabled = true) {
     queryKey: [qk.listPrices, idParam, demo, demo ? state : null], enabled, staleTime: demo ? Infinity : undefined,
     queryFn: async (): Promise<ListPrices> => {
       // over Today (no frame named) a sheet shows the Prices frame's figures
-      if (demo) { const frame = ['checking', 'prices', 'offline', 'plan'].includes(state ?? '') ? state : 'prices'; return { model: demoPriceModel(frame), check: demoCheck(frame) }; }
-      if (!Number.isInteger(id)) return { model: null, check: null };
+      if (demo) { const frame = ['checking', 'prices', 'offline', 'plan'].includes(state ?? '') ? state : 'prices'; return { model: demoPriceModel(frame), check: demoCheck(frame), nothing: false }; }
+      if (!Number.isInteger(id)) return { model: null, check: null, nothing: false };
       const db = getDb();
       const list = await getList(db, id);
-      if (!list) return { model: null, check: null };
+      if (!list) return { model: null, check: null, nothing: false };
       const now = getClock()();
       const today = amsterdamDay(now);
       const { items, wanted, found } = await cachedListQuotes(db, id, now, list);
       const check = last.get(id) ?? null;
-      if (!found.size) return { model: null, check };
+      const asked = check != null && !check.offline && now.getTime() - Date.parse(check.at) <= config.limits.quoteTtlHours * 3_600_000;
+      if (!found.size) return { model: null, check, nothing: asked };
       const judged = await readVerdicts(db, wanted, found);
       const model = buildPriceModel(items.map((i) => ({ id: i.id, qty: i.qty, unit: i.unit })), judged, await usualStoreCached(client, db, today), list.shoppingDay ?? today, wanted);
-      return { model, check };
+      return { model, check, nothing: asked && ![...model.items.values()].some((x) => x.best) };
     },
   });
   const choose = useCallback(async (kind: PlanKind) => {
@@ -73,7 +76,7 @@ export function useListPrices(idParam: string, enabled = true) {
     if (demo) { useSession.setState({ state: 'prices' }); return; }
     try { await clearPlan(getDb(), id, getClock()()); } finally { await invalidate(client, 'listEdit'); }
   }, [demo, id, client]);
-  return { model: q.data?.model ?? null, check: q.data?.check ?? null, choose, unchoose };
+  return { model: q.data?.model ?? null, check: q.data?.check ?? null, nothing: q.data?.nothing ?? false, choose, unchoose };
 }
 
 const IDLE: CheckProgress = [];
@@ -110,9 +113,10 @@ export function usePriceCheck(idParam: string, o: { sources?: PriceSource[] } = 
       const { wanted } = await cachedListQuotes(db, id, now);
       await judgeEquivalence(db, wanted, r.quotes, { fetch: globalThis.fetch }); // the verdicts are kept in price_verdicts
       const failed = r.failed.map((f) => ({ ...f, kind: kindOf(f.sourceId) }));
-      // At every store a source that is asked over the net failed: nothing could be asked, the cached prices stand and the screen says so.
-      // The price file does not count: without a copy and off Wi-Fi it fails for every store while the shops' own apps answer.
-      const offline = latest.length > 0 && latest.every((p) => failed.some((f) => f.store === p.store && f.sourceId !== '' && f.kind !== 'file'));
+      // No shop's app could be reached: the cached prices stand and the screen says there is no connection. Only a shop with an app can tell:
+      // the price file fails for every shop without a copy and off Wi-Fi, and the owner's receipts never do.
+      const apps = latest.filter((p) => (o.sources ?? priceSources()).some((s) => s.kind === 'app' && s.stores.includes(p.store)));
+      const offline = apps.length > 0 && apps.every((p) => failed.some((f) => f.store === p.store && f.sourceId !== '' && f.kind !== 'file'));
       last.set(id, { failed, skipped: r.skipped, at: now.toISOString(), offline });
       return { ...r, failed };
     },
