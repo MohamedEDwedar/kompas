@@ -164,6 +164,10 @@ function earlyIncomes(f: AffordFacts): AffordReady['beyondDue'] {
   return [...out.values()];
 }
 
+/** The later of two days; one that is not known does not count. */
+const later = (a: string | null, b: string | null): string | null => (a == null || (b != null && b > a) ? b : a);
+const byDay = <T extends { day: string }>(xs: T[]): T[] => xs.sort((a, b) => (a.day < b.day ? -1 : a.day > b.day ? 1 : 0));
+
 /**
  * The facts for a thing bought on `on` (null, today or a day that has passed: today). The money is Due's own; the periods are projected from this
  * one's inputs, each with its own terms (C-2).
@@ -175,8 +179,9 @@ export function affordView(f: AffordFacts, on: string | null): AffordView {
   const [y, m, d] = today.split('-').map(Number);
   if (on != null && on > monthlyOn(y, m + 12, d)) return { ready: false, missing: 'date' };
   const day = on != null && on > today ? on : today;
-  // Without the day of a balance that of the newest row stands in for it (C-31).
-  const known = f.accounts.flatMap((a) => { const day = a.hasBalance && a.balanceDay != null ? a.balanceDay : later(a.balanceDay, a.lastRow); return day == null ? [] : [{ ...a, day }]; }).sort((a, b) => (a.day < b.day ? -1 : a.day > b.day ? 1 : 0));
+  // Up to which day the bank is known, the oldest account first. `day`: of its balance; without that the day of the newest row stands in for it (C-31).
+  const accounts = f.accounts.map((a) => ({ ...a, upTo: later(a.balanceDay, a.lastRow) }));
+  const known = byDay(accounts.flatMap((a) => { const day = a.hasBalance && a.balanceDay != null ? a.balanceDay : a.upTo; return day == null ? [] : [{ ...a, day }]; }));
   const tooOld = known.filter((a) => a.day < addDays(today, -BALANCE_MAX_DAYS));
   if (tooOld.length) return { ready: false, missing: 'balance', balanceAsOf: tooOld[0].day, account: tooOld[0].name, connected: tooOld[0].connected, old: tooOld.length, total: f.accounts.length };
   const oldest = known.find((a) => a.hasBalance)?.day ?? null; // of the balances
@@ -189,10 +194,10 @@ export function affordView(f: AffordFacts, on: string | null): AffordView {
     if (at < 0 && cycles[cycles.length - 1].end >= day) at = cycles.length - 1;
   }
   const to = cycles[cycles.length - 1].end;
-  const payments = [
+  const payments = byDay([
     ...commitmentPayments({ commitments: inputs.commitments, paidIds: new Set(inputs.paidCommitmentIds), debitDays: f.debitDays, cycle, today, to }),
     ...liabilityPayments(f.liabilities, today, to),
-  ].sort((a, b) => (a.day < b.day ? -1 : a.day > b.day ? 1 : 0));
+  ]);
 
   // A quarterly or yearly bill stands there for what was not set aside for it yet, or not at all (C6, F-1), and every bill once, however often it falls in the period:
   // the whole bill, or twice, would name more than Left to spend took.
@@ -204,10 +209,10 @@ export function affordView(f: AffordFacts, on: string | null): AffordView {
     return cents == null ? [] : [{ label: p.label, amountCents: cents }];
   });
   // What was spent after the last day the app knows of the bank, up to yesterday, is in neither half: it is counted at the usual pace (C-32).
-  const seen = f.accounts.flatMap((a) => { const day = later(a.balanceDay, a.lastRow); return day == null ? [] : [{ day, connected: a.connected }]; }).reduce<{ day: string; connected: boolean } | null>((a, b) => (a && a.day <= b.day ? a : b), null);
+  const [seen] = byDay(accounts.flatMap((a) => (a.upTo == null ? [] : [{ day: a.upTo, connected: a.connected }])));
   const normal = usually(q, inputs.commitments), sinceCents = (days: number) => Math.round((Math.max(0, normal.safeCents + normal.variableSpentCents) * Math.max(0, days)) / cycle.days);
   const missed = seen ? daysBetween(seen.day, today) - 1 : 0;
-  const since = seen && sinceCents(missed) > 0 ? { ...seen, cents: sinceCents(missed) } : null;
+  const since = sinceCents(missed) > 0 ? { ...seen, cents: sinceCents(missed) } : null;
 
   const shares = cycles.map((c) => f.sharedIn?.(c)); // a share can start or stop in between (C-23)
   const periods = cycles.map((c, i) => (i === 0 ? periodOf(inputs, takenOff, q) : periodOf(projected(f, c, shares[i]?.commitments ?? inputs.commitments))));
@@ -265,9 +270,6 @@ export function affordView(f: AffordFacts, on: string | null): AffordView {
     ],
   };
 }
-
-/** The later of two days; one that is not known does not count. */
-const later = (a: string | null, b: string | null): string | null => (a == null || (b != null && b > a) ? b : a);
 
 /** An amount that a period pays from its own amount per day. */
 interface Spend { period: AffordPeriod; cents: number }
