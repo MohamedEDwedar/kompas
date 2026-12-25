@@ -2,7 +2,7 @@ import { sql } from 'drizzle-orm';
 import type { Db } from '@/data/db';
 import type { Cycle } from '@/engine/cycle';
 import { dueDate, type CommitmentRow } from '@/engine/budget';
-import { renormalise, shareOf, type SplitMode } from '@/engine/split';
+import { behind, renormalise, shareOf, type SplitMode } from '@/engine/split';
 import { amsterdamDay } from '@/lib/dateMath';
 import { log } from '@/lib/log';
 import { getClock } from '@/lib/clock';
@@ -120,6 +120,30 @@ export function applyShares(
     else if (left >= s.row.amountCents) { paidSyntheticIds.push(s.row.id); pool[s.payerId] = left - s.row.amountCents; }
   }
   return { commitments: [...commitments.map((c) => out.get(c.id) ?? c), ...synthetic.map((s) => s.row), ...spreadRows], paidSyntheticIds, labelled };
+}
+
+const MAX_MONTHS = 120; // ten years back: a longer history is not read (and a peer cannot make the read spin, SEC3)
+/** A bill of a shared cost that is behind us: the window it fell in, its whole amount and each member's part. */
+export interface Occurrence { line: SplitLine; due: string; amountCents: number; shares: Record<string, number> }
+
+/**
+ * Every occurrence of the shared fixed costs that is behind us (due before `today`), month by month through applyShares (its windows, cadences, payer-left rule and
+ * shares): what the balance is made of, and what Money takes off the debits. `span`: only the months these days fall in.
+ */
+export function occurrencesOf(lines: readonly SplitLine[], members: readonly SplitMember[], me: string, today: string, span?: { start: string; end: string }): Occurrence[] {
+  if (!lines.length) return [];
+  const stand = lines.flatMap((l) => (l.attachedId == null ? [] : [standIn(l)]));
+  const byId = new Map(lines.map((l) => [l.shareId, l]));
+  const month = (day: string): number => { const [y, m] = day.split('-').map(Number); return y * 12 + m - 1; };
+  const first = month(lines.reduce((a, l) => (l.since < a ? l.since : a), lines[0].since)), last = month(today);
+  const out: Occurrence[] = [];
+  for (let k = Math.max(first, last - (MAX_MONTHS - 1), span ? month(span.start) : 0); k <= Math.min(last, span ? month(span.end) : last); k++) {
+    const y = Math.floor(k / 12), m = (k % 12) + 1, start = `${y}-${String(m).padStart(2, '0')}-01`;
+    const end = `${start.slice(0, 8)}${String(new Date(y, m, 0).getDate()).padStart(2, '0')}`;
+    const cycle = { start, end: end < today ? end : today } as Cycle; // an occurrence counts once it is due, today included
+    for (const l of applyShares(stand, lines, members, me, cycle, {}, today).labelled) if (behind(l.due!, today)) out.push({ line: byId.get(l.shareId)!, due: l.due!, amountCents: l.fullCents, shares: l.shares });
+  }
+  return out;
 }
 
 export interface SplitData {

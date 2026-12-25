@@ -3,11 +3,11 @@ import type { Db } from '@/data/db';
 import { shareMembers, type shareSplits } from '@/data/schema';
 import { getSetting } from '@/data/repos/settings';
 import { knownPayers, listSettleCredits, type SettleCredit } from '@/data/repos/settleRows';
-import { balances, behind, othersPart, owes, sharesOfPresent, sumSplits, type Entry } from '@/engine/split';
+import { balances, othersPart, owes, sharesOfPresent, sumSplits, type Entry } from '@/engine/split';
 import { cycleFor, type Cycle } from '@/engine/cycle';
 import { addDays, amsterdamDay } from '@/lib/dateMath';
 import { listSettlements, listSplits } from '@/data/repos/split';
-import { applyShares, shareInfos, standIn, type SplitLine } from './yourShare';
+import { occurrencesOf, shareInfos, type SplitLine } from './yourShare';
 import { getHousehold } from './repo';
 
 // Household sharing S2 (ruling 8): who owes whom is computed on read from the splits and the settle-ups; nothing is stored per occurrence.
@@ -57,33 +57,6 @@ const shareJson = (s: string | null): Record<string, number> | null => {
   try { const v = s ? (JSON.parse(s) as unknown) : null; return v && typeof v === 'object' && !Array.isArray(v) ? (v as Record<string, number>) : null; } catch { return null; }
 };
 
-const monthEnd = (y: number, m: number): string => `${y}-${String(m).padStart(2, '0')}-${String(new Date(y, m, 0).getDate()).padStart(2, '0')}`;
-
-export const MAX_MONTHS = 120; // ten years back: a longer history is not read (and a peer cannot make the read spin, SEC3)
-
-/** Every occurrence of the commitment splits that is behind us (due before `today`), month by month through applyShares (its windows, cadences, payer-left rule and shares). */
-function commitmentEntries(lines: SplitLine[], members: BalanceMember[], me: string, today: string): BalanceEntry[] {
-  if (!lines.length) return [];
-  const stand = lines.flatMap((l) => (l.attachedId == null ? [] : [standIn(l)]));
-  const byId = new Map(lines.map((l) => [l.shareId, l]));
-  const first = lines.reduce((a, l) => (l.since < a ? l.since : a), lines[0].since);
-  const out: BalanceEntry[] = [];
-  const [fy, fm] = first.split('-').map(Number);
-  const [ty, tm] = today.split('-').map(Number);
-  for (let k = Math.max(fy * 12 + fm - 1, ty * 12 + tm - 1 - (MAX_MONTHS - 1)); k <= ty * 12 + tm - 1; k++) {
-    const y = Math.floor(k / 12), m = (k % 12) + 1;
-    const end = monthEnd(y, m);
-    const cycle = { start: `${y}-${String(m).padStart(2, '0')}-01`, end: end < today ? end : today } as Cycle; // an occurrence counts once it is due, today included
-    const a = applyShares(stand, lines, members, me, cycle, {}, today);
-    for (const l of a.labelled) {
-      if (!behind(l.due!, today)) continue;
-      const line = byId.get(l.shareId)!;
-      out.push({ kind: 'commitment', shareId: l.shareId, label: line.label, payerId: line.payerId, amountCents: l.fullCents, shares: l.shares, day: l.due!, at: null });
-    }
-  }
-  return out;
-}
-
 const lineOf = (r: SplitRow): SplitLine[] => r.kind === 'commitment' && r.shareId && r.since && r.cadence && r.categoryKey
   ? [{ shareId: r.shareId, payerId: r.payerId, label: r.label, amountCents: r.amountCents, since: r.since, until: r.until, mode: r.mode, percents: shareJson(r.percentsJson) ?? undefined, cadence: r.cadence, dueDay: r.dueDay, dueMonth: r.dueMonth, categoryKey: r.categoryKey, attachedId: r.attachedId }]
   : [];
@@ -111,7 +84,9 @@ function purchaseEntries(i: Pick<BalanceInput, 'members' | 'splits' | 'today'>):
 
 /** Every entry the balance is made of, oldest first: each occurrence behind us of a commitment split, each purchase split and each correction of one. */
 export function balanceEntries(i: Pick<BalanceInput, 'me' | 'members' | 'splits' | 'today'>): BalanceEntry[] {
-  return [...commitmentEntries(i.splits.flatMap(lineOf), i.members, i.me, i.today), ...purchaseEntries(i)].sort((a, b) => a.day.localeCompare(b.day));
+  const costs = occurrencesOf(i.splits.flatMap(lineOf), i.members, i.me, i.today)
+    .map(({ line, amountCents, shares, due }): BalanceEntry => ({ kind: 'commitment', shareId: line.shareId, label: line.label, payerId: line.payerId, amountCents, shares, day: due, at: null }));
+  return [...costs, ...purchaseEntries(i)].sort((a, b) => a.day.localeCompare(b.day));
 }
 
 /** The purchases as they stand now, for the screen's list: each with its corrections in it. One that nobody shares any more is not listed. */
