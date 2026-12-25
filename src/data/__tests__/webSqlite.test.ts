@@ -1,3 +1,4 @@
+import { eq } from 'drizzle-orm';
 import { drizzle } from 'drizzle-orm/sqlite-proxy';
 import initSqlJs, { type SqlValue } from 'sql.js';
 import { cycleFor } from '@/engine/cycle';
