@@ -7,10 +7,12 @@ import type { ResolvedPeriod } from '@/engine/period';
 import { MATCH_WINDOW_DAYS } from '@/match/receipt';
 import { checkKindOf, paidCents } from '@/match/receiptValidate';
 import { dataStart, patterns, ranked, spendTree, subKey, UNSORTED, type AnalyticsInput, type Ranked } from '@/engine/itemAnalytics';
+import { getClock } from '@/lib/clock';
 import { addDays, amsterdamDay } from '@/lib/dateMath';
 import { sourceCents } from '@/lib/money';
 import { sourceNumber } from '@/lib/format';
 import { slugify } from '@/lib/slug';
+import { sureLine } from './paid';
 import { getSetting } from './settings';
 import { demoAnalytics } from '../demo/analytics';
 import { basketCompare, basketSince, staples } from '@/engine/basket';
@@ -117,10 +119,10 @@ export async function loadAnalyticsInputFor(db: Db, list: Cycle[]): Promise<Anal
   type TxV = [string, number, number | null, number, number | null];
   const txRows = (await db.values<TxV>(sql`select booking_date, amount_cents, receipt_id, category_id, subcategory_id from transactions
     where booking_date >= ${from} and booking_date <= ${to} and category_id is not null`)) as unknown as TxV[];
-  type ItemV = [string, string, number | null, number, number | null, number | null, number, number | null, string | null, string | null, number | null, string, number];
+  type ItemV = [string, string, number | null, number, number | null, number | null, number, number | null, string | null, string | null, number | null, string, number, number];
   // purchased_at is a timestamp ('2026-09-12T17:41:00.000Z'). A receipt is matched to a debit up to MATCH_WINDOW_DAYS
   // before or after it, so the receipts read reach that far outside the periods; the debit's date decides below.
-  const itemRows = (await db.values<ItemV>(sql`select substr(r.purchased_at, 1, 10), r.merchant, r.transaction_id, ri.receipt_id, ri.subcategory_id, ri.product_id, ri.line_total_cents, ri.quantity_norm, ri.unit_norm, t.booking_date, t.category_id, r.source, ri.discount_cents
+  const itemRows = (await db.values<ItemV>(sql`select substr(r.purchased_at, 1, 10), r.merchant, r.transaction_id, ri.receipt_id, ri.subcategory_id, ri.product_id, ri.line_total_cents, ri.quantity_norm, ri.unit_norm, t.booking_date, t.category_id, r.source, ri.discount_cents, ${sureLine(amsterdamDay(getClock()()))}
     from receipts r join receipt_items ri on ri.receipt_id = r.id left join transactions t on t.id = r.transaction_id
     where r.purchased_at >= ${addDays(from, -MATCH_WINDOW_DAYS)} and r.purchased_at < ${addDays(to, MATCH_WINDOW_DAYS + 1)}`)) as unknown as ItemV[];
 
@@ -133,7 +135,7 @@ export async function loadAnalyticsInputFor(db: Db, list: Cycle[]): Promise<Anal
     transactions.push({ cycleIdx: idxOf(date), date, categoryKey: c!.key, subcategoryId, subcategoryName: sub?.name, discretionary: sub ? sub.discretionary : undefined, amountCents, receiptId });
   }
   const items: AnalyticsInput['items'] = [];
-  for (const [date, store, transactionId, receiptId, subcategoryId, productId, lineTotalCents, quantityNorm, unitNorm, bookedOn, debitCategoryId, source, discountCents] of itemRows) {
+  for (const [date, store, transactionId, receiptId, subcategoryId, productId, lineTotalCents, quantityNorm, unitNorm, bookedOn, debitCategoryId, source, discountCents, sure] of itemRows) {
     // A linked receipt's lines belong to its debit's period (Q4); outside the periods, like an unlinked receipt from
     // the margin, they are not counted.
     const cycleIdx = idxOf(bookedOn ?? date);
@@ -145,7 +147,7 @@ export async function loadAnalyticsInputFor(db: Db, list: Cycle[]): Promise<Anal
     if (!categoryKey) continue; // unlinked and unclassified: nothing says where it belongs
     items.push({
       cycleIdx, date, store: store || null, categoryKey, subcategoryId: subcategoryId ?? 0, subcategoryName: sub?.name ?? UNSORTED, discretionary: sub?.discretionary ?? false,
-      productId, productName: productId != null ? productNames.get(productId)?.c ?? null : null, productNameEn: productId != null ? productNames.get(productId)?.en ?? null : null, productNameAr: productId != null ? productNames.get(productId)?.ar ?? null : null, lineTotalCents: paidCents(checkKindOf(source), lineTotalCents, discountCents), fullCents: lineTotalCents, quantityNorm, unitNorm: (unitNorm as 'kg' | 'l' | 'pc' | null) ?? null, receiptId, transactionId,
+      productId, productName: productId != null ? productNames.get(productId)?.c ?? null : null, productNameEn: productId != null ? productNames.get(productId)?.en ?? null : null, productNameAr: productId != null ? productNames.get(productId)?.ar ?? null : null, lineTotalCents: paidCents(checkKindOf(source), lineTotalCents, discountCents), fullCents: lineTotalCents, ...(!sure && { doubted: true }), quantityNorm, unitNorm: (unitNorm as 'kg' | 'l' | 'pc' | null) ?? null, receiptId, transactionId,
     });
   }
   return { cycles, current: cycles.length - 1, transactions, items };

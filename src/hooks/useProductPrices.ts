@@ -44,12 +44,12 @@ export interface ProductShop {
 /** No shop: the page shows "No prices yet" (and no Bought row when `boughtLabel` is null). */
 export interface ProductModel { title: string; categoryKey: string | null; categoryLabel: string | null; shops: ProductShop[]; boughtLabel: string | null }
 
-interface ShopInput { key: string; name: string; unit: Unit | null; latestUnitCents: number; latestDate: string; fromDate: string; fromCents: number; points: number[] }
+interface ShopInput { key: string; name: string; unit: Unit | null; latestUnitCents: number; latestDate: string; doubted?: boolean; fromDate: string; fromCents: number; points: number[] }
 
 /** `oldest`: the first day (yyyy-MM-dd) of which a price still counts as one of now. */
 function buildShops(shops: ShopInput[], mainUnit: Unit | null, cheapest: string | null, lang: Lang, oldest = ''): ProductShop[] {
-  // "Cheapest now" says something only when another shop sells it by the same unit, at a price of now.
-  const compared = shops.filter((s) => s.unit === mainUnit && s.latestDate >= oldest).length > 1;
+  // "Cheapest now" says something only when another shop sells it by the same unit, at a price of now that is not doubted.
+  const compared = shops.filter((s) => s.unit === mainUnit && !s.doubted && s.latestDate >= oldest).length > 1;
   return shops.map((s, n) => {
     const name = trName(s.name, lang);
     return {
@@ -128,7 +128,7 @@ export function useProductPrices(productKey: string) {
         const fromDate = shopped.lines
           .filter((l) => l.store === s.store && l.cycleIdx === first.cycleIdx && l.lineTotalCents > 0 && (l.quantityNorm != null && l.quantityNorm > 0 ? l.unitNorm : null) === s.unit)
           .reduce((a, l) => (l.date < a ? l.date : a), s.latestDate);
-        return { key: s.store, name: shopped.names[s.store] ?? s.store, unit: s.unit, latestUnitCents: s.latestUnitCents!, latestDate: s.latestDate, fromDate, fromCents: first.unitCents, points: s.series.map((x) => x.unitCents) };
+        return { key: s.store, name: shopped.names[s.store] ?? s.store, unit: s.unit, latestUnitCents: s.latestUnitCents!, latestDate: s.latestDate, doubted: s.doubted, fromDate, fromCents: first.unitCents, points: s.series.map((x) => x.unitCents) };
       });
       return {
         title: itemName({ name, canonicalName: name, nameEn: prices.nameEn, nameAr: prices.nameAr }, lang).main,

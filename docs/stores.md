@@ -209,8 +209,9 @@ Per-store notes follow. AH, Lidl and Jumbo were recorded live on 4 Oct 2026 and 
 - **Not a line Kompas doubts**: a guessed product (`needs_review`), a receipt that does not add up or whose date cannot be right
   (`check_note`), a day still to come. At a shop with receipts only, nothing would contradict it.
 - **Age**: at most `limits.receiptMaxAgeDays` (90) days, the 90th included.
-- **"Cheapest now" on a product's page** (`/money/product/[key]`) follows the same two rules: shops whose last price is at most 90 days
-  old compete, by the price before the discount. The figure beside the badge is that price; "Price over time" is what was paid.
+- **"Cheapest now" on a product's page** (`/money/product/[key]`) follows the same rules: shops whose last price is at most 90 days
+  old compete, by the price before the discount, and a line Kompas doubts takes no part (one condition for both, `sureLine` in
+  `src/data/repos/paid.ts`); it stays in the history. The figure beside the badge is that price; "Price over time" is what was paid.
 - **Counts only where the shop has no counted price of its own** (`buildPriceModel`): it never replaces or contradicts a shop's current
   price and is then not shown either. It is the only price for Plus, Dirk, Hoogvliet, DekaMarkt, Vomar, Aldi and the others without an
   app or rows in the price file, and for what Lidl does not have on offer.
