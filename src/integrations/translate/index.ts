@@ -5,7 +5,7 @@ export { translateConfig } from './config';
 export { registerEngine } from './registry';
 export { packTexts } from './batch';
 export { addChars, canSpend, charsThisMonth, monthKey } from './usage';
-export { forgetKey, keyRefused, maskedKey, saveKey, setKeyRefused, usableKey } from './keys';
+export { forgetKey, keyState, maskedKey, saveKey, setKeyState, usableKey, type KeyState } from './keys';
 export { testKey } from './gate';
 export { keyOf, needsSending, repolishFlagged, translateTexts, type FlowItem, type FlowOpts, type FlowResult, type NewRow, type StopReason, type Store, type Stored, type StoredRow } from './flow';
 export { NAMES_KEY } from '@/data/repos/privateNames';

@@ -25,10 +25,10 @@ const TX = [
   { d:'24 Aug', sub:0, rows:[ { m:'Werkgever B.V.', cat:'Income', amt:3300.00, income:true }, { m:'Rent · Housing association', commit:'Huur', amt:1150.00 } ] },
 ];
 const RECEIPT = [
-  { n:'Semi-skimmed milk 2L', k:'staple', p:2.29 }, { n:'Crisps paprika', k:'snack', p:1.49 }, { n:'Bananas 1kg', k:'fresh', p:1.79 },
-  { n:'Chicken fillet 600g', k:'fresh', p:6.99 }, { n:'Cola zero 1,5L', k:'drink', p:1.89 }, { n:'Pizza salami', k:'ready-made', p:3.49 },
-  { n:'Chocolate bar', k:'snack', p:1.29 }, { n:'Detergent', k:'household', p:7.99 }, { n:'Bonus discount', k:'', p:-0.50, discount:true },
-  { n:'Wholemeal bread', k:'staple', p:2.19 }, { n:'Cheese, mild', k:'staple', p:5.27 },
+  { n:'Semi-skimmed milk 2L', o:'Halfvolle melk 2L', k:'staple', p:2.29 }, { n:'Crisps paprika', o:'Chips paprika', k:'snack', p:1.49 }, { n:'Bananas 1kg', o:'Bananen 1kg', k:'fresh', p:1.79 },
+  { n:'Chicken fillet 600g', o:'Kipfilet 600g', k:'fresh', p:6.99 }, { n:'Cola zero 1,5L', k:'drink', p:1.89 }, { n:'Pizza salami', k:'ready-made', p:3.49 },
+  { n:'Chocolate bar', o:'Chocolade reep', k:'snack', p:1.29 }, { n:'Detergent', o:'Wasmiddel', k:'household', p:7.99 }, { n:'Bonus discount', k:'', p:-0.50, discount:true },
+  { n:'Wholemeal bread', o:'Brood volkoren', k:'staple', p:2.19 }, { n:'Cheese, mild', o:'Kaas jong belegen', k:'staple', p:5.27 },
 ];
 /* Savings → Health (Clarity C6): this period's own figures, the ones sh-explain-health lists. € 3.300 received; € 250 moved to savings (8 %), the
    Buffer's € 960 (0,4 months of a usual one: € 1.830 fixed costs and € 570 usual variable spending), fixed costs € 1.830 (55 %, down from 75 % since
@@ -173,7 +173,7 @@ function renderTx(){
 }
 let receiptFixed = false;
 function renderReceipt(){
-  $('#receipt-items').innerHTML = RECEIPT.map((r,i)=>`<button class="item-row${r.discount?' discount':''}" data-component="ReceiptItemRow" onclick="editItem(${i})"><span class="name">${r.n}${r.discount?' <span class="t-meta">discount</span>':''}</span>${r.k?`<span class="chip sm cat" style="--c:var(--cat-${KINDKEY[r.k]||'overig'})">${r.k}</span>`:''}<span class="t-amount">${eur(r.p)}</span></button>`).join('');
+  $('#receipt-items').innerHTML = RECEIPT.map((r,i)=>`<button class="item-row${r.discount?' discount':''}" data-component="ReceiptItemRow" onclick="editItem(${i})"><span class="name">${r.o ? `<span data-tr>${r.n}</span><span data-or translate="no" lang="nl" dir="auto">${r.o}</span><span class="orig" data-tr translate="no" lang="nl"><bdi>${r.o}</bdi></span>` : r.n}${r.discount?' <span class="t-meta">discount</span>':''}</span>${r.k?`<span class="chip sm cat" style="--c:var(--cat-${KINDKEY[r.k]||'overig'})">${r.k}</span>`:''}<span class="t-amount">${eur(r.p)}</span></button>`).join('');
 }
 function editItem(i){ if (i===3 && !receiptFixed){ RECEIPT[3].p = 6.49; receiptFixed = true; toast('Price changed: Kipfilet € 6,49'); renderReceipt(); } else toast(`Edit: ${NL[RECEIPT[i].n] || RECEIPT[i].n}`); }
 function renderBudgets(){

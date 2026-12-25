@@ -5,7 +5,7 @@ import { amsterdamDay } from '@/lib/dates';
 import { log, safeErr } from '@/lib/log';
 import { packTexts } from './batch';
 import { translateConfig } from './config';
-import { setKeyRefused, storedKey, usableKey } from './keys';
+import { setKeyState, storedKey, usableKey, type KeyState } from './keys';
 import { answerLeaks, fromWire, leaks, toWire, worthSending } from './mask';
 import { checkMeaning } from './meaning';
 import { incomingMode } from './mode';
@@ -17,7 +17,7 @@ import { addChars, canSpend } from './usage';
 // The one way out for an incoming text, whoever receives it: Google, the classifier or the owner's own model. What is sent
 // cannot be called back, so everything that decides about it stands here and not with the callers, and
 // __tests__/boundary.test.ts lets nobody past it:
-//   - no request without a saved Google key that was not refused (saving it is what switches the feature on), and none
+//   - no request without a saved Google key that a test worked with (that is what switches the feature on), and none
 //     while the owner wants the texts as received;
 //   - an agenda text goes to the owner's own model only (config `modelOnlyKinds`);
 //   - a text with something private left in it is withheld, whatever masked it, and so is one whose translation shows a
@@ -110,6 +110,8 @@ function mayGo(to: Receiver, t: Outgoing & { machine?: string | null }, names: r
 
 const size = (wire: string[]) => wire.reduce((n, w) => n + w.length, 0);
 
+/** What an answer says of the key it was asked with; nothing when another one was pasted meanwhile. */
+const learned = async (db: Db, key: string, s: KeyState): Promise<void> => { if ((await storedKey()) === key) await setKeyState(db, s); };
 /** One request to Google with wire texts: its results, or why there are none. Counts what it may have billed. */
 async function askGoogle(db: Db, key: string, wire: string[], o: SendOpts): Promise<MachineResult[] | TranslateErrorCode> {
   // An answer that was paid for is not lost because the counter could not be written.
@@ -120,7 +122,7 @@ async function askGoogle(db: Db, key: string, wire: string[], o: SendOpts): Prom
   } catch (e) {
     const error = e instanceof TranslateError ? e : new TranslateError('network');
     if (error.billed) await count();
-    if (error.code === 'auth') await setKeyRefused(db, true);
+    if (error.code === 'auth') await learned(db, key, 'refused');
     return error.code;
   }
   await count();
@@ -131,13 +133,13 @@ async function askGoogle(db: Db, key: string, wire: string[], o: SendOpts): Prom
 const SAMPLE = 'Huur september';
 export const CONSTANT: Outgoing = { kind: 'tx_text', source: SAMPLE, known: [], person: false, listed: true };
 
-/** Translates the sample with the stored key, refused or not. Remembers a refusal, lifts it when it works, counts the characters. */
+/** Translates the sample with the stored key, whatever is known of it, and remembers whether it works. Counts the characters. */
 export async function testKey(db: Db, opts: { fetchImpl?: typeof fetch; now?: Date } = {}): Promise<'ok' | 'auth' | 'rate-limit' | 'network'> {
   const key = await storedKey();
   if (!key) return 'auth';
   const results = await askGoogle(db, key, [SAMPLE], { target: 'en', now: opts.now ?? new Date(), fetchImpl: opts.fetchImpl });
   if (Array.isArray(results)) {
-    await setKeyRefused(db, false);
+    await learned(db, key, 'works');
     return 'ok';
   }
   return results === 'bad-reply' ? 'network' : results;

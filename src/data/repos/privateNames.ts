@@ -14,27 +14,30 @@ import { log } from '@/lib/log';
 export const NAMES_KEY = 'translate.names';
 
 /**
- * The names of the setting; none when it is not set, or empty. A text is read as names too. Null when it is there and cannot
- * be read as names (S-32): nobody knows then who was in it, so it must not look like "no names".
+ * The names in the setting as it is stored; none when it is not set (undefined), or empty. A text is read as names too. Null
+ * when it is there and cannot be read as names (S-32): nobody knows then who was in it, so it must not look like "no names".
  */
-async function keptNames(db: Db): Promise<string[] | null> {
-  // Not getSetting: that reads a value it cannot parse as "not set".
-  const [row] = await db.select({ value: settings.value }).from(settings).where(eq(settings.key, NAMES_KEY)).limit(1);
-  if (!row) return [];
+export function namesIn(stored: string | undefined): string[] | null {
+  if (stored === undefined) return [];
   let kept: unknown;
   try {
-    kept = JSON.parse(row.value);
+    kept = JSON.parse(stored);
   } catch {
     return null;
   }
   const list: unknown = kept === null ? [] : typeof kept === 'string' ? kept.split(/[,;\n]/) : kept;
   return Array.isArray(list) && list.every((n) => typeof n === 'string') ? list.map((n: string) => n.trim()).filter(Boolean) : null;
 }
+// Not getSetting: that reads a value it cannot parse as "not set".
+const keptNames = async (db: Db): Promise<string[] | null> =>
+  namesIn((await db.select({ value: settings.value }).from(settings).where(eq(settings.key, NAMES_KEY)).limit(1))[0]?.value);
+/** The names of the setting and those of the household as one list. */
+export const together = (members: readonly string[], kept: readonly string[]): string[] => [...new Set([...members.filter((n) => n.trim()), ...kept])];
 
 /** Everybody whose name never leaves. Null when the setting cannot be read: then nothing may be sent. */
 export async function privateNames(db: Db): Promise<string[] | null> {
   const kept = await keptNames(db);
-  if (kept) return [...new Set([...(await memberNames(db)).filter((n) => n.trim()), ...kept])];
+  if (kept) return together(await memberNames(db), kept);
   log.error('translate.names unreadable'); // the code only: what a parser says can quote a name
   return null;
 }
