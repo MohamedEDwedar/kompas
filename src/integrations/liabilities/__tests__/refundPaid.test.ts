@@ -108,7 +108,7 @@ describe('payments and the day an order was placed', () => {
   });
 
   // Two orders of one day and one price. The € 100 is the price the refunded one had, which owes € 50 now.
-  test.each([[{ number: 'A-1001' }, 'the first'], [{ number: 'B-1002', merchant: 'Elders' }, 'the second']])('half of one order refunded, then both paid (%j, %s): nothing is owed, whichever debit is stored first', async (which) => {
+  test.each([['the first', { number: 'A-1001' }], ['the second', { number: 'B-1002', merchant: 'Elders' }]] as [string, Record<string, unknown>][])('half of %s of two equal orders refunded, then both paid: nothing is owed, whichever debit is stored first', async (_name, which) => {
     for (const cents of [[10000, 5000], [5000, 10000]]) {
       const t = await klarnaWorld();
       await t.sync(cents.map((c) => paid('2026-10-31', c)), [first(), second({ day: '2026-10-01', total_cents: 10000 }), refund({ ...which, day: '2026-10-05', cents: 5000 })]);
