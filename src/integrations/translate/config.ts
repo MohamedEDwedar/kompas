@@ -8,6 +8,8 @@ export interface TranslateConfig {
   monthlyFreeChars: number;
   monthlyStopChars: number;
   maxBatchesPerSync: number;
+  /** How long one run may start new requests, in milliseconds. */
+  stepBudgetMs: number;
   /** Kinds of text that go to the owner's own model only. */
   modelOnlyKinds: TextKind[];
   providers: Record<string, Record<string, unknown>>;

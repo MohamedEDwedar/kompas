@@ -1,5 +1,6 @@
 import type { Db } from '@/data/db';
 import { log } from '@/lib/log';
+import { packTexts } from './batch';
 import { translateConfig } from './config';
 import { setKeyRefused, storedKey, usableKey } from './keys';
 import { answerLeaks, fromWire, leaks, toWire, worthSending } from './mask';
@@ -74,8 +75,10 @@ export async function send(db: Db, to: Receiver, texts: readonly (Outgoing & { m
     const kept = await checkMeaning(db, go.map((t) => ({ original: t.source, translated: t.machine ?? '' })), { fetch: o.fetchImpl });
     go.forEach((t, n) => { answers[t.i] = kept?.[n] ?? null; });
   } else {
-    const better = await polish(db, o.target, go.map((t) => ({ id: t.i, source: t.source, machine: t.machine ?? null, kind: t.kind })), { fetchImpl: o.fetchImpl });
+    const failed: number[] = [];
+    const better = await polish(db, o.target, go.map((t) => ({ id: t.i, source: t.source, machine: t.machine ?? null, kind: t.kind })), { fetchImpl: o.fetchImpl, onFailed: (ids) => failed.push(...ids) });
     go.forEach((t) => { answers[t.i] = better.get(t.i) ?? null; });
+    if (failed.length) return { stop: null, answers, withheld, failed };
   }
   return { stop: null, answers, withheld };
 }
@@ -122,4 +125,7 @@ export async function testKey(db: Db, opts: { fetchImpl?: typeof fetch; now?: Da
 }
 
 /** Texts in order, as many per request as Google takes. */
-export const packed = <T extends Outgoing>(texts: readonly T[]): T[][] => [[...texts]];
+export function packed<T extends Outgoing>(texts: readonly T[]): T[][] {
+  let at = 0;
+  return packTexts(texts.map((t) => toWire(t.source)), engine()).map((part) => texts.slice(at, (at += part.length)));
+}

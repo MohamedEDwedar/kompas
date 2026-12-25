@@ -7,6 +7,8 @@ export { packTexts } from './batch';
 export { addChars, canSpend, charsThisMonth, monthKey } from './usage';
 export { forgetKey, keyRefused, maskedKey, saveKey, setKeyRefused, usableKey } from './keys';
 export { testKey } from './gate';
+export { keyOf, needsSending, repolishFlagged, translateTexts, type FlowItem, type FlowOpts, type FlowResult, type NewRow, type StopReason, type Store, type Stored, type StoredRow } from './flow';
+export { NAMES_KEY } from './names';
 export { incomingMode, MODE_KEY, type IncomingMode } from './mode';
 export { leaks, placeholders, prepare, remask, restore, settle, type Prepared } from './mask';
 export { borderline, flagsOf, type Flag, type QualityInput } from './quality';

@@ -17,8 +17,8 @@ export function acceptPolished(input: PolishInput, text: string): string | null 
   return t && t.length <= MAX_CHARS ? t : null;
 }
 
-/** Accepted texts by input id. Nothing without a model; a request that fails leaves its texts out (the machine's stand). */
-export async function polish(db: Db, target: Target, inputs: PolishInput[], opts: { fetchImpl?: typeof fetch } = {}): Promise<Map<number, string>> {
+/** Accepted texts by input id. Nothing without a model; a request that fails leaves its texts out and names them to `onFailed`. */
+export async function polish(db: Db, target: Target, inputs: PolishInput[], opts: { fetchImpl?: typeof fetch; onFailed?: (ids: number[]) => void } = {}): Promise<Map<number, string>> {
   const out = new Map<number, string>();
   if (!inputs.length || !(await modelReady(db, 'translate'))) return out;
   for (let i = 0; i < inputs.length; i += BATCH) {
@@ -29,6 +29,7 @@ export async function polish(db: Db, target: Target, inputs: PolishInput[], opts
       rows = (await generate(db, { task: 'translate', promptVersion: TRANSLATE_PROMPT.version, messages, output: { json: TranslateSchema }, maxTokens: 80 * part.length + 200 }, { fetchImpl: opts.fetchImpl })).data;
     } catch (e) {
       log.warn('translate.polish failed', e instanceof ModelError ? e.code : 'error'); // the code only
+      opts.onFailed?.(part.map((p) => p.id));
       continue;
     }
     const byId = new Map(part.map((p) => [p.id, p]));

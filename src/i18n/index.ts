@@ -85,6 +85,8 @@ for (const [id, v] of Object.entries(nl as Dict)) if (!NL_TO_ID.has(v)) NL_TO_ID
 // A stored "Huishouden" is the goods category/subcategory (id household-2-2, ar منزلي); the first nl match, household-2, is the
 // idea Household (ar الأسرة), which is only ever reached by its id. One rule for every trStored/trName caller.
 NL_TO_ID.set('Huishouden', 'household-2-2');
+/** Whether the dictionary has a value as a whole in Dutch: then trName shows it in the app's language by itself. */
+export const inWordList = (value: string): boolean => NL_TO_ID.has(value);
 const WORD_RE = /[A-Za-zÀ-ÿ&+.'’-]+(?: [A-Za-zÀ-ÿ&+.'’-]+)*/g;
 const dutchWords = (text: string, lang: Lang) => text.replace(WORD_RE, (w) => {
   const wid = NL_TO_ID.get(w);
