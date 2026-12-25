@@ -226,8 +226,13 @@ function claims(w: World, m: PriceModel, judged: Map<number, Judged[]>, against 
   const split = moved('one_store', 'two_stores'), third = moved('two_stores', 'per_item');
   // the words are "cheaper"; by the rules it is € 2 at the least
   const by = toTheCent ? 200 : 0;
-  if (m.cheaper.split) out.push(claim('split', by, split));
-  if (m.cheaper.third) out.push(claim('third', by, third));
+  // "at two shops" is said against every single shop that has all of it, and "three stops" against every two
+  const shops = (kind: (typeof KINDS)[number], n: 1 | 2) => STORES.flatMap((a, i) => (n === 1 ? [[a]] : STORES.slice(i + 1).map((b) => [a, b]))).flatMap((set) => {
+    const rows = bought(kind).map((b) => ({ ...b, from: set.includes(b.to) && n === 1 ? b.to : set.map((s) => ({ s, cost: s === b.to ? shown(b.id, s) : really(w, m, judged, b.id, s, against)?.cost })).filter((x) => x.cost).sort((x, y) => x.cost!.till - y.cost!.till)[0]?.s }));
+    return rows.every((r) => r.from !== undefined) ? [rows.flatMap((r) => (r.from !== r.to ? [{ ...r, from: r.from! }] : []))] : [];
+  });
+  if (m.cheaper.split) out.push(worst([split, ...shops('two_stores', 1)].map((rows) => claim('split', by, rows))));
+  if (m.cheaper.third) out.push(worst([third, ...shops('per_item', 2)].map((rows) => claim('third', by, rows))));
   const saves = KINDS.filter((k) => m.cheaper.plans[k]);
   if (saves.length) out.push(worst(saves.map((k) => claim('saves', by, moved(null, k)))));
   return out;

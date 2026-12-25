@@ -22,7 +22,17 @@ import { itemNorm } from '@/normalise/item';
 // for what a shop lacks and the total per shop. Pure: the quotes and their verdicts come in, so the screen, the sheets and the tests
 // share one reading.
 export interface StoreLine { store: string; cents: number; chosen: Quote; state: CheckState; offerApplied: boolean; quotes: Quote[]; /** How many whole packs `cents` buys, in the whole-list form; not for goods by weight. */ packs?: number; /** A guess from the other shops' prices (engine/estimate.ts): it has no quotes, is never an item's best price, and `chosen` is a stand-in with the source 'estimate'. */ estimated?: true; /** Between which amounts the guessed price is taken to lie. */ limits?: Limits }
-export interface ItemPrice { itemId: number; lines: StoreLine[]; best: StoreLine | null; alternatives: Quote[] }
+/** A product that is perhaps the one on the list, for the owner to say so (S-52): it would be cheaper than its shop's price, or is all the shop has. `cents`: what it costs for the quantity on the list. */
+export interface Ask { quote: Quote; cents: number }
+export interface ItemPrice {
+  itemId: number; lines: StoreLine[]; best: StoreLine | null; alternatives: Quote[];
+  /** Of the alternatives those the owner is asked about, a few per shop. */
+  asks: Ask[];
+  /** The alternatives of which nobody knows yet whether they are the product. */
+  undecided: ReadonlySet<Quote>;
+  /** Whether `best` may be called the cheapest found: every question of the check was answered, and no cheaper product is still open. */
+  named: boolean;
+}
 /** `totals`: the whole list per shop, empty in the form without guesses (SHOW_WHOLE_LIST). `thirdStopCents` and the plans' `savingCents` are only for that form: the whole one says that something is `cheaper`, without an amount. */
 export interface PriceModel { items: Map<number, ItemPrice>; plans: Record<PlanKind, Plan>; usual: string | null; pricedAt: string | null; totals: ShopTotal[]; thirdStopCents: number; cheaper: Cheaper }
 /**
@@ -171,7 +181,7 @@ export function buildPriceModel(items: { id: number; qty: number; unit?: Quote['
       store, cents: g.cents, estimated: true, limits: { low: g.low, high: g.high }, state: 'single', offerApplied: false, quotes: [],
       chosen: { store, title: wanted?.get(id)?.name ?? '', sizeNorm: null, unit: null, priceCents: g.cents, unitPriceCents: null, kind: 'file', sourceId: 'estimate', fetchedAt: best.chosen.fetchedAt },
     }))].sort(cheapestFirst);
-    out.set(id, { itemId: id, lines: all, best, alternatives });
+    out.set(id, { itemId: id, lines: all, best, alternatives, asks: [], undecided: new Set(), named: false });
   }
   const p = plans(planItems, usual, whole);
   if (!shown) return { items: out, plans: p, usual, pricedAt, totals: [], thirdStopCents: p.two_stores.totalCents - p.per_item.totalCents, cheaper: NOTHING };

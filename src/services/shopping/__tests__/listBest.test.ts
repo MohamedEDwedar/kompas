@@ -2,7 +2,7 @@ import { and, eq } from 'drizzle-orm';
 import { makeTestDb } from '@/data/__tests__/testDb';
 import type { Db } from '@/data/db';
 import { deleteReceipt, insertReceipt } from '@/data/repos/receipts';
-import { addItem, closeList, createList, deleteList, getList, listItems, readListChecks, removeItem, saveQuotes, saveVerdicts, setListCheck, setPlannedDays, updateItem, updateList, type ListCheck } from '@/data/repos/shopping';
+import { addItem, closeList, createList, deleteList, getList, listItems, readListChecks, removeItem, saveQuotes, saveVerdicts, setListCheck, setPlannedDays, standingCheck, updateItem, updateList, type ListCheck } from '@/data/repos/shopping';
 import { priceQuotes, settings, shoppingItems } from '@/data/schema';
 import type { Offer } from '@/engine/priceTypes';
 import { loadOpenLists } from '@/hooks/useLists';
@@ -148,6 +148,29 @@ describe('it is shown as long as the list has the same prices', () => {
     await refreshListBest(f.db, f.id, NOW);
     expect(await f.shown()).toMatchObject({ store: 'lidl', cents: 120 });
     expect(await f.said(later(0, 5))).toEqual({ store: 'lidl', cents: 120 });
+  });
+});
+
+// Step 8: the page says that the list or the day changed; prices that are too old it no longer has, and says nothing about.
+describe('what a check is worth later', () => {
+  const evening = later(10); // 22:00 in Amsterdam
+  const worth = async (asked: Date, change?: 'changed') => {
+    const f = await listOf(PRICES.map(([text, store, cents]): Price => [text, store, cents, { askedAt: asked }]));
+    await refreshListBest(f.db, f.id, asked);
+    if (change) await updateItem(f.db, f.ids.melk, { qty: 3 }, asked);
+    return async (at: Date) => (await standingCheck(f.db, (await getList(f.db, f.id))!, at))!.status;
+  };
+  test('six hours after the first question its prices go', async () => {
+    const at = await worth(NOW);
+    expect([await at(later(5, 59)), await at(later(6))]).toEqual(['stands', 'over']);
+  });
+  test('after midnight it is another day, until they go', async () => {
+    const at = await worth(evening);
+    expect([await at(later(11, 59)), await at(later(12)), await at(later(15, 59)), await at(later(16))]).toEqual(['stands', 'changed', 'changed', 'over']);
+  });
+  test('another list, until they go', async () => {
+    const at = await worth(NOW, 'changed');
+    expect([await at(later(0, 1)), await at(later(6))]).toEqual(['changed', 'over']);
   });
 });
 

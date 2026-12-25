@@ -261,6 +261,48 @@ describe('a list that changes while its prices are checked', () => {
   });
 });
 
+test('from its first question on a check takes the place of the one before: the Shopping page names no shop while it runs', async () => {
+  const { db, list } = await fixture();
+  await setListCheck(db, list, OLD);
+  const gate = holdSources();
+  const calls: string[] = [];
+  const r = await mount(list, calls, gate.open);
+  const refreshed = jest.spyOn(QueryClient.prototype, 'invalidateQueries');
+  await act(async () => { r.result.current.check.start(); });
+  await waitFor(() => expect(calls.length).toBeGreaterThan(0));
+  expect((await readListChecks(db, [list])).size).toBe(0);
+  expect(refreshed.mock.calls.map(([f]) => f?.queryKey?.[0])).toContain('lists');
+  refreshed.mockRestore();
+  await act(async () => { gate.release(); });
+  await waitFor(() => expect(r.result.current.check.running).toBe(false));
+  // no connection: nothing is asked, so what was known stays
+  await setListCheck(db, list, OLD);
+  mockNet = { isConnected: false };
+  await act(async () => { r.result.current.check.start(); });
+  await waitFor(() => expect(r.result.current.prices.check?.offline).toBe(true));
+  expect((await readListChecks(db, [list])).get(list)).toEqual(OLD);
+});
+
+// Screen/ListDetail-PlanOld: "Check again" ends on the prices, as the frame does. The plan was made of other prices.
+test('a check that brings prices ends the chosen plan; one without a connection or without a price keeps it', async () => {
+  const { db, list } = await fixture();
+  const none = [fakeSource({ id: 'ah-app', stores: ['ah'], search: async () => { throw new PriceSourceUnavailable('HTTP 403'); } })];
+  const planned = async () => [(await getList(db, list))!.chosenPlan, (await listItems(db, list)).filter((i) => i.plannedStore != null).length];
+  const plan = async () => { await updateList(db, list, { chosenPlan: 'two_stores' }, NOW); await setPlanned(db, list, (await listItems(db, list)).map((i) => i.id), [{ itemId: (await listItems(db, list))[0].id, store: 'lidl', cents: 99, source: 'lidl-file' }], NOW); };
+  const run = async (r: Awaited<ReturnType<typeof mount>>) => { await act(async () => { r.result.current.check.start(); }); await waitFor(() => expect(r.result.current.check.running).toBe(false)); };
+  await plan();
+  const failing = await mount(list, [], undefined, none);
+  await run(failing);
+  expect(await planned()).toEqual(['two_stores', 1]);
+  const r = await mount(list);
+  mockNet = { isConnected: false };
+  await run(r);
+  expect(await planned()).toEqual(['two_stores', 1]);
+  mockNet = { isConnected: true, isInternetReachable: true };
+  await run(r);
+  expect(await planned()).toEqual([null, 0]);
+});
+
 test('when the outcome cannot be kept, the older one goes too', async () => {
   const { db, list } = await fixture();
   await setListCheck(db, list, OLD);

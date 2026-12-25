@@ -213,7 +213,10 @@ test('through the whole model: the best shop is the cheapest at the till and for
       const short = untrue(cents, base, plan);
       if (short > slack) fail(`${what} is said to save ${cents}, and that is ${short} too much`, `${other(rows.map(({ it }, i) => ({ it, s: from(it.id), asks: base[i] })))} | ${other(rows.map(({ it, s }, i) => ({ it, s, asks: plan[i] })))}`);
     };
-    if (m.cheaper.split) { seen.trueSplit++; const one = new Map(Object.entries(m.plans.one_store.byStore).flatMap(([s, its]) => its.map((id): [number, string] => [id, s]))); claim('going to two shops', 200, m.plans.two_stores.byStore, (id) => one.get(id)); }
+    if (m.cheaper.split) { seen.trueSplit++; const one = new Map(Object.entries(m.plans.one_store.byStore).flatMap(([s, its]) => its.map((id): [number, string] => [id, s]))); claim('going to two shops', 200, m.plans.two_stores.byStore, (id) => one.get(id));
+      // and on going to any other single shop that really has all of it
+      const buys = Object.values(m.plans.two_stores.byStore).flat();
+      for (const s of c.stores) if (buys.every((id) => sells.get(`${id}|${s}`) != null)) claim(`going to two shops and not to ${s}`, 200, m.plans.two_stores.byStore, () => s); }
     for (const kind of ['one_store', 'two_stores', 'per_item'] as const) if (m.cheaper.plans[kind]) { seen.trueSaves++; claim(kind, 200, m.plans[kind].byStore, () => 'a'); }
 
     if (!c.complete) { seen.unanswered++; if (top || m.cheaper.split || m.cheaper.third || Object.values(m.cheaper.plans).some((x) => x)) fail('named something with a question open'); }

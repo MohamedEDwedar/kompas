@@ -4,6 +4,7 @@ import { makeTestDb } from '@/data/__tests__/testDb';
 import { seedDemo } from '@/data/demo/seed';
 import { raiseAlert } from '@/data/repos/alerts';
 import { deleteCommitment, saveCommitment, saveIncome } from '@/data/repos/planWrite';
+import { OWNER_VERDICT, saveVerdicts, verdictsFor } from '@/data/repos/shopping';
 import { setSetting } from '@/data/repos/settings';
 import { insertTask } from '@/data/repos/tasks';
 import { alerts } from '@/data/schema';
@@ -71,6 +72,17 @@ test('resetting shops opens every row the owner did not file for the classifier,
   await resetArea(db, 'shops');
   expect(count(raw, 'transactions', `where merchant_key <> '' and (category_source is null or category_source <> 'manual')`)).toBe(0);
   expect(count(raw, 'transactions', `where category_source = 'manual' and category_id is not null`)).toBe(manual);
+});
+
+// Clarity C11 (S-52): what the owner said about a product belongs to the shopping lists.
+test('what the owner said of a product on a list stays when the shops are reset, and goes with the lists', async () => {
+  const { db } = makeTestDb();
+  await seedDemo(db, null);
+  await saveVerdicts(db, [{ wantedNorm: 'melk', store: 'lidl', titleNorm: 'pak melk', unit: 'l', sizeNorm: 1, verdict: 'use', yes: null, promptVersion: OWNER_VERDICT, judgedAt: '2026-10-05T10:00:00.000Z' }]);
+  await resetArea(db, 'shops');
+  expect(await verdictsFor(db, ['melk'])).toHaveLength(1);
+  await resetArea(db, 'plan');
+  expect(await verdictsFor(db, ['melk'])).toHaveLength(0);
 });
 
 // Clarity C6: the seeding of the six yearly costs remembers the ones deleted, and the ones the owner had under that name; "Reset plan" forgets that with the plan.

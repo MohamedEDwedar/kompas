@@ -206,7 +206,9 @@ export async function productCategoryKeys(db: Db, productIds: number[]): Promise
   return new Map(rows.map((r) => [r.id, r.key]));
 }
 
-type VerdictRow = typeof priceVerdicts.$inferSelect;
+export type VerdictRow = typeof priceVerdicts.$inferSelect;
+/** In place of the question's version: the owner said so. */
+export const OWNER_VERDICT = 'owner';
 /** The verdicts kept for these wanted products (one statement per 500). */
 export async function verdictsFor(db: Db, wantedNorms: string[]): Promise<VerdictRow[]> {
   const rows: VerdictRow[] = [];
@@ -247,7 +249,7 @@ export interface Outcome { complete: boolean; failed: Record<string, number[]> }
  * shop that is surely the best for the whole list, with a guess in the amount or not. `sig`: the list as it was (listSig). `until`: from then
  * on the list no longer has these prices. A setting: small, and it stays on this phone.
  */
-export interface ListCheck extends Outcome { sig: string; until: string; best: { store: string; cents: number; estimated: boolean } | null }
+export interface ListCheck extends Outcome { sig: string; until: string; /** Until when these prices are kept at all; `until` can be midnight before that. */ fresh?: string; best: { store: string; cents: number; estimated: boolean } | null }
 /** What a list's prices depend on: its shops, its shopping day and what each item asks for. A tick or a new name is not in it. */
 export const listSig = (l: Pick<List, 'storeKeys' | 'shoppingDay'>, p: ListProgress | undefined): string =>
   JSON.stringify([[...l.storeKeys].sort(), l.shoppingDay, (p?.items ?? '').split('\n').sort()]);
@@ -257,10 +259,12 @@ export async function readListChecks(db: Db, ids: number[]): Promise<Map<number,
   const kept = await getSettings<ListCheck>(db, ids.map(listCheckKey));
   return new Map(ids.flatMap((id): [number, ListCheck][] => { const c = kept.get(listCheckKey(id)); return c ? [[id, c]] : []; }));
 }
-/** The kept check of one list, and whether it still stands: the list is as it was, and has the same prices. */
-export async function standingCheck(db: Db, list: List, now: Date): Promise<{ check: ListCheck; stands: boolean } | null> {
+/** What the last check of a list is worth now. `stands`: the list is as it was, and has the same prices. `changed`: it is another list, or another day. `over`: its first price is as old as prices are kept. */
+export type CheckStatus = 'stands' | 'changed' | 'over';
+/** The kept check of one list, and what it is worth now. */
+export async function standingCheck(db: Db, list: List, now: Date): Promise<{ check: ListCheck; stands: boolean; status: CheckStatus } | null> {
   const check = (await readListChecks(db, [list.id])).get(list.id);
-  return check ? { check, stands: check.until > now.toISOString() && check.sig === await listSignature(db, list) } : null;
+  return check ? { check, stands: check.until > now.toISOString() && check.sig === await listSignature(db, list), status: 'stands' } : null;
 }
 export async function setListCheck(db: Db, id: number, check: ListCheck | null): Promise<void> {
   if (check) await setSetting(db, listCheckKey(id), check); else await deleteSetting(db, listCheckKey(id));
