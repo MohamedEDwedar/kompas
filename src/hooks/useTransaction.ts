@@ -2,7 +2,9 @@ import { useQuery } from '@tanstack/react-query';
 import { getDb } from '@/data/db';
 import { unlinkedCommitment } from '@/data/repos/planWrite';
 import { getTransaction, getTransactionByHash } from '@/data/repos/transactions';
+import { CATEGORY_KEY } from '@/lib/categoryKeys';
 import { useClock } from '@/lib/clock';
+import { relativeDay } from '@/lib/dates';
 import { useSession, type Lang } from '@/state/session';
 import { hasEntry, t, tr } from '@/i18n';
 import { paymentMethod } from '@/normalise/merchant';
@@ -48,6 +50,13 @@ export interface TxDetailModel extends TxRowModel {
 // The method in the language: the card and SEPA words through tr(); a brand (Google Pay, Tikkie) as written.
 const methodLabel = (m: string | null, lang: Lang) => (m == null ? null : hasEntry(m) ? tr(m, lang) : m);
 
+/** The frame tx-detail-settled (Clarity C8): Mohamed's € 45 to Sara on 2 Sep, in the place of the row the demo opens. */
+const demoSettledPayment = (row: TxRowModel, now: Date, lang: Lang): Omit<TxDetailModel, 'accountRoleLabel' | 'accountIbanMasked'> => ({
+  ...row, name: 'S. Jansen', initials: 'SJ', merchantKey: 's. jansen', categoryKey: CATEGORY_KEY.other, commitmentLabel: null, amountCents: -4500, income: false, receiptId: null, hasReceipt: false,
+  dateLabel: relativeDay('2026-09-02', now, lang), method: methodLabel('Transfer', lang), counterpartyName: null, counterpartyIban: null, valueDate: null,
+  descriptionRaw: 'SEPA Overboeking · S. JANSEN · boodschappen', unlinkedCommitmentLabel: null,
+});
+
 export function useTransaction(idOrHash: string | number) {
   const now = useClock();
   const lang = useSession((s) => s.lang);
@@ -64,6 +73,7 @@ export function useTransaction(idOrHash: string | number) {
       if (!raw) return null;
       const row = mapTxRow(raw, now, lang);
       const back = raw.commitmentId == null ? await unlinkedCommitment(db, raw.id) : null;
+      if (demo && state === 'settled') return { ...demoSettledPayment(row, now, lang), accountRoleLabel: t('current-account', lang), accountIbanMasked: raw.accountIbanMasked };
       return {
         ...row,
         initials: DETAIL_AVATAR_INITIALS[raw.merchantKey] ?? row.initials,

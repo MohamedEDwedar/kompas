@@ -144,6 +144,14 @@ export function alertCopy(kind: AlertKind, p: AlertPayload, lang: Lang): AlertCo
       return { title: c.paidAgain(str(p.label), dayNl(p.day), lang), body: t('share-it-again-from-that-bill-on', lang), ...none };
     case 'share_end_question':
       return { title: c.hasItEnded(str(p.label), lang), body: t('it-is-still-shared', lang), ...none };
+    // Settling up (src/sharing/settleUp.ts), in the words of the card on Plan → Shared. `owed`: another amount than was owed came in; `or`: a second member it can be from.
+    case 'settle_question': {
+      const name = str(p.name), other = p.owed != null, from = p.from ? str(p.from) : undefined;
+      const title = other ? c.cameInOwed(eurExact(p.cents, lang), name, eurExact(p.owed, lang), lang) : c.creditCameIn(eurExact(p.cents, lang), dayNl(p.day), lang);
+      return { title, body: c.payerAnd(from, other ? t('is-this-to-settle-up', lang) : c.isThisFrom(name, p.or ? str(p.or) : undefined, lang)), ...none };
+    }
+    case 'settle_recorded':
+      return { title: c.recordedAsSettled(eurExact(p.cents, lang), str(p.name), lang), body: t('it-came-from-the-account-you-confirmed-earlier', lang), ...none };
     case 'valid_until':
     case 'decide_after':
       return { title: trStored(kind, lang), body: '', ...none };

@@ -38,6 +38,7 @@ import { useComingUp } from '@/hooks/useAgenda';
 import type { ComingUpRow } from '@/hooks/agendaRows';
 import { useReconnect } from '@/hooks/useReconnect';
 import { paymentRoute } from '@/navigation/paymentRoute';
+import { kebab } from '@/lib/kebab';
 import { t } from '@/i18n';
 import { relativeDay, formatDay, amsterdamDay } from '@/lib/dates';
 import { daysBetween } from '@/lib/dateMath';
@@ -62,8 +63,7 @@ import {
 const SKY_PAD = { default: 44, beforeHeader: 12 } as const;
 const SKY_FALLBACK = 214;
 
-/** A demo state as its frame writes it: `sharedOwe` is `today-shared-owe`. */
-const kebab = (state: string) => state.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`);
+
 const whole = (cents: number, lang: Lang) => formatCents(cents, { lang, whole: true });
 function pairs<T>(xs: T[]): T[][] {
   const rows: T[][] = [];

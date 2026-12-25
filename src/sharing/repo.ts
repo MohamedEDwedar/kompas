@@ -134,6 +134,7 @@ export async function clearHousehold(db: Db, knownKeyGens = 0): Promise<void> {
   for (const t of TABLES) await db.run(sql.raw(`delete from ${t}`));
   await db.run(sql`delete from settings where key like 'share.%'`);
   await db.update(alerts).set({ acknowledgedAt: new Date().toISOString() }).where(and(inArray(alerts.kind, ['share_again_question', 'share_end_question']), isNull(alerts.acknowledgedAt))); // what they ask is about nobody now
+  await db.delete(alerts).where(inArray(alerts.kind, ['settle_question', 'settle_recorded'])); // they name who paid what, and there is nothing left to answer or take back
   for (const t of SHARED_TABLES) await db.update(t).set({ shareId: null });
   for (const k of [...Array.from({ length: gens }, (_, i) => secretKey.shareKey(i + 1)), secretKey.sharePrivate, ...tokenKeys]) {
     try { await secretStore().delete(k); } catch (e) { log.warn('share: key delete failed', String(e)); }

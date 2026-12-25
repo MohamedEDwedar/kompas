@@ -185,8 +185,8 @@ export const WRITE_AREAS = {
   shareSwitch: ['plan', 'sharing', 'transactions', 'receipts', 'lists', 'outbox'],
   // The split a category starts with; it shares nothing and changes no figure.
   shareDefaults: ['sharing'],
-  // A settle-up recorded by the member who received the money.
-  settleUp: ['plan', 'sharing', 'transactions'],
+  // A settle-up recorded or taken back by the member who received the money, or an answer about a payment between members; the Inbox asks the same.
+  settleUp: ['plan', 'sharing', 'transactions', 'alerts', 'outbox'],
   // One row's Private switch: the row's own screen refreshes (it sends nothing).
   setPrivate: ['plan', 'tasks', 'lists', 'receipts'],
 } as const satisfies Record<string, readonly DataArea[]>;

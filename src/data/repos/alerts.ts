@@ -130,6 +130,24 @@ export async function closeAlerts(db: Db, keys: string[], now: Date): Promise<vo
 export async function closeAndFreeAlerts(db: Db, keys: string[], now: Date): Promise<void> {
   if (keys.length) await db.update(alerts).set({ acknowledgedAt: now.toISOString(), dedupeKey: sql`${alerts.dedupeKey} || ':closed:' || ${alerts.id}` }).where(and(inArray(alerts.dedupeKey, keys), isNull(alerts.acknowledgedAt)));
 }
+/**
+ * Keeps the open rows of one kind to what is asked now: a new one is raised, an open one says what holds now, and one that is over is closed with its key free again. How many
+ * rows that changed. One read, and a write for each change.
+ */
+export async function keepOpenAlerts(db: Db, kind: string, drafts: AlertInsert[], now: Date): Promise<number> {
+  const open = await db.select({ key: alerts.dedupeKey, payload: alerts.payloadJson }).from(alerts).where(and(eq(alerts.kind, kind), isNull(alerts.acknowledgedAt)));
+  const over = open.filter((o) => !drafts.some((d) => d.dedupeKey === o.key)).map((o) => o.key);
+  await closeAndFreeAlerts(db, over, now);
+  let changed = over.length;
+  for (const d of drafts) {
+    const was = open.find((o) => o.key === d.dedupeKey), payload = JSON.stringify({ ...d.payload, route: d.route });
+    if (!was) changed += (await raiseAlert(db, d, now)) ? 1 : 0;
+    else if (was.payload !== payload) { await db.update(alerts).set({ payloadJson: payload }).where(eq(alerts.dedupeKey, d.dedupeKey)); changed++; }
+  }
+  return changed;
+}
+/** What this row said is taken back: it goes. */
+export const dropAlert = (db: Db, key: string): Promise<unknown> => db.delete(alerts).where(eq(alerts.dedupeKey, key));
 /** Marks a fixed cost's open rows read, but `keep`; how many. `starts`: what comes before the fixed cost's id in their keys, `<start><id>:…`. */
 async function closeOpenOfCost(db: Db, starts: string[], commitmentId: number, now: Date, keep = ''): Promise<number> {
   const mine = or(...starts.map((s) => and(gte(alerts.dedupeKey, `${s}${commitmentId}:`), lt(alerts.dedupeKey, `${s}${commitmentId};`))));

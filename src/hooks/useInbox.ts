@@ -6,6 +6,7 @@ import { alertCopy } from '@/services/alerts/copy';
 import type { AlertKind } from '@/services/alerts/types';
 import { ALERT_COPY, type AlertCopyEntry } from '@/data/demo/alertCopy';
 import { t } from '@/i18n';
+import { notFromMember } from '@/i18n/compose';
 import { log } from '@/lib/log';
 import { useClock } from '@/lib/clock';
 import { amsterdamDay, formatTime, relativeDay } from '@/lib/dates';
@@ -15,7 +16,7 @@ import { FORMATTED } from '@/lib/queryMeta';
 
 // Task 8b: a question alert answers in its row (the pay-later question's Yes / No; Jev everywhere's questions the same
 // way). `yes` is the answer the button gives (src/services/alerts/answers.ts).
-export type InboxActionKey = 'paylater-yes' | 'paylater-no' | 'yes' | 'no' | 'paid-now' | 'pay-later' | 'end-it' | 'wait' | 'update-amount' | 'stop-sharing' | 'keep';
+export type InboxActionKey = 'paylater-yes' | 'paylater-no' | 'yes' | 'no' | 'paid-now' | 'pay-later' | 'end-it' | 'wait' | 'update-amount' | 'stop-sharing' | 'keep' | 'not-from';
 export interface InboxAction { key: InboxActionKey; label: string; yes: boolean }
 
 export interface InboxAlertModel {
@@ -35,7 +36,7 @@ export interface InboxAlertModel {
 // stays under its filter once answered. Questions are the kinds of QUESTION_KINDS; Payments are the money-due kinds (the bol.com
 // "Outstanding ... due" row is liability_due); everything else is Recorded.
 export type InboxFilter = 'all' | 'payments' | 'recorded' | 'questions';
-export const QUESTION_KINDS: ReadonlySet<string> = new Set(['paylater_question', 'payment_method_question', 'invoice_match_question', 'refund_match_question', 'wish_match_question', 'commitment_missing', 'commitment_price_rise', 'share_again_question', 'share_end_question']);
+export const QUESTION_KINDS: ReadonlySet<string> = new Set(['paylater_question', 'payment_method_question', 'invoice_match_question', 'refund_match_question', 'wish_match_question', 'commitment_missing', 'commitment_price_rise', 'share_again_question', 'share_end_question', 'settle_question']);
 export const PAYMENT_KINDS: ReadonlySet<string> = new Set(['commitment_due', 'commitment_risk', 'liability_due', 'calendar_upcoming', 'contract_expiring', 'income_missing', 'payday_save', 'savings_not_moved']);
 export const inboxFilterOf = (a: { kind: string }): Exclude<InboxFilter, 'all'> => (QUESTION_KINDS.has(a.kind) ? 'questions' : PAYMENT_KINDS.has(a.kind) ? 'payments' : 'recorded');
 
@@ -48,8 +49,17 @@ const YES_NO_QUESTIONS: ReadonlySet<string> = new Set(['invoice_match_question',
 const namesCommitment = (a: AlertRow): boolean => {
   try { return typeof JSON.parse(a.payloadJson).commitmentId === 'number'; } catch { return false; }
 };
+const payloadOf = (a: AlertRow): Record<string, unknown> => { try { return JSON.parse(a.payloadJson) as Record<string, unknown>; } catch { return {}; } };
 export function actionsOf(a: AlertRow, lang: Lang): InboxAction[] {
+  // What the app recorded by itself can be taken back for as long as the row is there, also when it was read.
+  const no = (name: unknown): InboxAction => ({ key: 'not-from', label: notFromMember(String(name ?? ''), lang), yes: false });
+  if (a.kind === 'settle_recorded') return [no(payloadOf(a).name)];
   if (a.readAt != null) return [];
+  if (a.kind === 'settle_question') {
+    const p = payloadOf(a);
+    if (p.or != null) return []; // from which of two members: the card on Plan → Shared names both, and the row opens it
+    return [{ key: 'yes', label: t('yes', lang), yes: true }, p.owed != null ? { key: 'no', label: t('no', lang), yes: false } : no(p.name)];
+  }
   if (a.kind === 'commitment_price_rise') return [{ key: 'update-amount', label: t('update-amount', lang), yes: true }];
   if (a.kind === 'commitment_missing') return namesCommitment(a) ? [{ key: 'end-it', label: t('yes-end-it', lang), yes: true }, { key: 'wait', label: t('no-wait', lang), yes: false }] : [];
   if (a.kind === 'share_end_question') return [{ key: 'stop-sharing', label: t('stop-sharing', lang), yes: true }, { key: 'keep', label: t('keep', lang), yes: false }];
@@ -102,9 +112,9 @@ export function inboxRows(rows: AlertRow[], o: { now: Date; lang: Lang; demo: bo
   return rows
     .filter((a) => o.demo || inInbox(a, o.now))
     .map((a) => {
-      // The demo's "Added to your plan" line and the C10 frames' rows are composed from their payload, like real ones; the
+      // The demo's "Added to your plan" line and the rows of the C10 and C8 frames are composed from their payload, like real ones; the
       // other demo rows have their copy table and no buttons.
-      const demoQuestion = a.kind === 'commitment_missing' || a.kind === 'commitment_price_rise';
+      const demoQuestion = a.kind === 'commitment_missing' || a.kind === 'commitment_price_rise' || a.kind.startsWith('settle_') || a.kind.startsWith('share_');
       const real = !o.demo || demoQuestion || a.kind === 'new_recurring' || a.kind === 'budget_alert' ? realAlertCopy(a, o.lang) : undefined;
       const copy = o.demo && !real ? ALERT_COPY[a.dedupeKey] : undefined;
       const { title, body } = real ?? resolveCopy(copy, a, o.lang);
@@ -156,6 +166,6 @@ export function useInbox(filter: InboxFilter = 'all'): InboxList {
 export function markReadInCache(client: Pick<QueryClient, 'setQueriesData'>, id: number): void {
   client.setQueriesData<{ pages: InboxModelPage[]; pageParams: unknown[] }>({ queryKey: [qk.inbox] }, (old) => old && {
     ...old,
-    pages: old.pages.map((p) => ({ ...p, unread: p.unread.map((r) => (r.id === id ? { ...r, read: true, actions: [] } : r)) })),
+    pages: old.pages.map((p) => ({ ...p, unread: p.unread.map((r) => (r.id === id ? { ...r, read: true, actions: r.actions.filter((x) => r.kind === 'settle_recorded' && x.key === 'not-from') } : r)) })),
   });
 }

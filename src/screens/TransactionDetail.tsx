@@ -21,12 +21,14 @@ import { useSession } from '@/state/session';
 import { useOverlay } from '@/state/overlay';
 import { useTransaction } from '@/hooks/useTransaction';
 import { SharedSwitchRow } from '@/components/SharedSwitchRow';
+import { SettledCard } from '@/components/SettledCard';
+import { useSettling } from '@/hooks/useSettling';
 import { useReceipt } from '@/hooks/useReceipt';
 import { useMerchantCount } from '@/hooks/useMerchantCount';
 import { useClearReview } from '@/hooks/useClearReview';
 import { useStoreLink } from '@/hooks/useStoreLink';
 import { t, trStored } from '@/i18n';
-import { partOfFixedCost, receiptItems } from '@/i18n/compose';
+import { markSettledUpWith, partOfFixedCost, receiptItems } from '@/i18n/compose';
 import { formatDay } from '@/lib/dates';
 import { receiptSourceLabel } from '@/services/receipts/sourceLabel';
 import { useCandidateFromTransaction, useRelinkToCommitment, useUnlinkFromCommitment } from '@/hooks/usePlanWrites';
@@ -45,6 +47,7 @@ export function TransactionDetail({ id }: { id: string }) {
   const { data: tx } = useTransaction(id);
   useClearReview(tx);
   const frame = useSession((s) => (s.demo && (s.state === 'household' || s.state === 'split') ? `-${s.state}` : '')); // the demo's own frames; on a phone the switch is a part of the page
+  const settling = useSettling(tx ? Number(tx.id) : undefined);
   const { data: receipt } = useReceipt(tx?.receiptId);
   const { data: applyCount } = useMerchantCount(tx?.merchantKey ?? '', tx?.id ?? 0);
   // Winkels (stores spec §3.1): the name opens the store — a receipt or an order makes the payee a shop.
@@ -74,9 +77,10 @@ export function TransactionDetail({ id }: { id: string }) {
 
   const isCommitment = !!tx.commitmentLabel;
   const unlinkedLabel = !isCommitment && !demo ? tx.unlinkedCommitmentLabel ?? null : null;
+  const settled = settling.settled; // it stands for a settle-up: in no figure, so it has no category, no receipt and nothing to mark
 
   return (
-    <View testID={`screen-${isCommitment ? 'tx-detail-commit' : `tx-detail${frame}`}`} style={{ flex: 1, backgroundColor: color.paper }}>
+    <View testID={`screen-${settled ? 'tx-detail-settled' : isCommitment ? 'tx-detail-commit' : `tx-detail${frame}`}`} style={{ flex: 1, backgroundColor: color.paper }}>
       <ScreenHeader back={back} />
       <ScrollView contentContainerStyle={{ paddingHorizontal: space.screen, paddingBottom: 24 }}>
         {/* prototype/parts/4b-extra-screens.html:96,114 (commitment, pending) and 2-shell.html:151 (plain)
@@ -111,12 +115,15 @@ export function TransactionDetail({ id }: { id: string }) {
           </Card>
         )}
 
+        {settled && <SettledCard name={settled.name} received={settled.received} onTakeBack={settling.takeBack} />}
+
         {/* The Shared switch (Clarity C8): of a debit. That of a fixed cost has it on the cost's own page, except while it is still shared by itself (canShare). */}
-        {tx.amountCents < 0 && <SharedSwitchRow target={{ kind: 'transaction', id: Number(tx.id) }} label={tx.name} />}
+        {tx.amountCents < 0 && !settled && <SharedSwitchRow target={{ kind: 'transaction', id: Number(tx.id) }} label={tx.name} />}
 
         {/* prototype/parts/4b-extra-screens.html:102 (commitment) and :128 (pending) both have a
             Categorie section — only the plain variant is missing one from the code below; the
             (the pending-purchase frame is gone: an order e-mail is a receipt). */}
+        {!settled && <>
         <SectionHeader title={t('category', lang)} link={{ label: t('change', lang), onPress: () => openSheet('category', { txId: tx.id, merchant: tx.name, selectedKey: tx.categoryKey ?? undefined, applyCount: applyCount ?? 0 }) }} />
         {tx.categoryKey && (
           <View style={{ flexDirection: 'row' }}>
@@ -145,19 +152,21 @@ export function TransactionDetail({ id }: { id: string }) {
               <Button label={t('link-receipt', lang)} variant="secondary" onPress={() => openSheet('link-receipt', { transactionId: tx.id, ...(tx.valueDate ? { aroundDate: tx.valueDate, aroundDay: formatDay(tx.valueDate, 'en') } : {}) })} />
             )}
           </>
+        </>}
 
         <>
           <SectionHeader title={t('bank-description', lang)} />
           <CopyBlock text={tx.descriptionRaw} />
         </>
 
-        {!isCommitment ? (
+        {!isCommitment && !settled ? (
           // prototype/parts/2-shell.html:171-174 (plain) has these two text links; s-tx-detail-commit
           // (prototype/parts/4b-extra-screens.html:92-108) ends right after the bank description — a
           // commitment is already a confirmed fixed cost, so there's nothing left to "mark as".
           <View style={{ marginTop: 32, gap: 4 }}>
             <Button label={t('mark-as-fixed-cost', lang)} variant="text" padding={0} onPress={() => markAs(tx.id, 'commitment')} />
             <Button label={t('mark-as-income', lang)} variant="text" padding={0} onPress={() => markAs(tx.id, 'income')} />
+            {settling.offers.map((o) => <Button key={o.shareId} label={markSettledUpWith(o.name, lang)} variant="text" padding={0} onPress={() => settling.mark(o.shareId)} />)}
           </View>
         ) : null}
       </ScrollView>

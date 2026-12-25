@@ -1,5 +1,6 @@
-import { eq } from 'drizzle-orm';
+import { eq, sql } from 'drizzle-orm';
 import type { Db } from '@/data/db';
+import { dropAlert, keepOpenAlerts, raiseAlert } from '@/data/repos/alerts';
 import { deleteCommitment, deleteIncomeSource, linkRecurringTransactions } from '@/data/repos/planWrite';
 import { allowSettleRow, forgetPayer, keepPlanned, knownPayers, listSettleCredits, paidPairs, paymentsInPlan, receivedPairs, refuseSettleRow, setSettleRow, type PlannedPayment, type SettlePair } from '@/data/repos/settleRows';
 import { endExpiredSplits, followEndedCosts } from '@/data/repos/sharedCosts';
@@ -10,7 +11,7 @@ import { MATCH_WINDOW_DAYS } from '@/match/receipt';
 import { noDebtRule } from './debt';
 import { recordLocalChange } from './record';
 import { getHousehold } from './repo';
-import { balanceEntries, balanceInput, buildBalance, LOOK_BACK_DAYS, type BalanceEntry } from './settle';
+import { balanceEntries, balanceInput, buildBalance, loadBalance, LOOK_BACK_DAYS, type BalanceEntry } from './settle';
 import { withShareLock } from './sync';
 
 // Settling up (C8, P-2, P-4): which bank row a settle-up is, on both phones, and the one case in which the app records one by itself. A row that is
@@ -18,8 +19,6 @@ import { withShareLock } from './sync';
 // Only the member who received the money records it. The first time the app asks; the account it came from is then known, and a payment from there of
 // exactly what is owed is recorded by itself. The balance moves when a settle-up is recorded, never when a row is linked.
 
-/** The app records a payment without asking only when it can say so in the Inbox (E-10). The text comes with C8's Task 14, and this constant goes with it. */
-const RECORDS_BY_ITSELF = false;
 
 export interface Settled {
   linked: number;
@@ -29,20 +28,41 @@ export interface Settled {
   said?: number;
 }
 /**
- * After a sync, an import and an opened file: finds the credit of each settle-up received here, records what came in from a known account, and
- * finds my own debit of each settle-up I paid. A shared cost of mine that has run out stops being shared (repos/sharedCosts.ts). Idempotent. One select without a household.
+ * After a sync, an import and an opened file: finds the credit of each settle-up received here, records what came in from a known account (and says so in the Inbox), and
+ * finds my own debit of each settle-up I paid. What is left to the owner is asked in the Inbox. A shared cost of mine that has run out stops being shared (repos/sharedCosts.ts).
+ * Idempotent. One select without a household.
  */
-export const settleStep = (db: Db, now: Date, byItself = RECORDS_BY_ITSELF): Promise<Settled> => withShareLock(async () => {
+export const settleStep = (db: Db, now: Date): Promise<Settled> => withShareLock(async () => {
   const h = await getHousehold(db);
   if (!h) return { linked: 0 };
   await linkRecurringTransactions(db); // first: the debits that this sync or import brought are not a cost's yet, and one that was paid would look unpaid (I-1)
   const double = await followPayments(db, now); // what the app filed or linked since: counted as waiting, not only found when a file is made
   const costs = await endExpiredSplits(db, now);
-  const ended = double + costs.ended, said = costs.said + (await followEndedCosts(db, now));
-  let linked = await matchReceived(db, h.myMemberId);
-  while (byItself && (await recordKnown(db, now))) linked++; // one at a time: with three members a payment can move what another one owes
-  return { linked: linked + (await matchPaid(db, h.myMemberId)), ...(ended && { ended }), ...(said && { said }) };
+  const ended = double + costs.ended;
+  let said = costs.said + (await followEndedCosts(db, now)), linked = await matchReceived(db, h.myMemberId);
+  while (await recordKnown(db, now)) { linked++; said++; } // one at a time: with three members a payment can move what another one owes
+  linked += await matchPaid(db, h.myMemberId);
+  said += await askAboutPayments(db, now);
+  return { linked, ...(ended && { ended }), ...(said && { said }) };
 });
+
+/**
+ * The questions of Plan → Shared about money that came in, in the Inbox as well: one row for each payment, which goes when it is answered on either page, recorded by hand, or
+ * when nothing is owed any more. How many rows that changed.
+ */
+export async function askAboutPayments(db: Db, now: Date): Promise<number> {
+  const v = await loadBalance(db, now);
+  if (!v) return 0;
+  const name = (id: string) => v.members.find((m) => m.id === id)?.name ?? '';
+  const asked = v.proposals.filter((p, n, all) => all.findIndex((x) => x.transactionId === p.transactionId) === n);
+  return keepOpenAlerts(db, 'settle_question', asked.map((p) => {
+    const owed = v.rows.find((r) => r.memberId === p.memberId)?.cents ?? 0;
+    return {
+      kind: 'settle_question', dedupeKey: `settle_question:${p.transactionId}`, severity: 'info', scheduleAt: null, route: '/plan/shared',
+      payload: { transactionId: p.transactionId, memberId: p.memberId, name: name(p.memberId), cents: p.amountCents, day: p.day, from: p.from ?? null, ...(owed !== p.amountCents && { owed }), ...(p.or && { or: name(p.or) }) },
+    };
+  }), now);
+}
 
 /** The credit of the same amount within MATCH_WINDOW_DAYS: from the member's own account first, then one that nobody's account is known for, then another member's (two can share one). The nearest of each. */
 async function matchReceived(db: Db, me: string): Promise<number> {
@@ -84,7 +104,10 @@ async function recordKnown(db: Db, now: Date): Promise<boolean> {
     if (!c || second || c.bookingDate < since) continue;
     if (rows.some((o) => o !== r && o.cents === r.cents && !known.has(o.memberId))) continue;
     if (i.settlements.some((s) => s.fromId === r.memberId && s.toId === i.me && s.transactionId == null && s.amountCents === r.cents && s.day >= from)) continue;
-    await setSettleRow(db, await insertSettlement(db, { fromId: r.memberId, toId: i.me, amountCents: r.cents, day: c.bookingDate }, now), c.id);
+    const id = await insertSettlement(db, { fromId: r.memberId, toId: i.me, amountCents: r.cents, day: c.bookingDate }, now);
+    await setSettleRow(db, id, c.id);
+    const [{ shareId }] = await db.select({ shareId: shareSettlements.shareId }).from(shareSettlements).where(eq(shareSettlements.id, id));
+    await raiseAlert(db, { kind: 'settle_recorded', dedupeKey: `settle_recorded:${shareId}`, severity: 'info', payload: { shareId, name: r.name, cents: r.cents, day: c.bookingDate }, scheduleAt: null, route: '/plan/shared' }, now);
     return true;
   }
   return false;
@@ -159,6 +182,7 @@ export const undoSettlement = (db: Db, shareId: string, now: Date): Promise<bool
   }
   await recordLocalChange(db, 'settle', s.id, 'deleted', now); // before the delete: the link is found by the local id
   await db.delete(shareSettlements).where(eq(shareSettlements.id, s.id));
+  await dropAlert(db, `settle_recorded:${shareId}`);
   return true;
 });
 
@@ -172,7 +196,24 @@ export const notASettlement = (db: Db, transactionId: number): Promise<boolean> 
   return true;
 });
 
-/** The settle-ups of mine that this debit may have paid and that have no row yet: its page asks "This settled up with Sara". */
+export interface Settling {
+  /** The settle-up this row stands for: with whom, and whether the money came in here. */
+  settled: { shareId: string; name: string; received: boolean } | null;
+  /** The settle-ups of mine that this debit may have paid and that have no row yet: "Mark as settled up with Sara". */
+  offers: { shareId: string; name: string }[];
+}
+/** For the page of a payment. One select without a household. */
+export async function settlingOf(db: Db, transactionId: number): Promise<Settling> {
+  const h = await getHousehold(db);
+  if (!h) return { settled: null, offers: [] };
+  const [s] = await db.select({ shareId: shareSettlements.shareId, toId: shareSettlements.toId, name: shareMembers.name }).from(shareSettlements)
+    .leftJoin(shareMembers, sql`${shareMembers.id} = case when ${shareSettlements.toId} = ${h.myMemberId} then ${shareSettlements.fromId} else ${shareSettlements.toId} end`)
+    .where(eq(shareSettlements.transactionId, transactionId));
+  if (s?.shareId) return { settled: { shareId: s.shareId, name: s.name ?? '', received: s.toId === h.myMemberId }, offers: [] };
+  return { settled: null, offers: await settlementsFor(db, transactionId) };
+}
+
+/** The settle-ups of mine that this debit may have paid and that have no row yet. */
 export async function settlementsFor(db: Db, transactionId: number): Promise<{ shareId: string; memberId: string; name: string }[]> {
   const h = await getHousehold(db);
   if (!h) return [];

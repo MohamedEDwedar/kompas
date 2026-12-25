@@ -1,17 +1,16 @@
-import { useRef } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { getDb, type Db } from '@/data/db';
+import { getDb } from '@/data/db';
 import { DEMO_ASKED } from '@/data/demo/household';
 import { paymentsInPlan, type PlannedPayment } from '@/data/repos/settleRows';
 import { recordSettlement } from '@/data/repos/split';
 import { t } from '@/i18n';
 import { getClock } from '@/lib/clock';
-import { log } from '@/lib/log';
 import { useOverlay } from '@/state/overlay';
 import { useSession } from '@/state/session';
 import { loadBalance, rowsAfter, type BalanceView, type Proposal } from '@/sharing/settle';
-import { keepInPlan, notASettlement, settleByHand, settlesUp, undoSettlement, type ByHand } from '@/sharing/settleUp';
+import { askAboutPayments, keepInPlan, notASettlement, settleByHand, settlesUp, undoSettlement, type ByHand } from '@/sharing/settleUp';
 import { invalidate, qk } from './queryKeys';
+import { useAnswer } from './useAnswer';
 import { useBalance } from './useBalance';
 import { balanceText } from './useBalanceLine';
 
@@ -39,6 +38,7 @@ export function useSettleByHand(): (s: ByHand) => Promise<{ said: string; again?
       if (demo) return { said: t('transfer-recorded', lang) };
       const db = getDb(), now = getClock()();
       const done = await settleByHand(db, s, now);
+      await askAboutPayments(db, now);
       if (done === 'changed') return { said: balanceText(await loadBalance(db, now), lang), again: true };
       return { said: t(done === 'already' ? 'this-payment-is-recorded-already' : 'transfer-recorded', lang) };
     },
@@ -48,28 +48,19 @@ export function useSettleByHand(): (s: ByHand) => Promise<{ said: string; again?
 }
 
 export function useSharingSplit() {
-  const client = useQueryClient();
+  const write = useAnswer();
   const demo = useSession((s) => s.demo);
   const lang = useSession((s) => s.lang);
   const showToast = useOverlay((s) => s.showToast);
   const { data: view, isPending } = useBalance();
   const { data: planned, isPending: plannedPending } = usePlannedPayments();
-  const busy = useRef(false); // set at once: a second tap comes before the next render
 
-  /** One answer at a time. `run` gives the message, or nothing: then it is what the balance is now. `demoRows`: what the demo says instead. */
-  async function answer(run: (db: Db, now: Date) => Promise<string | void>, demoRows: () => { rows: BalanceView['rows'] } | string) {
-    if (busy.current || !view) return;
-    if (demo) { const d = demoRows(); return showToast(typeof d === 'string' ? d : balanceText(d, lang)); }
-    busy.current = true;
-    try {
-      const db = getDb(), now = getClock()();
-      const said = await run(db, now);
-      await invalidate(client, 'settleUp');
-      showToast(said ?? balanceText(await loadBalance(db, now), lang));
-    } catch (e) {
-      log.warn('share: answer failed', { error: e instanceof Error ? e.name : 'error' });
-      showToast(t('couldn-t-save-try-again', lang));
-    } finally { busy.current = false; }
+  /** `demoSays`: the rows the demo's balance would have then, or its message. Nothing is written there. */
+  async function answer(run: Parameters<typeof write>[0], demoSays: () => { rows: BalanceView['rows'] } | string) {
+    if (!view) return;
+    if (!demo) return write(run);
+    const d = demoSays();
+    showToast(typeof d === 'string' ? d : balanceText(d, lang));
   }
   const after = (memberId: string, cents: number) => ({ rows: rowsAfter(view!, memberId, cents) });
 

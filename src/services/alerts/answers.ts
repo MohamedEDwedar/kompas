@@ -1,9 +1,13 @@
 import { and, eq, gte, lt } from 'drizzle-orm';
 import type { Db } from '@/data/db';
-import { commitments, transactions } from '@/data/schema';
+import { alerts, commitments, transactions } from '@/data/schema';
+import { dropAlert } from '@/data/repos/alerts';
 import { deactivateCommitment, setCommitmentAmount } from '@/data/repos/planWrite';
 import { closeQuestion, openQuestion, type OpenQuestion } from '@/data/repos/questions';
 import { keepShared, leaveEnded, shareAgain, stopEnded } from '@/data/repos/sharedCosts';
+import { recordSettlement } from '@/data/repos/split';
+import { getHousehold } from '@/sharing/repo';
+import { askAboutPayments, notASettlement, undoSettlement } from '@/sharing/settleUp';
 import { answerInvoiceQuestion, answerRefundQuestion } from '@/integrations/mail/match';
 import { answerWishQuestion } from '@/services/sync/steps/matchWishes';
 import { aliveSince } from './context';
@@ -12,7 +16,7 @@ import type { AlertKind } from './types';
 // The Inbox's question rows (Jev everywhere) answer in the row itself: `yes` is the answer the pressed button gives. Each kind
 // carries out its own answer and marks the row read; an answered row, or another kind's id, does nothing. The pay-later and
 // payment-method questions are gone (C1 decision 7.2): stored rows render read-only, and a repair settles an open pay-later one.
-export const QUESTION_KINDS: readonly AlertKind[] = ['invoice_match_question', 'refund_match_question', 'wish_match_question', 'commitment_missing', 'commitment_price_rise', 'share_again_question', 'share_end_question'];
+export const QUESTION_KINDS: readonly AlertKind[] = ['invoice_match_question', 'refund_match_question', 'wish_match_question', 'commitment_missing', 'commitment_price_rise', 'share_again_question', 'share_end_question', 'settle_question'];
 
 /**
  * "Netflix did not come through. Cancelled?": Yes ends the fixed cost (its history and links stay); No keeps it, for this
@@ -53,9 +57,40 @@ async function answerShareEnd(db: Db, q: OpenQuestion, stop: boolean, now: Date)
   await closeQuestion(db, q, stop, now);
 }
 
-export async function answerQuestion(db: Db, alertId: number, yes: boolean, now: Date): Promise<void> {
+/** "€ 86,40 came in on 12 Sep. Is this from Sara?": Yes records it as it came in, No never asks about it again (the card on Plan → Shared does the same). */
+async function answerSettle(db: Db, q: OpenQuestion, yes: boolean, now: Date): Promise<Said> {
+  const { transactionId, memberId, cents, day } = q.payload;
+  const me = (await getHousehold(db))?.myMemberId;
+  if (!me || typeof transactionId !== 'number' || typeof memberId !== 'string') { await closeQuestion(db, q, yes, now); return undefined; }
+  const taken = yes && (await recordSettlement(db, { fromId: memberId, toId: me, amountCents: Number(cents), day: String(day), transactionId }, now)) == null;
+  if (!yes) await notASettlement(db, transactionId);
+  await closeQuestion(db, q, yes, now);
+  await askAboutPayments(db, now);
+  return taken ? 'already' : 'balance';
+}
+
+/** "€ 45,00 from Sara recorded as settled": "Not from Sara" takes it back, however long ago the row was read. */
+async function takeBackRecorded(db: Db, alertId: number, now: Date): Promise<Said> {
+  const [a] = await db.select({ key: alerts.dedupeKey }).from(alerts).where(and(eq(alerts.id, alertId), eq(alerts.kind, 'settle_recorded')));
+  if (!a) return undefined;
+  await undoSettlement(db, a.key.slice('settle_recorded:'.length), now);
+  await dropAlert(db, a.key); // also when it was gone already
+  await askAboutPayments(db, now);
+  return 'balance';
+}
+
+/** What to say after an answer: the balance as it is then, that the payment was recorded already, or that it is saved. Nothing for the answers whose row says enough. */
+export type Said = 'balance' | 'already' | 'saved' | 'stopped' | undefined;
+
+export async function answerQuestion(db: Db, alertId: number, yes: boolean, now: Date): Promise<Said> {
   const q = await openQuestion(db, alertId, QUESTION_KINDS);
-  if (!q) return;
+  if (!q) return takeBackRecorded(db, alertId, now);
+  if (q.kind === 'settle_question') return answerSettle(db, q, yes, now);
+  await answerOther(db, q, yes, now);
+  return q.kind === 'share_end_question' ? (yes ? 'stopped' : 'saved') : q.kind === 'share_again_question' && yes ? 'saved' : undefined;
+}
+
+async function answerOther(db: Db, q: OpenQuestion, yes: boolean, now: Date): Promise<void> {
   switch (q.kind as AlertKind) {
     case 'invoice_match_question':
       return answerInvoiceQuestion(db, q, yes, now);

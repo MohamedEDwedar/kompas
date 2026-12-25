@@ -1,4 +1,4 @@
-import { memo, useCallback, useMemo, useState } from 'react';
+import { memo, useCallback, useMemo, useRef, useState } from 'react';
 import { Redirect, useLocalSearchParams, useRouter, type Href } from 'expo-router';
 import { goBack } from '@/navigation/goBack';
 import { resolveLegacy } from '@/navigation/legacyRoutes';
@@ -16,7 +16,9 @@ import { useOverlay } from '@/state/overlay';
 import { useInbox, type InboxAlertModel, type InboxFilter } from '@/hooks/useInbox';
 import { t } from '@/i18n';
 import { mutedUntil } from '@/i18n/compose';
+import { DEMO_ANSWERS } from '@/data/demo/household';
 import { formatTime } from '@/lib/dates';
+import { kebab } from '@/lib/kebab';
 import { log } from '@/lib/log';
 import { useAcknowledgeAlert, useAnswerQuestion, useMuteNotifications } from '@/hooks/useAlertWrites';
 import type { AlertRowAction } from '@/components/AlertRow';
@@ -36,9 +38,10 @@ interface RowHandlers {
 // the screen's data (useMemo), so only the pressed row's own change re-renders it.
 const InboxRow = memo(function InboxRow({ a, index, count, h }: { a: InboxAlertModel; index: number; count: number; h: RowHandlers }) {
   // A question row (Task 8b) is answered by its buttons only, so a stray tap never files it unanswered.
-  const pressable = !a.actions.length && (a.link || a.toast || (!h.demo && !a.read)) ? () => h.press(a) : undefined;
+  const quiet = a.kind === 'settle_recorded'; // it said something; its link only takes that back
+  const pressable = (quiet || !a.actions.length) && (a.link || a.toast || (!h.demo && !a.read)) ? () => h.press(a) : undefined;
   // Task 8b: a question's buttons answer it (which also files it under "Eerder").
-  const actions: AlertRowAction[] | undefined = a.actions.length ? a.actions.map((x) => ({ label: x.label, testID: `alert-${a.id}-${x.key}`, onPress: () => h.answer(a, x.yes) })) : undefined;
+  const actions: AlertRowAction[] | undefined = a.actions.length ? a.actions.map((x) => ({ label: x.label, testID: `alert-${a.id}-${x.key}`, onPress: () => h.answer(a, x.yes), quiet })) : undefined;
   return (
     <ListSlice index={index} count={count} autoHeight>
       <AlertRow title={a.title} sub={a.body} time={a.time} tone={a.tone} read={a.read && !a.link} onPress={pressable} onLongPress={h.longPress} actions={actions} />
@@ -72,6 +75,7 @@ export function Inbox() {
   const { mutateAsync: ackAsync } = ack;
   const { mutateAsync: muteAsync } = mute;
   const { mutateAsync: answerAsync } = answer;
+  const busy = useRef(new Set<number>());
   const h = useMemo<RowHandlers>(() => {
     const failed = (what: string) => (e: unknown) => { log.error(`inbox.${what} failed`, String(e)); showToast(t('couldn-t-save-try-again', lang)); };
     return {
@@ -83,7 +87,14 @@ export function Inbox() {
       },
       // §5.22: long-press mutes non-critical notifications for 24 hours.
       longPress: demo ? undefined : () => { muteAsync().then((until) => showToast(mutedUntil(formatTime(until, lang), lang)), failed('mute')); },
-      answer: (row, yes) => { answerAsync({ alertId: row.id, yes }).catch(failed('answer')); },
+      answer: (row, yes) => {
+        const say = (text: string | null | undefined) => { if (text) showToast(text); };
+        const demoSays = demo ? DEMO_ANSWERS[row.kind] : undefined;
+        if (demoSays) return say(demoSays(yes, lang));
+        if (busy.current.has(row.id)) return; // a second tap while the first is still at work
+        busy.current.add(row.id);
+        answerAsync({ alertId: row.id, yes }).then(say, failed('answer')).finally(() => busy.current.delete(row.id));
+      },
     };
   }, [demo, lang, router, showToast, ackAsync, muteAsync, answerAsync]);
 
@@ -108,7 +119,7 @@ export function Inbox() {
   if (tab === 'mail') return <Redirect href="/settings/sources/email" />;
 
   return (
-    <View testID={state ? `screen-inbox-${state}` : 'screen-inbox'} style={{ flex: 1, backgroundColor: color.paper }}>
+    <View testID={state ? `screen-inbox-${kebab(state)}` : 'screen-inbox'} style={{ flex: 1, backgroundColor: color.paper }}>
       <ScreenHeader back={{ label: t('back', lang), onPress: () => goBack(router, '/') }} />
       <SectionList<InboxAlertModel, InboxSection>
         testID="inbox-list"

@@ -1,5 +1,9 @@
+import { t } from '@/i18n';
+import { owesYouAmount } from '@/i18n/compose';
 import { CATEGORY_KEY } from '@/lib/categoryKeys';
+import { sourceCents } from '@/lib/money';
 import type { BalanceEntry, BalanceView } from '@/sharing/settle';
+import type { Lang } from '@/state/session';
 import type { PlannedPayment } from '../repos/settleRows';
 
 // The demo household's money (Clarity C8, prototype/parts/7b-extra-js.html): Mohamed is this phone, Sara the partner, payday 24, and Sara owes € 86,40.
@@ -32,3 +36,12 @@ export function demoBalance(state: string | null): BalanceView {
     proposals: state === 'proposal' ? [{ ...cameIn, amountCents: SARA_OWES, keeps: true }] : state === 'proposalOther' ? [{ ...cameIn, amountCents: 10000 }] : [],
   };
 }
+
+const owes = (cents: number, lang: Lang) => owesYouAmount('Sara', sourceCents(cents), lang);
+/** What the demo's Inbox says after an answer in the frames inbox-settled and inbox-share-ended, by the row's kind; null: nothing. */
+export const DEMO_ANSWERS: Record<string, (yes: boolean, lang: Lang) => string | null> = {
+  settle_question: (yes, lang) => (yes ? t('you-re-even', lang) : owes(SARA_OWES, lang)),
+  settle_recorded: (_yes, lang) => owes(SARA_OWES + 4500, lang),
+  share_again_question: (yes, lang) => (yes ? t('saved', lang) : null),
+  share_end_question: (yes, lang) => t(yes ? 'sharing-stopped' : 'saved', lang),
+};
