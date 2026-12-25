@@ -13,7 +13,8 @@ import { qk } from './queryKeys';
 
 /** One row of Plan → Due. `target`: where it opens (paymentRoute). */
 export interface DueRowModel { id: string; kind: PaymentSource; title: string; dateLabel: string; amountText: string | null; certainty: 'certain' | 'likely'; certaintyLabel: string; leftAfterText: string | null; short: boolean; target: PaymentTarget }
-export interface DueModel { rows: DueRowModel[]; totalCents: number; periodDueCents: number; hasBalance: boolean }
+/** `leftCents`: only the demo's short frame has it (the negative Today's Left to spend); otherwise the screen shows Today's own. */
+export interface DueModel { rows: DueRowModel[]; totalCents: number; periodDueCents: number; hasBalance: boolean; leftCents?: number }
 
 export function buildDue(i: { items: DueItem[]; cycleEnd: string; lang: Lang; hasBalance: boolean }): DueModel {
   const rows = i.items.map((d): DueRowModel => {

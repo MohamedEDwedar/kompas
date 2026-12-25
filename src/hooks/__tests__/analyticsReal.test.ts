@@ -160,4 +160,17 @@ describe('Q3: the Plan hub fixed-cost total', () => {
     expect(hub(false)).toContain('2');
     expect(hub(true)).toContain('1,500'); // the demo keeps its own sum of every active row but the yearly ones (Clarity C6)
   });
+
+  test('a quarterly or yearly cost counts what it sets aside: the owner\'s own amount, else its share of a month', async () => {
+    const { db, commitment } = await setup();
+    await commitment('Huur', 100000, 'monthly', 1, 'wonen');
+    await commitment('Verzekering', 120000, 'yearly', 15, 'verzekeringen', { dueMonth: 3, reserveCents: 5000 }); // 50 a month, not 100
+    await commitment('Water', 9000, 'quarterly', 5, 'wonen', { dueMonth: 2 }); // 30 a month
+    await commitment('Heffing', 6000, 'quarterly', 5, 'wonen', { dueMonth: 2, reserveCents: 0 }); // nothing set aside
+    const hub = buildPlanHub({
+      state: null, now: DEMO_NOW, lang: 'en', demo: false, payday: 24, incomeCents: 0, incomeSourceCount: 0, commitments: (await listCommitments(db)).filter((c) => c.active),
+      goals: [], wishlist: [], liabilitiesCents: 0, budgetsTotalCents: 0,
+    } as unknown as Parameters<typeof buildPlanHub>[0]);
+    expect(hub.rows.find((r) => r.key === 'fixed')!.value).toBe('€1,080 per month, 4 items');
+  });
 });

@@ -24,6 +24,8 @@ export interface CommitmentRow {
   confirmed: boolean;
   cadence: 'monthly' | 'quarterly' | 'yearly';
   categoryKey: string;
+  /** The owner's own monthly reserve of a quarterly or yearly cost; null: derived from the amount (engine/budget.ts reserveOf). */
+  reserveCents?: number | null;
 }
 
 /**

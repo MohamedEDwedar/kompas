@@ -21,10 +21,10 @@ export interface AgendaRow {
 }
 export interface AgendaSection { key: string; title: string; rows: AgendaRow[] }
 
-/** One line of Today's Coming up. `certainty` is a payment's only; `target` opens it (paymentRoute), `taskId` an appointment or a to-do. */
-export interface ComingUpRow { key: string; title: string; dateLabel: string; time: string | null; amountText: string | null; certainty: 'certain' | 'likely' | null; target?: PaymentTarget; taskId?: number }
+/** One line of Today's Coming up. `certainty` is a payment's only; `target` opens it (paymentRoute), `taskId` an appointment or a to-do; `notice`: the day is a notice deadline. */
+export interface ComingUpRow { key: string; title: string; dateLabel: string; time: string | null; amountText: string | null; certainty: 'certain' | 'likely' | null; notice?: true; target?: PaymentTarget; taskId?: number }
 /** What such a line is made from. */
-export type ComingUpItem = Pick<AgendaItem, 'key' | 'title' | 'day' | 'time' | 'amountCents' | 'certain' | 'target' | 'taskId'>;
+export type ComingUpItem = Pick<AgendaItem, 'key' | 'title' | 'day' | 'time' | 'amountCents' | 'certain' | 'target' | 'taskId'> & Partial<Pick<AgendaItem, 'sourceKind'>>;
 
 const SOURCE_LABEL: Record<PaymentSource, string> = { fixed_cost: 'fixed-cost', outstanding: 'outstanding', contract_notice: 'notice-deadline', yearly_cost: 'yearly-cost' };
 const CHIP_LABEL = { urgent: 'urgent', check: 'is-this-right', changed: 'changed', cancelled: 'cancelled' } as const;

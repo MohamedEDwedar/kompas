@@ -19,11 +19,11 @@ import { qk } from './queryKeys';
 import { FORMATTED } from '@/lib/queryMeta';
 
 // C2's final hub order. The empty hub shows only EMPTY_HUB_KEYS (Plan.tsx).
-export type PlanRowKey = 'income' | 'fixed' | 'provisions' | 'liabilities' | 'budgets' | 'goals' | 'health' | 'shared' | 'wishlist';
+export type PlanRowKey = 'left' | 'due' | 'income' | 'fixed' | 'provisions' | 'liabilities' | 'budgets' | 'goals' | 'savings' | 'health' | 'shared' | 'wishlist';
 export const EMPTY_HUB_KEYS: PlanRowKey[] = ['income', 'fixed', 'provisions', 'goals', 'budgets'];
 
 export interface PlanHubModel {
-  rows: { key: PlanRowKey; label: string; icon: IconName; colorKey: string; value: string; route: string }[];
+  rows: { key: PlanRowKey; label: string; icon: IconName; colorKey: string; value: string; route: string | null }[];
   empty: boolean;
 }
 
