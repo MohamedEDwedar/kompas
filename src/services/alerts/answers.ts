@@ -6,6 +6,7 @@ import { deactivateCommitment, setCommitmentAmount } from '@/data/repos/planWrit
 import { closeQuestion, openQuestion, type OpenQuestion } from '@/data/repos/questions';
 import { keepShared, leaveEnded, shareAgain, stopEnded } from '@/data/repos/sharedCosts';
 import { recordSettlement } from '@/data/repos/split';
+import { forgetTwin, shareBoth } from '@/data/repos/twinCosts';
 import { getHousehold } from '@/sharing/repo';
 import { askAboutPayments, notASettlement, undoSettlement } from '@/sharing/settleUp';
 import { answerInvoiceQuestion, answerRefundQuestion } from '@/integrations/mail/match';
@@ -16,7 +17,7 @@ import type { AlertKind } from './types';
 // The Inbox's question rows (Jev everywhere) answer in the row itself: `yes` is the answer the pressed button gives. Each kind
 // carries out its own answer and marks the row read; an answered row, or another kind's id, does nothing. The pay-later and
 // payment-method questions are gone (C1 decision 7.2): stored rows render read-only, and a repair settles an open pay-later one.
-export const QUESTION_KINDS: readonly AlertKind[] = ['invoice_match_question', 'refund_match_question', 'wish_match_question', 'commitment_missing', 'commitment_price_rise', 'share_again_question', 'share_end_question', 'settle_question'];
+export const QUESTION_KINDS: readonly AlertKind[] = ['invoice_match_question', 'refund_match_question', 'wish_match_question', 'commitment_missing', 'commitment_price_rise', 'share_again_question', 'share_end_question', 'share_twice_question', 'settle_question'];
 
 /**
  * "Netflix did not come through. Cancelled?": Yes ends the fixed cost (its history and links stay); No keeps it, for this
@@ -57,6 +58,12 @@ async function answerShareEnd(db: Db, q: OpenQuestion, stop: boolean, now: Date)
   await closeQuestion(db, q, stop, now);
 }
 
+/** "Sara shares Rent already. Yours is not shared any more. Are they two costs?": Yes shares mine again as it was, No leaves it unshared. */
+async function answerShareTwice(db: Db, q: OpenQuestion, yes: boolean, now: Date): Promise<void> {
+  const { commitmentId: id } = q.payload;
+  if (typeof id === 'number') await (yes ? shareBoth(db, id, now) : forgetTwin(db, id, now));
+  await closeQuestion(db, q, yes, now);
+}
 /** "€ 86,40 came in on 12 Sep. Is this from Sara?": Yes records it as it came in, No never asks about it again (the card on Plan → Shared does the same). */
 async function answerSettle(db: Db, q: OpenQuestion, yes: boolean, now: Date): Promise<Said> {
   const { transactionId, memberId, cents, day } = q.payload;
@@ -87,7 +94,7 @@ export async function answerQuestion(db: Db, alertId: number, yes: boolean, now:
   if (!q) return takeBackRecorded(db, alertId, now);
   if (q.kind === 'settle_question') return answerSettle(db, q, yes, now);
   await answerOther(db, q, yes, now);
-  return q.kind === 'share_end_question' ? (yes ? 'stopped' : 'saved') : q.kind === 'share_again_question' && yes ? 'saved' : undefined;
+  return q.kind === 'share_end_question' ? (yes ? 'stopped' : 'saved') : (q.kind === 'share_again_question' || q.kind === 'share_twice_question') && yes ? 'saved' : undefined;
 }
 
 async function answerOther(db: Db, q: OpenQuestion, yes: boolean, now: Date): Promise<void> {
@@ -106,5 +113,7 @@ async function answerOther(db: Db, q: OpenQuestion, yes: boolean, now: Date): Pr
       return answerShareAgain(db, q, yes, now);
     case 'share_end_question':
       return answerShareEnd(db, q, yes, now);
+    case 'share_twice_question':
+      return answerShareTwice(db, q, yes, now);
   }
 }

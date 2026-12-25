@@ -5,6 +5,7 @@ import { deleteCommitment, deleteIncomeSource, linkRecurringTransactions } from 
 import { allowSettleRow, forgetPayer, keepPlanned, knownPayers, listSettleCredits, paidPairs, paymentsInPlan, receivedPairs, refuseSettleRow, setSettleRow, type PlannedPayment, type SettlePair } from '@/data/repos/settleRows';
 import { endExpiredSplits, followEndedCosts } from '@/data/repos/sharedCosts';
 import { followPayments, insertSettlement } from '@/data/repos/split';
+import { unshareTwins } from '@/data/repos/twinCosts';
 import { shareMembers, shareSettlements } from '@/data/schema';
 import { addDays, amsterdamDay } from '@/lib/dateMath';
 import { MATCH_WINDOW_DAYS } from '@/match/receipt';
@@ -22,7 +23,7 @@ import { withShareLock } from './sync';
 
 export interface Settled {
   linked: number;
-  /** Splits that ended: of a cost that ran out, or a payment's own when its cost has one. */
+  /** Splits that ended: of a cost that ran out or that another member shared first, or a payment's own when its cost has one. */
   ended?: number;
   /** Rows of the Inbox that are new or closed. */
   said?: number;
@@ -37,9 +38,10 @@ export const settleStep = (db: Db, now: Date): Promise<Settled> => withShareLock
   if (!h) return { linked: 0 };
   await linkRecurringTransactions(db); // first: the debits that this sync or import brought are not a cost's yet, and one that was paid would look unpaid (I-1)
   const double = await followPayments(db, now); // what the app filed or linked since: counted as waiting, not only found when a file is made
+  const twice = await unshareTwins(db, now); // what a file or a sync just brought can be shared by its member as well (I-6)
   const costs = await endExpiredSplits(db, now);
-  const ended = double + costs.ended;
-  let said = costs.said + (await followEndedCosts(db, now)), linked = await matchReceived(db, h.myMemberId);
+  const ended = double + twice + costs.ended;
+  let said = twice + costs.said + (await followEndedCosts(db, now)), linked = await matchReceived(db, h.myMemberId);
   while (await recordKnown(db, now)) { linked++; said++; } // one at a time: with three members a payment can move what another one owes
   linked += await matchPaid(db, h.myMemberId);
   said += await askAboutPayments(db, now);

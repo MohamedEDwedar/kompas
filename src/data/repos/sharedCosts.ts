@@ -10,7 +10,7 @@ import type { DefaultSplit } from '@/sharing/defaults';
 import { getHousehold } from '@/sharing/repo';
 import { withShareLock } from '@/sharing/sync';
 import { closeAlerts, raiseAlert } from './alerts';
-import { deleteSetting, setSetting } from './settings';
+import { deleteSetting, getSetting, setSetting } from './settings';
 import { billOf, liveOf, startWindow, stopOn, type SplitRow } from './split';
 
 // The end of a shared fixed cost of mine whose contract is over (3b point 6, G-2, H-3). A contract often runs on, so its last day ends nothing: the debits say it.
@@ -25,7 +25,7 @@ const KEPT = 'share.kept.'; // `share.kept.<cost>`: the end date the owner said 
 /** A bank is waited for this long after the days of a bill have passed; then its account is taken to show nothing any more. */
 const BEHIND_DAYS = 31;
 
-interface EndedCost { until: string; mode: SplitRow['mode']; percents: Record<string, number> | null }
+export interface EndedCost { /** The first day it was shared no longer. */ until: string; mode: SplitRow['mode']; percents: Record<string, number> | null }
 /** The bills after the last day that no debit came for: every one whose days begin after the newest debit, which has paid the last bill before that (engine/paidWindow.ts debitsOfBills). */
 const unpaid = (row: SplitRow, endDate: string, last: string | null, today: string): string[] =>
   occurrencesBetween(billOf(row), addDays(endDate, 1), today).filter((d) => d >= row.since! && (last == null || billOpens(d, row.cadence!) > last));
@@ -90,10 +90,16 @@ export async function followEndedCosts(db: Db, now: Date): Promise<number> {
 
 /** Shares a cost that the app ended again, from `bill` on and never before the day it ended. False when the app ended none. For a caller that holds the lock and has seen that it has no live window. */
 async function resume(db: Db, costId: number, o: { bill?: string; split?: DefaultSplit }, now: Date): Promise<boolean> {
+  const was = await getSetting<EndedCost | null>(db, `${ENDED}${costId}`);
+  if (!was || !(await getHousehold(db))) return false;
+  await restart(db, costId, was, o, now);
+  await deleteSetting(db, `${ENDED}${costId}`);
+  return true;
+}
+/** Shares a cost of mine as it was, from `was.until` on or from a later bill, among the members of now. For a caller that holds the lock and has seen that it has no live window. */
+export async function restart(db: Db, costId: number, was: EndedCost, o: { bill?: string; split?: DefaultSplit }, now: Date): Promise<void> {
   const h = await getHousehold(db);
-  const [mark] = (await db.values<[string]>(sql`select value from settings where key = ${`${ENDED}${costId}`}`)) as unknown as [string][];
-  if (!h || !mark) return false;
-  const was = JSON.parse(mark[0]) as EndedCost;
+  if (!h) return;
   const mode = o.split?.mode ?? was.mode, percents = o.split ? (o.split.mode === 'custom' ? o.split.percents : null) : was.percents;
   const [c] = await db.select({ c: commitments, categoryKey: categories.key }).from(commitments).innerJoin(categories, eq(categories.id, commitments.categoryId)).where(and(eq(commitments.id, costId), eq(commitments.active, 1)));
   const ids = (await db.select({ id: shareMembers.id }).from(shareMembers).where(sql`${shareMembers.removedAt} is null`)).map((m) => m.id);
@@ -103,8 +109,6 @@ async function resume(db: Db, costId: number, o: { bill?: string; split?: Defaul
       since: o.bill && o.bill > was.until ? o.bill : was.until, cadence: c.c.cadence, dueDay: c.c.dueDay, dueMonth: c.c.dueMonth, categoryKey: c.categoryKey,
     }, now);
   }
-  await deleteSetting(db, `${ENDED}${costId}`);
-  return true;
 }
 
 /** "Yes": shared again from that bill on, divided as it was, among the members of now. Does nothing when it is shared by then, so that a second tap adds nothing. */

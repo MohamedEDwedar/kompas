@@ -132,8 +132,10 @@ const tokenKeys = config.carriers.filter((c) => c.id !== 'file' && c.id !== 'wif
 export async function clearHousehold(db: Db, knownKeyGens = 0): Promise<void> {
   const gens = Math.min(Math.max((await getHousehold(db))?.keyGen ?? 1, knownKeyGens, 1), MAX_KEY_GENS);
   for (const t of TABLES) await db.run(sql.raw(`delete from ${t}`));
+  // A cost that left the plan because a member shares the same one (repos/twinCosts.ts), and nobody has answered: it is back, for theirs goes now.
+  await db.run(sql`update commitments set active = 1 where exists (select 1 from settings where key = 'share.twin.' || commitments.id and json_extract(value, '$.out'))`);
   await db.run(sql`delete from settings where key like 'share.%'`);
-  await db.update(alerts).set({ acknowledgedAt: new Date().toISOString() }).where(and(inArray(alerts.kind, ['share_again_question', 'share_end_question']), isNull(alerts.acknowledgedAt))); // what they ask is about nobody now
+  await db.update(alerts).set({ acknowledgedAt: new Date().toISOString() }).where(and(inArray(alerts.kind, ['share_again_question', 'share_end_question', 'share_twice_question']), isNull(alerts.acknowledgedAt))); // what they ask is about nobody now
   await db.delete(alerts).where(inArray(alerts.kind, ['settle_question', 'settle_recorded'])); // they name who paid what, and there is nothing left to answer or take back
   for (const t of SHARED_TABLES) await db.update(t).set({ shareId: null });
   for (const k of [...Array.from({ length: gens }, (_, i) => secretKey.shareKey(i + 1)), secretKey.sharePrivate, ...tokenKeys]) {

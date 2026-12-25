@@ -763,6 +763,11 @@ export const cameInOwed = (amount: string, name: string, owed: string, lang?: La
 export const recordedAsSettled = (amount: string, name: string, lang?: Lang) => tr(`${amount} from ${kept(name)} recorded as settled`, lang);
 export const settledUpWith = (name: string, lang?: Lang) => tr(`Settled up with ${kept(name)}`, lang);
 export const markSettledUpWith = (name: string, lang?: Lang) => tr(`Mark as settled up with ${kept(name)}`, lang);
+/** Another member shares a cost that looks the same (I-6). */
+export const sharesAlready = (name: string, label: string, lang?: Lang) => named(`${kept(name)} shares NAME already`, label, lang);
+/** What became of mine, and the question. `mine`: its name, when they call it something else. */
+export const areTheyTwo = (o: { mine?: string; out: boolean }, lang?: Lang) =>
+  `${o.out ? (o.mine ? named('NAME is out of your plan now', o.mine, lang) : tr('Yours is out of your plan now', lang)) : o.mine ? noLongerShared(o.mine, lang) : tr('Yours is not shared any more', lang)}. ${tr('Are they two costs?', lang)}`;
 /** A payment between members that is in the plan: as income here, as a fixed cost on the payer's phone. */
 export const inPlanAs = (kind: 'income' | 'commitment', o: { amount: string; name: string; monthly: boolean }, lang?: Lang) => {
   const amount = `${o.amount}${o.monthly ? ' a month' : ''}`;

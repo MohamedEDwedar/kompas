@@ -5,6 +5,7 @@ import { ensurePurchaseForReceipt, ensurePurchaseForTransaction, getPurchaseByRe
 import { endPaymentsOfCosts, liveOf, loadPurchaseSplit, removeSplit, setSplitNow, takeBackPayments } from '@/data/repos/split';
 import { paysMember } from '@/data/repos/settleRows';
 import { switchedOnAgain } from '@/data/repos/sharedCosts';
+import { apart, forgetTwin, noLongerApart } from '@/data/repos/twinCosts';
 import { categories, commitments, purchases, receipts, shareMembers, shoppingItems, shoppingLists, transactions } from '@/data/schema';
 import { estimateOf } from '@/engine/fixedContract';
 import { renormalise, shareOf } from '@/engine/split';
@@ -118,6 +119,8 @@ export interface ShareOptions {
   payerId?: string;
   /** How it is divided; not given: the category's default, else half. */
   split?: DefaultSplit;
+  /** The owner knows that another member shares a cost that looks the same, and shares this one too (repos/twinCosts.ts). */
+  both?: boolean;
 }
 
 /**
@@ -138,6 +141,7 @@ export const setShared = (db: Db, t: ShareTarget, on: boolean, o: ShareOptions, 
   const ids = who.map((m) => m.id);
   const choose = async (categoryKey: string | null): Promise<DefaultSplit> => o.split ?? defaultFor(await getShareDefaults(db), categoryKey, ids) ?? { mode: 'equal' };
   if (t.kind === 'commitment') {
+    if (o.both) await apart(db, t.id, now); else await forgetTwin(db, t.id, now);
     if (!(await switchedOnAgain(db, t.id, o.split, now))) { // what a joint account pays does not come here: canShare says so
       const [c] = await db.select({ c: commitments, categoryKey: categories.key }).from(commitments).innerJoin(categories, eq(categories.id, commitments.categoryId)).where(eq(commitments.id, t.id));
       const split = await choose(c.categoryKey);
@@ -168,6 +172,7 @@ async function stop(db: Db, t: ShareTarget, now: Date): Promise<void> {
   const split = t.kind === 'commitment' ? await liveOf(db, t.id) : p && (await loadPurchaseSplit(db, p.id))?.base;
   if (split?.shareId) await removeSplit(db, split.shareId, now);
   if (t.kind !== 'commitment') return;
+  await noLongerApart(db, t.id);
   // A payment that was shared by itself before its bill took it over is so again: else nobody would owe any of it, and it could not be shared either (I-4).
   const h = await getHousehold(db), who = await members(db), ids = who.map((m) => m.id), noDebt = await noDebtRule(db);
   for (const x of h && who.length > 1 && !noDebt({ commitmentId: t.id }) ? await takeBackPayments(db, t.id) : []) {

@@ -112,6 +112,7 @@ export const rules: Record<AlertKind, Rule> = {
   share_ended: () => [],
   share_again_question: () => [],
   share_end_question: () => [],
+  share_twice_question: () => [],
   // Settling up with a member: raised by the same step (src/sharing/settleUp.ts).
   settle_question: () => [],
   settle_recorded: () => [],

@@ -5,8 +5,9 @@ import { getDb, type Db } from '@/data/db';
 import { categories, commitments, receipts, shareMembers, transactions } from '@/data/schema';
 import { getPurchaseByReceipt, getPurchaseByTransaction, paymentLabel } from '@/data/repos/purchases';
 import { loadPurchaseSplit } from '@/data/repos/split';
-import { keepsWhatWasSent, stopSharingAsk, type Sees } from '@/i18n/compose';
-import { t } from '@/i18n';
+import { sharedBy } from '@/data/repos/twinCosts';
+import { keepsWhatWasSent, sharesAlready, stopSharingAsk, type Sees } from '@/i18n/compose';
+import { t, tr } from '@/i18n';
 import { getClock } from '@/lib/clock';
 import { amsterdamDay } from '@/lib/dates';
 import { CATEGORY_KEY } from '@/lib/categoryKeys';
@@ -101,7 +102,7 @@ export function useSharedSwitch(target: ShareTarget | undefined, label: string) 
     queryKey: [qk.sharedSwitch, demo, state, target?.kind, target?.id], enabled: target != null,
     queryFn: async (): Promise<SharedSwitch | NoSwitch | null> => (demo ? demoSharedSwitch(target!.kind, state) : loadSharedSwitch(getDb(), target!)),
   });
-  const write = useMutation({ mutationFn: (on: boolean) => setShared(getDb(), target!, on, {}, getClock()()), onSuccess: () => invalidate(client, 'shareSwitch') });
+  const write = useMutation({ mutationFn: (v: { on: boolean; both?: boolean }) => setShared(getDb(), target!, v.on, { both: v.both }, getClock()()), onSuccess: () => invalidate(client, 'shareSwitch') });
   const busy = useRef(false); // set at once: a second tap comes before the next render
 
   const openSplit = (edit: SplitEdit) => ('cost' in edit ? openSheet('share-split', { ...edit }) : openSheet('share-split-purchase', { ...edit }));
@@ -117,11 +118,19 @@ export function useSharedSwitch(target: ShareTarget | undefined, label: string) 
     } finally { busy.current = false; }
   }
 
-  // On: it is shared by the default of its category, and the sheet opens on that. Nothing leaves this phone by it (setShared only records).
-  const turnOn = (d: SharedSwitch) => once(async () => {
+  // On: it is shared by the default of its category, and the sheet opens on that. Nothing leaves this phone by it (setShared only records). A fixed cost that another member shares
+  // already would count twice, so that is asked first (I-6).
+  const turnOn = (d: SharedSwitch, both?: boolean) => once(async () => {
     if (demo) { const on = demoSharedSwitch(target!.kind, target!.kind === 'commitment' || target!.kind === 'list' ? 'shared' : 'split'); return void (on?.edit && openSplit(on.edit)); }
+    const by = target!.kind === 'commitment' && !both ? await sharedBy(getDb(), target!.id) : null;
+    if (by) {
+      return openDialog('share-twice', {
+        title: sharesAlready(by.name, by.label, lang), body: tr('Is it the same cost? Then take yours out of your plan: your part of it counts already.', lang),
+        actions: [{ label: t('cancel', lang), variant: 'secondary', autofocus: true, onPress: closeDialog }, { label: tr('Share both', lang), variant: 'text', onPress: () => { closeDialog(); void turnOn(d, true); } }],
+      });
+    }
     const first = d.sees === 'list' && !(await sharedTypes(getDb())).has('list');
-    const twice = await write.mutateAsync(true);
+    const twice = await write.mutateAsync({ on: true, both });
     if (first) showToast(t('only-this-list-is-shared', lang));
     if (d.sees === 'list') return;
     const now = await loadSharedSwitch(getDb(), target!);
@@ -130,7 +139,7 @@ export function useSharedSwitch(target: ShareTarget | undefined, label: string) 
   });
 
   const stopNow = (after: string) => once(async () => {
-    if (!demo) await write.mutateAsync(false);
+    if (!demo) await write.mutateAsync({ on: false });
     showToast(after);
   });
 
@@ -139,7 +148,7 @@ export function useSharedSwitch(target: ShareTarget | undefined, label: string) 
     const stopped = t('sharing-stopped', lang);
     if (d.sees === 'list') {
       const sent = demo || (await listWasSent(getDb(), target!.id));
-      if (!demo) await write.mutateAsync(false);
+      if (!demo) await write.mutateAsync({ on: false });
       return showToast(sent ? keepsWhatWasSent(d.others, lang) : stopped);
     }
     const cost = d.sees === 'cost';

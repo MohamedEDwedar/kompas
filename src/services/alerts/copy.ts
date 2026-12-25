@@ -144,6 +144,9 @@ export function alertCopy(kind: AlertKind, p: AlertPayload, lang: Lang): AlertCo
       return { title: c.paidAgain(str(p.label), dayNl(p.day), lang), body: t('share-it-again-from-that-bill-on', lang), ...none };
     case 'share_end_question':
       return { title: c.hasItEnded(str(p.label), lang), body: t('it-is-still-shared', lang), ...none };
+    // Two members shared the same cost before they heard of each other (src/data/repos/twinCosts.ts). `mine`: what I call it, when that is another name than theirs; `out`: it left my plan too.
+    case 'share_twice_question':
+      return { title: c.sharesAlready(str(p.name), str(p.label), lang), body: c.areTheyTwo({ mine: p.mine ? str(p.mine) : undefined, out: p.out === true }, lang), ...none };
     // Settling up (src/sharing/settleUp.ts), in the words of the card on Plan → Shared. `owed`: another amount than was owed came in; `or`: a second member it can be from.
     case 'settle_question': {
       const name = str(p.name), other = p.owed != null, from = p.from ? str(p.from) : undefined;

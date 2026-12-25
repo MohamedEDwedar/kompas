@@ -36,7 +36,7 @@ export interface InboxAlertModel {
 // stays under its filter once answered. Questions are the kinds of QUESTION_KINDS; Payments are the money-due kinds (the bol.com
 // "Outstanding ... due" row is liability_due); everything else is Recorded.
 export type InboxFilter = 'all' | 'payments' | 'recorded' | 'questions';
-export const QUESTION_KINDS: ReadonlySet<string> = new Set(['paylater_question', 'payment_method_question', 'invoice_match_question', 'refund_match_question', 'wish_match_question', 'commitment_missing', 'commitment_price_rise', 'share_again_question', 'share_end_question', 'settle_question']);
+export const QUESTION_KINDS: ReadonlySet<string> = new Set(['paylater_question', 'payment_method_question', 'invoice_match_question', 'refund_match_question', 'wish_match_question', 'commitment_missing', 'commitment_price_rise', 'share_again_question', 'share_end_question', 'share_twice_question', 'settle_question']);
 export const PAYMENT_KINDS: ReadonlySet<string> = new Set(['commitment_due', 'commitment_risk', 'liability_due', 'calendar_upcoming', 'contract_expiring', 'income_missing', 'payday_save', 'savings_not_moved']);
 export const inboxFilterOf = (a: { kind: string }): Exclude<InboxFilter, 'all'> => (QUESTION_KINDS.has(a.kind) ? 'questions' : PAYMENT_KINDS.has(a.kind) ? 'payments' : 'recorded');
 
@@ -44,7 +44,7 @@ export const inboxFilterOf = (a: { kind: string }): Exclude<InboxFilter, 'all'> 
 export const inboxKindsOf = (f: InboxFilter): InboxKinds | undefined =>
   f === 'all' ? undefined : f === 'questions' ? { in: [...QUESTION_KINDS] } : f === 'payments' ? { in: [...PAYMENT_KINDS] } : { notIn: [...QUESTION_KINDS, ...PAYMENT_KINDS] };
 
-const YES_NO_QUESTIONS: ReadonlySet<string> = new Set(['invoice_match_question', 'refund_match_question', 'wish_match_question', 'share_again_question']);
+const YES_NO_QUESTIONS: ReadonlySet<string> = new Set(['invoice_match_question', 'refund_match_question', 'wish_match_question', 'share_again_question', 'share_twice_question']);
 // A missing-payment row stored before C10 names no fixed cost, so there is nothing its buttons could end.
 const namesCommitment = (a: AlertRow): boolean => {
   try { return typeof JSON.parse(a.payloadJson).commitmentId === 'number'; } catch { return false; }

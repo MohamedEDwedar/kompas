@@ -20,7 +20,7 @@ export type AlertKind =
   // Jev everywhere: an answer in the ask band (0.50–0.80) asks the owner in the Inbox (src/data/repos/questions.ts).
   | 'invoice_match_question' | 'payment_method_question' | 'refund_match_question' | 'wish_match_question'
   // Household sharing (C8): raised by the settle step for a shared fixed cost of mine whose contract is over (src/data/repos/sharedCosts.ts).
-  | 'share_ended' | 'share_again_question' | 'share_end_question'
+  | 'share_ended' | 'share_again_question' | 'share_end_question' | 'share_twice_question'
   // Settling up (C8): money that came in and may settle up, and what the app recorded by itself (src/sharing/settleUp.ts).
   | 'settle_question' | 'settle_recorded';
 
