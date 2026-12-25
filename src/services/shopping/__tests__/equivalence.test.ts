@@ -59,6 +59,23 @@ test('more than 120 pairs: the surplus falls back to the rule', async () => {
   expect(v.slice(MAX_EQUIVALENCE_PAIRS)).toEqual(Array(5).fill('drop'));
 });
 
+// Clarity C11: the 120 questions went to the first few products of the list, and the rest had no counted price after a check.
+test('12 products in 3 shops with 10 quotes per source: after one check every product has a counted price at every shop and source', async () => {
+  const sources = [['ah', 'ah'], ['lidl', 'lidl'], ['jumbo', 'jumbo'], ['jumbo', 'checkjebon']];
+  const ids = Array.from({ length: 12 }, (_, i) => i + 1);
+  const wanted = new Map<number, Wanted>(ids.map((id) => [id, { name: `Product ${id}`, unit: 'l', sizeNorm: 1 }]));
+  const found = new Map<number, Quote[]>(ids.map((id) => [id, sources.flatMap(([store, sourceId]) => Array.from({ length: 10 }, (_, n) => ({ ...quote(`Found ${id} number ${n}`), store, sourceId })))]));
+  const sent: Sent[] = [];
+  const r = await judgeEquivalence(db(), wanted, found, { fetch: classifierFetch(() => ({ yes: 0.9 }), sent) });
+  expect(sent.reduce((n, s) => n + Object.keys(s.questions).length, 0)).toBe(MAX_EQUIVALENCE_PAIRS); // the same number of questions
+  for (const id of ids) {
+    const counted = sources.filter(([store, sourceId]) => r.get(id)!.some((j) => j.verdict === 'use' && j.quote.store === store && j.quote.sourceId === sourceId));
+    expect([id, counted]).toEqual([id, sources]);
+  }
+  // The shops' own order decides which quote goes first: the first of each source is asked, not any.
+  expect(ids.every((id) => r.get(id)![0].verdict === 'use' && r.get(id)![9].verdict === 'drop')).toBe(true);
+});
+
 test('a batch over the provider batch budget is split into several requests', async () => {
   const long = 'x'.repeat(1000);
   const f = new Map([[1, Array.from({ length: MAX_EQUIVALENCE_PAIRS }, (_, i) => quote(`Melk ${i} ${long}`))]]);
