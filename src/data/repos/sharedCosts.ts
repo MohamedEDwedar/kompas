@@ -53,7 +53,7 @@ export async function endExpiredSplits(db: Db, now: Date): Promise<{ ended: numb
       if (await raiseAlert(db, { kind: 'share_ended', dedupeKey: `share_ended:${costId}:${missed[0]}`, severity: 'info', payload: { ...said, cadence: row.cadence }, scheduleAt: null, route }, now)) out.said++;
       out.ended++;
     } else if (last == null || today > addDays(over!, BEHIND_DAYS)) {
-      if (await raiseAlert(db, { kind: 'share_end_question', dedupeKey: `share_end_question:${costId}:${endDate}`, severity: 'info', payload: { ...said, endDate, last }, scheduleAt: null, route }, now)) out.said++;
+      if (await raiseAlert(db, { kind: 'share_end_question', dedupeKey: `share_end_question:${costId}:${endDate}:${last ?? ''}`, severity: 'info', payload: { ...said, endDate, last }, scheduleAt: null, route }, now)) out.said++;
     }
   }
   return out;
