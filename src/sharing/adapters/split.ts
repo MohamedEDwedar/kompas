@@ -71,12 +71,13 @@ export function validatedSplit(m: Record<string, unknown>, ids: readonly string[
     shares: null as Record<string, number> | null, purchaseShareId: null as string | null, since: null as string | null, until: null as string | null, cadence: null as Row['cadence'],
     dueDay: null as number | null, dueMonth: null as number | null, categoryKey: null as string | null,
   };
+  // Of a fixed cost and, since C8, of a purchase: the budget of the member who did not pay counts it. A phone on an older version ignores it.
+  if (!nullOr(m.categoryKey, (x) => typeof x === 'string' && x.length <= 64)) bad('category');
   if (m.kind === 'commitment') {
     if (!validDay(m.since, today)) bad('since');
     if (!nullOr(m.until, (x) => validDay(x, today) && x >= (m.since as string))) bad('until');
     if (!CADENCES.includes(m.cadence as never)) bad('cadence');
     if (!nullOr(m.dueDay, (x) => inRange(x, 1, 31)) || !nullOr(m.dueMonth, (x) => inRange(x, 1, 12))) bad('due');
-    if (!nullOr(m.categoryKey, (x) => typeof x === 'string' && x.length <= 64)) bad('category');
     Object.assign(out, { since: m.since, until: m.until ?? null, cadence: m.cadence, dueDay: m.dueDay ?? null, dueMonth: m.dueMonth ?? null, categoryKey: m.categoryKey ?? null });
   } else {
     if (typeof m.purchaseShareId !== 'string' || !SHARE_ID.test(m.purchaseShareId)) bad('purchase');
@@ -84,9 +85,9 @@ export function validatedSplit(m: Record<string, unknown>, ids: readonly string[
     if (!isMap(shares)) return bad('shares');
     const parts = Object.entries(shares);
     if (!parts.length || parts.some(([id, c]) => !ids.includes(id) || !inRange(c, 0, MAX_AMOUNT)) || parts.reduce((a, [, c]) => a + (c as number), 0) !== m.amountCents) bad('shares');
-    // The day of the purchase (optional, shown on the balance screen); nothing else reads it.
+    // The day of the purchase (optional): the balance shows it, and the member who did not pay counts their share on it.
     if (!nullOr(m.since, (x) => validDay(x, today))) bad('since');
-    Object.assign(out, { shares, purchaseShareId: m.purchaseShareId, since: m.since ?? null });
+    Object.assign(out, { shares, purchaseShareId: m.purchaseShareId, since: m.since ?? null, categoryKey: m.categoryKey ?? null });
   }
   return out;
 }
