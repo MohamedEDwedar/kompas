@@ -1,11 +1,12 @@
 import { Press } from './primitives/Pressable';
 import type { ReactNode } from 'react';
 import { useCallback, useRef, useState } from 'react';
-import { Platform, View, type LayoutChangeEvent } from 'react-native';
+import { View, type LayoutChangeEvent } from 'react-native';
 import { Txt } from './primitives/Txt';
 import { LtrText } from './primitives/LtrText';
 import { useTheme, statusColor } from '@/lib/theme';
 import { useSession } from '@/state/session';
+import { textEnd } from '@/lib/bidi';
 
 // weight replaces the earlier `bold?: boolean` (task-11 controller ruling AB): the prototype's own two
 // Totaal rows disagree on weight — PlanProposal's is 500 (3-scan-plan.html:196 `<b style="font-weight:
@@ -109,11 +110,8 @@ function TableBody({ head, rows, rulers, onRowPress }: TableProps) {
   const known = rowWidth > 0 && maxW.every((w) => w >= 0);
   const colWidth = (i: number) => (known ? columnWidth(maxW, minW, rowWidth, i) : {});
   // th/td `text-align:end` (only visible once a cell wraps). The numeric body cells are LTR paragraphs, where
-  // 'right' is the end on every platform. The Arabic head cells are RTL paragraphs, whose end is the left:
-  // on web that is textAlign 'left', but native treats textAlign as flow-relative in an RTL paragraph
-  // (Android TextLayoutManager.getTextAlignment: 'right' → ALIGN_OPPOSITE; iOS swaps left/right in RTL), so
-  // the same physical left is 'right' there — one flip, not two (review m2; to confirm on the kompas-p8 pass).
-  const headAlign = lang === 'ar' ? (Platform.OS === 'web' ? 'left' : 'right') : 'right';
+  // 'right' is the end on every platform. The Arabic head cells are RTL paragraphs: textEnd (review m2; to confirm on the kompas-p8 pass).
+  const headAlign = textEnd(lang);
 
   const headText = (h: string, i: number, onLayout?: OnLayout) => (
     <Txt weight="500" color={color['ink-2']} onLayout={onLayout} textStyle={{ fontSize: 12, lineHeight: headLineHeight, ...(i > 0 ? { textAlign: headAlign } : null) }}>

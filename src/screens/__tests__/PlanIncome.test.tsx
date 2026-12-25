@@ -1,4 +1,5 @@
 import { render, fireEvent } from '@testing-library/react-native';
+import { StyleSheet } from 'react-native';
 import { PlanIncome } from '../PlanIncome';
 import { useIncome, type IncomeModel } from '@/hooks/useIncome';
 import { useOverlay } from '@/state/overlay';
@@ -88,4 +89,11 @@ test('outside demo a source row opens the income sheet with that source', async 
   const { getByText } = await renderScreen(model);
   await fireEvent.press(getByText('Holiday allowance'));
   expect(useOverlay.getState().sheet).toEqual(expect.objectContaining({ id: 'income', props: { edit } }));
+});
+
+// The three-line row (a month nobody knows) outgrows its 64 px, so the rule adds 1 px to it as in the frame: the row draws it.
+test('every source but the first draws its own separator', async () => {
+  const { getByText } = await renderScreen(MODEL);
+  const rule = (name: string) => { let n = getByText(name).parent; while (n && StyleSheet.flatten(n.props.style)?.minHeight !== 64) n = n.parent; return StyleSheet.flatten(n!.props.style).borderTopWidth; };
+  expect(['Salary · Employer B.V.', 'Holiday allowance', '13th month'].map(rule)).toEqual([undefined, 1, 1]);
 });

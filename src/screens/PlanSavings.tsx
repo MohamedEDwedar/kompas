@@ -71,7 +71,7 @@ export function PlanSavings() {
         <SectionHeader title={t('after-buffer', lang)} />
         <List card>
           {model.afterBuffer.map((g) => (
-            <ListRow key={g.id} two={!!g.marker} title={g.label} sub={g.sub} value={formatCents(g.valueCents, { lang, whole: true })} chevron
+            <ListRow key={g.id} two title={g.label} sub={g.sub} value={formatCents(g.valueCents, { lang, whole: true })} chevron
               chips={g.priv ? [{ label: t('private', lang), icon: 'lock' }] : undefined} after={g.marker ? <SharedMarker m={g.marker} /> : undefined}
               onPress={g.marker || g.priv ? () => openSheet('share-item', { type: 'goal', localId: g.id, edit: g.edit ? { sheet: 'goal', props: { edit: g.edit } } : undefined }) : undefined} />
           ))}

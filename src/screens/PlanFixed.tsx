@@ -38,7 +38,7 @@ function FixedRowItem({ row, onPress }: { row: FixedRow; onPress?: () => void })
       </View>
       <View style={{ alignItems: 'flex-end' }}>
         <MoneyText cents={row.amountCents} size="m" />
-        <Txt style="meta" color={statusTextColor} textStyle={{ marginTop: 2 }}>{row.status.text}</Txt>
+        <Txt style="meta" color={statusTextColor}>{row.status.text}</Txt>
       </View>
     </View>
   );
