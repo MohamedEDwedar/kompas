@@ -124,7 +124,7 @@ describe('bank rows', () => {
     const { tx, calls, run } = await setup();
     await tx('Huur januari Jansen', { counterpartyName: 'Huur Jansen B.V.' });
     await run();
-    expect(calls.google[0].q).toEqual(['<span translate="no">⟦1⟧</span> september <span translate="no">⟦2⟧</span>']);
+    expect(calls.google[0].q).toEqual(['<span translate="no">⟦1⟧</span> januari <span translate="no">⟦2⟧</span>']);
   });
   test('35 days back, the newest first; a row that has no payee yet waits for the next run', async () => {
     const { tx, calls, run, sources } = await setup();

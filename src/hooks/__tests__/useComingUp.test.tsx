@@ -101,7 +101,7 @@ describe('the demo', () => {
       const { result, unmount } = await renderHook(() => useComingUp(), { wrapper: wrapperOf(client()) });
       expect(result.current).toEqual([
         { key: expect.any(String), title: 'Odido', dateLabel: formatDay('2026-09-15', lang), time: null, amountText: formatCents(2700, { lang }), certainty: 'certain', target: { type: 'commitment', id: 3 } },
-        { key: 'task:2', title: 'Tandarts — controle', dateLabel: formatDay('2026-09-16', lang), time: agendaTime('10:30', lang), amountText: null, certainty: null, taskId: 2 },
+        { key: 'task:2', title: { en: 'Dentist: check-up', nl: 'Tandarts — controle', ar: 'طبيب الأسنان: فحص' }[lang], dateLabel: formatDay('2026-09-16', lang), time: agendaTime('10:30', lang), amountText: null, certainty: null, taskId: 2 },
         { key: expect.any(String), title: { en: 'Rent', nl: 'Huur', ar: expect.any(String) }[lang], dateLabel: formatDay('2026-09-24', lang), time: null, amountText: formatCents(115000, { lang }), certainty: 'certain', target: { type: 'commitment', id: 1 } },
       ]);
       await unmount();
