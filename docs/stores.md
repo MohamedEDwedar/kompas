@@ -299,7 +299,7 @@ prices are kept (6 hours) and nothing was added to the list. Every situation is 
   price for every product and not only for its first few.
   Verdicts persist in `price_verdicts`. The owner's own answer, "This is it" or "Not this" in an item's prices (`answers.ts`), is a row there too, with
   `prompt_version` "owner": it holds for the product on every list, whatever the question's version; no check asks about it, changes it or prunes it.
-  "Reset shops" leaves it, it goes with the shopping lists ("Reset plan"). Calibration and thresholds: `docs/classifier.md` ("Calibration: listWord and equivalence").
+  It goes before the rule for the same name and size, but says nothing about a receipt. "Change" on the same sheet takes it back. "Reset shops" leaves it, it goes with the shopping lists ("Reset plan"). Calibration and thresholds: `docs/classifier.md` ("Calibration: listWord and equivalence").
 - **Offers** (`src/engine/offers.ts`): kinds `percent`, `x_for_y`, `nth_half`, `n_plus_m`, `fixed_price`, and `unknown` (shown, never
   counted). An offer never raises a price; one that ends before the shopping day is ignored; `nth_half` rounds the discount down.
 - **Cross-check** (`src/engine/crossCheck.ts`): two different sources within 1 cent are "confirmed"; otherwise the app source beats the

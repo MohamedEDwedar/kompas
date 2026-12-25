@@ -133,6 +133,8 @@ class Run:
             d.swipe()
         if left:
             raise Failed(f"does not show: {' | '.join(left)}")
+        if shots:
+            self.row['shots'].append(self.shot(f'{shots}-end'))
 
     def left_to_spend(self):
         """Today's figure and the lines of "How is this calculated?" under it, as the screen shows them: {label: amount}."""
@@ -512,27 +514,35 @@ def walk(r, a):
     said_no = 'Albert Heijn prices are not available right now.'
 
     def ask_ah():
-        """Albert Heijn is really asked, as the app does it without an account. What it says is not up to this test: either its products are there and nobody judged them, or the page names it."""
+        """
+        Albert Heijn is really asked, as the app does it without an account. What it says is not up to this test: either its products are there and
+        nobody judged them, or the page names it. Lidl's prices are known from the first list, so the page is there already and says "Check again".
+        """
         open_list(LIST_AH)
-        follow(text='Check prices')()
-        d.wait(90, text='Check again')
-        texts = d.dump().texts()
-        if norm('Without an AI key, Kompas counts few prices.') in texts:
-            figures['ah'] = True
-            r.read('Add a key', 'alternative?', scroll=5, shots='list-no-key')
-            return 'Albert Heijn answered: the page says that without a key few of its prices count'
-        r.read(said_no, 'No cheapest shop is named, because Albert Heijn did not answer.', scroll=4)
-        return 'Albert Heijn did not answer: the page says so and names no shop'
+        follow(text='Check again')()
+        time.sleep(2)
+        d.wait(90, gone=True, text='Checking prices')
+        d.wait(30, text='Check again')
+        if norm(said_no) in d.dump().texts():
+            r.read(said_no, scroll=1, shots='list-no-answer')
+            return 'Albert Heijn did not answer: the page says so'
+        figures['ah'] = True
+        r.read('Without an AI key, Kompas counts few prices.', 'Add a key', 'alternative?', scroll=5, shots='list-no-key')
+        return 'Albert Heijn answered: the page says that without a key few of its prices count'
 
     def this_is_it():
         if not figures.get('ah'):
             return 'not tried: Albert Heijn did not answer'
         r.top()
         follow(text=GOODS[0][0])()
-        r.read('Is this it?', 'This is it', 'Not this', scroll=4)
-        d.scroll_to(text='This is it')
-        d.tap(text='This is it')
-        time.sleep(3)
+        r.read('Is this it?', 'This is it', 'Not this', scroll=4, shots='item-question')
+        follow(text='This is it')()
+        # the wrong tap is put right: it is a question again, and is answered once more
+        d.wait(10, text='Change')
+        follow(text='Change')()
+        d.wait(10, gone=True, text='Change')
+        follow(text='This is it')()
+        r.read('Other products found', 'Change', scroll=4, shots='item-answered')
         with written(d) as db:
             kept = db.execute("select title_norm, verdict from price_verdicts where prompt_version = 'owner'").fetchall()
         d.launch()
@@ -545,7 +555,18 @@ def walk(r, a):
     step(ready, lists, needs=(updated,))
     checked = 'Lists: check prices without a key'
     step(checked, lambda: (open_list(), follow(text='Check prices')(), d.wait(60, text='Check again'), whole_list(EN, shots='list-real'), r.read('€14.95', '1 estimated', scroll=1))[4], needs=(ready,))
-    step('Lists: a guess in an item', lambda: (follow(text='Eieren')(), r.read('Cheapest found: Lidl', 'Estimated', 'based on the other shops', 'An estimate is never the cheapest price.', scroll=3))[1], needs=(checked,))
+
+    def guessed():
+        """Milk has a price at both shops. The eggs have one at Lidl only: beside a guess nothing is called the cheapest (S-61)."""
+        follow(text=GOODS[0][0])()
+        r.read('Cheapest found: Lidl', scroll=1)
+        close_sheet()
+        follow(text='Eieren')()
+        r.read('Estimated', 'based on the other shops', 'An estimate is never the cheapest price.', scroll=3)
+        if any(x.startswith('Cheapest found:') for x in d.dump().texts()):
+            raise Failed('a shop is called the cheapest beside a guess')
+
+    step('Lists: the cheapest shop of an item, and a guess', guessed, needs=(checked,))
     step('Lists: the plans, choose one, and back to the prices', lambda: (close_sheet(), r.top(), follow(text='Suggested plan')(), r.read('Plans', 'One shop', 'From the prices Kompas found.', scroll=3), d.tap(text='Use this plan'),
                                                                            r.read('One shop', 'Change plan', id='screen-list-detail-plan'), follow(text='Back to prices')(), whole_list(EN))[7], needs=(checked,))
 
@@ -648,7 +669,7 @@ def walk(r, a):
     page('A list', r.top, follow(id='list-card-1'), read('0 of 12', 'Check prices', id='screen-list-detail', scroll=2))
     page('The shops of a list', follow(text='Shops'), read('Shops for this list', 'shop app signed in · offers included', 'Lidl Plus offers · prices from your own receipts', 'from your receipts only', scroll=2))
     page('Back closes the shops of the list', back_to('screen-list-detail'), lambda: d.wait(gone=True, id='sheet-panel'))
-    whole = ('Suggested plan', 'The whole list per shop', 'Jumbo', '€40.70', 'Cheapest found', '1 estimated', '€34.46', '1 item missing', 'Cheaper at two shops: Lidl + Albert Heijn', 'From the prices Kompas found.', 'Check again')
+    whole = ('Suggested plan', 'The whole list per shop', 'Jumbo', '€40.70', 'Cheapest found', '1 estimated', '€34.46', '1 item without a price', 'Cheaper at two shops: Lidl + Albert Heijn', 'From the prices Kompas found.', 'Check again')
     page('Check prices', follow(text='Check prices'), read(*whole, id='screen-list-detail-prices', scroll=5, shots='list-prices'))
     page('Where an item is cheapest', follow(id='item-4'), read('Cheapest found: Albert Heijn with the offer', 'Edit item', scroll=2))
     page('Back returns from the item to the list, and to Shopping', back_to('screen-list-detail-prices'), lambda: d.wait(gone=True, id='sheet-panel'), back_to('screen-shopping'))
@@ -659,7 +680,7 @@ def walk(r, a):
     step('Largest text: Due', lambda: (r.tab('Plan', 'screen-plan'), follow(text='Due')(), due())[2], needs=(big,))
     step('Largest text: Yearly and quarterly', lambda: (r.tab('Plan', 'screen-plan'), yearly(), fixed_yearly())[2], needs=(big,))
     step("Largest text: a list's prices", lambda: (r.tab('Shopping', 'screen-shopping'), follow(id='list-card-1')(), follow(text='Check prices')(), r.read(*whole, id='screen-list-detail-prices', scroll=9, shots='large-list'))[3], needs=(big,))
-    step('Largest text: the plans of a list', lambda: (r.top(), follow(text='Suggested plan')(), r.read('Two shops', 'cheaper than your usual shop', 'Three stops.', 'One shop', 'Use this plan', scroll=8, shots='large-plans'))[2], needs=(big,))
+    step('Largest text: the plans of a list', lambda: (r.top(), follow(text='Suggested plan')(), r.read('Two shops', 'cheaper than your usual shop', 'Cheapest per item', 'One shop', 'Use this plan', scroll=8, shots='large-plans'))[2], needs=(big,))
     step('Largest text: back to the normal size', lambda: text_size('1.0'), needs=(on,))
     page('Inbox with alerts', tab('Today', 'screen-today'), tap(starts='Inbox'), read('Energy ends on 1 Mar', 'bol.com receipt recorded', '€23 today', id='screen-inbox', scroll=2))
     page('Back returns from the Inbox to Today', back_to('screen-today'))
@@ -679,8 +700,12 @@ def walk(r, a):
         text_size('2.0')
 
     def list_prices(words, prefix):
-        """The list, an item with a guess and the plans, at the largest text: the pictures show whether anything is cut off."""
-        open_list(tab=words['shopping'])
+        """The Shopping page, the list, an item with a guess, a question and the plans, at the largest text: the pictures show whether anything is cut off."""
+        r.tab(words['shopping'], 'screen-shopping')
+        r.top()
+        d.scroll_to(text=words['cheapest-found-2'])
+        r.read(LIST, words['cheapest-found-2'], 'Lidl', shots=f'{prefix}-shopping')
+        follow(text=LIST)()
         whole_list(words, shots=f'{prefix}-list')
         follow(text='Eieren')()
         r.read(words['estimated'], words['based-on-the-other-shops'], words['an-estimate-is-never-the-cheapest-price'], scroll=6, shots=f'{prefix}-item')
@@ -689,6 +714,11 @@ def walk(r, a):
         follow(text=words['suggested-plan'])()
         r.read(words['one-shop'], words['from-the-prices-kompas-found'], scroll=6, shots=f'{prefix}-plans')
         close_sheet()
+        if figures.get('ah'): # another product of the second list, which nobody answered about
+            open_list(LIST_AH, tab=words['shopping'])
+            follow(text=GOODS[1][0])()
+            r.read(words['is-this-it'], words['this-is-it'], words['not-this'], scroll=8, shots=f'{prefix}-question')
+            close_sheet()
 
     nl_big = 'Dutch, largest text: switch the language and start the app at 200 %'
     step(nl_big, dutch, needs=(updated,))

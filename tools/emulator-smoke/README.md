@@ -23,11 +23,13 @@ a skipped step also makes the run red.
    yearly bill takes off as much as before, though most of it now stands under Fixed costs and a twelfth is set aside.
 2. **Shopping lists on real data, without an AI key.** `put_lists()` writes two lists of five products and two receipts, of Lidl
    and PLUS, into the new version's database. The first list compares those two, which are asked nothing: the page names Lidl
-   as the cheapest found, marks PLUS's guess, says nothing once the list was changed, and names it again after the next check;
+   as the cheapest found, for the list and for a product both shops have, but not for one that PLUS only has on a guess, says
+   nothing once the list was changed, and names it again after the next check;
    a plan is chosen and dropped, and the Shopping page has the shop. The second list has Albert Heijn on it, **which is really
    asked** about the five products, as the app asks it without an account. Whether it answers is not up to this test: either the
-   page says that few prices count without a key, and "This is it" is kept in the database, or it says that Albert Heijn did not
-   answer. The first list opens once more in Dutch and in Arabic at the largest text of Android's settings (200 %).
+   page says that few prices count without a key, and "This is it" is taken back with "Change", tapped again and kept in the
+   database, or it says that Albert Heijn did not answer. The Shopping page and both lists open once more in Dutch and in Arabic
+   at the largest text of Android's settings (200 %).
 3. **Demo.** Demo mode is switched on in Settings → Diagnostics. The main pages open and show texts and amounts of the
    demo data, and Android's back key returns from a pushed page to where it came from. Due, the yearly fixed costs, a shopping
    list and its plans open once more at 200 %. A shopping list shows where its shops' prices come from and its prices
