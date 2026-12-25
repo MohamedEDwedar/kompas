@@ -130,8 +130,8 @@ const DOTTED_PATH = /[A-Za-z0-9-]{2}\.[A-Za-z]{2,}\//;
 // People
 const VAN_DER = new RegExp(`${START}((?:van|von) (?:der|den|'t) [A-Za-z][A-Za-z'-]+)`, 'gi');
 /** "In the name of", "delivered to": a name follows, without a title. */
-const ON_BEHALF = new RegExp(`${START}(?:t\\.?n\\.?v|t\\.?a\\.?v|t\\.?b\\.?v|c\\/o|p\\/a|(?:op|uit|in) naam van|ten name van|ter attentie van|ten behoeve van|namens|on behalf of|in the name of)${END}\\.? ?:? ?`, 'gi');
-const DELIVERED = new RegExp(`${START}(?:bezorg|verzend|verzond|lever|gelever|afhal|afgehaald|ophal|opgehaald|stuur|verstuur|opgestuur|ship|deliver)[a-z]* (?:bij|aan|naar|to|at|door|voor|for|by) `, 'gi');
+const ON_BEHALF = new RegExp(`${START}(?:t\\.?n\\.?v|t\\.?a\\.?v|t\\.?b\\.?v|c\\/o|p\\/a|(?:op|uit|in) naam van|voor rekening van|ten laste van|ten gunste van|in opdracht van|ten name van|ter attentie van|ten behoeve van|namens|on behalf of|in the name of)${END}\\.? ?:? ?`, 'gi');
+const DELIVERED = new RegExp(`${START}(?:bezorg|verzend|verzond|lever|gelever|afhal|afgehaald|ophal|opgehaald|stuur|verstuur|opgestuur|verkocht|ship|deliver|sold|billed)[a-z]* (?:bij|aan|naar|to|at|door|voor|for|by) `, 'gi');
 /** "Naam: …", "Reiziger: …", "Naam kind: …". */
 const LABELLED = new RegExp(`${START}(?:[a-z]*(?:naam|name|adres|address|persoon)(?: [a-z]+)?|t\\.?n\\.?v|t\\.?a\\.?v|namens|klant|customer|contact|afzender|sender|kassier|kassiere|medewerker|cashier|lid|member|eigenaar|owner|${[...TITLES].join('|')}|الاسم|العنوان|المستلم)\\.? ?[:=] ?`, 'gi');
 /** "Voor: …": a name only when no everyday word follows. */
@@ -147,7 +147,7 @@ const ARABIC_NAME = /[^ ,;.:|()/\d]+(?: [^ ,;.:|()/\d]+)*/y;
 // Addresses
 const STREET_KIND = 'straat|str|laan|gracht|steeg|dreef|singel|plantsoen|weg|plein|kade|dijk|hof|pad|park|erf|veld|akker|markt|strasse|strase|allee|street|road|avenue|lane|boulevard|square';
 /** A house number; a year or a day is none: "kerstmarkt 2026", "supermarkt 12-09-2026". */
-const HOUSE = `\\.?,? (?:(?:nr|no|nummer|huisnummer)\\.? ?)?(?!(?:19|20)\\d\\d(?!\\d)|\\d{1,2}[-/.]\\d{1,2}[-/.]\\d|\\d{1,2} (?:${MONTH})${END})\\d{1,5}(?: ?[A-Za-z]${END})?(?: ?[-/] ?\\d{1,4}[A-Za-z]?${END})?`;
+const HOUSE = `\\.?,? (?:(?:nr|no|nummer|huisnummer)\\.? ?)?(?!(?:19|20)\\d\\d(?!\\d)|\\d{1,2}[-/.]\\d{1,2}[-/.]\\d|\\d{1,2} (?:${MONTH})${END})\\d{1,5}(?: ?[A-Za-z]${END})?(?: ?[-/] ?\\d{1,4}[A-Za-z]?${END})?(?: (?:bis|hs|boven|beneden)${END})?`;
 const STREET = new RegExp(`${START_WORD}(['-]*[A-Za-z][A-Za-z'-]+(?:${STREET_KIND})${HOUSE})`, 'gi');
 /** "Oude Gracht 12": the kind of street is a word of its own. */
 const STREET_APART = new RegExp(`${START_WORD}((?:straat|gracht|laan|weg|plein|markt|kade|dijk|singel|steeg|hof|park|pad|dreef|wal|haven|allee|steenweg)${HOUSE})`, 'gi');
@@ -169,16 +169,18 @@ const PRICE_AFTER = /(^|[^\d.,-])(\d[\d.,-]* ?(?:[€£$¥]|(?:euros?|eur|usd|gb
 const DIGIT_RUN = new RegExp(`(^|[^A-Za-z\\d])(\\d(?:[^A-Za-z${AR}\\d|]{0,3}\\d){4,})(?![A-Za-z\\d])`, 'g');
 const QUANTITY = /^\(?(?:x?\d{1,3}|\d{1,4}(?:[.,]\d{1,2})?-?(?:x|st|stuks|g|gr|gram|kg|mg|ml|cl|dl|l|liter|cm|mm|m|w|v|gb|tb|inch|pack|%))\)?[.,;]?$/i;
 /** A number behind a word that says it is an amount, a customer, a card, a seat: with every group of digits behind it. */
-const NUMBER_OF = new RegExp(`${START}([A-Za-z]*(?:nr|nrs|no|nummer|number|num|codes?|pin|cvc|cvv|ref|referentie|reference|kenmerk|klant|customer|order|bestelling|polis|policy|lid|member|pas|kaart|card|rekening|account|factuur|invoice|bon|kassa|tafel|table|imei|serial|ticket|boeking|booking|reservering|reservation|voucher|tel|telefoon|phone|mobiel|huis|kamer|room|bedrag|prijs|price|totaal|total|korting|discount|statiegeld|toeslag|tegoed|saldo|balance|waarde|borg|fooi|tip|kosten|betaald|contant|geld|donatie|vak|rij|stoel|zitplaats|seat|row|gate)${END}[.:#]* ?(?:(?:van|voor|t\\.?w\\.?v|ter waarde van|a|is|nr|nummer|no|per [a-z]+)[.:#]* ?)?(?:[:#=] ?)?)([^ |]*\\d[^ |]*(?: \\d[^ |]*)*)`, 'gi');
+const NUMBER_OF = new RegExp(`${START}([A-Za-z]*(?:nr|nrs|no|nummer|number|num|codes?|pin|cvc|cvv|ref|referentie|reference|kenmerk|klant|customer|order|bestelling|polis|policy|lid|member|pas|kaart|card|rekening|account|factuur|invoice|bon|kassa|tafel|table|imei|serial|ticket|boeking|booking|reservering|reservation|voucher|tel|telefoon|phone|mobiel|huis|kamer|room|bedrag|prijs|price|totaal|total|korting|discount|statiegeld|toeslag|tegoed|saldo|balance|waarde|borg|fooi|tip|kosten|betaald|contant|geld|donatie|leeftijd|vak|rij|stoel|zitplaats|seat|row|gate)${END}[.:#]* ?(?:(?:van|voor|t\\.?w\\.?v|ter waarde van|a|is|nr|nummer|no|per [a-z]+)[.:#]* ?)?(?:[:#=] ?)?)([^ |]*\\d[^ |]*(?: (?:[xa] )?\\d[^ |]*)*)`, 'gi');
 /** A gift card code without a digit in it: "Cadeaukaart XKQF-PLMW". */
 const CARD_CODE = /(^|[^A-Za-z])([A-Za-z]*(?:kaart|Kaart|KAART|card|Card|CARD|bon|Bon|BON|ticket|Ticket|TICKET) )([A-Z]{2,}(?:-[A-Z]{2,})+)(?![A-Za-z])/g;
+/** The same behind "ordernummer" or "kenmerk": "Ordernr XKQFPL". */
+const REF_CODE = /(^|[^A-Za-z])([A-Za-z]*(?:nr|Nr|NR|nummer|Nummer|NUMMER|kenmerk|Kenmerk|KENMERK|ref|Ref|REF|referentie|Referentie|REFERENTIE|reference|Reference|REFERENCE)[.:#]* ?)([A-Z]{4,}(?:-[A-Z]+)*)(?![A-Za-z])/g;
 const DAY = new RegExp(`(^|[^\\d.,])(\\d{1,2})(?:e|de|ste|st|nd|rd|th)? ?(?:van |of )?(?:${MONTH})${END}`, 'gi');
 const DAY_AFTER = new RegExp(`${START}((?:${MONTH}) )(\\d{1,2})(?!\\d)`, 'gi');
 
 const VALUES = [SPACED_IBAN, SPACED_MAIL, SPELLED_MAIL, PHONE_INTL, PHONE_NL];
 const VALUES_ON_A_LINE = [PRICE, PRICE_AFTER, DIGIT_RUN];
 const GIVEN_AWAY = [PLATE, SECRET, VAN_DER, STREET_ALONE, LANE_OF, ENGLISH_STREET, ENGLISH_STREET_NO, ARABIC_STREET];
-const GIVEN_AWAY_ON_A_LINE = [NUMBER_OF, CARD_CODE, DAY, DAY_AFTER];
+const GIVEN_AWAY_ON_A_LINE = [NUMBER_OF, CARD_CODE, REF_CODE, DAY, DAY_AFTER];
 
 /** Signs and numbers in front of the first word: "12-09-2026 Huur", "1e termijn". */
 const LEAD = new RegExp(`^[^A-Za-z${AR}]+(?:(?:e|de|ste|st|nd|rd|th|x)[^A-Za-z${AR}]*)?$`, 'i');
@@ -375,7 +377,7 @@ function privateSpans(kind: TextKind, t: string, known: readonly string[], answe
       const particle = PARTICLES.has(here(NAME_WORD, t, from)?.[0].toLowerCase() ?? '');
       if (line && !particle && !(capitals && nextCapital)) continue; // "h. melk": the till shortens words
       nameFrom(from, start);
-      if (!line && letters.length > 2 && !ABBREVIATIONS.has(letters.toLowerCase())) hold(start, from);
+      if (!line && letters.length > 1 && !ABBREVIATIONS.has(letters.toLowerCase())) hold(start, from);
     }
     if (!line) for (const m of t.matchAll(/(^|[^A-Za-z'./])((?:[A-Za-z] ){1,5})(?=[A-Za-z])/g)) {
       const from = m.index + m[0].length;
@@ -409,7 +411,7 @@ function privateSpans(kind: TextKind, t: string, known: readonly string[], answe
         const w = here(NAME_WORD, t, at)?.[0];
         const low = w?.toLowerCase();
         if (!w || low === undefined) break;
-        const between = PARTICLES.has(low) || (n > 0 && (low === 'aan' || low === 'op' || low === 'bij'));
+        const between = PARTICLES.has(low) || (n === 0 ? low === 'in' : low === 'aan' || low === 'op' || low === 'bij');
         if (!between && (listed(low) || !(open || /^[A-Z]/.test(w)))) break;
         at += w.length;
         if (!between) end = at;
@@ -437,7 +439,7 @@ function privateSpans(kind: TextKind, t: string, known: readonly string[], answe
       }
       blank.push([from, to]);
       const house = measure ? null : HOUSE_BEFORE.exec(t.slice(Math.max(0, from - 60), from));
-      const street = house && !listed(house[1].toLowerCase()) ? streetFrom(from - (house[0].length - house[0].indexOf(house[1]))) : from;
+      const street = house && !listed(house[1].toLowerCase()) ? streetFrom(from - (house[0].length - house[0].indexOf(house[1]))) : measure ? from : streetFrom(from); // "Amsterdam 1012 AB"
       hold(street, to);
       if (!measure || /^,? ?[A-Z][a-z]/.test(t.slice(to))) town(street, to);
     }
@@ -459,7 +461,7 @@ function privateSpans(kind: TextKind, t: string, known: readonly string[], answe
   for (const m of t.matchAll(/[^ ]+/g)) {
     const c = m[0];
     const digit = /\d/.test(c);
-    const kept: boolean = STRANGE.test(c) || LINK.test(c) || (line ? DOTTED_PATH.test(c) || (digit && (!QUANTITY.test(c) || (before && /^\d{1,3}[.,;]?$/.test(c)))) : digit || DOTTED.test(c));
+    const kept: boolean = STRANGE.test(c) || LINK.test(c) || (line ? DOTTED_PATH.test(c) || (kind === 'order_line' && DOTTED.test(c)) || (digit && (!QUANTITY.test(c) || (before && /^\d{1,3}[.,;]?$/.test(c)))) : digit || DOTTED.test(c));
     if (kept) {
       hold(m.index, m.index + c.length);
       blank.push([m.index, m.index + c.length]);

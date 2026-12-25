@@ -18,11 +18,11 @@ export const TITLES = set(
   'juf juffrouw meester tante oom opa oma zoon zoontje dochter dochtertje broer broertje zus zusje neef neefje nicht nichtje kleinzoon kleindochter buurman buurvrouw vriend vriendin collega',
   'uncle aunt grandma grandpa son daughter brother sister friend teacher babysitter',
   'tandarts huisarts dokter arts kapper kapster oppas docent docente leraar lerares trainer trainster coach therapeut therapeute psycholoog psychologe notaris advocaat dentist doctor',
-  'reiziger passagier passenger traveller traveler gast guest deelnemer deelneemster participant leerling student kind child patient verzekerde huurder verhuurder houder holder bewoner begunstigde ontvanger recipient besteller',
+  'reiziger passagier passenger traveller traveler gast guest deelnemer deelneemster participant leerling student kind child patient verzekerde huurder verhuurder houder holder bewoner begunstigde ontvanger recipient besteller geadresseerde klant koper afnemer contactpersoon eigenaar medewerker kassier verkoper adviseur chauffeur bezorger monteur customer buyer owner employee attn',
 );
 
 /** Titles that are a surname as well ("J. Arts", "de Heer"): sent only with a name behind them, held back like one otherwise. */
-export const ALSO_SURNAMES = set('arts meester heer vriend gast guest holder houder child kind advocaat notaris docent dokter kapper coach student friend broer neef zoon buurman oom');
+export const ALSO_SURNAMES = set('arts koper meester heer vriend gast guest holder houder child kind advocaat notaris docent dokter kapper coach student friend broer neef zoon buurman oom');
 
 /**
  * Months and weekdays: sent with a capital too. Not here, because they are first names as well: Jan, Mar, May, Jun, June,
@@ -39,7 +39,7 @@ export const MONTH_NAMES_TOO = set('jan mar may jun june april august');
 export const STREET_WORDS = set('oude nieuwe grote kleine lange korte hoge lage eerste tweede derde noorder zuider ooster wester noord zuid oost west sint st prins prinses koning koningin burgemeester burg');
 
 /** Letters with dots that are an abbreviation and nobody's initials: "i.v.m.", "a.u.b.". Written without the dots. */
-export const ABBREVIATIONS = set('tav tnv tbv ivm ovv nav dmv twv aub svp zsm nvt mbt tov oa ea ed eo ev dd mi miv tm cq ipv iom iov tgv wo zgn bv nv vof cv btw nb zoz va ibv avg ca pm am');
+export const ABBREVIATIONS = set('tav tnv tbv ivm ovv nav dmv twv aub svp zsm nvt mbt tov oa ea ed eo ev dd mi miv tm cq ipv iom iov tgv wo zgn bv nv vof cv btw nb zoz va ibv avg ca pm am as jl mv');
 
 /** Everyday words of bank texts, order lines and agenda texts. Never a word that is also a first name or a common surname. */
 export const EVERYDAY = set(
