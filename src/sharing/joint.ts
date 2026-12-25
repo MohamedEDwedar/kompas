@@ -31,3 +31,6 @@ export async function takeBackBefore(db: Db, now: Date): Promise<BeforeJoint> {
   for (const shareId of await settledOnJoint(db, h.myMemberId)) if (await undoSettlement(db, shareId, now)) settled++;
   return { payments, settled };
 }
+
+/** They stay as they are: they were real debts. */
+export const leaveBefore = async (_db: Db, _now: Date): Promise<void> => {}; // not built yet

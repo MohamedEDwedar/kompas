@@ -5,15 +5,16 @@ import { relinkSharedPurchases } from '@/data/repos/purchases';
 import { setSetting } from '@/data/repos/settings';
 import { paymentsInPlan } from '@/data/repos/settleRows';
 import { listSettlements, recordSettlement } from '@/data/repos/split';
+import { setJoint } from '@/data/repos/joint';
 import { listTransactionsLite } from '@/data/repos/transactions';
-import { accounts, alerts, categories, commitments, incomeSources, purchases, receipts, shareSplits, transactions } from '@/data/schema';
+import { accounts, alerts, categories, commitments, incomeSources, purchases, receipts, shareSettlements, shareSplits, transactions } from '@/data/schema';
 import { cycleFor } from '@/engine/cycle';
 import type { ResolvedPeriod } from '@/engine/period';
 import { CATEGORY_KEY } from '@/lib/categoryKeys';
 import { answerQuestion } from '@/services/alerts/answers';
 import { alertCopy } from '@/services/alerts/copy';
 import type { AlertKind } from '@/services/alerts/types';
-import { beforeJoint, takeBackBefore } from '../joint';
+import { beforeJoint, leaveBefore, takeBackBefore } from '../joint';
 import { loadBalance } from '../settle';
 import { settlementsFor, settleStep } from '../settleUp';
 import { canShare, isShared, setShared, type ShareTarget } from '../shareTarget';
@@ -260,6 +261,72 @@ describe('what was shared and settled on it before it was marked (D-4)', () => {
     await sync(t, '2026-11-09');
     expect([await windows(t.b), await owed(t, '2026-11-09')]).toEqual([[['2026-09-24', '2026-11-01']], [HALF, -HALF]]);
   });
+
+  /** The rent, shared since 24 September, each bill paid by the joint account (true) or by my own; marked on the 9th of the month of the last one. */
+  const paidBy = async (joint: boolean[], before: (t: Two) => Promise<unknown> = async () => {}) => {
+    const t = await home(), months = ['2026-10', '2026-11', '2026-12'];
+    const id = await cost(t.a);
+    await share(t.a, bill(id), '2026-09-24');
+    for (const [i, by] of joint.entries()) await row(t.a, `${months[i]}-01`, -RENT, { commitmentId: id, category: housing, ...(by && { accountId: t.ja }) });
+    await before(t);
+    const day = `${months[joint.length - 1]}-09`;
+    await sync(t, day);
+    await jointAccount(t.a, day);
+    return { ...t, id, day };
+  };
+  test('the joint account paid the first bill, my own the next (M-9): that one goes out, the sharing goes on from mine', async () => {
+    const t = await paidBy([true, false]);
+    expect([await step(t.a, t.day), await owed(t, t.day)]).toEqual([{ linked: 0 }, [2 * HALF, -2 * HALF]]);
+    expect(await on(t.a, () => beforeJoint(t.a.db, at(t.day)))).toEqual({ payments: 1, settled: 0 });
+    expect(await on(t.a, () => takeBackBefore(t.a.db, at(t.day)))).toEqual({ payments: 1, settled: 0 });
+    await sync(t, t.day);
+    expect([await windows(t.b), await owed(t, t.day)]).toEqual([[['2026-11-01', null]], [HALF, -HALF]]);
+    expect(await on(t.a, () => beforeJoint(t.a.db, at(t.day)))).toEqual({ payments: 0, settled: 0 });
+  });
+
+  test('… or one between two of mine: two times of sharing, without it', async () => {
+    const t = await paidBy([false, true, false]);
+    expect(await on(t.a, () => takeBackBefore(t.a.db, at(t.day)))).toEqual({ payments: 1, settled: 0 });
+    await sync(t, t.day);
+    expect([await windows(t.b), await owed(t, t.day)]).toEqual([[['2026-09-24', '2026-11-01'], ['2026-12-01', null]], [2 * HALF, -2 * HALF]]);
+    expect(await step(t.a, t.day)).toEqual({ linked: 0 });
+  });
+
+  test('it goes on with the same division', async () => {
+    const t = await paidBy([true, false]);
+    await t.a.db.update(shareSplits).set({ mode: 'custom', percentsJson: JSON.stringify({ [t.A]: 70, [t.B]: 30 }) });
+    await on(t.a, () => takeBackBefore(t.a.db, at(t.day)));
+    expect((await owed(t, t.day))[0]).toBe(29700);
+  });
+
+  test('a debit from before the mark that comes in after the question (M-8): found again, and only that one', async () => {
+    const t = await home();
+    await share(t.a, tx(await row(t.a, '2026-10-03', -10000, { accountId: t.ja })), '2026-10-03');
+    const [{ id }] = await t.a.db.insert(receipts).values({ source: 'photo', merchant: 'Shop', purchasedAt: '2026-10-07', totalCents: 9000, status: 'confirmed', createdAt: 't' }).returning({ id: receipts.id });
+    await share(t.a, { kind: 'receipt', id }, '2026-10-07');
+    await jointAccount(t.a, '2026-10-09');
+    await on(t.a, () => leaveBefore(t.a.db, at('2026-10-09'))); // "Was it a joint account then already?" No
+    expect([await on(t.a, () => beforeJoint(t.a.db, at('2026-10-09'))), (await owed(t, '2026-10-09'))[0]]).toEqual([{ payments: 0, settled: 0 }, 9500]);
+    const debit = await row(t.a, '2026-10-08', -9000, { accountId: t.ja });
+    await t.a.db.update(receipts).set({ transactionId: debit }).where(eq(receipts.id, id));
+    expect(await step(t.a, '2026-10-12')).toEqual({ linked: 0 }); // not by itself: it was shared before the mark
+    expect(await on(t.a, () => beforeJoint(t.a.db, at('2026-10-12')))).toEqual({ payments: 1, settled: 0 });
+    expect(await on(t.a, () => takeBackBefore(t.a.db, at('2026-10-12')))).toEqual({ payments: 1, settled: 0 });
+    expect((await owed(t, '2026-10-12'))[0]).toBe(5000);
+  });
+
+  test('left as they are: bills and settle-ups too', async () => {
+    const t = await paidBy([true, false], async (x) => {
+      await share(x.a, tx(await row(x.a, '2026-11-02', -140000)), '2026-11-02');
+      await on(x.a, () => recordSettlement(x.a.db, { fromId: x.B, toId: x.A, amountCents: 70000, day: '2026-11-05' }, at('2026-11-05')));
+      await x.a.db.update(shareSettlements).set({ transactionId: await row(x.a, '2026-11-05', 70000, { category: null, ...account(JOINT, 'S. Example') }) });
+    });
+    expect(await on(t.a, () => beforeJoint(t.a.db, at(t.day)))).toEqual({ payments: 1, settled: 1 });
+    await on(t.a, () => leaveBefore(t.a.db, at(t.day)));
+    expect(await on(t.a, () => beforeJoint(t.a.db, at(t.day)))).toEqual({ payments: 0, settled: 0 });
+    expect(await on(t.a, () => takeBackBefore(t.a.db, at(t.day)))).toEqual({ payments: 0, settled: 0 });
+    expect([await windows(t.a), (await owed(t, t.day))[0]]).toEqual([[['2026-09-24', null]], 2 * HALF]);
+  });
 });
 
 describe('a shared cost that the joint account pays from now on', () => {
@@ -303,6 +370,89 @@ describe('a shared cost that the joint account pays from now on', () => {
     await pays(t, '2027-01-02');
     await share(t.a, bill(t.id), '2027-01-03');
     expect(await windows(t.a)).toEqual([['2026-09-24', '2026-11-01'], ['2027-01-01', null]]);
+  });
+});
+
+test('a shared cost typed by hand and set to "Paid from the joint account" (M-10): its sharing ends that day, and what was shared before is asked about', async () => {
+  const t = await home('2026-10-09');
+  const id = await cost(t.a);
+  await share(t.a, bill(id), '2026-09-24');
+  expect(await step(t.a, '2026-10-20')).toEqual({ linked: 0 });
+  await t.a.db.update(commitments).set({ onJoint: 1 }).where(eq(commitments.id, id));
+  expect(await step(t.a, '2026-10-20')).toEqual({ linked: 0, ended: 1, said: 1 });
+  expect([await windows(t.a), (await owed(t, '2026-10-20'))[0]]).toEqual([[['2026-09-24', '2026-10-20']], HALF]);
+  expect(await on(t.a, () => beforeJoint(t.a.db, at('2026-10-20')))).toEqual({ payments: 1, settled: 0 });
+  await on(t.a, () => takeBackBefore(t.a.db, at('2026-10-20')));
+  expect([await windows(t.a), (await owed(t, '2026-10-20'))[0]]).toEqual([[], 0]);
+});
+
+describe('we part: the account becomes mine alone (J-14)', () => {
+  const PARTED = '2026-12-09';
+  const unmark = (t: Two & { ja: number }, d = PARTED, never?: boolean) => on(t.a, () => setJoint(t.a.db, t.ja, false, at(d), { never }));
+  /** Joint since 1 October; it pays the rent of November and December, and the sharing of the rent ended with it. Sara put 700 on it on 25 November, and owes me 700 for something else. */
+  const parted = async (never?: boolean) => {
+    const t = await home('2026-10-01');
+    const id = await cost(t.a);
+    await share(t.a, bill(id), '2026-09-24');
+    await row(t.a, '2026-10-01', -RENT, { commitmentId: id, category: housing });
+    await row(t.a, '2026-11-01', -RENT, { commitmentId: id, accountId: t.ja, category: housing });
+    await step(t.a, '2026-11-02');
+    await on(t.a, () => recordSettlement(t.a.db, { fromId: t.B, toId: t.A, amountCents: HALF, day: '2026-11-03' }, at('2026-11-03')));
+    const put = await row(t.a, '2026-11-25', 70000, { accountId: t.ja, category: null, ...SARA });
+    const old = await row(t.a, '2026-11-26', -10000, { accountId: t.ja });
+    await row(t.a, '2026-12-01', -RENT, { commitmentId: id, accountId: t.ja, category: housing });
+    await share(t.a, tx(await row(t.a, '2026-11-20', -140000)), '2026-11-20');
+    await step(t.a, '2026-12-02');
+    await unmark(t, PARTED, never);
+    return { ...t, id, put, old };
+  };
+
+  test('nothing it paid or received while it was joint is asked about, offered or shared', async () => {
+    const t = await parted();
+    const said = await inbox(t.a);
+    expect(await step(t.a, PARTED)).toEqual({ linked: 0 });
+    expect(await inbox(t.a)).toEqual(said);
+    expect([await proposals(t.a, PARTED), (await owed(t, PARTED))[0]]).toEqual([[], 70000]);
+    expect(await may(t.a, tx(t.old))).toBe('joint');
+    expect(await windows(t.a)).toEqual([['2026-09-24', '2026-11-01']]);
+    expect(await on(t.a, () => beforeJoint(t.a.db, at(PARTED)))).toEqual({ payments: 0, settled: 0 });
+  });
+
+  test('from that day it is an account like my other one', async () => {
+    const t = await parted();
+    const mine = await row(t.a, PARTED, -10000, { accountId: t.ja });
+    expect(await may(t.a, tx(mine))).toBe(true);
+    const paid = await row(t.a, '2026-12-25', 70000, { accountId: t.ja, category: null, ...SARA });
+    expect(await proposals(t.a, '2026-12-25')).toMatchObject([{ memberId: t.B, amountCents: 70000, transactionId: paid }]);
+    await row(t.a, '2027-01-01', -RENT, { commitmentId: t.id, accountId: t.ja, category: housing });
+    expect(await step(t.a, '2027-01-02')).toEqual({ linked: 0, said: 1 });
+    const [q] = (await t.a.db.select().from(alerts)).filter((a) => a.kind === 'share_again_question');
+    expect(JSON.parse(q.payloadJson)).toMatchObject({ commitmentId: t.id, bill: '2027-01-01' });
+  });
+
+  test('the rent can be shared by the switch from that day on, and the next step leaves it shared', async () => {
+    const t = await parted();
+    expect(await may(t.a, bill(t.id))).toBe(true);
+    await share(t.a, bill(t.id), '2026-12-10');
+    expect(await step(t.a, '2026-12-11')).toEqual({ linked: 0 });
+    expect(await windows(t.a)).toEqual([['2026-09-24', '2026-11-01'], ['2026-12-10', null]]);
+  });
+
+  test('it never was a joint account: then what it paid was mine', async () => {
+    const t = await parted(true);
+    expect(await may(t.a, tx(t.old))).toBe(true);
+    expect(await proposals(t.a, PARTED)).toMatchObject([{ memberId: t.B, amountCents: 70000, transactionId: t.put }]);
+    expect(await step(t.a, PARTED)).toEqual({ linked: 0, said: 1 }); // "Rent was paid again on 1 Nov. Share it again?"
+  });
+
+  test('marked and unmarked on one day: every figure as before', async () => {
+    const t = await home();
+    const id = await row(t.a, '2026-10-03', -10000, { accountId: t.ja });
+    await share(t.a, tx(id), '2026-10-03');
+    await jointAccount(t.a, '2026-10-09');
+    expect(await spent(t.a)).toBe(10000);
+    await unmark(t, '2026-10-09');
+    expect([await spent(t.a), await out(t.a), (await owed(t, '2026-10-09'))[0], await may(t.a, tx(id))]).toEqual([5000, 5000, 5000, true]);
   });
 });
 

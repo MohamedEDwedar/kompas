@@ -3,12 +3,15 @@ import { __setImageStoreForTests } from '@/integrations/images/registry';
 import { makeTestDb } from '@/data/__tests__/testDb';
 import { seedDemo } from '@/data/demo/seed';
 import { raiseAlert } from '@/data/repos/alerts';
+import { upsertAccount } from '@/data/repos/import';
+import { askJoint, noJoint } from '@/data/repos/joint';
 import { deleteCommitment, saveCommitment, saveIncome } from '@/data/repos/planWrite';
 import { setSetting } from '@/data/repos/settings';
 import { insertTask } from '@/data/repos/tasks';
 import { alerts } from '@/data/schema';
 import { seedTaxonomy } from '@/data/seed';
 import { onTaskSaved } from '@/services/alerts/tasks';
+import { createHouseholdRow } from '@/sharing/repo';
 import { RESET_AREAS, resetArea, resetEverything } from '../reset';
 
 const mockLogout: Record<string, jest.Mock> = { lidl: jest.fn(async () => {}), ah: jest.fn(async () => { throw new Error('offline'); }) };
@@ -61,6 +64,21 @@ test.each(RESET_AREAS)('resetting %s on the demo data empties that area and noth
   if (area !== 'plan') expect(count(raw, 'commitments')).toBe(before.commitments);
   if (area !== 'receipts') expect(count(raw, 'receipts')).toBe(before.receipts - (area === 'mail' ? before.mailReceipts : 0));
   if (area === 'mail') expect(count(raw, 'receipts', `where source = 'mail'`)).toBe(0); // an order e-mail is a receipt: it goes with its mailbox
+});
+
+test('resetting the banks takes the mark of a joint account with it: with the first account after it the owner is asked again (C8, M-13)', async () => {
+  const { db } = makeTestDb();
+  const add = () => upsertAccount(db, { iban: 'NL00TEST0000000777', provider: 'camt', currency: 'EUR' });
+  await createHouseholdRow(db, { name: 'Home', myMemberId: 'me', now: new Date('2026-10-04T10:00:00Z') });
+  await add();
+  await noJoint(db);
+  expect(await askJoint(db)).toBe(false);
+  await resetArea(db, 'transactions');
+  expect(await askJoint(db)).toBe(false);
+  await resetArea(db, 'banks');
+  expect(await askJoint(db)).toBe(false);
+  await add();
+  expect(await askJoint(db)).toBe(true);
 });
 
 test('resetting shops opens every row the owner did not file for the classifier, and keeps the owner\'s own', async () => {
