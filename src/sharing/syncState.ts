@@ -22,7 +22,7 @@ export const noteSent = (db: Db, sent: Sent): Promise<unknown> => setSetting(db,
 
 /** The batches that were applied on this phone, the newest first: what a file of mine tells the others. */
 export const appliedBatches = async (db: Db): Promise<string[]> =>
-  (await db.select({ id: shareInboxSeen.batchId }).from(shareInboxSeen).orderBy(desc(shareInboxSeen.appliedAt), desc(sql`rowid`)).limit(GOT_LIMIT)).map((r) => r.id);
+  (await db.select({ id: shareInboxSeen.batchId }).from(shareInboxSeen).orderBy(desc(shareInboxSeen.appliedAt), desc(sql`rowid`)).limit(GOT_LIMIT)).map((r) => r.id.replace(/-/g, '')); // a batch is read with its id written as a UUID (batch.ts idText)
 
 /** A file of this member was opened. `fresh`: something in it was not here yet. An old file that comes late takes nothing back, and the same file again is no news. */
 export async function notePeer(db: Db, memberId: string, got: string[] | null, fresh: boolean, now: Date): Promise<void> {

@@ -63,7 +63,7 @@ test('in a household Out is your share: what you paid for the others stands afte
   expect(m.note).toEqual(['Out counts only your share.', 'Transfers between your own accounts are not counted']);
   expect((await build('out')).beside).toEqual(m.beside);
   expect((await build('in')).beside).toBeUndefined();
-  await db.insert(shareSettlements).values({ fromId: SARA, toId: ME, amountCents: 3000, day: '2026-09-09', transactionId: await tx('2026-09-09', 3000, 'iban:NL00BANK0000000003', { category: 'overig' }) });
+  await db.insert(shareSettlements).values({ fromId: SARA, toId: ME, amountCents: 3000, day: '2026-09-09', createdAt: NOW.toISOString(), transactionId: await tx('2026-09-09', 3000, 'iban:NL00BANK0000000003', { category: 'overig' }) });
   expect((await build('kept')).beside!.cents).toBe(3000); // settling up takes nothing off what was paid
   await addMember(db, { id: CAS, name: 'Cas', color: 'koffie', publicKey: 'AAAA', joinedAt: '2026-08-03T00:00:00.000Z' });
   m = await build('kept');
