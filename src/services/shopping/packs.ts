@@ -32,13 +32,14 @@ export interface Basis {
   pack: Pack | null;
   /** The middle price at the till of the counted packs of about that size. */
   price: number | null;
-  /** A product as it is counted: itself; without a size, when that cannot be told; null when it is not compared. */
-  as(q: Quote): Quote | null;
+  /** Whether a product is compared. What is in it is not known when it has no size, or another unit than the pack. */
+  counts(q: Quote): boolean;
 }
 /**
  * The size an item is compared at: the one the list asks for, else the middle one of all shops' counted products. Only packs between half and
  * twice that are compared: 200 g of cheese is not cheaper than 500 g. One without a size counts. So does a single piece beside packs by weight,
- * as one without a size, when it costs between half and twice what those cost: a loaf "per stuk" is a loaf, one banana is not a kilo of them.
+ * as one without a size, when it costs between half and twice what those cost: a loaf "per stuk" is a loaf, one banana is not a kilo of them. And
+ * a pack by weight beside single pieces.
  */
 export function basisOf(want: Wanted | undefined, counted: Quote[], till: (q: Quote) => number): Basis {
   const asked = want ? wantedSize(want) : null;
@@ -47,13 +48,13 @@ export function basisOf(want: Wanted | undefined, counted: Quote[], till: (q: Qu
   const at = (pack: Pack | null): Basis => {
     const near = (q: Quote) => q.unit === pack!.unit && q.sizeNorm! >= pack!.sizeNorm! / 2 && q.sizeNorm! <= pack!.sizeNorm! * 2;
     const price = pack ? middle(sized.filter(near).map(till).sort((a, b) => a - b)) ?? null : null;
-    const loose = (q: Quote) => isPiece(q) && pack!.unit !== 'pc' && price != null && till(q) >= price / 2 && till(q) <= price * 2;
-    return { pack, price, as: (q) => (!pack || !hasSize(q) || near(q) ? q : loose(q) ? { ...q, sizeNorm: null, unit: null } : null) };
+    const loose = (q: Quote) => (isPiece(q) ? pack!.unit !== 'pc' : isPiece(pack!) && q.unit !== 'pc') && price != null && till(q) >= price / 2 && till(q) <= price * 2;
+    return { pack, price, counts: (q) => !pack || !hasSize(q) || near(q) || loose(q) };
   };
   if (asked && !(isPiece(asked) && weighed)) return at(asked);
   const basis = at(commonSize(weighed ? sized.filter((q) => !isPiece(q)) : sized));
   // one piece is asked for, and no shop's piece costs about what the packs by weight cost: then it is one banana that is wanted
-  return asked && sized.some(isPiece) && !sized.some((q) => isPiece(q) && basis.as(q)) ? at(asked) : basis;
+  return asked && sized.some(isPiece) && !sized.some((q) => isPiece(q) && basis.counts(q)) ? at(asked) : basis;
 }
 
 /**

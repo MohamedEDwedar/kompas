@@ -57,7 +57,7 @@ export async function readVerdicts(db: Db, wanted: Map<number, Wanted>, found: M
  */
 function canMatter(q: Quote, right: Quote[], basis: Basis): boolean {
   const open = !basis.pack || isPiece(basis.pack) || (isPiece(q) && basis.price == null);
-  if (!open && !basis.as(q)) return false;
+  if (!open && !basis.counts(q)) return false;
   return q.offer != null || !right.some((r) => r.store === q.store && r.sourceId === q.sourceId && r.unit === q.unit && r.sizeNorm === q.sizeNorm && r.priceCents <= q.priceCents);
 }
 

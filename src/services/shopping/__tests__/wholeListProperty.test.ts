@@ -87,14 +87,14 @@ function plainly(c: Case, it: Item): Plain {
   const size = usual?.sizeNorm ?? middle(use.filter((q) => q.sizeNorm != null && q.unit === unit).map((q) => q.sizeNorm!));
   const near = (q: Quote) => q.unit === unit && q.sizeNorm! >= size! / 2 && q.sizeNorm! <= size! * 2;
   const price = middle(use.filter((q) => size != null && q.sizeNorm != null && near(q)).map((q) => till(plain(q), it)));
-  /** One piece that costs about what the packs by weight cost is such a pack; its size is not known. */
-  const loose = (q: Quote) => unit !== 'pc' && q.unit === 'pc' && q.sizeNorm === 1 && price != null && till(plain(q), it) >= price / 2 && till(plain(q), it) <= price * 2;
+  /** One piece that costs about what the packs by weight cost is such a pack, and the other way round; what is in it is not known. */
+  const loose = (q: Quote) => (unit !== 'pc' ? q.unit === 'pc' && q.sizeNorm === 1 : size === 1 && (q.unit === 'kg' || q.unit === 'l')) && price != null && till(plain(q), it) >= price / 2 && till(plain(q), it) <= price * 2;
   return {
     loose, counts: (q) => size == null || q.sizeNorm == null || near(q) || loose(q),
     cost: (q, way) => {
       const paid = way === 'shown' ? shown(q, it) : till(q, it);
       if (way !== 'unit') return { low: paid, mid: paid, high: paid };
-      if (q.sizeNorm == null || loose(q) || (size == null && !byWeight(q, it))) return { low: paid / 2, mid: paid, high: paid * 2 };
+      if (q.sizeNorm == null || (!byWeight(q, it) && (size == null || loose(q)))) return { low: paid / 2, mid: paid, high: paid * 2 };
       const much = (paid * (byWeight(q, it) ? it.qty : it.qty * size!)) / (packs(q, it) * q.sizeNorm);
       return { low: much, mid: much, high: much };
     },

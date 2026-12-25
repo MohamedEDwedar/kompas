@@ -37,7 +37,7 @@ const cheapestFirst = (a: StoreLine, b: StoreLine) => a.cents - b.cents || Numbe
 
 /**
  * One product as the price of a quantity, counted in the ways a shop is judged by (S-18). `packs`: at the till, in whole packs. `perUnit`: the
- * same for exactly as much as the list asks for; null when the product has no size. `shown`: what the list says, as at the till; only goods of
+ * same for exactly as much as the list asks for; null when nobody knows what is in the pack: it has no size, or a piece is compared with a weight. `shown`: what the list says, as at the till; only goods of
  * 1 kg go by weight, because loose bananas cannot be told from a pack of 1 kg (then `packs` has to agree as well).
  */
 interface Cost { shown: number; packs: number; perUnit: number | null }
@@ -73,8 +73,8 @@ export function buildPriceModel(items: { id: number; qty: number; unit?: Quote['
       return { store, all: live.length ? live : [qs.reduce((a, b) => (b.fetchedAt > a.fetchedAt ? b : a))] };
     });
     const basis = whole ? basisOf(want, counted.flatMap((c) => c.all), (q) => costOf({ ...q, offer: undefined }, qty, unit, shoppingDay, null).packs) : null;
-    const compared = (q: Quote): boolean => !basis || basis.as(q) != null;
-    const cost = (q: Quote) => costOf(basis?.as(q) ?? q, qty, unit, shoppingDay, basis?.pack ?? null);
+    const compared = (q: Quote): boolean => !basis || basis.counts(q);
+    const cost = (q: Quote) => costOf(q, qty, unit, shoppingDay, basis?.pack ?? null);
     // A product nobody judged yet can be the shop's cheapest (S-22), or the one it is not known to have.
     const unjudged = whole ? verdicts.filter((j) => j.unjudged && compared(j.quote)).map((j) => ({ store: j.quote.store, cost: cost(j.quote) })) : [];
     const lines: StoreLine[] = [];
