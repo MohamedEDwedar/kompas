@@ -1,4 +1,4 @@
-import { and, count, desc, eq, gte, inArray, isNotNull, isNull, like, lt, lte, ne, notInArray, or, sql } from 'drizzle-orm';
+import { and, count, desc, eq, gt, gte, inArray, isNotNull, isNull, like, lt, lte, ne, notInArray, or, sql } from 'drizzle-orm';
 import type { Db } from '../db';
 import { alerts } from '../schema';
 
@@ -140,6 +140,15 @@ export async function endCommitmentAlerts(db: Db, commitmentId: number, now: Dat
   await dropPendingAlerts(db, `commitment_due:${commitmentId}:`, now);
   await dropPendingAlerts(db, `contract_expiring:${commitmentId}:`, now);
   await closeOpenOfCost(db, ['commitment_missing:', 'commitment_price_rise:', 'invoice_match_question:', 'calendar_upcoming:c'], commitmentId, now);
+}
+/**
+ * A fixed cost's day moved, or it ends on `after`: its 30-day notices about a later day are settled, and its reminders of such a day that were not
+ * shown yet go. The next evaluation writes what holds for the new day.
+ */
+export async function closeOldNotices(db: Db, commitmentId: number, now: Date, after = ''): Promise<void> {
+  const later = (start: string) => and(gt(alerts.dedupeKey, `${start}${commitmentId}:${after}`), lt(alerts.dedupeKey, `${start}${commitmentId};`), isNull(alerts.acknowledgedAt));
+  await db.update(alerts).set({ acknowledgedAt: now.toISOString() }).where(later('calendar_upcoming:c'));
+  await db.delete(alerts).where(and(later('commitment_due:'), gte(alerts.scheduledFor, localStamp(now))));
 }
 /** A fixed cost's open price rises are out of date (a newer one, or its amount changed): all read, but `keep`; how many. */
 export async function closeOpenPriceRises(db: Db, commitmentId: number, now: Date, keep = ''): Promise<number> {

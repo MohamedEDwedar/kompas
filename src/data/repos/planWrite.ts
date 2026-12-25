@@ -2,20 +2,21 @@ import { and, desc, eq, gt, inArray, isNull, like, lt, or } from 'drizzle-orm';
 import { amsterdamDay } from '@/lib/dateMath';
 import type { Db } from '../db';
 import { budgets, categories, commitments, goals, incomeSources, provisions, settings, transactions } from '../schema';
-import { closeOpenInvoiceQuestions, closeOpenPriceRises, dropAlertByKey, dropPendingAlerts, endCommitmentAlerts, raiseAlert } from './alerts';
+import { closeOldNotices, closeOpenInvoiceQuestions, closeOpenPriceRises, dropAlertByKey, dropPendingAlerts, endCommitmentAlerts, raiseAlert } from './alerts';
 import { atomic } from '../atomic';
 import { getSetting, setSetting, deleteSetting, invoiceNewestKey } from './settings';
 import { categoryIdByKey } from './categories';
 import { CATEGORY_KEY } from '@/lib/categoryKeys';
 import { ensureBufferGoal } from './buffer';
-import { seedCalendar, yearlyCostsFromCalendar } from './calendar';
+import { isSeedAmount, seedCalendar, yearlyCostsFromCalendar } from './calendar';
 import { getClock } from '@/lib/clock';
+import { plainName } from '@/lib/slug';
 import { recordLocalChange } from '@/sharing/record';
 import { syncCommitmentSplit } from './split';
 import type { Candidate } from '@/engine/recurring';
 import { band } from '@/engine/bands';
 import { RECURRING_TASK } from '@/engine/classifierTasks';
-import { ESTIMATE_KEY, estimateOf, notesOf, suggestContract, type ContractGuess, type FixedType } from '@/engine/fixedContract';
+import { ESTIMATE_KEY, notesOf, suggestContract, type ContractGuess, type FixedType } from '@/engine/fixedContract';
 
 // Auto-record (owner, 4 Oct 2026): what the detector finds is recorded in the plan at once (`confirmed = 1`), there is no
 // confirm queue. The owner edits, adds and deletes every row; a deleted detected row is remembered as settings
@@ -48,36 +49,41 @@ export async function listConfirmedKeys(db: Db): Promise<Set<string>> {
   return new Set([...fixed.filter((r) => r.key && mine(r.j)).map((r) => `commitment:${r.key}`), ...income.filter((r) => r.key && mine(r.j)).map((r) => `income:${r.key}`)]);
 }
 
-const plainName = (x: string) => x.toLowerCase().normalize('NFD').replace(/[^a-z0-9]/g, '');
 const sameName = (a: string, b: string) => {
   const [x, y] = [plainName(a), plainName(b)];
   return x.length > 0 && (x === y || (Math.min(x.length, y.length) >= 4 && (x.startsWith(y) || y.startsWith(x))));
 };
 /**
- * The fixed cost already in the plan that a detected one is: one of exactly that name (case, accents and punctuation aside) and the same frequency,
- * typed by hand or an estimate (a converted provision, a seeded yearly cost), of several the nearest in amount; else one typed by hand whose name begins
- * the same. Never one with a bank's key: that one has been paid already, so a second debit of its name is another cost.
- * It takes the merchant's key, so its debits are linked to it. An estimate also takes the bank's day and month: its own was the first of a month,
- * and with a bank's key it can be asked about. What the owner typed stays; the amount of an estimate nobody edited was a guess, so the bank's replaces it.
+ * The fixed cost already in the plan that a detected one of the same frequency is: one of exactly that name (case, accents and punctuation aside), typed by
+ * hand or an estimate (a converted provision, a seeded yearly cost), of several the nearest in amount; else one typed by hand whose name begins the same.
+ * Never one with a bank's key: that one has been paid already, so a second debit of its name is another cost.
+ * It takes the merchant's key, so its debits are linked to it and it can be asked about. Therefore it also takes the bank's day and month: the first of a
+ * month, or a month left as the sheet opened, would ask about a bill that is on time. Only a monthly cost typed by hand keeps its day. What the owner
+ * typed stays; an amount that is still the calendar's was a guess, so the bank's replaces it.
  */
 async function adoptPlanned(db: Db, c: Candidate) {
-  const rows = (await db.select().from(commitments).where(and(eq(commitments.confirmed, 1), eq(commitments.active, 1)))).filter((m) => m.merchantKey == null || ESTIMATE_KEY.test(m.merchantKey));
+  const rows = (await db.select().from(commitments).where(and(eq(commitments.confirmed, 1), eq(commitments.active, 1), eq(commitments.cadence, c.cadence))))
+    .filter((m) => m.merchantKey == null || ESTIMATE_KEY.test(m.merchantKey));
   const name = plainName(c.displayName);
   const off = (m: { amountCents: number }) => Math.abs(m.amountCents - c.medianAmountCents);
-  const [exact] = rows.filter((m) => name !== '' && plainName(m.label) === name && m.cadence === c.cadence).sort((a, b) => off(a) - off(b) || a.id - b.id);
+  const [exact] = rows.filter((m) => name !== '' && plainName(m.label) === name).sort((a, b) => off(a) - off(b) || a.id - b.id);
   const hit = exact ?? rows.find((m) => m.merchantKey == null && sameName(m.label, c.displayName));
   if (!hit) return undefined;
   const now = getClock()();
+  const guessed = isSeedAmount(hit.merchantKey, hit.amountCents);
+  const dated = hit.merchantKey != null || c.cadence !== 'monthly';
   const bank = {
     merchantKey: c.merchantKey,
-    ...(hit.merchantKey != null && { dueDay: c.typicalDay, dueMonth: c.typicalMonth, detectedJson: JSON.stringify({ ...notesOf(hit.detectedJson), joined: amsterdamDay(now) }) }),
-    ...(estimateOf(hit.merchantKey, hit.detectedJson) && { amountCents: c.medianAmountCents }),
+    detectedJson: JSON.stringify({ ...notesOf(hit.detectedJson), joined: amsterdamDay(now), ...(guessed && { guessed }) }),
+    ...(dated && { dueDay: c.typicalDay, dueMonth: c.typicalMonth }),
+    ...(guessed && { amountCents: c.medianAmountCents }),
   };
   await atomic(db, async () => {
     await tombstone(db, 'commitment', hit.merchantKey); // a seeded cost lives on under the bank's key: seeding does not make it again
     await db.update(commitments).set(bank).where(eq(commitments.id, hit.id));
+    if (dated && (hit.dueDay !== c.typicalDay || hit.dueMonth !== c.typicalMonth)) await closeOldNotices(db, hit.id, now);
   });
-  if (hit.merchantKey != null) await syncCommitmentSplit(db, hit.id, now); // a shared one: the others get the new day and amount
+  if (dated) await syncCommitmentSplit(db, hit.id, now); // a shared one: the others get the new day and amount
   return { ...hit, ...bank };
 }
 
@@ -172,13 +178,14 @@ export async function deleteCommitment(db: Db, id: number, o: { remember?: boole
 
 /**
  * H1: a recorded payment that Jev (act band) says is no fixed cost (a transfer to a person, own savings, regular shopping) goes again,
- * unless the owner edited it (Save marks the row) or made it. Nothing is remembered: if detection ever sees it differently it is recorded.
+ * unless the owner edited it (Save marks the row) or made it, or it was in the plan before the bank showed it (`joined`). Nothing is remembered: if
+ * detection ever sees it differently it is recorded.
  */
 export async function withdrawCandidates(db: Db, cs: Pick<Candidate, 'merchantKey'>[]): Promise<number> {
   const keys = [...new Set(cs.map((c) => c.merchantKey))];
   if (!keys.length) return 0;
   const rows = await db.select({ id: commitments.id, detectedJson: commitments.detectedJson }).from(commitments).where(inArray(commitments.merchantKey, keys));
-  const untouched = rows.filter((r) => { try { const d = JSON.parse(r.detectedJson ?? '{}') as { edited?: boolean; manual?: boolean }; return !d.edited && !d.manual; } catch { return false; } });
+  const untouched = rows.filter((r) => { try { const d = JSON.parse(r.detectedJson ?? '{}') as { edited?: boolean; manual?: boolean; joined?: string }; return !d.edited && !d.manual && !d.joined; } catch { return false; } });
   for (const r of untouched) await deleteCommitment(db, r.id, { remember: false });
   return untouched.length;
 }
@@ -285,10 +292,13 @@ export async function saveCommitment(db: Db, input: CommitmentInput): Promise<nu
   const values = { label: input.label, amountCents: input.amountCents, cadence: input.cadence, dueDay: input.dueDay, dueMonth: input.dueMonth, categoryId: input.categoryId, confirmed: 1, ...(input.amountCents > 0 && { amountUnknown: 0 }), ...facts };
   let id = input.id;
   if (id != null) {
-    const [old] = await db.select({ cents: commitments.amountCents }).from(commitments).where(eq(commitments.id, id));
+    const [old] = await db.select({ cents: commitments.amountCents, cadence: commitments.cadence, dueDay: commitments.dueDay, dueMonth: commitments.dueMonth }).from(commitments).where(eq(commitments.id, id));
     await db.update(commitments).set(values).where(eq(commitments.id, id));
     await markEdited(db, id);
     if (old && old.cents !== input.amountCents) await ownerSetAmount(db, id, getClock()());
+    // The same for its day: what was said about the old one, or about a day after its end, is out of date.
+    const moved = !!old && (old.cadence !== input.cadence || old.dueDay !== input.dueDay || old.dueMonth !== input.dueMonth);
+    if (moved || input.endDate) await closeOldNotices(db, id, getClock()(), moved ? '' : input.endDate!);
     // A moved end date or notice period moves the reminders: the ones not shown yet go; the next evaluation writes the new dates.
     if ('endDate' in facts || 'noticeDays' in facts) await dropPendingAlerts(db, `contract_expiring:${id}:`, getClock()());
   } else id = (await db.insert(commitments).values({ ...values, active: 1 }).returning({ id: commitments.id }))[0].id;

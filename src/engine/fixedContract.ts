@@ -29,11 +29,14 @@ export function estimateOf(merchantKey: string | null, detectedJson: string | nu
   }
 }
 
-/** What the plan itself noted in detected_json, beside the facts of detection: the owner edited the cost; the day an estimate was joined to the bank's debit. */
-export function notesOf(detectedJson: string | null): { edited?: true; joined?: string } {
+/**
+ * What the plan itself noted in detected_json, beside the facts of detection. `edited`: the owner saved the cost. `joined`: the day the bank's debit joined
+ * a cost that was in the plan without one. `guessed`: its amount was the calendar's then, and became the bank's.
+ */
+export function notesOf(detectedJson: string | null): { edited?: true; joined?: string; guessed?: true } {
   try {
-    const d = JSON.parse(detectedJson ?? 'null') as { edited?: unknown; joined?: unknown } | null;
-    return { ...(d?.edited === true && { edited: true as const }), ...(typeof d?.joined === 'string' && { joined: d.joined }) };
+    const d = JSON.parse(detectedJson ?? 'null') as { edited?: unknown; joined?: unknown; guessed?: unknown } | null;
+    return { ...(d?.edited === true && { edited: true as const }), ...(typeof d?.joined === 'string' && { joined: d.joined }), ...(d?.guessed === true && { guessed: true as const }) };
   } catch {
     return {};
   }

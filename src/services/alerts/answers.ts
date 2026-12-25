@@ -21,8 +21,9 @@ export const QUESTION_KINDS: readonly AlertKind[] = ['invoice_match_question', '
 export async function answerMissing(db: Db, q: OpenQuestion, yes: boolean, now: Date): Promise<void> {
   const { commitmentId: id, expectedDate: due } = q.payload;
   if (yes && typeof id === 'number' && typeof due === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(due)) {
+    const [cost] = await db.select({ cadence: commitments.cadence }).from(commitments).where(eq(commitments.id, id));
     const [paid] = await db.select({ id: transactions.id }).from(transactions)
-      .where(and(eq(transactions.commitmentId, id), gte(transactions.bookingDate, aliveSince(due)), lt(transactions.amountCents, 0))).limit(1);
+      .where(and(eq(transactions.commitmentId, id), gte(transactions.bookingDate, aliveSince(due, cost?.cadence ?? 'monthly')), lt(transactions.amountCents, 0))).limit(1);
     if (!paid) await deactivateCommitment(db, id);
   }
   await closeQuestion(db, q, yes, now);

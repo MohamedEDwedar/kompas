@@ -28,16 +28,16 @@ export const MISSING_AFTER_DAYS = 5; // a fixed cost not seen five days after it
 const medianOrNull = (xs: number[]) => (xs.length ? median(xs) : null);
 const RISE_MAX_AGE_DAYS = 31; // a first import carries months of history: only a recent debit says the price rose
 /** A linked debit booked on or after this day, however late, shows the cost is alive for the occurrence due on `due`. */
-export const aliveSince = (due: string, cadence: CommitmentRow['cadence'] = 'monthly') => addDays(due, -paidWindowDays(cadence));
-/** From a fixed cost's detected_json: the last day of the period in which an estimate was joined to the bank's debit, up to which nothing is asked about it; '' when it never was. */
+export const aliveSince = (due: string, cadence: CommitmentRow['cadence']) => addDays(due, -paidWindowDays(cadence));
+/** From a fixed cost's detected_json: the last day of the period in which the bank's debit joined it, up to which nothing is asked about it; '' when it never was. */
 type QuietUntil = (detectedJson: string | null) => string;
 
 /**
  * The overdue occurrences the app can know are unpaid, in one statement. Only a cost the bank linker can recognise (its
  * own row with a bank's merchant key: not a hand-entered, converted or seeded one, nor a member's share line), from its start date to its end date,
  * that no other member pays on this phone (live as in yourShare.ts, on the due day), once bank data reaches past the
- * grace days: the newest booking, not the last sync, which can run while the bank fails; and not about the period in which an
- * estimate was joined to the bank's debit (quietUntil). The amount is the full one.
+ * grace days: the newest booking, not the last sync, which can run while the bank fails; and not about the period in which the
+ * bank's debit joined a cost that was in the plan without one (quietUntil). The amount is the full one.
  */
 async function askable(db: Db, overdue: { id: number; label: string; expectedDate: string }[], quietUntil: QuietUntil): Promise<AlertContext['missingCommitments']> {
   if (!overdue.length) return [];
@@ -81,7 +81,7 @@ async function judgeNewDebits(db: Db, today: string, newTx: (typeof transactions
   const beyondCost = new Set(linkedDebits.filter((t) => { const full = recorded.get(t.commitmentId!) ?? 0; return full > 0 && -t.amountCents > full * MAX_TIMES; }).map((t) => t.id));
   const priceRises = rows.flatMap(([id, label, amountCents, cadence, dueDay, dueMonth, asked, detected]) => {
     const linked = debits.filter((x) => x.commitmentId === id);
-    const quiet = notesOf(detected).edited ? '' : quietUntil(detected); // a price the owner typed can have risen, also then
+    const quiet = notesOf(detected).guessed ? quietUntil(detected) : ''; // an amount the owner typed can have been passed by the price
     for (const debit of recent.filter((x) => x.commitmentId === id && x.d > quiet)) {
       const span = riseWindow({ id, label, amountCents, cadence, dueDay, dueMonth }, debit, linked);
       if (!span) continue;

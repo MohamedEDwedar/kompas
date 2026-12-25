@@ -23,7 +23,7 @@ export const rules: Record<AlertKind, Rule> = {
     kind: 'commitment_due', dedupeKey: `commitment_due:${k.id}:${k.dueDate}`, scheduleAt: at(addDays(k.dueDate, -2) < c.today ? c.today : addDays(k.dueDate, -2), '19:00'), route: `/plan/fixed/${k.id}`,
     payload: { label: k.label, amountCents: k.amountCents, dueDate: k.dueDate, balanceAfterCents: (c.balanceCents ?? 0) - c.fixedRemainingCents },
   })),
-  commitment_risk: (c) => c.commitments.filter((k) => k.riskShortCents && k.riskShortCents > 0 && daysBetween(c.today, k.dueDate) <= 7).map((k) => draft({
+  commitment_risk: (c) => c.commitments.filter((k) => !k.paidThisCycle && k.riskShortCents && k.riskShortCents > 0 && daysBetween(c.today, k.dueDate) <= 7).map((k) => draft({
     kind: 'commitment_risk', severity: 'critical', dedupeKey: `commitment_risk:${k.id}:${k.dueDate}`, scheduleAt: at(c.today, '07:30'), route: `/plan/fixed/${k.id}`,
     payload: { label: k.label, dueDate: k.dueDate, shortCents: k.riskShortCents! },
   })),
