@@ -55,7 +55,8 @@ test('the classifier away or refusing: null, never a throw', async () => {
   const { db } = makeTestDb();
   for (const outcome of ['unavailable', 'network', 'invalid', 'badReply', 'auth'] as const) expect([outcome, await checkMeaning(db, [{ original: 'Huur', translated: 'Rent' }], { fetch: failingClassifierFetch(outcome) })]).toEqual([outcome, null]);
 });
-test('an empty list asks nothing', async () => {
+test('an empty list has an answer without a classifier too', async () => {
+  mockTypesafe = null;
   const { db } = makeTestDb();
   expect(await checkMeaning(db, [])).toEqual([]);
 });

@@ -314,7 +314,7 @@ function privateSpans(kind: TextKind, t: string, known: readonly string[]): Span
  * translation), `tokens` the values in order, and whether there is anything to send. `known`: the names in the household;
  * for a bank row also its counterparty, for a receipt line the shop; whole names, this splits them.
  */
-export function prepare(kind: TextKind, raw: string, known: readonly string[] = []): { source: string; tokens: string[]; sendable: boolean } {
+export function prepare(kind: TextKind, raw: string, known: readonly string[] = []): { source: string; tokens: string[]; sendable: boolean; listed: boolean } {
   const all = tidy(raw);
   const text = all.slice(0, MAX_RAW);
   const t = fold(text);
@@ -331,7 +331,7 @@ export function prepare(kind: TextKind, raw: string, known: readonly string[] = 
   source += text.slice(at);
   rest += t.slice(at);
   const says = Array.from(rest.matchAll(WORD), (m) => m[0].toLowerCase()).some((w) => w.length >= 3 && !PARTICLES.has(w) && !TITLES.has(w));
-  return { source, tokens, sendable: says && all.length <= MAX_RAW && source.length <= MAX_SENT };
+  return { source, tokens, sendable: says && all.length <= MAX_RAW && source.length <= MAX_SENT, listed: false };
 }
 
 /**

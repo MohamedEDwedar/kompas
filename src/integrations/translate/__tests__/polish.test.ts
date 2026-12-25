@@ -31,21 +31,28 @@ describe('acceptPolished', () => {
   });
 });
 
-test('one request for the batch: the masked text, the machine result and the kind, and for a receipt line the shop', async () => {
+test('one request for the batch: the masked text, the machine result and the kind, and nothing else', async () => {
   const db = await withModel();
   const calls = newCalls();
   const f = translateFetch({ model: (items) => items.map((i) => ({ id: i.id, text: i.ORIGINAL.replace('Huur van september', 'Rent for September').replace('Melk', 'Milk') })) }, calls);
-  const out = await polish(db, 'en', [input(), input({ id: 2, source: 'Melk 2L', machine: 'Milk 2L', kind: 'receipt_line', shop: 'Dorpswinkel' }), input({ id: 3, source: 'Melk ⟦1⟧', machine: null, shop: 'S. de Boer' })], { fetchImpl: f });
+  const out = await polish(db, 'en', [input(), input({ id: 2, source: 'Melk 2L', machine: 'Milk 2L', kind: 'receipt_line' }), input({ id: 3, source: 'Melk ⟦1⟧', machine: null })], { fetchImpl: f });
   expect([...out]).toEqual([[1, 'Rent for September ⟦1⟧'], [2, 'Milk 2L'], [3, 'Milk ⟦1⟧']]);
   expect(calls.model).toHaveLength(1);
   expect(calls.model[0].TARGET).toBe('English');
-  // The other party of a bank row is never the "shop": it may be a person.
   expect(calls.model[0].ITEMS).toEqual([
     { id: 1, ORIGINAL: 'Huur van september ⟦1⟧', MACHINE: 'Rent of September ⟦1⟧', KIND: 'tx_text' },
-    { id: 2, ORIGINAL: 'Melk 2L', MACHINE: 'Milk 2L', KIND: 'receipt_line', SHOP: 'Dorpswinkel' },
+    { id: 2, ORIGINAL: 'Melk 2L', MACHINE: 'Milk 2L', KIND: 'receipt_line' },
     { id: 3, ORIGINAL: 'Melk ⟦1⟧', MACHINE: null, KIND: 'tx_text' },
   ]);
   expect((await db.select().from(llmCalls)).map((r) => [r.task, r.promptVersion, r.ok])).toEqual([['translate', 'translate@v1', 1]]);
+});
+
+test('the shop’s name goes to nobody, even when a caller hands it over', async () => {
+  const db = await withModel();
+  const calls = newCalls();
+  await polish(db, 'en', [input({ kind: 'receipt_line', shop: 'Dorpswinkel' } as never)], { fetchImpl: translateFetch({}, calls) });
+  expect(calls.model).toHaveLength(1);
+  expect(JSON.stringify(calls)).not.toMatch(/Dorpswinkel|SHOP/);
 });
 
 test('no name, number or list of names is in the request', async () => {

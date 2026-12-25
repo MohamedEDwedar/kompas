@@ -78,6 +78,19 @@ test('a request over the limits is refused here and never sent', async () => {
   expect([google.maxPerRequest, google.maxCharsPerRequest]).toEqual([100, 5000]);
 });
 
+test('without a key there is no request (49 of the privacy review)', async () => {
+  const f = none();
+  await expect(google.translate(['x'], 'en', '', f)).rejects.toMatchObject({ code: 'auth' });
+  expect(f).not.toHaveBeenCalled();
+});
+
+test('the key never follows a redirect, and no cookie goes along', async () => {
+  let sent: RequestInit = {};
+  const f = (async (_u: string, init: RequestInit) => { sent = init; return { ok: true, status: 200, json: async () => ({ data: { translations: [{ translatedText: 'a' }] } }) }; }) as unknown as typeof fetch;
+  await google.translate(['x'], 'en', KEY, f);
+  expect([sent.redirect, sent.credentials]).toEqual(['error', 'omit']);
+});
+
 test('an empty batch asks nothing', async () => {
   const f = none();
   expect(await google.translate([], 'en', KEY, f)).toEqual([]);

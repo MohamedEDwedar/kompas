@@ -10,7 +10,7 @@ export interface Fakes {
   /** The vendor: the text in, the text out. `detect` is the detected language (default 'nl'); `status` and `message` make it refuse. */
   google?: { translate?: (html: string) => string; detect?: (html: string) => string; status?: number; message?: string };
   /** The model: the ITEMS in, the rows out (or 'garbage': no JSON). */
-  model?: (items: { id: number; ORIGINAL: string; MACHINE: string | null; KIND: string; SHOP?: string }[], target: string) => { id: number; text: string }[] | 'garbage';
+  model?: (items: { id: number; ORIGINAL: string; MACHINE: string | null; KIND: string }[], target: string) => { id: number; text: string }[] | 'garbage';
 }
 export interface Calls {
   google: { url: string; headers: Record<string, string>; q: string[]; target: string; body: string }[];

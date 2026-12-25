@@ -8,7 +8,8 @@ jest.mock('expo-secure-store', () => ({
   setItemAsync: async (k: string, v: string) => { mockStore.set(k, v); },
   deleteItemAsync: async (k: string) => { mockStore.delete(k); },
 }));
-import { forgetKey, keyRefused, maskedKey, saveKey, setKeyRefused, testKey, usableKey } from '../keys';
+import { testKey } from '../gate';
+import { forgetKey, keyRefused, maskedKey, saveKey, setKeyRefused, usableKey } from '../keys';
 import { charsThisMonth } from '../usage';
 
 const KEY = 'AIza-made-up-key_1234';
@@ -68,6 +69,20 @@ describe('Test translation', () => {
     expect([await run({ status: 400, message: 'Invalid Value' }), await keyRefused(db)]).toEqual(['network', false]);
     expect([await run({ status: 403, message: 'API key not valid.' }), await keyRefused(db)]).toEqual(['auth', true]);
     expect(await charsThisMonth(db, NOW)).toBe(0); // only a request that succeeded counts
+  });
+  test('a test that times out counts its characters: Google may have billed it', async () => {
+    const { db } = makeTestDb();
+    await saveKey(db, KEY);
+    jest.useFakeTimers();
+    try {
+      const hang = ((_u: string, init: RequestInit) => new Promise((_res, rej) => { init.signal?.addEventListener('abort', () => rej(new Error('aborted'))); })) as unknown as typeof fetch;
+      const p = testKey(db, { fetchImpl: hang, now: NOW });
+      await jest.advanceTimersByTimeAsync(10_000);
+      expect(await p).toBe('network');
+    } finally {
+      jest.useRealTimers();
+    }
+    expect(await charsThisMonth(db, NOW)).toBe('Huur september'.length);
   });
   test('without a key there is no request', async () => {
     const { db } = makeTestDb();

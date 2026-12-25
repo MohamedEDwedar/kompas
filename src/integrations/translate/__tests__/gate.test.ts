@@ -1,0 +1,184 @@
+import { makeTestDb } from '@/data/__tests__/testDb';
+import { setSetting } from '@/data/repos/settings';
+import { llmCalls } from '@/data/schema';
+import { fakeClassifierFetch, type FakeRequest } from '@/integrations/classifier/testing';
+import { setTaskConfig } from '@/integrations/model';
+import { log } from '@/lib/log';
+import { newCalls, translateFetch, type Fakes } from '@/test-utils/translateFetch';
+
+const mockKeys = new Map<string, string>();
+jest.mock('@/integrations/llm/secrets', () => ({
+  getApiKey: async (id: string) => mockKeys.get(id) ?? null,
+  setApiKey: async (id: string, key: string | null) => { if (key) mockKeys.set(id, key); else mockKeys.delete(id); },
+}));
+import { send, type Outgoing } from '../gate';
+import { keyRefused, setKeyRefused } from '../keys';
+import { prepare, toWire } from '../mask';
+import { addChars, charsThisMonth } from '../usage';
+
+// The one way out: every request with an incoming text, to Google, the classifier and the owner's model, goes through
+// send(). These tests read what each of the three really received.
+const NOW = new Date('2026-10-10T09:00:00Z');
+const RECEIVERS = ['google', 'classifier', 'model'] as const;
+
+/** All three receivers in one fetch, each keeping what it was sent. */
+function peers(fakes: Fakes = {}) {
+  const calls = newCalls();
+  const asked: FakeRequest[] = [];
+  const f = fakeClassifierFetch((req) => { asked.push(req); return Object.fromEntries(Object.keys(req.questions).map((id) => [id, { choice: 'housing', confidence: 0.95 }])); }, translateFetch(fakes, calls));
+  return { f, calls, asked, requests: () => calls.google.length + asked.length + calls.model.length, all: () => JSON.stringify([calls, asked]) };
+}
+async function ready() {
+  const { db } = makeTestDb();
+  mockKeys.clear();
+  for (const id of ['google-translate', 'typesafe', 'deepseek']) mockKeys.set(id, `key-of-${id}`);
+  await setTaskConfig(db, 'default', { providerId: 'deepseek', baseUrl: 'https://x/v1', model: 'm' });
+  return db;
+}
+const text = (source: string, over: Partial<Outgoing> = {}): Outgoing & { machine: string } => ({ kind: 'tx_text', source, known: [], machine: 'Rent September', ...over });
+type Db = Awaited<ReturnType<typeof ready>>;
+const sendTo = (db: Db, to: (typeof RECEIVERS)[number], items: (Outgoing & { machine: string })[], f: typeof fetch) => {
+  const o = { target: 'en' as const, now: NOW, fetchImpl: f };
+  return to === 'google' ? send(db, 'google', items, o) : to === 'classifier' ? send(db, 'classifier', items, o) : send(db, 'model', items, o);
+};
+
+test('what each of the three receives', async () => {
+  const db = await ready();
+  const p = peers({ google: { translate: (h) => h.replace('Huur september', 'Rent September') }, model: (items) => items.map((i) => ({ id: i.id, text: 'Rent for September ⟦1⟧' })) });
+  const { source } = prepare('tx_text', 'Huur september 12-09-2026');
+  const item = text(source, { machine: 'Rent September ⟦1⟧' } as Partial<Outgoing>);
+  const o = { target: 'en' as const, now: NOW, fetchImpl: p.f };
+  expect(await send(db, 'google', [item], o)).toEqual({ stop: null, withheld: [], answers: [{ text: 'Rent September ⟦1⟧', detected: 'nl' }] });
+  expect(await send(db, 'classifier', [item], o)).toEqual({ stop: null, withheld: [], answers: [true] });
+  expect(await send(db, 'model', [item], o)).toEqual({ stop: null, withheld: [], answers: ['Rent for September ⟦1⟧'] });
+  expect(p.calls.google.map((c) => [c.q, c.target])).toEqual([[['Huur september <span translate="no">⟦1⟧</span>'], 'en']]);
+  expect(p.asked.map((r) => r.state)).toEqual([{ t0: { original: 'Huur september', translated: 'Rent September' } }]);
+  expect(p.calls.model.map((c) => c.ITEMS)).toEqual([[{ id: 0, ORIGINAL: 'Huur september ⟦1⟧', MACHINE: 'Rent September ⟦1⟧', KIND: 'tx_text' }]]);
+});
+
+describe.each(RECEIVERS)('to %s', (to) => {
+  test('without a saved key, with a refused key, or "As received": no request', async () => {
+    const db = await ready();
+    const p = peers();
+    mockKeys.delete('google-translate');
+    expect(await sendTo(db, to, [text('Huur september')], p.f)).toEqual({ stop: 'no-key', withheld: [], answers: [null] });
+    mockKeys.set('google-translate', 'k');
+    await setKeyRefused(db, true);
+    expect((await sendTo(db, to, [text('Huur september')], p.f)).stop).toBe('no-key');
+    await setKeyRefused(db, false);
+    await setSetting(db, 'translate.mode', 'original');
+    expect((await sendTo(db, to, [text('Huur september')], p.f)).stop).toBe('as-received');
+    expect(p.requests()).toBe(0);
+    expect(await db.select().from(llmCalls)).toEqual([]);
+  });
+
+  test('a text that still holds something private is withheld, whoever made it; the others go; the log holds numbers only', async () => {
+    const db = await ready();
+    const p = peers();
+    log.clear();
+    const items = [text('Huur september'), text('Huur september S. de Boer'), text('boete 1200'), text('cadeau lisa', { known: ['Lisa Jansen'] }), text('naar NL91ABNA0417164300'), text('Contributie sportclub')];
+    const r = await sendTo(db, to, items, p.f);
+    expect(r.withheld).toEqual([1, 2, 3, 4]);
+    expect((r.answers as unknown[]).map((a) => a === null)).toEqual([to === 'model', true, true, true, true, to === 'model']); // this model answers nothing
+    expect(p.requests()).toBe(1);
+    expect(p.all()).toContain('Contributie sportclub');
+    expect(p.all()).not.toMatch(/Boer|1200|lisa|Jansen|NL91/i);
+    expect(log.entries().filter((e) => e.msg === 'translate.withheld').map((e) => e.data)).toEqual([{ to, count: 4 }]);
+  });
+
+  test('a text with nothing to translate, or too long, is withheld; when nothing is left there is no request', async () => {
+    const db = await ready();
+    const p = peers();
+    expect(await sendTo(db, to, [text('⟦1⟧ ⟦2⟧'), text('huur '.repeat(101).trim()), text('')], p.f)).toEqual({ stop: null, withheld: [0, 1, 2], answers: [null, null, null] });
+    expect(p.requests()).toBe(0);
+  });
+
+  test('an agenda text goes to the owner’s own model only', async () => {
+    const db = await ready();
+    const p = peers();
+    const r = await sendTo(db, to, [text('Tandarts controle', { kind: 'agenda_text' })], p.f);
+    expect([r.withheld, p.requests()]).toEqual(to === 'model' ? [[], 1] : [[0], 0]);
+  });
+});
+
+test('the machine’s result is checked as well: a name Google gave a capital stops the text', async () => {
+  const db = await ready();
+  const p = peers();
+  for (const to of ['classifier', 'model'] as const) {
+    const r = await sendTo(db, to, [text('betaling aan lisa', { machine: 'Payment to Lisa' } as Partial<Outgoing>), text('Huur september', { machine: 'Rent 950' } as Partial<Outgoing>), text('Huur', { machine: 'Rent for sara', known: ['Sara'] } as Partial<Outgoing>)], p.f);
+    expect(r.withheld).toEqual([0, 1, 2]);
+  }
+  expect(p.requests()).toBe(0);
+});
+test('an ordinary result is not held for its first word, its capitals or a word behind a title', async () => {
+  const db = await ready();
+  const p = peers();
+  const machines = ['Contribution ⟦1⟧', 'Daycare', 'RENT AND SERVICE', 'Dentist checkup', 'إيجار سبتمبر ⟦1⟧', 'Mrs. ⟦1⟧ rent'];
+  const r = await sendTo(db, 'model', machines.map((machine) => text('Huur september ⟦1⟧', { machine } as Partial<Outgoing>)), p.f);
+  expect(r.withheld).toEqual([]);
+});
+
+describe('Google: costs and refusals', () => {
+  const wire = toWire('Huur september ⟦1⟧').length;
+  const one = [text('Huur september ⟦1⟧')];
+  const o = (f: typeof fetch) => ({ target: 'en' as const, now: NOW, fetchImpl: f });
+  test('a request counts its characters, markup included', async () => {
+    const db = await ready();
+    await send(db, 'google', one, o(peers().f));
+    expect(await charsThisMonth(db, NOW)).toBe(wire);
+  });
+  test('at the monthly stop Google gets nothing; the other two still may', async () => {
+    const db = await ready();
+    const p = peers();
+    await addChars(db, NOW, 450_000 - wire + 1);
+    expect(await send(db, 'google', one, o(p.f))).toEqual({ stop: 'quota', withheld: [], answers: [null] });
+    expect(p.requests()).toBe(0);
+    expect((await send(db, 'classifier', one, o(p.f))).stop).toBeNull();
+  });
+  test('a timeout and an answer that cannot be read count too: Google may have billed them', async () => {
+    const db = await ready();
+    jest.useFakeTimers();
+    try {
+      const hang = ((_u: string, init: RequestInit) => new Promise((_res, rej) => { init.signal?.addEventListener('abort', () => rej(new Error('aborted'))); })) as unknown as typeof fetch;
+      const p = send(db, 'google', one, o(hang));
+      await jest.advanceTimersByTimeAsync(10_000);
+      expect((await p).stop).toBe('network');
+    } finally {
+      jest.useRealTimers();
+    }
+    expect(await charsThisMonth(db, NOW)).toBe(wire);
+    const odd = (async () => ({ ok: true, status: 200, json: async () => ({ data: {} }) })) as unknown as typeof fetch;
+    expect((await send(db, 'google', one, o(odd))).stop).toBe('bad-reply');
+    expect(await charsThisMonth(db, NOW)).toBe(2 * wire);
+  });
+  test('no network and a refusal cost nothing', async () => {
+    const db = await ready();
+    const offline = (async () => { throw new TypeError('Network request failed'); }) as unknown as typeof fetch;
+    expect((await send(db, 'google', one, o(offline))).stop).toBe('network');
+    expect((await send(db, 'google', one, o(peers({ google: { status: 403, message: 'Daily Limit Exceeded' } }).f))).stop).toBe('rate-limit');
+    expect((await send(db, 'google', one, o(peers({ google: { status: 400, message: 'Invalid Value' } }).f))).stop).toBe('bad-reply');
+    expect([await charsThisMonth(db, NOW), await keyRefused(db)]).toEqual([0, false]);
+  });
+  test('a refused key is remembered, and then nothing goes to anyone', async () => {
+    const db = await ready();
+    const p = peers({ google: { status: 403, message: 'API key not valid.' } });
+    expect((await send(db, 'google', one, o(p.f))).stop).toBe('auth');
+    expect(await keyRefused(db)).toBe(true);
+    for (const to of RECEIVERS) expect((await sendTo(db, to, one, p.f)).stop).toBe('no-key');
+    expect(p.requests()).toBe(1);
+  });
+  test('an answer that lost a placeholder or made up a number is no text', async () => {
+    const db = await ready();
+    const p = peers({ google: { translate: (h) => (h.includes('⟦') ? 'Rent September' : 'Rent September € 950') } });
+    expect((await send(db, 'google', [...one, text('Huur september')], o(p.f))).answers).toEqual([{ text: null, detected: 'nl' }, { text: null, detected: 'nl' }]);
+  });
+});
+
+test('no classifier or no model set up: no answer, no request', async () => {
+  const db = await ready();
+  const p = peers();
+  mockKeys.delete('typesafe');
+  await setSetting(db, 'ai.default', null);
+  for (const to of ['classifier', 'model'] as const) expect(await sendTo(db, to, [text('Huur september')], p.f)).toEqual({ stop: null, withheld: [], answers: [null] });
+  expect(p.requests()).toBe(0);
+});

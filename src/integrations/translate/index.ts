@@ -10,3 +10,4 @@ export { fromWire, leaks, placeholders, prepare, remask, restore, settle, toWire
 export { borderline, flagsOf, type Flag, type QualityInput } from './quality';
 export { agree, checkMeaning, MEANING_TASK } from './meaning';
 export { acceptPolished, polish, type PolishInput } from './polish';
+export { incomingMode, MODE_KEY, type IncomingMode } from './mode';

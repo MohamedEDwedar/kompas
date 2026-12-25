@@ -24,8 +24,8 @@ test('a CAMT row holds the text and the structured part: the structured part is 
 });
 
 test('a payment request: the whole field, and the masking keeps the person and the account back', () => {
-  const text = bankFreeText('/TRTP/iDEAL/IBAN/NL44ABNA0000000001/NAME/AAB INZ TIKKIE/REMI/Tikkie ID 000412337781, Boodschappen huis, Sanne de Boer, NL12INGB0001234567/EREF/X');
-  expect(text).toBe('Tikkie ID 000412337781, Boodschappen huis, Sanne de Boer, NL12INGB0001234567');
+  const text = bankFreeText('/TRTP/iDEAL/IBAN/NL44ABNA0000000001/NAME/AAB INZ TIKKIE/REMI/Tikkie ID 000400000001, Boodschappen huis, Sanne de Boer, NL12INGB0001234567/EREF/X');
+  expect(text).toBe('Tikkie ID 000400000001, Boodschappen huis, Sanne de Boer, NL12INGB0001234567');
   expect(prepare('tx_text', text).source).toBe('Tikkie ID ⟦1⟧, ⟦2⟧ huis, ⟦3⟧, ⟦4⟧');
 });
 
@@ -35,8 +35,8 @@ test('an empty field is empty, it does not become the next one', () => {
 });
 
 test('a card line has none, nor a line without a label or without the field', () => {
-  expect(bankFreeText('BEA, Betaalpas   ALBERT HEIJN 1633 VEGHEL,PAS123   NR:8H2K3L, 12.09.26/14:31   VEGHEL')).toBe('');
-  expect(bankFreeText('BEA, Google Pay  Shop 12 City   NR:87105686, 30.05.26/14:10   CITY, LAND: NLD   KAARTNUMMER: **3308')).toBe('');
+  expect(bankFreeText('BEA, Betaalpas   VOORBEELDWINKEL 12 DORPSTAD,PAS001   NR:AAAA11, 01.01.26/10:00   DORPSTAD')).toBe('');
+  expect(bankFreeText('BEA, Google Pay  Shop 12 City   NR:00000001, 01.01.26/10:00   CITY, LAND: NLD   KAARTNUMMER: **0000')).toBe('');
   expect(bankFreeText('Naam: Jan Jansen   IBAN: NL91ABNA0417164300')).toBe('');
   expect(bankFreeText('/TRTP/SEPA OVERBOEKING/IBAN/NL91ABNA0417164300/NAME/J de Vries/EREF/X')).toBe('');
   expect(bankFreeText('J de Vries huur september')).toBe(''); // no label: nobody has read such a row yet

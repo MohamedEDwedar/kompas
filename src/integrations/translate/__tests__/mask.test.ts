@@ -55,6 +55,7 @@ describe('the contract: exactly this leaves the phone', () => {
     ['tx_text', '⟦1⟧ Huur 123456', '⟦1⟧ Huur ⟦2⟧', SARA], // brackets that came with the text are not ours
     ['tx_text', 'دفعة ١٢٫٥٠ € بتاريخ ١٢-٠٩-٢٠٢٦ رقم ١٢٣٤٥٦٧٨', 'دفعة ⟦1⟧ € بتاريخ ⟦2⟧ رقم ⟦3⟧', SARA],
     ['tx_text', '€ 12,50', '€ ⟦1⟧', SARA],
+    ['tx_text', 'HUUR SEPTEMBER JANSEN', 'HUUR SEPTEMBER ⟦1⟧', SARA], // ruling S-4: without small letters only words from the lists go
     ['tx_text', 'Ziggo abonnement september', '⟦1⟧ abonnement september', ['Ziggo Services B.V.', 'Ziggo']],
     ['agenda_text', 'Tandarts — controle', 'Tandarts — controle', SAM],
     ['agenda_text', 'Gesprek met juf Marieke over Sam', 'Gesprek met juf ⟦1⟧ over ⟦2⟧', SAM],
@@ -83,14 +84,14 @@ describe('known misses: a name nothing gives away', () => {
   const MISSES: Row[] = [
     ['tx_text', 'Lisa verjaardag', 'Lisa verjaardag'], // the first word of the text
     ['tx_text', 'betaling aan lisa', 'betaling aan lisa'], // a name in small letters
-    ['tx_text', 'HUUR SEPTEMBER JANSEN', 'HUUR SEPTEMBER JANSEN'], // a text all in capitals
     ['order_line', 'Mok met naam Lisa', 'Mok met naam Lisa'], // a name on a product
     ['tx_text', 'هدية إلى أحمد', 'هدية إلى أحمد'], // a name in Arabic script without a title
     ['tx_text', 'cadeau Mei', 'cadeau Mei'], // a name that is a month and no other word
-    ['tx_text', 'jo verjaardag', 'jo verjaardag', ['Jo de Wit']], // two letters of a known name
     ['tx_text', 'cadeau l i s a', 'cadeau l i s a'], // spelled letter by letter
     ['tx_text', 'mail jan apenstaartje example punt com', 'mail jan apenstaartje example punt com'], // a mail address in words
-    ['order_line', 'Prijs per stuk 3', 'Prijs per stuk 3'], // a small number nothing labels
+    ['order_line', 'Kaas 4 voor 5', 'Kaas 4 voor 5'], // a small number nothing labels
+    ['order_line', 'Folie AB 12 CD', 'Folie AB 12 CD'], // a plate with spaces nothing labels
+    ['tx_text', 'boete honderd euro', 'boete honderd euro'], // an amount in words
     ['order_line', 'Veghel', 'Veghel'], // a town alone
   ];
   test.each(MISSES)('%s: %s', (...[kind, raw, source, known]) => {
@@ -154,7 +155,7 @@ describe('attacks on a bank text', () => {
     ['lekkage kerkstraat', 'lekkage ⟦1⟧'],
     ['huur Laan van Meerdervoort 12a', 'huur ⟦1⟧'],
     ['rent 12 High Street', 'rent ⟦1⟧'],
-    ['levering kerkstraat 12, 5461 ab veghel', 'levering ⟦1⟧, ⟦2⟧ ⟦3⟧'],
+    ['levering kerkstraat 12, 5461 ab veghel', 'levering ⟦1⟧'],
     // links, mail addresses and account names that are not written by the book
     ['bol.com/x/lisa betaling', '⟦1⟧ betaling'],
     ['tikkie.me/pay/abcdef betaling', '⟦1⟧ betaling'],
@@ -188,7 +189,7 @@ describe('attacks on a bank text', () => {
     ['ZOE verjaardag', '⟦1⟧ verjaardag', ['Zoë']],
     ['zoe verjaardag', '⟦1⟧ verjaardag', ['Zoë']],
     ['Saras verjaardag', '⟦1⟧ verjaardag', SARA],
-    ['mosa huur', '⟦1⟧ huur', ['Safa Mosa via Tikkie']],
+    ['testa huur', '⟦1⟧ huur', ['Nora Testa via Tikkie']],
     ['abonnement ziggo', 'abonnement ⟦1⟧', ['Ziggo Services B.V.']],
     ['huur سارة', 'huur ⟦1⟧', ['سارة']],
     // what must still go, or nothing gets translated
@@ -310,32 +311,46 @@ describe('what is sendable and what the cache sees', () => {
     expect(of('Huur september 12-09-2026')).toBe(of('Huur september 12-10-2027'));
     expect(of('verjaardag Lisa 12')).toBe(of('verjaardag Tom 3'));
   });
-  test('a text built to be slow is still quick', () => {
-    const t0 = Date.now();
-    for (const raw of ['a'.repeat(3000), 'A'.repeat(3000), '1'.repeat(3000), 'a@'.repeat(1500), 'A. '.repeat(1000), 'de '.repeat(1000), "'-".repeat(1500), 'Aa '.repeat(1000), '1 '.repeat(1500), 'klant'.repeat(600)])
-      for (const kind of ['tx_text', 'order_line'] as const) prepare(kind, raw, ['Lisa Jansen']);
-    expect(Date.now() - t0).toBeLessThan(3000);
+});
+
+describe('leaks: the second check, on texts that never were masked', () => {
+  test.each<[what: string, kind: TextKind, text: string]>([
+    ['five digits in a row', 'order_line', 'lamp 48213'], ['digits with other signs between', 'order_line', 'lamp 48 * 21 * 33'], ['Arabic-Indic digits', 'order_line', 'مصباح ٤٨٢١٣'], ['full-width digits', 'order_line', 'lamp \uFF14\uFF18\uFF12\uFF11\uFF13'],
+    ['zero-width characters between digits', 'order_line', 'lamp 4\u200B8\u200B2\u200B1\u200B3'], ['a number in our brackets', 'order_line', 'lamp ⟦48213⟧'],
+    ['an IBAN with odd spaces', 'order_line', 'lamp NL 91 ABNA 0417 1643 00'], ['an IBAN in small letters', 'tx_text', 'naar nl91 abna 0417 1643 00'],
+    ['a mail address', 'order_line', 'lamp jan@example.com'], ['a mail address with spaces', 'order_line', 'lamp jan @ example'], ['a handle', 'order_line', 'lamp @jan'],
+    ['a link', 'order_line', 'zie https://intern/x'], ['a link without a scheme', 'order_line', 'zie album.pl/lisa'], ['a street', 'order_line', 'lamp Kerkstraat 12'], ['a postcode', 'order_line', 'lamp 5461 BE'],
+    ['an amount', 'order_line', 'lamp € 50'], ['an amount with its currency behind it', 'order_line', 'lamp 25 euro'], ['a short number behind a label', 'order_line', 'klant 482'], ['a code without a digit', 'order_line', 'code: XKQF'], ['a plate', 'order_line', 'kenteken AB 12 CD'],
+    ['a name behind a title', 'order_line', 'mok mevr. jansen'], ['a name behind a label', 'order_line', 'naam: lisa'], ['initials', 'tx_text', 'betaling j. de vries'], ['a capitalised word', 'tx_text', 'betaling Jansen'], ['a word in capitals', 'tx_text', 'HUUR JANSEN'],
+    ['any digit in a bank text', 'tx_text', 'boete 12'], ['any digit in an agenda text', 'agenda_text', 'om 9 uur'], ['another script', 'tx_text', 'betaling \u0408ansen'],
+  ])('%s', (_what, kind, text) => expect(leaks(text, [], kind)).toBe(true));
+  test('a known name, whatever its case, accents, spaces or ending', () => {
+    for (const text of ['cadeau lisa', 'cadeau LISA', "Lisa's cadeau", 'lisas cadeau', 'cadeau l i s a']) expect([text, leaks(text, ['Lisa'], 'order_line')]).toEqual([text, true]);
+    expect(leaks('cadeau zoe', ['Zoë'], 'order_line')).toBe(true);
+    expect(leaks('jansen huur', ['Lisa Jansen'], 'order_line')).toBe(true);
+    expect(leaks('mok lisajansen', ['Lisa Jansen'], 'order_line')).toBe(true);
+    expect(leaks('elisabeth huur', ['Lisa'], 'order_line')).toBe(false);
+  });
+  test('an ordinary masked text passes', () => {
+    for (const text of ['Huur september ⟦1⟧', '⟦1⟧ ⟦2⟧ ⟦3⟧ ⟦4⟧ ⟦5⟧ ⟦6⟧ huur', 'T.a.v. mevr. ⟦1⟧ huur', 'Naam: ⟦1⟧, huur', '⟦1⟧ september ⟦2⟧ om ⟦3⟧']) expect([text, leaks(text, ['Lisa'], 'tx_text')]).toEqual([text, false]);
+    for (const text of ['Melk halfvol 2L', 'Batterijen AA 8 stuks', 'Bestelnr ⟦1⟧ lamp', 'Verzending naar ⟦1⟧, ⟦2⟧ ⟦3⟧']) expect([text, leaks(text, ['Lisa'], 'order_line')]).toEqual([text, false]);
   });
 });
 
-describe('leaks: the second check, on what would be sent', () => {
-  test.each([
-    ['five digits in a row', 'klant 48213'], ['digits with separators', 'bel 06-12 34 56 78'], ['Arabic-Indic digits', 'رقم ١٢٣٤٥'], ['full-width digits', 'klant \uFF14\uFF18\uFF12\uFF11\uFF13'],
-    ['zero-width characters between digits', 'klant 4\u200B8\u200B2\u200B1\u200B3'], ['a number inside brackets', 'klant ⟦48213⟧'],
-    ['an IBAN', 'naar NL91ABNA0417164300'], ['an IBAN in groups', 'naar NL91 ABNA 0417 1643 00'], ['a mail address', 'naar jan@example.com'], ['a handle', 'naar @jan'],
-    ['a link', 'zie https://example.com/x'], ['a link without a scheme', 'zie example.nl/x'], ['a postcode', 'levering 5461 AB'], ['an amount', 'bon € 50'], ['an amount in words', 'bon 25 euro'],
-  ])('%s', (_what, text) => expect(leaks(text)).toBe(true));
-  test('a known name, whatever its case, accents or ending', () => {
-    for (const text of ['cadeau lisa', 'cadeau LISA', "Lisa's cadeau", 'lisas cadeau']) expect(leaks(text, ['Lisa'])).toBe(true);
-    expect(leaks('cadeau zoe', ['Zoë'])).toBe(true);
-    expect(leaks('jansen huur', ['Lisa Jansen'])).toBe(true);
-    expect(leaks('elisabeth huur', ['Lisa'])).toBe(false);
+describe('a text built to be slow is still quick', () => {
+  const ms = (raw: string, times: number) => {
+    const t0 = Date.now();
+    for (let i = 0; i < times; i++) for (const kind of ['tx_text', 'order_line'] as const) prepare(kind, raw, ['Lisa Jansen']);
+    return Date.now() - t0;
+  };
+  // One pattern that starts again at every hyphen costs a hundred times as much here.
+  test.each([['a-'], ["'-"], ['a'], ['A'], ['1'], ['a@'], ['A. '], ['de '], ['Aa '], ['1 '], ['klant'], ['a.'], ['naam '], ["o'"]])('%s repeated', (piece) => {
+    const spent = ms(piece.repeat(Math.ceil(2000 / piece.length)), 20);
+    expect(spent).toBeLessThan(1500);
   });
-  test('in a bank or agenda text any digit at all', () => {
-    expect([leaks('boete 12', [], 'tx_text'), leaks('om 9 uur', [], 'agenda_text'), leaks('Batterijen AA 8 stuks', [], 'order_line')]).toEqual([true, true, false]);
-  });
-  test('an ordinary masked text passes', () => {
-    for (const text of ['Huur september ⟦1⟧', '⟦1⟧ ⟦2⟧ ⟦3⟧ ⟦4⟧ ⟦5⟧ ⟦6⟧ huur', 'Melk halfvol 2L']) expect(leaks(text, ['Lisa'])).toBe(false);
+  test('only the first 2,000 characters are looked at', () => {
+    expect(ms('a@ 1-'.repeat(60_000), 1)).toBeLessThan(1500);
+    expect(prepare('tx_text', 'huur '.repeat(1000)).sendable).toBe(false);
   });
 });
 
