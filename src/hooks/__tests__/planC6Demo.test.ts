@@ -42,9 +42,10 @@ test('the demo frames without a month', async () => {
   await seedDemo(mockDb, 'nomonth');
   useSession.setState({ demo: true, state: 'nomonth' });
   const income = await read(useIncome);
-  expect(income.sources.map((s) => [s.name, s.meta, !!s.monthUnknown])).toEqual([
-    ['Salary · Employer B.V.', 'monthly, 24th', false], ['Holiday allowance', 'yearly', true], ['13th month', 'yearly, December', false],
+  expect(income.sources.map((s) => [s.id, s.meta, !!s.monthUnknown])).toEqual([
+    [1, 'monthly, 24th', false], [2, 'yearly', true], [3, 'yearly, December', false],
   ]);
+  expect(income.sources[1].name).toBe('Holiday allowance');
   const cost = (await read(() => useFixedDetail(15)))!;
   expect(cost).toMatchObject({ label: 'Holiday', meta: 'yearly', yearly: { dueMonth: null, reserveCents: 10000, calculated: true } });
 });
