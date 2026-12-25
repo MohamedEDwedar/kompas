@@ -23,7 +23,8 @@ a skipped step also makes the run red.
    yearly bill takes off as much as before, though most of it now stands under Fixed costs and a twelfth is set aside.
 2. **Demo.** Demo mode is switched on in Settings → Diagnostics. The main pages open and show texts and amounts of the
    demo data, and Android's back key returns from a pushed page to where it came from. Due and the yearly fixed costs open
-   once more at the largest text of Android's settings (200 %). Then the language is switched to Arabic on the real data,
+   once more at the largest text of Android's settings (200 %). A shopping list shows where its shops' prices come from and its prices
+   after a check, in English and in Arabic (the demo asks no shop). Then the language is switched to Arabic on the real data,
    those two pages open at 200 % there too, and the main pages open in Arabic, mirrored.
 3. **No crash.** No fatal exception, native crash, ANR or unhandled JavaScript error of the app in the log, in either
    version. An error the app caught and logged itself is listed in the summary and does not fail the run. As a control,
