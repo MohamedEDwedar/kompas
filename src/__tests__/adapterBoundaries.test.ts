@@ -3,7 +3,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
-const MODULES = ['classifier', 'model', 'receipts', 'secrets', 'oauth', 'bank', 'liabilities', 'backup', 'mail', 'images', 'import', 'banks', 'prices'];
+const MODULES = ['classifier', 'model', 'receipts', 'secrets', 'oauth', 'bank', 'liabilities', 'backup', 'mail', 'images', 'import', 'banks', 'prices', 'translate'];
 test.each(MODULES)('%s has a boundary test and its allowlist is empty', (m) => {
   const p = path.join(__dirname, '..', 'integrations', m, '__tests__', 'boundary.test.ts');
   expect(fs.existsSync(p)).toBe(true);
@@ -15,7 +15,7 @@ test('platform has a boundary test with only the named layout exceptions', () =>
   expect(fs.existsSync(path.join(__dirname, '..', 'platform', '__tests__', 'boundary.test.ts'))).toBe(true);
 });
 test('every adapter family has its config file', () => {
-  for (const f of ['secrets', 'oauth', 'bank', 'backup', 'images', 'import', 'receipts', 'mail', 'paylater', 'banks', 'platform', 'prices', 'classifier']) expect(fs.existsSync(path.join(__dirname, '..', '..', 'config', `${f}.json`))).toBe(true);
+  for (const f of ['secrets', 'oauth', 'bank', 'backup', 'images', 'import', 'receipts', 'mail', 'paylater', 'banks', 'platform', 'prices', 'classifier', 'translate']) expect(fs.existsSync(path.join(__dirname, '..', '..', 'config', `${f}.json`))).toBe(true);
 });
 
 // Test seams (`__set*ForTests`, the legacy backup ports) are named only by their defining registry, tests and test-utils/.
