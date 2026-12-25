@@ -45,7 +45,7 @@ export async function linkAlias(db: Db, docKey: string, txKey: string, now: Date
 }
 
 // The payment-request service alone names nobody: what is asked about such a payment may say so.
-const REQUEST_SERVICE = /^name:(?:AAB INZ )?TIKKIE$/;
+const REQUEST_SERVICE = 'name:TIKKIE';
 
 /**
  * Privacy: the payees known by name only (`name:`) whose name may be a person's. This is the one place that decides, for everything that is sent. A company's is only
@@ -66,7 +66,7 @@ export async function personNamedKeys(db: Db, keys?: string[]): Promise<Set<stri
     else (isCardPayment(r.description) || isDirectDebit(r.description) ? companies : payees).add(r.key);
   }
   for (const k of asked ?? []) if (!documents.has(k)) payees.add(k);
-  return new Set([...payees].filter((k) => !companies.has(k) && !REQUEST_SERVICE.test(k)));
+  return new Set([...payees].filter((k) => !companies.has(k) && k !== REQUEST_SERVICE));
 }
 
 /**
