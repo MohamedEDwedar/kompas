@@ -15,19 +15,9 @@
     "ar": "تكلفة ثابتة $1"
   },
   {
-    "source": "/^(.+) would then be at (.+) of (.+)\\.$/",
-    "nl": "(function)",
-    "ar": "(function)"
-  },
-  {
     "source": "/^Then (.+) per day until payday\\.$/",
     "nl": "Daarna $1 per dag tot salaris.",
     "ar": "بعدها $1 في اليوم حتى الراتب."
-  },
-  {
-    "source": "/^You'd then be (.+) below zero this period\\.$/",
-    "nl": "Je zit dan $1 onder nul deze periode.",
-    "ar": "ستكون $1 تحت الصفر هذه الفترة."
   },
   {
     "source": "/^Category (.+) saved, also applied to 14 earlier transactions$/",
@@ -1030,16 +1020,6 @@
     "ar": "قرّر بعد $1 يومًا"
   },
   {
-    "source": "/^decide in ([3-9]|10) days$/",
-    "nl": "beslis over $1 dagen",
-    "ar": "قرّر بعد $1 أيام"
-  },
-  {
-    "source": "/^decide in (\\d+) days$/",
-    "nl": "beslis over $1 dagen",
-    "ar": "قرّر بعد $1 يومًا"
-  },
-  {
     "source": "/^([3-9]|10) items$/",
     "nl": "$1 producten",
     "ar": "$1 أصناف"
@@ -2033,16 +2013,6 @@
     "source": "/^Transactions and receipts from before (\\d{1,2} \\S+ \\d{4}) are removed from this phone\\. A backup keeps them\\.$/",
     "nl": "Transacties en bonnen van vóór $1 worden van deze telefoon verwijderd. Een back-up bewaart ze.",
     "ar": "تُحذف من هذا الهاتف المعاملات والإيصالات السابقة لـ $1. النسخة الاحتياطية تحتفظ بها."
-  },
-  {
-    "source": "/^That's (.+) days of Left to spend\\.$/",
-    "nl": "Dat is $1 dagen van Vrij te besteden.",
-    "ar": "هذا يعادل $1 يومًا من المتاح للإنفاق."
-  },
-  {
-    "source": "/^Saved as a wish until (\\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec))$/",
-    "nl": "Bewaard als wens tot $1",
-    "ar": "تم الحفظ كأمنية حتى $1"
   },
   {
     "source": "/^(\\d+) % priced$/",

@@ -95,8 +95,7 @@ export interface TodayModel {
   daily: { valuesCents: number[]; totalCents: number; averageCents: number; allowanceCents: number } | null;
   balanceSeries: number[];
   liabilityParts: { name: string; cents: number }[];
-  // All variable-category budgets (not just the 3 Today rulers) — Check's category picker
-  // (Task 8) needs the full set, e.g. "Kleding"/"Overig" which aren't Today rulers.
+  // All variable-category budgets, not just the 3 Today rulers: Sheet/Cash picks from them.
   categories: { categoryKey: string; label: string; spentCents: number; limitCents: number }[];
   // The Left to spend sheet's line items (Sheet/Explain, leftModel): the same numbers safeToSpend() already combines into `hero`,
   // kept individually here since the sheet shows each one. null exactly when `hero` is (no cycle).

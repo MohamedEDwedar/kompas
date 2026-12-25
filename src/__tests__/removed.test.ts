@@ -32,7 +32,7 @@ test('no sheet nibud or provision and no overlay id for them', () => {
 
 // Plain fs walk of src/ and app/ (tests and the legacy route table excluded): none of the removed names is referenced.
 test('no removed identifier is referenced in app code', () => {
-  const names = /\b(useWhatIf|useWhatIfSave|useReview|useSaveNibudProfile|needsReviewTx|WeeklyReview|PlanWhatIf|HealthFigure|PlanGoals|PlanProvisions|InsightsHealth|ProvisionEdit|useProvisions|useSaveProvision|saveProvision|listProvisions|provisionAnnual|perMonthSetAside|upcomingNotCovered|MonthStrip|purchaseCheck|usePurchaseCheck|checkVerdict|useAddWish|daysOfAllowance|categoryAfter)\b/;
+  const names = /\b(useWhatIf|useWhatIfSave|useReview|useSaveNibudProfile|needsReviewTx|WeeklyReview|PlanWhatIf|HealthFigure|PlanGoals|PlanProvisions|InsightsHealth|ProvisionEdit|useProvisions|useSaveProvision|saveProvision|listProvisions|provisionAnnual|perMonthSetAside|upcomingNotCovered|MonthStrip|purchaseCheck|usePurchaseCheck|checkVerdict|useAddWish|daysOfAllowance|categoryAfter|thenBelowZero|SelectField)\b/;
   const hits: string[] = [];
   const walk = (dir: string) => {
     for (const e of fs.readdirSync(dir, { withFileTypes: true })) {

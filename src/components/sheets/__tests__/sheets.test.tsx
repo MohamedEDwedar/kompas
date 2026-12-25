@@ -311,20 +311,6 @@ test('Winkels: CategoryPicker for a whole store has no "apply to earlier" switch
   expect(useOverlay.getState().toast?.text).toBe('Category Groceries saved');
 });
 
-test('CategoryPicker with onSelect is a plain picker: "—" plus the variable categories, no switch, hands the key back', async () => {
-  const onSelect = jest.fn();
-  const { getByText, queryByText, queryByRole } = await renderSheet(<CategoryPicker selectedKey="kleding" onSelect={onSelect} />);
-  expect(getByText('Variable')).toBeTruthy();
-  expect(queryByText('Fixed costs')).toBeNull();
-  expect(queryByText('Housing')).toBeNull();
-  expect(queryByRole('switch')).toBeNull();
-  await fireEvent.press(getByText('Clothing'));
-  expect(onSelect).toHaveBeenCalledWith('kleding', expect.any(Number), 'Kleding');
-  await fireEvent.press(getByText('—'));
-  expect(onSelect).toHaveBeenLastCalledWith(null, undefined, '');
-  expect(useOverlay.getState().toast).toBeNull();
-});
-
 // The visual gate's route: the category of a fixed cost, as "Change" on the candidate opens it. A pick goes back there.
 test('sh-category-pick on its own: the fixed costs, the current one checked; a pick opens the candidate', async () => {
   useSession.setState({ demo: true });
@@ -337,15 +323,6 @@ test('sh-category-pick on its own: the fixed costs, the current one checked; a p
   expect(queryByText('Groceries')).toBeNull();
   await fireEvent.press(getByText('Housing'));
   expect(useOverlay.getState().sheet?.id).toBe('candidate');
-});
-
-test('pick mode keeps the "—" row when a search matches no category', async () => {
-  const onSelect = jest.fn();
-  const { getByPlaceholderText, getByText, queryByText } = await renderSheet(<CategoryPicker selectedKey="kleding" onSelect={onSelect} />);
-  await fireEvent.changeText(getByPlaceholderText('Search category'), 'zzz');
-  expect(queryByText('Clothing')).toBeNull();
-  await fireEvent.press(getByText('—'));
-  expect(onSelect).toHaveBeenCalledWith(null, undefined, '');
 });
 
 test('ItemEdit defaults to the prototype seed, picks a subcategory chip and saves + toasts', async () => {
@@ -667,7 +644,7 @@ test('outside demo PurchaseAdd without a shop or amount says what is missing', a
   expect(getByText('Enter an amount.')).toBeTruthy();
 });
 
-test('pick mode for a candidate lists the fixed-cost categories under Vaste lasten, without "—" or Openstaand', async () => {
+test('pick mode for a candidate: the fixed-cost categories under Fixed costs, without Openstaand; no switch, no toast', async () => {
   useSession.setState({ demo: false });
   mockUseCategories.mockReturnValue({ data: [
     { id: 1, key: 'boodschappen', label: 'Boodschappen', kind: 'variable' },
@@ -675,13 +652,14 @@ test('pick mode for a candidate lists the fixed-cost categories under Vaste last
     { id: 3, key: 'openstaand', label: 'Openstaand', kind: 'fixed' },
   ] });
   const onSelect = jest.fn();
-  const { getByText, queryByText } = await renderSheet(<CategoryPicker group="fixed" selectedKey="verzekeringen" onSelect={onSelect} />);
+  const { getByText, queryByText, queryByRole } = await renderSheet(<CategoryPicker selectedKey="verzekeringen" onSelect={onSelect} />);
   expect(getByText('Fixed costs')).toBeTruthy();
-  expect(queryByText('—')).toBeNull();
+  expect(queryByRole('switch')).toBeNull();
   expect(queryByText('Groceries')).toBeNull();
   expect(queryByText('Outstanding')).toBeNull();
   await fireEvent.press(getByText('Insurance'));
   expect(onSelect).toHaveBeenCalledWith('verzekeringen', 2, 'Verzekeringen');
+  expect(useOverlay.getState().toast).toBeNull();
 });
 
 // §5.35 / §12 item 17: the receipt review's store title → Sheet/ReceiptStore.

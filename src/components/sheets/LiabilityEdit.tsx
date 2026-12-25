@@ -15,7 +15,7 @@ import { useClearBalance, useDeleteLiability, useSetBalance } from '@/hooks/useL
 import { log } from '@/lib/log';
 import { parseDayOfMonth } from '@/lib/parseDay';
 
-// prototype/parts/5b-extra-sheets.html:68-79 Sheet/LiabilityEdit. Demo mode: no props (Cash/Wish/Check's
+// prototype/parts/5b-extra-sheets.html:68-79 Sheet/LiabilityEdit. Demo mode: no props (Cash's
 // own zero-prop precedent). the pay-later brand name is an i18n id (same text in every language).
 // Outside demo it edits one liability (PlanLiabilities and Today pass it): what is still owed (typing it makes it the owner's, which wins
 // until "Use the calculated balance"; left empty on an unknown balance it stays unknown), the instalment and its day. Delete provider is

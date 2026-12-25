@@ -25,8 +25,7 @@ export function AmountInput({ valueCents, onChange, autoFocus, initialText, test
   // Arabic-Indic digits take the Arabic display face (Fraunces has no Arabic-Indic figures), as Txt and MoneyText (review M4).
   const arabDigits = useSession((s) => resolveDigits(lang, s.digits) === 'arab');
   const { color, radius } = useTheme();
-  // initialText: a seed that is not valueCents with its cents (prototype/parts/5-sheets.html:20 Sheet/Check's `value="80"`
-  // vs :56 Sheet/IncomeEdit's `value="3300,00"` — whole euros there, prefillAmount(…, { whole: true })), or text the owner
+  // initialText: a seed that is not valueCents with its cents (Sheet/Afford's `value="120"`, whole euros), or text the owner
   // typed before a sheet reopened.
   const [text, setText] = useState(() => initialText ?? (valueCents == null ? '' : prefillAmount(valueCents, { lang })));
   const { ring, inputStyle, focusProps } = useFocusRing();

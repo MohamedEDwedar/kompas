@@ -1,8 +1,8 @@
 {
-  "generated": "2026-12-25T22:00:02.996Z",
+  "generated": "2026-12-25T22:18:03.817Z",
   "source": "prototype/parts/8-ar.html, 9-i18n.html, 10-extra-i18n.html",
   "note": "English is the source: each record is { en, nl, ar } and its key is a stable slug of the English (a second translation of the same English gets \"-2\"). Patterns match English composed sentences and give Dutch (nl) and Arabic (ar). Numbers and amounts are written in the source notation (Dutch's own, € 1.234,56); `numbers` holds each language's own notation (decimal and group marks, the currency label and its place, sign spacing, default digits), which the prototype's t() and the app's formatter show them in; Arabic wraps each amount in an LRI/PDI isolate at render time.",
-  "count": 1875,
+  "count": 1865,
   "missingNl": 0,
   "missingAr": 1,
   "strings": {
@@ -201,21 +201,6 @@
       "nl": "Bepaalt de salarisdag",
       "ar": "يحدد يوم الراتب"
     },
-    "decide-now": {
-      "en": "decide now",
-      "nl": "beslis nu",
-      "ar": "قرّر الآن"
-    },
-    "decide-in-14-days": {
-      "en": "decide in 14 days",
-      "nl": "beslis over 14 dagen",
-      "ar": "قرّر بعد 14 يومًا"
-    },
-    "decide-in-7-days": {
-      "en": "Decide in 7 days",
-      "nl": "Beslis over 7 dagen",
-      "ar": "قرّر بعد 7 أيام"
-    },
     "decide": {
       "en": "Decide",
       "nl": "Beslissen",
@@ -325,11 +310,6 @@
       "en": "Cash",
       "nl": "Contant",
       "ar": "نقدًا"
-    },
-    "then-eur-16-per-day-until-payday": {
-      "en": "Then € 16 per day until payday.",
-      "nl": "Daarna € 16 per dag tot salaris.",
-      "ar": "بعدها € 16 في اليوم حتى الراتب."
     },
     "day": {
       "en": "Day",
@@ -711,11 +691,6 @@
       "nl": "Kleding",
       "ar": "الملابس"
     },
-    "clothing-would-then-be-at-eur-176-of-eur-150": {
-      "en": "Clothing would then be at € 176 of € 150.",
-      "nl": "Kleding staat dan op € 176 van € 150.",
-      "ar": "ستبلغ الملابس € 176 من أصل € 150."
-    },
     "coffee-snacks": {
       "en": "Coffee & snacks",
       "nl": "Koffie & snacks",
@@ -1025,21 +1000,6 @@
       "en": "Other",
       "nl": "Overig",
       "ar": "أخرى"
-    },
-    "fits": {
-      "en": "Fits.",
-      "nl": "Past.",
-      "ar": "يناسب."
-    },
-    "tight": {
-      "en": "Tight.",
-      "nl": "Krap.",
-      "ar": "ضيّق."
-    },
-    "not-now-2": {
-      "en": "Not now.",
-      "nl": "Niet nu.",
-      "ar": "ليس الآن."
     },
     "every-4-weeks": {
       "en": "Every 4 weeks",
@@ -6631,11 +6591,6 @@
       "nl": "geteld: app",
       "ar": "المحتسب: التطبيق"
     },
-    "decide-in-3-days": {
-      "en": "decide in 3 days",
-      "nl": "beslis over 3 dagen",
-      "ar": "قرّر خلال 3 أيام"
-    },
     "file": {
       "en": "file",
       "nl": "bestand",
@@ -8421,11 +8376,6 @@
       "nl": "Je medianen passen binnen wat er na vaste lasten, jaarlijkse vaste lasten en sparen overblijft.",
       "ar": "متوسطاتك تتسع ضمن ما يتبقى بعد التكاليف الثابتة والتكاليف الثابتة السنوية والادخار."
     },
-    "that-s-3-5-days-of-left-to-spend": {
-      "en": "That's 3.5 days of Left to spend.",
-      "nl": "Dat is 3,5 dagen van Vrij te besteden.",
-      "ar": "هذا يعادل 3,5 يومًا من المتاح للإنفاق."
-    },
     "1-other-name": {
       "en": "1 other name",
       "nl": "1 andere naam",
@@ -9399,19 +9349,9 @@
       "ar": "تكلفة ثابتة $1"
     },
     {
-      "source": "/^(.+) would then be at (.+) of (.+)\\.$/",
-      "nl": "(function)",
-      "ar": "(function)"
-    },
-    {
       "source": "/^Then (.+) per day until payday\\.$/",
       "nl": "Daarna $1 per dag tot salaris.",
       "ar": "بعدها $1 في اليوم حتى الراتب."
-    },
-    {
-      "source": "/^You'd then be (.+) below zero this period\\.$/",
-      "nl": "Je zit dan $1 onder nul deze periode.",
-      "ar": "ستكون $1 تحت الصفر هذه الفترة."
     },
     {
       "source": "/^Category (.+) saved, also applied to 14 earlier transactions$/",
@@ -10414,16 +10354,6 @@
       "ar": "قرّر بعد $1 يومًا"
     },
     {
-      "source": "/^decide in ([3-9]|10) days$/",
-      "nl": "beslis over $1 dagen",
-      "ar": "قرّر بعد $1 أيام"
-    },
-    {
-      "source": "/^decide in (\\d+) days$/",
-      "nl": "beslis over $1 dagen",
-      "ar": "قرّر بعد $1 يومًا"
-    },
-    {
       "source": "/^([3-9]|10) items$/",
       "nl": "$1 producten",
       "ar": "$1 أصناف"
@@ -11417,16 +11347,6 @@
       "source": "/^Transactions and receipts from before (\\d{1,2} \\S+ \\d{4}) are removed from this phone\\. A backup keeps them\\.$/",
       "nl": "Transacties en bonnen van vóór $1 worden van deze telefoon verwijderd. Een back-up bewaart ze.",
       "ar": "تُحذف من هذا الهاتف المعاملات والإيصالات السابقة لـ $1. النسخة الاحتياطية تحتفظ بها."
-    },
-    {
-      "source": "/^That's (.+) days of Left to spend\\.$/",
-      "nl": "Dat is $1 dagen van Vrij te besteden.",
-      "ar": "هذا يعادل $1 يومًا من المتاح للإنفاق."
-    },
-    {
-      "source": "/^Saved as a wish until (\\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec))$/",
-      "nl": "Bewaard als wens tot $1",
-      "ar": "تم الحفظ كأمنية حتى $1"
     },
     {
       "source": "/^(\\d+) % priced$/",

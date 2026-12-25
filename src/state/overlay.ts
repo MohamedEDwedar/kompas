@@ -53,7 +53,7 @@ const FRAME_STATES: Record<string, { id: SheetId; props: Record<string, unknown>
   ...Object.fromEntries(AFFORD_FRAMES.map((frame) => [`afford-${frame}`, { id: 'afford' as const, props: { frame } }])),
   'decide-saving': { id: 'decide', props: { saving: true } },
   // As "Change" on the demo's candidate opens it (Netflix, a subscription): a pick goes back there.
-  'category-pick': { id: 'category-pick', props: { group: 'fixed', selectedKey: CATEGORY_KEY.subscriptions, onSelect: () => useOverlay.getState().openSheet('candidate', undefined, true) } },
+  'category-pick': { id: 'category-pick', props: { selectedKey: CATEGORY_KEY.subscriptions, onSelect: () => useOverlay.getState().openSheet('candidate', undefined, true) } },
   'agenda-item-edit': { id: 'agenda-item', props: { id: 2 } },
   // The income sheet on a yearly income whose month nobody knows (Clarity C6).
   'income-nomonth': { id: 'income', props: { edit: { id: 2, label: 'Holiday allowance', amountCents: 196000, cadence: 'yearly', dayOfMonth: null, month: null, isPrimary: false } } },

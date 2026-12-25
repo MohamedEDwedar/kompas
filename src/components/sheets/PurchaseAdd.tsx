@@ -21,7 +21,7 @@ const PLAN_OPTIONS = ['pay-in-30-days', 'in-3-parts'] as const;
 const PLAN_OF = ['pay_later_30', 'in_3'] as const;
 const CATEGORY_OPTIONS = [CATEGORY_KEY.clothing, CATEGORY_KEY.other, CATEGORY_KEY.groceries] as const;
 
-// prototype/parts/5b-extra-sheets.html:81-92 Sheet/PurchaseAdd. Demo mode: no props (Cash/Wish/Check's
+// prototype/parts/5b-extra-sheets.html:81-92 Sheet/PurchaseAdd. Demo mode: no props (Cash's
 // own zero-prop precedent).
 export function PurchaseAdd() {
   const lang = useSession((s) => s.lang);
