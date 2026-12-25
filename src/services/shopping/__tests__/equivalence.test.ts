@@ -116,8 +116,8 @@ test('12 products in 3 shops with 10 quotes per source: after one check every pr
 });
 
 // Clarity C11 (S-36): questions about what is dearer than a product already judged right, or of a size that is not compared, change nothing. Nor
-// (S-43) do those about another size than the owner's own, where the shop has that one; a list that asks for litres can use any of them.
-test.each([['packs', {}, 65], ['litres', { byQuantity: 'l' as const }, 80]])('the questions that can change something are asked first: an item in %s', async (_what, counted, can) => {
+// (S-43) do those about another size than the owner's own, where the shop has that one; a list that asks for litres can use packs of any size (S-50).
+test.each([['packs', {}, 65, /^(cheaper|offer|lidl)/], ['litres', { byQuantity: 'l' as const }, MAX_EQUIVALENCE_PAIRS, /^(cheaper|offer|lidl|half|bigger)/]] as const)('the questions that can change something are asked first: an item in %s', async (_what, counted, can, those) => {
   const d = db();
   const right = quote('AH Halfvolle melk');
   await judgeEquivalence(d, wanted1, new Map([[1, [right]]]), { fetch: classifierFetch(() => ({ yes: 0.95 }), []) });
@@ -129,8 +129,7 @@ test.each([['packs', {}, 65], ['litres', { byQuantity: 'l' as const }, 80]])('th
   await judgeEquivalence(d, new Map([[1, { ...milk, ...counted }]]), found, { fetch: classifierFetch(() => ({ yes: 0.1 }), sent) });
   const asked = sent.flatMap((s) => Object.values(s.state as Record<string, { found: { title: string } }>).map((x) => x.found.title));
   expect(asked).toHaveLength(MAX_EQUIVALENCE_PAIRS); // as many as before
-  expect(asked.slice(0, can).every((x) => /^(cheaper|offer|half|lidl)/.test(x))).toBe(true); // though they came last
-  expect(asked.slice(0, can).filter((x) => x.startsWith('half'))).toHaveLength(can - 65);
+  expect(asked.slice(0, can).filter((x) => !those.test(x))).toEqual([]); // though the cheaper ones came last
 });
 
 test('a batch over the provider batch budget is split into several requests', async () => {

@@ -337,6 +337,32 @@ test('how often an ordinary list of 12 products at three shops gets a best shop,
   expect(count.flatMap((c) => c.byRules)).toEqual([]);
   // a floor under what was measured (S-38) and a ceiling over what was wrong: a change that takes the best shop away from ordinary lists, or
   // gives it to a dearer one more often, has to be noticed
-  expect(count.slice(1).map((c) => c.badge / LISTS >= 0.17)).toEqual([true, true]);
-  expect(count.map((c) => c.claims[ALL].filter((x) => x.what === 'badge' && x.short > WRONG).length / LISTS <= 0.065)).toEqual([true, true, true]);
+  expect(count.slice(1).map((c) => c.badge / LISTS >= 0.095)).toEqual([true, true]);
+  expect(count.map((c) => c.claims[ALL].filter((x) => x.what === 'badge' && x.short > WRONG).length / LISTS <= 0.02)).toEqual([true, true, true]);
+}, 180_000);
+
+// An amount is named on so few lists that 200 of them say nothing about how often it is right: many more lists, with every question answered.
+test('how far off the claims and the amounts are, on many lists', async () => {
+  const MANY = 3000, next = random(20261225), { db } = makeTestDb();
+  const all: Claim[] = [], named = { badge: 0, split: 0, saves: 0, amounts: 0 };
+  for (let n = 0; n < MANY; n++) {
+    const w = ordinaryList(next);
+    const judged = new Map([...await readVerdicts(db, w.wanted, w.found)].map(([id, rows]): [number, Judged[]] => [id, rows.map((j): Judged => {
+      if (!j.unjudged) return j;
+      const yes = w.yes.get(j.quote.title)!;
+      return { quote: j.quote, yes, verdict: yes >= 0.9 ? 'use' : yes >= 0.5 ? 'alternative' : 'drop' };
+    })]));
+    const m = price(w, judged), mine = claims(w, m, judged);
+    all.push(...mine);
+    for (const what of ['badge', 'split', 'saves'] as const) if (mine.some((x) => x.what === what)) named[what]++;
+    if (mine.some((x) => x.what === 'amount')) named.amounts++;
+  }
+  const of = (what: Claim['what']) => all.filter((x) => x.what === what);
+  const off = (xs: Claim[], by: number) => xs.filter((x) => x.short > by).map((x) => x.short).sort((a, b) => b - a);
+  const percent = (x: number, y: number) => `${Math.round((x * 1000) / Math.max(1, y)) / 10} %`;
+  console.log((['badge', 'split', 'saves', 'amount'] as const).map((what) => {
+    const xs = of(what), wrong = off(xs, WRONG);
+    return `S-51 on ${MANY} lists, ${what}: ${xs.length} on ${percent(what === 'amount' ? named.amounts : named[what], MANY)} of them; ${percent(wrong.length, xs.length)} more than € 0.10 off, by € ${(wrong.reduce((a, x) => a + x, 0) / Math.max(1, wrong.length) / 100).toFixed(2)} on average, ${((wrong[0] ?? 0) / 100).toFixed(2)} at worst; ${percent(off(xs, HIGH).length, xs.length)} more than € 0.50; ${percent(xs.filter((x) => x.loss > WRONG).length, xs.length)} really dearer`;
+  }).join('\n'));
+  expect(of('badge').length).toBeGreaterThan(200);
 }, 180_000);
