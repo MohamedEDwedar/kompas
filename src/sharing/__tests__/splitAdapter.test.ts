@@ -150,3 +150,28 @@ test('COR6: a split that names a member not known yet is a MissingMemberError (p
   await expect(splitAdapter.apply(db, 's1', { ...rent, payerId: 'c'.repeat(32) }, { ...ctx, createdBy: 'c'.repeat(32), changedBy: ['c'.repeat(32)] })).rejects.toBeInstanceOf(MissingMemberError);
   await expect(splitAdapter.apply(db, 's2', { ...lidl, shares: { [A]: 500, ['c'.repeat(32)]: 500 } }, ctx)).rejects.toBeInstanceOf(MissingMemberError);
 });
+
+describe('C8: the category of a purchase', () => {
+  test('it is stored, so the budget of the member who did not pay can count it, and an edit that does not name it keeps it', async () => {
+    const db = await db2();
+    await splitAdapter.apply(db, 's1', { ...lidl, categoryKey: 'boodschappen' }, ctx);
+    expect((await rows(db))[0].categoryKey).toBe('boodschappen');
+    await splitAdapter.apply(db, 's1', { amountCents: 600, shares: { [A]: 300, [B]: 300 } }, ctx);
+    expect((await rows(db))[0]).toMatchObject({ amountCents: 600, categoryKey: 'boodschappen' });
+    expect(await splitAdapter.read(db, (await rows(db))[0].id)).toMatchObject({ categoryKey: 'boodschappen' });
+  });
+  test('a phone on an older version sends none: it stays empty', async () => {
+    const db = await db2();
+    await splitAdapter.apply(db, 's1', lidl, ctx);
+    await splitAdapter.apply(db, 's2', { ...lidl, purchaseShareId: 'e'.repeat(32), categoryKey: null }, ctx);
+    expect((await rows(db)).map((r) => r.categoryKey)).toEqual([null, null]);
+  });
+  test('one that is no short text is refused, as for a fixed cost', async () => {
+    const db = await db2();
+    for (const categoryKey of [7, { a: 1 }, 'x'.repeat(65)]) {
+      await expect(splitAdapter.apply(db, 's1', { ...lidl, categoryKey }, ctx)).rejects.toThrow('split: category');
+      await expect(splitAdapter.apply(db, 's2', { ...rent, categoryKey }, ctx)).rejects.toThrow('split: category');
+    }
+    expect(await rows(db)).toEqual([]);
+  });
+});
