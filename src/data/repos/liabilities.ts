@@ -255,7 +255,7 @@ export async function loadInstalmentFacts(db: Db): Promise<LiabilityFacts[]> {
     if (!p) continue;
     const parts = scheduleFromPlan({ amountCents: p.amountCents, plan: p.plan, firstDue: p.firstDue, scheduleJson: p.scheduleJson }).map((x) => ({ merchant: p.merchant, ...x }));
     f.schedule.push(...parts);
-    (f.orders ??= []).push({ remainingCents: p.remainingCents, parts });
+    (f.orders ??= []).push({ amountCents: p.amountCents, remainingCents: p.remainingCents, parts });
   }
   return [...byId.values()];
 }

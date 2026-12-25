@@ -77,7 +77,7 @@ test('left after counts from the balance and the daily allowance behind Left to 
   expect(balanceNowCents).toBe(500000);
   expect(cycle).toMatchObject({ start: '2026-08-24', end: '2026-09-23' });
   expect(items.map((x) => x.day)).toEqual(['2026-09-24', '2026-10-24']);
-  expect(items[0].leftAfterCents).toBe(500000 + 300000 - 100000 - allowance({ q, cycle }, 10, 1));
+  expect(items[0].leftAfterCents).toBe(500000 + 300000 - 100000 - allowance({ q, cycle }, 11, 0));
 });
 
 test('no payday and no balance: a calendar-month period, nothing breaks', async () => {
@@ -105,7 +105,7 @@ describe('an early salary', () => {
     const r = await left(s.db, today);
     expect(r.days.slice(0, 2)).toEqual(['2026-10-01', '2026-11-01']);
     expect(r.first).toBe(500000 - 100000 - r.allowance(days));
-    expect(r.second).toBe(500000 + 300000 - 200000 - r.allowance(days + 22, 9)); // the period ends 23 October
+    expect(r.second).toBe(500000 + 300000 - 200000 - r.allowance(days + 23, 8)); // the period ends 23 October
   });
 
   test('not early: last month\'s salary on its day, this one not in: the payday counts', async () => {
@@ -114,7 +114,7 @@ describe('an early salary', () => {
     await rent(s);
     await s.booked('2026-08-24', 300000, { incomeSourceId: id });
     const r = await left(s.db, '2026-09-22');
-    expect(r.first).toBe(500000 + 300000 - 100000 - r.allowance(1, 8));
+    expect(r.first).toBe(500000 + 300000 - 100000 - r.allowance(2, 7));
   });
 
   test('no main income: nothing is left out', async () => {
@@ -123,7 +123,7 @@ describe('an early salary', () => {
     await rent(s);
     await s.booked('2026-09-22', 300000, { incomeSourceId: id });
     const r = await left(s.db, '2026-09-22');
-    expect(r.first).toBe(500000 + 300000 - 100000 - r.allowance(1, 8));
+    expect(r.first).toBe(500000 + 300000 - 100000 - r.allowance(2, 7));
   });
 
   test('a calendar-month period: nothing is left out', async () => {
@@ -180,28 +180,28 @@ describe('a bill that has passed and is not booked yet', () => {
     if (debit) await s.booked(debit, -100000, { commitmentId: id });
     const r = await loadDue(s.db, at(today));
     expect(r.items[0].day).toBe('2026-11-24');
-    return { left: r.items[0].leftAfterCents, allowance: (before: number) => allowance(r, before, 1) };
+    return { left: r.items[0].leftAfterCents, allowance: (before: number) => allowance(r, before, 0) };
   };
 
   test('booked on Monday, seen on Sunday: taken off', async () => {
     const r = await rent('2026-10-25');
-    expect(r.left).toBe(500000 + 300000 - 200000 - r.allowance(29));
+    expect(r.left).toBe(500000 + 300000 - 200000 - r.allowance(30));
   });
   test('once booked it is not taken off again', async () => {
     const r = await rent('2026-10-26', { merchantKey: 'name:huur' }, '2026-10-26');
-    expect(r.left).toBe(500000 + 300000 - 100000 - r.allowance(28));
+    expect(r.left).toBe(500000 + 300000 - 100000 - r.allowance(29));
   });
   test('after 8 days: nothing, the app asks about it then', async () => {
     const r = await rent('2026-11-01');
-    expect(r.left).toBe(500000 + 300000 - 100000 - r.allowance(22));
+    expect(r.left).toBe(500000 + 300000 - 100000 - r.allowance(23));
   });
   test('a cost typed by hand never gets a debit: nothing', async () => {
     const r = await rent('2026-10-25', {});
-    expect(r.left).toBe(500000 + 300000 - 100000 - r.allowance(29));
+    expect(r.left).toBe(500000 + 300000 - 100000 - r.allowance(30));
   });
   test('an estimate: nothing', async () => {
     const r = await rent('2026-10-25', { merchantKey: 'provision:1', detectedJson: '{"origin":"provision"}' });
-    expect(r.left).toBe(500000 + 300000 - 100000 - r.allowance(29));
+    expect(r.left).toBe(500000 + 300000 - 100000 - r.allowance(30));
   });
 });
 
@@ -283,14 +283,56 @@ describe('the daily allowance past the period', () => {
     return { q, left: items[0].leftAfterCents };
   };
 
-  test('€ 255 left: 127,50 a day to 23 October, then 76,67', async () => {
+  test('€ 255 left: 127,50 for today and the 23rd, then 76,67', async () => {
     const r = await run(204500);
     expect([r.q.safeCents, r.q.perDayCents]).toEqual([25500, 12750]);
-    expect(r.left).toBe(500000 + 330000 - 100000 - 12750 - 7667 * 9);
+    expect(r.left).toBe(500000 + 330000 - 100000 - 25500 - 7667 * 8);
   });
   test('overspent: nothing for this period, the ordinary amount after it', async () => {
     const r = await run(300000);
     expect([r.q.safeCents < 0, r.q.perDayCents]).toEqual([true, 0]);
-    expect(r.left).toBe(500000 + 330000 - 100000 - 7667 * 9);
+    expect(r.left).toBe(500000 + 330000 - 100000 - 7667 * 8);
+  });
+});
+
+// T7-l: what is late at one provider is at most what the provider is known to be owed.
+test('a late part comes off no more than the known balance: a typed 0 ends it', async () => {
+  const s = await setup();
+  await s.cost('Sport', 2900, 'monthly', 1, null);
+  const id = await addPurchase(s.db, { provider: 'klarna', merchant: 'Zalando', amountCents: 10000, plan: 'pay_later_30', categoryId: null, firstDue: '2026-10-24', date: '2026-10-01' });
+  expect(id).toBeGreaterThan(0);
+  const [l] = await s.db.select().from(liabilities);
+  const open = async () => (await loadDue(s.db, at('2026-10-25'))).openCents;
+  await setBalance(s.db, l.id, 4000, null, null);
+  expect(await open()).toBe(4000);
+  await setBalance(s.db, l.id, 0, null, null);
+  expect(await open()).toBe(0);
+});
+
+// T7-m: a yearly income and a second four-weekly payment belong to this period only, not to the amount per day of a later one.
+describe('the ordinary amount per day leaves out what only this period has', () => {
+  // From the row of 24 December to the one of 24 January: both past the period that ends on 23 December.
+  const between = async (extra?: Partial<typeof incomeSources.$inferInsert>) => {
+    const s = await setup();
+    await s.income({ amountCents: 330000 });
+    if (extra) await s.income({ isPrimary: 0, ...extra });
+    await s.cost('Huur', 100000, 'monthly', 24, null);
+    const { items } = await loadDue(s.db, at('2026-12-01'));
+    expect(items.map((x) => x.day)).toEqual(['2026-12-24', '2027-01-24']);
+    return items[1].leftAfterCents! - items[0].leftAfterCents!;
+  };
+
+  test('a 13th month of € 2.450 in December does not change the row of 24 January', async () => {
+    expect(await between({ label: '13e maand', amountCents: 245000, cadence: 'yearly', month: 12, dayOfMonth: 20 })).toBe(await between());
+  });
+  test('four-weekly, twice in this period: the second payment is not in a later day\'s amount', async () => {
+    const s = await setup();
+    await s.income({ amountCents: 200000, cadence: 'fourweekly', anchorDate: '2026-11-25', dayOfMonth: null });
+    await s.cost('Huur', 100000, 'monthly', 24, null);
+    const { items, q, cycle } = await loadDue(s.db, at('2026-12-01'));
+    expect(q.incomeExpectedCents).toBe(400000); // 25 November and 23 December
+    const next = Math.round((q.safeCents + q.variableSpentCents - 200000) / cycle.days);
+    // 24 December to 23 January brings one payment (20 January).
+    expect(items[1].leftAfterCents! - items[0].leftAfterCents!).toBe(200000 - 100000 - next * 31);
   });
 });
