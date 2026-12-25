@@ -16,7 +16,7 @@ import { storeKeyForName } from '@/normalise/merchant';
 import { deleteSetting, getSetting, setSetting } from './settings';
 import { recordLocalChange } from '@/sharing/record';
 import { recordVariant } from './stores';
-import { keepBankRow, keepReceipt } from './purchases';
+import { keepBankRow, keepReceipt, relinkSharedPurchases } from './purchases';
 import { endDoubleSplits, endSplitOf, restoreSplit } from './split';
 import { afterLiabilityChange } from './liabilityLedger';
 
@@ -386,6 +386,7 @@ export async function bookReceiptSpend(db: Db, receiptId: number, categoryId: nu
     merchantKey: storeKeyForName(r.merchant), displayName: r.merchant, categoryId, categorySource: 'manual', source: 'manual', externalRef: r.messageRef ? `mail:${r.messageRef}` : null,
     dedupeHash: `receipt:${receiptId}`, needsReview: 0, createdAt: now.toISOString(),
   }).returning({ id: transactions.id });
+  await relinkSharedPurchases(db); // booked again after a reset: a purchase that was shared on the row before takes this one
   await linkReceipt(db, receiptId, tx.id, 1);
   return tx.id;
 }
