@@ -102,6 +102,13 @@ test('sharing S2: split and settle writes, the sharingSplit read, and no sharing
   for (const k of ['today', 'plan', 'fixed'] as const) expect(QUERY_READS[k]).not.toContain('sharing');
 });
 
+// Clarity C8: a split, a settle-up and what the others sent change the figures of every page that shows your share, not only of Shared costs.
+test('your share: what is shared or settled refreshes every page that counts it, and so does a sync that brought it', () => {
+  const pages = ['today', 'plan', 'due', 'budgets', 'category', 'groceries', 'proposal', 'money', 'changed', 'explain', 'health'];
+  for (const areas of [WRITE_AREAS.splitEdit, WRITE_AREAS.settleUp, syncAreas({ ...noChanges(), plan: true })]) expect(rootsReading(areas)).toEqual(expect.arrayContaining(pages));
+  expect(rootsReading(WRITE_AREAS.sharingEdit)).toEqual(expect.arrayContaining(pages)); // who left has no part any more
+});
+
 // A price check writes only quotes and verdicts: it refreshes the prices, never the list page or its suggestions (it ran up to twice a second).
 test('a price check refreshes listPrices only; a bank sync reaches the prices through the usual store', () => {
   expect(WRITE_AREAS.listPrices).toEqual(['prices']);

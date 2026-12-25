@@ -182,6 +182,7 @@ describe('what Sara\'s phone made of the same money', () => {
 });
 
 describe('a shared cost whose contract is over', () => {
+  let ended: number | undefined;
   /** My cost, shared since 24 September, with a contract until `endDate`; `paid`: its debits. `seen`: the last day the bank has shown. */
   async function contract(o: { endDate: string; paid: string[]; seen: string; yearly?: boolean }) {
     const t = await twoPhones();
@@ -193,17 +194,19 @@ describe('a shared cost whose contract is over', () => {
     await sync(t, '2026-10-04');
     return { ...t, id };
   }
-  const run = async (t: Two, d: string) => { await on(t.a, () => settleStep(t.a.db, at(d))); await sync(t, d); return (await t.b.db.select({ until: shareSplits.until }).from(shareSplits)).map((s) => s.until); };
+  const run = async (t: Two, d: string) => { ended = (await on(t.a, () => settleStep(t.a.db, at(d)))).ended; await sync(t, d); return (await t.b.db.select({ until: shareSplits.until }).from(shareSplits)).map((s) => s.until); };
 
   test('no debit in the week after its next bill: it is shared no longer, and the bill that never came is nobody\'s', async () => {
     const t = await contract({ endDate: '2026-10-31', paid: ['2026-10-01'], seen: '2026-11-20' });
     expect(await run(t, '2026-11-08')).toEqual([null]); // a debit may be a week late
     expect(await balance(t.b, '2026-11-08')).toBe(-12000); // the bill of 1 November is in it until then
     expect(await run(t, '2026-11-09')).toEqual(['2026-11-01']);
+    expect(ended).toBe(1); // the sync refreshes the pages for it
     expect([await balance(t.a, '2026-11-09'), await balance(t.b, '2026-11-09')]).toEqual([6000, -6000]);
     expect((await quantities(t.b, OCT)).fixedDueCents).toBe(6000);
     expect((await quantities(t.b, NOV)).fixedDueCents).toBe(0);
     expect(await run(t, '2026-11-10')).toEqual(['2026-11-01']);
+    expect(ended).toBeUndefined();
   });
 
   test('it runs on after its date: shared as long as the debits come, and to the first one that does not', async () => {
