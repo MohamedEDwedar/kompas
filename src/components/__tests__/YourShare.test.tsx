@@ -50,7 +50,7 @@ describe('hub value (UI4, UI3)', () => {
   test('one open balance reads as one sentence with the amount inside it', () => {
     expect(balanceValue(view([{ memberId: 'a', name: 'Sara', cents: 8640 }]), 'en')).toBe('⁨Sara⁩ owes you €86.40');
     expect(balanceValue(view([{ memberId: 'a', name: 'Sara', cents: -8640 }]), 'nl')).toBe('Je bent ⁨Sara⁩ € 86,40 schuldig');
-    expect(balanceValue(view([{ memberId: 'a', name: 'Sara', cents: 8640 }]), 'ar')).toMatch(/^يدين لك ⁨Sara⁩ بمبلغ ⁦/);
+    expect(balanceValue(view([{ memberId: 'a', name: 'Sara', cents: 8640 }]), 'ar')).toMatch(/^لك عند ⁨Sara⁩ ⁦/);
   });
   test('square, netted, or more than one open balance: no single name is shown', () => {
     expect(balanceValue(view([{ memberId: 'a', name: 'Sara', cents: 0 }]), 'en')).toBeUndefined();

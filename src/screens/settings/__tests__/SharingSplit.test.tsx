@@ -136,7 +136,7 @@ test('the demo empty frame', async () => {
   await waitFor(() => expect(r.getByTestId('screen-sharing-split-empty')).toBeTruthy(), { timeout: 8000 });
 });
 
-test.each<[Lang, string, string]>([['nl', '^.?Sara.? is je schuldig$', 'Betaald door .*Sara'], ['ar', '^يدين لك .?Sara.?$', 'دفعها .*Sara']])('%s: the demo frame in the language', async (lang, owes, paid) => {
+test.each<[Lang, string, string]>([['nl', '^.?Sara.? is je schuldig$', 'Betaald door .*Sara'], ['ar', '^لك عند .?Sara.?$', 'مدفوعة من .*Sara']])('%s: the demo frame in the language', async (lang, owes, paid) => {
   useSession.setState({ demo: true, lang });
   const r = await screen();
   expect(r.getByText(new RegExp(owes))).toBeTruthy();
