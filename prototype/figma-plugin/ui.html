@@ -4072,12 +4072,11 @@ button.kv{width:100%;text-align:start}
           <div class="sticky"><button class="btn secondary" onclick="closeSheet()">Close</button></div>
         </div>
 
-        <!-- A product that is perhaps the one on the list: the owner says so with one tap, and Kompas keeps the answer for every later check. Until then it is not counted, and it keeps a shop from being called the cheapest. Only a product that could be cheaper than its shop's price, or that is all the shop has, gets the two taps. -->
+        <!-- A product that is perhaps the one on the list: the owner says so with one tap, and Kompas keeps the answer for every later check. Until then it is not counted, and no shop is called the cheapest, here or on the list. Only a product that could be cheaper than its shop's price, or that is all the shop has, gets the two taps. -->
         <div class="sheet" id="sh-item-prices-alternative" hidden data-component="Sheet/ItemPrices-Alternative">
           <div class="handle"></div>
           <div class="sheet-body">
             <div class="t-title" translate="no" dir="auto">Appelsap 1 L</div>
-            <div class="t-meta ink-2" style="margin-top:4px">Cheapest found: <span translate="no">Jumbo</span></div>
             <div class="list" style="margin-top:12px" data-component="ItemPrices">
               <div class="row two" data-component="PriceLine"><span class="avatar store" style="--c:var(--cat-vers)">J</span><div class="main"><div class="l1"><span class="name" translate="no">Jumbo</span></div><div class="l2"><span class="src-icons"><svg class="i" role="img" aria-label="Price file"><use href="#i-file"/></svg></span></div><div class="l3"><span translate="no" dir="auto">Appelsap 1 L</span> · <span>price file</span> <span>12 Sep</span></div></div><span class="t-amount"><span>€ 1,29</span></span></div>
               <div class="row two" data-component="PriceLine"><span class="avatar store" style="--c:var(--cat-bezorgd)">A</span><div class="main"><div class="l1"><span class="name" translate="no">Albert Heijn</span></div><div class="l2"><span class="src-icons"><svg class="i" role="img" aria-label="Shop app"><use href="#i-store"/></svg></span></div><div class="l3"><span translate="no" dir="auto">Appelsap 1 L</span> · <span>app</span> <span>today</span></div></div><span class="t-amount"><span>€ 1,59</span></span></div>
