@@ -82,8 +82,8 @@ async function loadDocs(db: Db): Promise<{ rcs: Rc[]; pus: Pu[]; lps: Lp[] }> {
   const pLines = new Map(((await db.values<[number, number]>(sql`select purchase_id, count(*) from purchase_items group by purchase_id`)) as unknown as [number, number][]).map(([id, n]) => [id, Number(n)]));
   const rcs = ((await db.values<[number, string, string, string, number, number | null, number, number]>(sql`select id, merchant, source, purchased_at, total_cents, transaction_id, raw_json is null, refunded_at is not null from receipts /* stores: every document */`)) as unknown as [number, string, string, string, number, number | null, number, number][])
     .map(([id, merchant, source, date, cents, txId, noRaw, refunded]) => ({ id, merchant, source, date: date.slice(0, 10), cents, txId, lines: rLines.get(id) ?? 0, manual: source === 'photo' && Number(noRaw) === 1, refunded: Number(refunded) === 1 }));
-  // What a split hangs on is no document of its own: without its bank row it is a receipt that is listed already, or nothing.
-  const pus = ((await db.values<[number, string, string, string, string, number, string, number | null, number | null]>(sql`select id, merchant, merchant_key, source, purchased_at, total_cents, status, transaction_id, liability_id from purchases where origin = 'own' and (transaction_id is not null or coalesce(dedupe_hash, '') not like 'split-%')`)) as unknown as [number, string, string, string, string, number, string, number | null, number | null][])
+  // What a split hangs on is no document of its own (Clarity C8): it says nothing that its bank row or its receipt does not.
+  const pus = ((await db.values<[number, string, string, string, string, number, string, number | null, number | null]>(sql`select id, merchant, merchant_key, source, purchased_at, total_cents, status, transaction_id, liability_id from purchases where origin = 'own' and coalesce(dedupe_hash, '') not like 'split-%'`)) as unknown as [number, string, string, string, string, number, string, number | null, number | null][])
     .map(([id, merchant, key, source, date, cents, status, txId, liabilityId]) => ({ id, merchant, key, source, date: date.slice(0, 10), cents, status, txId, liabilityId, lines: pLines.get(id) ?? 0 }));
   const lps = ((await db.values<[number, string, number, number | null, number, string, string | null, string | null, number, number | null]>(sql`select id, merchant, amount_cents, transaction_id, liability_id, created_at, schedule_json, first_due, remaining_cents, receipt_id from liability_purchases`)) as unknown as [number, string, number, number | null, number, string, string | null, string | null, number, number | null][])
     .map(([id, merchant, cents, txId, liabilityId, date, scheduleJson, firstDue, remaining, receiptId]) => ({ id, merchant, cents, txId, liabilityId, date: date.slice(0, 10), scheduleJson, firstDue, remaining, receiptId }));
@@ -94,7 +94,7 @@ const NO_DOCS: { rcs: Rc[]; pus: Pu[]; lps: Lp[] } = { rcs: [], pus: [], lps: []
 
 // The rows a receipt, an order or a pay-later purchase points at (SQLite evaluates the subquery once).
 const LINKED_IDS = sql`(SELECT transaction_id FROM receipts WHERE transaction_id IS NOT NULL
-  UNION ALL SELECT transaction_id FROM purchases WHERE transaction_id IS NOT NULL
+  UNION ALL SELECT transaction_id FROM purchases WHERE transaction_id IS NOT NULL AND coalesce(dedupe_hash, '') NOT LIKE 'split-%'
   UNION ALL SELECT transaction_id FROM liability_purchases WHERE transaction_id IS NOT NULL)`;
 // Every row a document points at, plus rows with their own receipt_id: the ids first (UNION ALL, each branch by an index —
 // a plain UNION merge-sorts and SQLite then scans transactions in rowid order), then the rows by primary key.

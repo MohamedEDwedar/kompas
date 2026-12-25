@@ -150,7 +150,7 @@ export function leftModel(e: NonNullable<TodayModel['explain']>, lang: Lang): Ex
       { ...line('fixed', 'fixed-costs-3', e.fixedCents, { route: '/plan/fixed' }), ...costs(e.fixedParts) },
       { ...line('provisions', 'yearly-fixed-costs-2', e.provisionsCents, { route: '/plan/fixed?filter=yearly' }), ...costs(e.yearlyParts) },
       line('savings', 'savings-buffer', e.savingsCents, { route: '/plan/savings' }),
-      ...(e.instalmentsCents > 0
+      ...(e.instalmentsCents !== 0
         ? [line('instalments', 'instalments-due', e.instalmentsCents, { route: '/plan/outstanding' }, e.instalments.map((d) => `${trStored(d.label, lang)} · ${formatDay(d.date, lang)} · ${formatCents(d.amountCents, { lang })}`))]
         : []),
       line('variable', 'variable-spent', e.variableCents, { route: '/money/transactions' }),
