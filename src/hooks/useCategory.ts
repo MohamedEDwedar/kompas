@@ -6,7 +6,7 @@ import { currentCycle } from '@/data/repos/engineInputs';
 import { listBudgetsWithSpend } from '@/data/repos/budgets';
 import { categoryRows } from '@/data/repos/categories';
 import { categorySpendMany } from '@/data/repos/cycleBatch';
-import { categoryOutMany, categoryTotals } from '@/data/repos/money';
+import { categoryAndUnbanked, categoryOutMany, categoryTotals } from '@/data/repos/money';
 import { resolvePeriod, THIS_PERIOD } from '@/engine/period';
 import { demoCategories } from '@/data/demo/money';
 import { demoAnalytics } from '@/data/demo/analytics';
@@ -34,7 +34,7 @@ export interface CategoryModel {
   medianCents: number | null;
   referenceCents: number | null;
   stores: typeof demoAnalytics.stores;
-  /** Its budget's spend is not its Money row: the page says why (Screen/InsightsCategory-Differs). */
+  /** Its budget's spend is not its Money row, and cash or an order paid later is the reason: the page says so (Screen/InsightsCategory-Differs). */
   differs?: boolean;
 }
 
@@ -46,8 +46,8 @@ export interface CategoryInput {
   /** The page's own category when it has no budget. */
   plain?: { key: string; label: string; spentCents: number };
   analytics: typeof demoAnalytics;
-  /** The category's Money row of this period, for one with a budget. */
-  moneyCents?: number;
+  /** For a category with a budget: its Money row of this period, and the cash and orders paid later that only the budget counts. */
+  money?: { moneyCents: number; unbankedCents: number };
   demo?: boolean; // false: real series, whose chart maximum must also fit the median and Nibud lines
 }
 
@@ -74,7 +74,7 @@ export function buildCategory(i: CategoryInput, key: string): CategoryModel | nu
     medianCents: b.medianCents,
     referenceCents: b.referenceCents,
     stores: key === CATEGORY_KEY.groceries ? i.analytics.stores : [],
-    ...(b.limitCents != null && i.moneyCents !== undefined && i.moneyCents !== b.spentCents && { differs: true }),
+    ...(b.limitCents != null && i.money && i.money.moneyCents !== b.spentCents && i.money.unbankedCents > 0 && { differs: true }),
   };
 }
 
@@ -84,7 +84,8 @@ export function useCategory(key: string) {
   const demo = useSession((s) => s.demo);
   const state = useSession((s) => s.state);
   return useQuery({
-    queryKey: [qk.category, demo, state, lang, key], meta: FORMATTED,
+    // The day is in the key: the open period, its elapsed days and the last bar follow it without a write.
+    queryKey: [qk.category, demo, state, lang, key, amsterdamDay(now)], meta: FORMATTED,
     queryFn: async (): Promise<CategoryModel | null> => {
       const db = getDb();
       const { cycle, payday, salaryDates } = await currentCycle(db, now, { demo });
@@ -92,8 +93,8 @@ export function useCategory(key: string) {
       // Without a budget the page is the category's Money row, headline and bars; with one, the budget's own spend.
       const budgeted = budgets.some((b) => b.key === key);
       const series = await getCategorySeries(db, key, demo, cycle, salaryDates, budgeted ? categorySpendMany : categoryOutMany);
-      // The budget counts cash and orders in full, the Money row what left the account: the page says so when they are not the same (the demo in its own frame).
-      const moneyCents = !budgeted ? undefined : demo ? (state === 'differs' ? 0 : undefined) : (await categoryOutMany(db, [cycle], key))[0];
+      // The budget counts cash and orders in full, the Money row what left the account: the page says so when that makes them differ (the demo in its own frame).
+      const money = !budgeted ? undefined : demo ? (state === 'differs' ? { moneyCents: 0, unbankedCents: 1 } : undefined) : await categoryAndUnbanked(db, cycle, key);
       let plain: CategoryInput['plain'];
       if (!budgeted) {
         const found = (await categoryRows(db)).find((c) => c.key === key);
@@ -103,7 +104,7 @@ export function useCategory(key: string) {
           plain = { key, label: found.name, spentCents: rows.find((c) => c.key === key)?.cents ?? 0 };
         }
       }
-      return buildCategory({ now, lang, demo, plain, moneyCents, cycle: { elapsed: cycle.elapsed, days: cycle.days, end: cycle.end }, budgets, analytics: { ...analyticsFor(demo), [key === CATEGORY_KEY.groceries ? 'groceries12' : 'fixedSeries']: series } }, key);
+      return buildCategory({ now, lang, demo, plain, money, cycle: { elapsed: cycle.elapsed, days: cycle.days, end: cycle.end }, budgets, analytics: { ...analyticsFor(demo), [key === CATEGORY_KEY.groceries ? 'groceries12' : 'fixedSeries']: series } }, key);
     },
   });
 }
