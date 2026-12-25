@@ -622,7 +622,7 @@ test('forty generated households, asked in this period and the next two', async 
     const h = await home({ balance, spent, asOf });
     await h.share({ id: null, label: 'Internet', cents: 2 * half, dueDay: halfDay, payer: 'sa' });
     await h.cost('Getypt', typed, typedDay, { merchantKey: null });
-    const typedOn = `2026-10-\${String(typedDay).padStart(2, '0')}`, paid = shown && typedOn <= asOf; // a later debit is not in the statement
+    const typedOn = `2026-10-${String(typedDay).padStart(2, '0')}`, paid = shown && typedOn <= asOf; // a later debit is not in the statement
     if (paid) await h.booked(typedOn, -typed);
     if (bought) await h.bought(bought, '2026-10-12');
     await h.income({ label: 'Bijbaan', amountCents: second, dayOfMonth: dom, isPrimary: 0 });
