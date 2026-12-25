@@ -103,7 +103,8 @@ function plainly(c: Case, it: Item): Plain {
     cost: (q, way) => {
       const paid = way === 'shown' ? shown(q, it, each) : till(q, it, each);
       const unknown = q.sizeNorm == null || (!byWeight(q, it) && (size == null || loose(q))); // then nobody knows either how many packs a kilo takes
-      if (unknown && (way === 'unit' || it.unit === 'kg' || it.unit === 'l')) return { low: paid / 2, mid: paid, high: paid * 2 };
+      const about = way === 'unit' ? (paid * it.qty) / (packs(q, it, each) * (each ?? 1)) : paid;
+      if (unknown && (way === 'unit' || it.unit === 'kg' || it.unit === 'l')) return { low: about / 2, mid: about, high: about * 2 };
       if (way !== 'unit') return { low: paid, mid: paid, high: paid };
       const much = (paid * (byWeight(q, it) ? it.qty : it.qty * size!)) / (packs(q, it, each) * q.sizeNorm!);
       return { low: much, mid: much, high: much };

@@ -154,26 +154,29 @@ function withKnown(w: World, m: PriceModel, judged: Map<number, Judged[]>, known
   })));
 }
 
-/** How much of the world a claim is held against, each with the ones before it. The first two are up to the rules; the others are what Kompas cannot know. */
-const AGAINST = ['the products judged right', 'those of any size for an item in kilos or litres (P-16)', 'what a guess or a receipt stands for', 'products the classifier did not take for it', 'the ordinary product where the search did not give it'];
+/** How much of the world a claim is held against, each with the ones before it. The first is up to the rules, the third to P-16; the others are what Kompas cannot know. */
+const AGAINST = ['the products judged right', 'the size most people buy, where the owner has none', 'packs of any size for an item in kilos or litres (P-16)', 'what a guess or a receipt stands for', 'products the classifier did not take for it', 'the ordinary product where the search did not give it'];
 const ALL = AGAINST.length - 1;
 /** What the shopper really takes for an item at a shop; null when the shop does not sell it. */
 function really(w: World, m: PriceModel, judged: Map<number, Judged[]>, id: number, store: string, against: number): Pack<Quote> | null {
-  const it = w.items[id - 1], usual = w.wanted.get(id)!.sizeNorm, near = usual ?? w.base.get(id)!;
+  const it = w.items[id - 1], usual = w.wanted.get(id)!.sizeNorm, measure = w.real(id, store).unit;
+  // which size is wanted is not known without a usual one: then the middle one of what is right
+  const sizes = judged.get(id)!.filter((j) => j.verdict === 'use' && j.quote.unit === measure && j.quote.sizeNorm != null).map((j) => j.quote.sizeNorm!).sort((a, b) => a - b);
+  const near = usual ?? (against < 1 ? sizes[Math.floor(sizes.length / 2)] : undefined) ?? w.base.get(id)!;
   const line = m.items.get(id)!.lines.find((l) => l.store === store), stands = line?.estimated || line?.chosen.kind === 'receipt';
   const costs = (q: Quote): Pack<Quote> => { const size = w.inside.get(q)?.sizeNorm ?? w.base.get(id)!; return { of: q, size, cost: costOfPack(q, size, it, near, DAY) }; };
-  if (against < 2 && line && stands) return line.estimated ? { of: line.chosen, size: near, cost: { till: line.cents, much: line.cents } } : costs(line.chosen);
+  if (against < 3 && line && stands) return line.estimated ? { of: line.chosen, size: near, cost: { till: line.cents, much: line.cents } } : costs(line.chosen);
   const used = new Set(judged.get(id)!.filter((j) => j.verdict === 'use').map((j) => j.quote));
   // a receipt line is what was paid once; what the shop asks now is the ordinary price
-  const sells = [...w.found.get(id)!.filter((q) => q.store === store && q.kind !== 'receipt' && w.right.has(q) && (against > 2 || used.has(q))), ...(w.sold.has(`${id}|${store}`) && (against > 3 || (against > 1 && stands)) ? [w.real(id, store)] : [])];
-  return take(sells.map(costs), near, byQuantity(it) ? null : usual, against > 0 && byQuantity(it));
+  const sells = [...w.found.get(id)!.filter((q) => q.store === store && q.kind !== 'receipt' && w.right.has(q) && (against > 3 || used.has(q))), ...(w.sold.has(`${id}|${store}`) && (against > 4 || (against > 2 && stands)) ? [w.real(id, store)] : [])];
+  return take(sells.map(costs), near, byQuantity(it) ? null : usual, against > 1 && byQuantity(it));
 }
 interface Claim { what: 'badge' | 'split' | 'saves'; /** By how many cents it is untrue, at the till and for as much at once. */ short: number; why: string }
 /** Everything the model names, held against the world. */
 function claims(w: World, m: PriceModel, judged: Map<number, Judged[]>, against = ALL): Claim[] {
   const line = (id: number, s: string) => m.items.get(id)!.lines.find((l) => l.store === s);
   /** What the model says to buy, at what it really costs; for a guess what the shop asks for the ordinary product. */
-  const shown = (id: number, s: string): Cost => { const l = line(id, s)!; if (l.estimated && against < 2) return { till: l.cents, much: l.cents }; const q = l.estimated ? w.real(id, s) : l.chosen; return costOfPack(q, w.inside.get(q)?.sizeNorm ?? w.base.get(id)!, w.items[id - 1], w.wanted.get(id)!.sizeNorm ?? w.base.get(id)!, DAY); };
+  const shown = (id: number, s: string): Cost => { const l = line(id, s)!; if (l.estimated && against < 3) return { till: l.cents, much: l.cents }; const q = l.estimated ? w.real(id, s) : l.chosen; return costOfPack(q, w.inside.get(q)?.sizeNorm ?? w.base.get(id)!, w.items[id - 1], w.wanted.get(id)!.sizeNorm ?? w.base.get(id)!, DAY); };
   const euro = (c: Cost) => `${(c.till / 100).toFixed(2)}/${(c.much / 100).toFixed(2)}`;
   const claim = (what: Claim['what'], cents: number, rows: { id: number; to: string; from: string }[]): Claim => {
     const pairs = rows.map(({ id, to, from }) => {
@@ -279,7 +282,7 @@ test('how often an ordinary list of 12 products at three shops gets a best shop,
   ]), `S-38 ${rest.lists} lists without one after three checks, ${rest.all} of them would have one if everything were known; [if only this were known / if only this were not]:`,
   ...CAUSES.map((x) => `S-38   ${UNKNOWN[x]}: ${rest.alone[x]} / ${rest.without[x]}`),
   `S-38 ${rest.two} of them have two shops with the whole list: a best by the till alone ${rest.till}, for as much too (S-18) ${rest.unit}, with the shops' other packs that are cheaper both ways (S-27) ${rest.packs}, with sizes that are not known (S-35) 0`,
-  ...count.flatMap((c, n) => [0, 1].flatMap((against) => c.claims[against].filter((x) => x.short > WRONG).map((x) => `S-44 wrong by ${against ? 'P-16' : 'the rules'}, check ${n + 1}, list ${x.list}, € ${(x.short / 100).toFixed(2)}: ${x.why}`))),
+  ...count.flatMap((c, n) => [0, 1, 2].flatMap((against) => c.claims[against].filter((x) => x.short > WRONG).map((x) => `S-44 wrong by ${['the rules', 'another size', 'P-16'][against]}, check ${n + 1}, list ${x.list}, € ${(x.short / 100).toFixed(2)}: ${x.why}`))),
   ...count[2].claims[ALL].filter((x) => x.short > WRONG).slice(0, 25).map((x) => `S-44 wrong, list ${x.list}, € ${(x.short / 100).toFixed(2)}: ${x.why}`),
   ...STORES.map((s) => `S-38 products of twelve that ${s} is said not to have: ${CAUSES.filter((x) => lacks[s][x]).map((x) => `${UNKNOWN[x]} ${(lacks[s][x] / LISTS).toFixed(2)}`).join('; ')}`)].join('\n'));
   // by what Kompas had judged right nothing is named wrongly by more than rounding, at the till and for as much at once

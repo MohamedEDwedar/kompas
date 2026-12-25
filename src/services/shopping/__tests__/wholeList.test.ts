@@ -369,6 +369,9 @@ describe('the pack a shop is priced on (S-39)', () => {
     for (const b of [sizeless('b', 149), at('b', 149)]) { const m = crisps(b); expect([costs(m), best(m), m.plans.one_store.savingCents! > 0]).toEqual([{ a: 477, b: 447 }, null, false]); }
     // b's own bag of 200 g for 1,49, and one for 2,00 that can hold 400 g: then two are enough
     expect([best(crisps(kg('b', 149, 0.2))), best(crisps(kg('b', 170, 0.2), sizeless('b', 200)))]).toEqual(['b', null]);
+    // 1,1 kg of cheese: a wheel of 2 kg can be cheaper for as much than the kilo pack, though two of 1 kg would not be
+    const cheeses = (...b: Judged[]) => best(model([[kg('a', 900, 1), kg('b', 1000, 1), ...b]], { unit: ['kg'], qty: [1.1], ...usual(1) }));
+    expect([cheeses(), cheeses(sizeless('b', 1150))]).toEqual(['a', null]);
   });
   test('a shop without any price for it may still have it in another size', () => {
     const waits: Judged = { ...kg('b', 350, 0.45), verdict: 'alternative', unjudged: true };
