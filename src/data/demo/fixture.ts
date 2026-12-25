@@ -70,8 +70,9 @@ const rule = (id: number, merchantKey: string, displayName: string, categoryId: 
 });
 
 export const fixture: Fixture = {
-  // The taxonomy's first 13 rows (src/data/seed/taxonomy.json), ids 1-13: demo and real databases share them.
-  categories: taxonomy.slice(0, 13).map((c, i) => ({ id: i + 1, key: c.key, name: c.name, kind: c.kind as Kind })),
+  // The taxonomy's first 22 rows (src/data/seed/taxonomy.json), ids 1-22: demo and real databases share them. All the fixed costs' are among them, as the picker of
+  // a fixed cost shows them (Sheet/CategoryPicker-Pick).
+  categories: taxonomy.slice(0, 22).map((c, i) => ({ id: i + 1, key: c.key, name: c.name, kind: c.kind as Kind })),
 
   // 181240 + 24015 = 205255 -> Today "EUR 2.052,55 - 2 rekeningen"; ABN alone is the nopayday "EUR 1.812,40".
   accounts: [

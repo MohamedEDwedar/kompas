@@ -36,7 +36,8 @@ const NEEDS = { none: 'statement', live: 'update', ended: 'reconnect' } as const
 const LABEL: Record<NonNullable<Act>, string> = {
   bought: 'i-bought-it', wish: 'save-as-wish', goal: 'save-as-a-savings-goal', income: 'add-your-income', statement: 'import-bank-statement', update: 'update-now', reconnect: 'reconnect', retry: 'try-again',
 };
-const WIDE: Act[] = ['goal', 'statement'];
+/** A longer label takes two thirds of the row, as in the frames: at half of it "Ik heb het gekocht" breaks over two lines. */
+const LONG = 15;
 
 /** The value once it has not changed for a while; the first one at once. */
 function useSettled<T>(value: T): T {
@@ -153,7 +154,7 @@ function Form({ label, amountText, frame }: AffordProps) {
   const close = <Button label={t('close', lang)} variant="secondary" onPress={closeSheet} />;
   useSheetSticky(act == null ? close : (
     <View style={{ flexDirection: 'row', gap: 12, marginTop: 16 }}>
-      <View style={{ flex: WIDE.includes(act) ? 2 : 1 }}><Button label={t(LABEL[act], lang)} variant="primary" onPress={press} disabled={off} /></View>
+      <View style={{ flex: t(LABEL[act], lang).length > LONG ? 2 : 1 }}><Button label={t(LABEL[act], lang)} variant="primary" onPress={press} disabled={off} /></View>
       <View style={{ flex: 1 }}>{close}</View>
     </View>
   ));

@@ -10,6 +10,7 @@ import { useSession } from '@/state/session';
 import { Txt } from './primitives/Txt';
 
 // prototype/parts/1-head.html `.verdict`: a card in the colour of the answer (paper without one), a 26px word and 15px lines. How the answer was worked out is quiet.
+// Dutch writes "€ 84": the two stay on one line.
 const WORD = { yes: ['yes-you-can', 'fine'], notYet: ['not-yet-3', 'tight'], no: ['no-not-now', 'over'] } as const;
 
 function Card({ bg, children, testID }: { bg: string; children: ReactNode; testID?: string }) {
@@ -24,7 +25,7 @@ export function Verdict({ word, lines }: { word: keyof typeof WORD; lines: reado
   return (
     <Card testID="verdict" bg={bg}>
       <Txt style="title" color={fg} textStyle={{ fontSize: 26, lineHeight: 30, letterSpacing: 0 }}>{t(id, lang)}</Txt>
-      {lines.map((line) => <Txt key={line.text} color={line.quiet ? color['ink-2'] : color.ink} textStyle={{ fontSize: 15, marginTop: 4 }}>{line.text}</Txt>)}
+      {lines.map((line) => <Txt key={line.text} color={line.quiet ? color['ink-2'] : color.ink} textStyle={{ fontSize: 15, marginTop: 4 }}>{line.text.replaceAll('€ ', '€\u00a0')}</Txt>)}
     </Card>
   );
 }
@@ -33,7 +34,7 @@ export function Verdict({ word, lines }: { word: keyof typeof WORD; lines: reado
 export function AffordNeed({ view }: { view: Exclude<AffordView, { ready: true }> }) {
   const lang = useSession((s) => s.lang);
   const { color } = useTheme();
-  if (view.missing !== 'balance') return <Txt textStyle={{ marginTop: 12 }}>{t(view.missing === 'income' ? 'add-your-income-and-payday-first-then-kompas-can' : 'choose-a-date-within-a-year', lang)}</Txt>;
+  if (view.missing !== 'balance') return <Txt textStyle={{ marginTop: 12, marginBottom: 16 }}>{t(view.missing === 'income' ? 'add-your-income-and-payday-first-then-kompas-can' : 'choose-a-date-within-a-year', lang)}</Txt>;
   const first = { none: bringInStatement, live: updateFirst, ended: connectAgainFirst }[view.bank];
   return (
     <Card bg={color.paper}>
