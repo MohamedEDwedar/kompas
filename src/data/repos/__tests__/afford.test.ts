@@ -382,7 +382,7 @@ describe('what is held back beyond Due has a kind, a name and its own day', () =
       { day: TODAY, cents: 100000, returns: false, kind: 'unseen', name: 'Huur', on: '2026-10-12' },
       { day: TODAY, cents: 2500, returns: false, kind: 'owed', name: 'sa' },
       { day: TODAY, cents: -17000, returns: false, kind: 'booked' },
-      { day: '2026-10-18', cents: 20000, returns: false, kind: 'income', name: 'Bijbaan', on: '2026-10-18' },
+      { day: '2026-10-18', cents: 20000, returns: false, kind: 'income', on: '2026-10-18' },
     ]);
   });
   test('the answer has them when the accounts are short: what counts by the lowest day, the largest first', async () => {

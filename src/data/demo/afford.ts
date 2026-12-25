@@ -9,7 +9,7 @@ import { DEMO_DUE_END, PAYMENTS, SALARY } from './due';
 // 1.055. A frame is the same household with one thing changed.
 const TODAY = '2026-09-13', PAYDAY = 24, KLARNA = 30900;
 export type AffordFrame = 'later' | 'notyet' | 'since' | 'plan' | 'both' | 'bill' | 'income' | 'short' | 'no' | 'noplan' | 'day' | 'nobalance' | 'statement' | 'update' | 'reconnect'
-  | 'nopayday' | 'baddate' | 'shared' | 'shared-even' | 'shared-own';
+  | 'nopayday' | 'baddate' | 'shared' | 'shared-even' | 'shared-own' | 'saving'; // saving: Sheet/WishDecide-Saving and Screen/PlanWishlist-Saving
 
 const NOW: AffordPeriod = { start: '2026-08-24', end: DEMO_DUE_END, days: 11, leftCents: 30930, ordinaryPerDayCents: ordinaryPerDayCents({ safeCents: 30930, variableSpentCents: 64270 }, 31), takenOff: [{ label: 'Odido', amountCents: 2700 }] };
 const LATER: AffordPeriod[] = Array.from({ length: 12 }, (_, k) => {
@@ -17,7 +17,7 @@ const LATER: AffordPeriod[] = Array.from({ length: 12 }, (_, k) => {
   return { start, end, days, leftCents: k === 0 ? 105500 - KLARNA : 105500, ordinaryPerDayCents: Math.round(105500 / days), takenOff: [] };
 });
 
-/** The saving plan of the wish in Screen/PlanWishlist-Saving: 2.000 from 24 September to 24 February. */
+/** The saving plan of a wish: 2.000 from 24 September to 24 February. */
 export const DEMO_PLAN: RunningPlan = { id: 90, label: 'Weekend in Rome', startsOn: '2026-09-24', deadline: '2027-02-24', monthlyCents: 33400, targetCents: 200000 };
 
 interface Changed { balanceCents?: number | null; payments?: typeof PAYMENTS; plan?: true; beyondDue?: BeyondDue[]; view?: Partial<AffordReady>; since?: AffordReady['since'] }
@@ -48,6 +48,7 @@ const FRAMES: Record<AffordFrame, Frame> = {
   shared: { ...SOFA, split: 'equal' },
   'shared-even': { ...SOFA, split: 'income', incomeUnknown: true },
   'shared-own': { ...SOFA, split: 'custom', yourCents: 10000 },
+  saving: { name: DEMO_PLAN.label, amountCents: DEMO_PLAN.targetCents, change: { plan: true } },
 };
 
 /** What the fields of the frame hold; without a frame the demo's own sneakers. */
@@ -56,13 +57,13 @@ export const demoAsked = (frame?: AffordFrame): Asked => (frame ? FRAMES[frame] 
 export const demoSplit = (frame?: AffordFrame): AffordSplit | null =>
   (frame && FRAMES[frame].split ? { me: 'me', members: [{ id: 'me', splitIncomeCents: 330000 }, { id: 'sara', splitIncomeCents: FRAMES[frame].incomeUnknown ? null : 330000 }] } : null);
 
-/** The demo's view for a thing bought on `on`. `saving`: with the saving plan of Screen/PlanWishlist-Saving. */
-export function demoAffordView(on: string | null, frame?: AffordFrame, saving = false): AffordView {
+/** The demo's view for a thing bought on `on`. */
+export function demoAffordView(on: string | null, frame?: AffordFrame): AffordView {
   const f = frame && FRAMES[frame];
   if (f?.none) return f.none;
   if (on != null && on > monthlyOn(2027, 9, 13)) return { ready: false, missing: 'date' };
   const { balanceCents = 205255, payments = PAYMENTS, since = null, beyondDue = [], plan, view }: Changed = f?.change ?? {};
-  const plans = plan || saving ? [DEMO_PLAN] : [];
+  const plans = plan ? [DEMO_PLAN] : [];
   const periods = [NOW, ...LATER].map((p, i) => ({ ...p, leftCents: p.leftCents - plans.reduce((sum, x) => sum + plannedInCents(x, p), 0) - (i === 0 ? since?.cents ?? 0 : 0) }));
   const day = on != null && on > TODAY ? on : TODAY, at = periods.findIndex((p) => day <= p.end);
   return {

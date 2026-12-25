@@ -52,7 +52,7 @@ export async function loadAffordFacts(db: Db, now: Date): Promise<AffordFacts> {
     loadPayments(db, now, 0),
     db.values<(string | null)[]>(sql`select
       (select json_object('manualBalanceCents', g.manual_balance_cents, 'accountConnectionId', a.connection_id, 'accountBalanceCents', a.balance_cents) from goals g left join accounts a on a.id = g.savings_account_id where g.is_buffer = 1 and g.active = 1 limit 1),
-      (select json_group_array(json_object('startsOn', starts_on, 'deadline', deadline, 'monthlyContributionCents', monthly_contribution_cents, 'targetCents', target_cents, 'running', active)) from goals where starts_on is not null),
+      (select json_group_array(json_object('id', id, 'label', label, 'startsOn', starts_on, 'deadline', deadline, 'monthlyContributionCents', monthly_contribution_cents, 'targetCents', target_cents, 'running', active)) from goals where starts_on is not null),
       (select coalesce(-sum(t.amount_cents), 0) from transactions t join accounts a on a.id = t.account_id where a.in_budget = 1 and t.booking_date <= ${today}
         and t.booking_date >= (select date(min(starts_on), '-3 day') from goals where starts_on is not null and active = 1)
         and (t.counterparty_iban in (select iban from accounts where in_budget = 0 and iban is not null)
@@ -97,7 +97,7 @@ export async function loadAffordFacts(db: Db, now: Date): Promise<AffordFacts> {
     buffer: buffer ? { balanceCents: savedCentsOf({ isBuffer: 1, ...(JSON.parse(buffer) as { manualBalanceCents: number | null; accountConnectionId: number | null; accountBalanceCents: number | null }) }) } : null,
     accounts: list<Omit<AffordAccount, 'bank' | 'hasBalance'> & { status: string | null; validUntil: string; hasBalance: number }>(accounts)
       .map(({ status, validUntil, ...a }) => ({ ...a, bank: status == null ? 'none' : ['expired', 'revoked'].includes(deriveStatus({ status, validUntil }, now)) ? 'ended' : 'live', hasBalance: !!a.hasBalance, balanceDay: a.balanceDay == null || a.balanceDay.length === 10 ? a.balanceDay : amsterdamDay(new Date(a.balanceDay)) })), // a statement has a day, a bank an instant
-    plans: list<Parameters<typeof planOf>[0] & { running: number }>(plans).flatMap((g) => { const p = planOf(g); return p ? [{ ...p, running: !!g.running }] : []; }), movedCents: Number(moved ?? 0),
+    plans: list<Parameters<typeof planOf>[0] & { id: number; label: string; running: number }>(plans).flatMap((g) => { const p = planOf(g); return p ? [{ ...p, id: g.id, label: g.label, running: !!g.running }] : []; }), movedCents: Number(moved ?? 0),
     split: myId && here.length > 1 ? { me: myId, members: here } : null,
     looseDebits, owed: myId ? owedBy({ me: myId, members: everyone, splits: list(allSplits), settlements, today }) : [], sharedIn: sharedCosts(inputs.commitments, list(whole), parseSplitData(splits)), credits: list(credits),
   };

@@ -46,6 +46,7 @@ export const QUERY_READS = {
   agenda: ['tasks', 'mail', 'sharing', 'plan', 'transactions', 'settings'],
   agendaPast: ['tasks', 'mail'],
   due: ['plan', 'transactions', 'accounts', 'settings', 'sharing', 'mail'], // 'mail': an order mail alone brings a pay-later part
+  afford: ['plan', 'transactions', 'accounts', 'settings', 'sharing', 'mail'], // all that Due reads
   plan: ['plan', 'alerts', 'settings', 'transactions', 'mail'],
   budgets: ['plan', 'transactions', 'settings'],
   fixed: ['plan', 'transactions', 'settings'],

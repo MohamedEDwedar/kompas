@@ -37,7 +37,7 @@ test.each(FRAMES)('sh-afford-%s', (frame) => {
 });
 
 test('the two sheets of a wish', () => {
-  const v = demoAffordView(null) as AffordReady, saving = demoAffordView(null, undefined, true) as AffordReady;
+  const v = demoAffordView(null) as AffordReady, saving = demoAffordView(null, 'saving') as AffordReady;
   const en = (lines: { text: string; quiet: boolean }[]) => lines.map((l) => ({ ...l, text: localizeText(l.text, 'en') }));
   expect(affordLines(affordAnswer(v, { yourCents: 8000, fullCents: 8000 })!, { lang: 'en', today: v.today, day: v.day, brief: true })).toEqual(en(drawn('sh-decide').lines));
   const plan = saving.plans[0], r = affordAnswer(saving, { yourCents: 200000, fullCents: 200000, saving: plan })!;
@@ -119,7 +119,7 @@ describe('at the edges, where no frame is', () => {
 });
 
 describe('what a wish says in the list', () => {
-  const v = demoAffordView(null) as AffordReady, saving = demoAffordView(null, undefined, true) as AffordReady;
+  const v = demoAffordView(null) as AffordReady, saving = demoAffordView(null, 'saving') as AffordReady;
   const w = (amountCents: number, o: { yourCents?: number; goalId?: number } = {}) => ({ amountCents, yourCents: o.yourCents ?? null, goalId: o.goalId ?? null });
   test('the rows of the two frames, in the three languages', () => {
     const rows = [...html('plan-screens.html').matchAll(/id="s-plan-wishlist(-saving)?"[\s\S]*?<\/section>/g)].map((m) => [...m[0].matchAll(/<div class="l2">(?:<span class="c-(\w+)">)?(.*?)<\//g)].map((x) => ({ text: x[2], tone: x[1] ?? 'ink-2' })));

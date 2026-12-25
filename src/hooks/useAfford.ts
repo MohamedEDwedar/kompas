@@ -1,11 +1,46 @@
 import { useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import type { AffordFrame } from '@/data/demo/afford';
-import type { AffordResult, AffordSplit, AffordView, RunningPlan, SplitChoice } from '@/engine/afford';
+import { demoAffordView, demoSplit, type AffordFrame } from '@/data/demo/afford';
+import { getDb } from '@/data/db';
+import { loadAffordFacts } from '@/data/repos/afford';
+import { affordAnswer, affordView, yourShare, type AffordResult, type AffordSplit, type AffordView, type RunningPlan, type SplitChoice } from '@/engine/afford';
+import { useClock } from '@/lib/clock';
+import { amsterdamDay } from '@/lib/dates';
+import { log } from '@/lib/log';
+import { useSession } from '@/state/session';
+import { qk } from './queryKeys';
 
+/**
+ * What the answers are worked out from. There is no view while the figures are being read, are being read again after a change, or could not be read: an answer
+ * from old figures could be a wrong yes. `retry` reads them again.
+ */
 export type AffordState = { status: 'loading' | 'error'; view?: undefined; split: null; retry: () => void } | { status: 'ready'; view: AffordView; split: AffordSplit | null; retry: () => void };
-export function useAffordView(_on: string | null, _frame?: AffordFrame): AffordState {
-  useQuery({ queryKey: ['stub'], queryFn: async () => null });
-  return useMemo(() => ({ status: 'loading' as const, split: null, retry: () => undefined }), []);
+
+/** One read for every day, every amount and every wish: `on`, the day of buying, is worked out in memory. `frame`: a frame of the demo. */
+export function useAffordView(on: string | null, frame?: AffordFrame): AffordState {
+  const now = useClock();
+  const demo = useSession((s) => s.demo);
+  const state = useSession((s) => s.state);
+  const q = useQuery({
+    queryKey: [qk.afford, demo, amsterdamDay(now)], enabled: !demo,
+    queryFn: async () => { try { return await loadAffordFacts(getDb(), now); } catch (e) { log.error('afford.read failed', e instanceof Error ? e.name : 'Error'); throw e; } },
+  });
+  const { refetch } = q;
+  const facts = q.isSuccess && (q.fetchStatus === 'idle' || !q.isStale) ? q.data : undefined, failed = q.isError && !q.isFetching;
+  return useMemo((): AffordState => {
+    const retry = () => { void refetch(); };
+    if (demo) return { status: 'ready', view: demoAffordView(on, frame ?? (state === 'saving' ? 'saving' : undefined)), split: demoSplit(frame), retry };
+    if (!facts) return { status: failed ? 'error' : 'loading', split: null, retry };
+    return { status: 'ready', view: affordView(facts, on), split: facts.split, retry };
+  }, [demo, state, frame, on, facts, failed, refetch]);
 }
-export const useAffordAnswer = (_a: AffordState, _amountCents: number | null, _choice: SplitChoice | null = null, _goalId: number | null = null): { result: AffordResult; yourCents: number; fellBack: boolean; saving?: RunningPlan } | null => null;
+
+/** The answer for an amount, null while there is none to give. `goalId`: the goal of the thing's own saving plan. */
+export function useAffordAnswer(a: AffordState, amountCents: number | null, choice: SplitChoice | null = null, goalId: number | null = null): { result: AffordResult; yourCents: number; fellBack: boolean; saving?: RunningPlan } | null {
+  return useMemo(() => {
+    if (!a.view?.ready || amountCents == null) return null;
+    const mine = yourShare(amountCents, choice, a.split), saving = goalId == null ? undefined : a.view.plans.find((p) => p.id === goalId);
+    const result = affordAnswer(a.view, { yourCents: mine.cents, fullCents: amountCents, saving });
+    return result && { result, yourCents: mine.cents, fellBack: mine.fellBack, saving };
+  }, [a, amountCents, choice, goalId]);
+}

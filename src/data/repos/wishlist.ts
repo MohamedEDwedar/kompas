@@ -69,9 +69,15 @@ const closeWish = (db: Db, id: number, set: { status: 'bought' | 'dropped'; tran
   await db.update(wishlist).set({ ...set, decidedAt: now.toISOString(), updatedAt: now.toISOString(), ...(saved != null && set.status === 'bought' && { savedCents: Math.min(saved, w.amountCents) }) }).where(eq(wishlist.id, id));
 });
 
+/** The saving plan of a wish ends as when it is let go, and the wish stays (C-50). It keeps its day: the reminders move that to one on which it fits by itself. Only this phone's. */
+const stopSaving = (db: Db, id: number, now: Date): Promise<void> => atomic(db, async () => {
+  const [w] = await db.select({ goalId: wishlist.goalId }).from(wishlist).where(eq(wishlist.id, id));
+  await closePlan(db, w?.goalId, amsterdamDay(now), now);
+  await db.update(wishlist).set({ goalId: null, updatedAt: now.toISOString() }).where(eq(wishlist.id, id));
+});
+
 /** Gekocht / Laten gaan close the wish; Nog 7 dagen moves its decide date and returns it: from then on that day is the owner's own, not the one it was expected to fit. */
 export async function decideWish(db: Db, id: number, outcome: 'bought' | 'dropped' | 'wait' | 'stop', now: Date): Promise<string | null> {
-  if (outcome === 'stop') return null;
   await dropPendingAlerts(db, `wish_decide:${id}:`, now); // the next evaluation writes the new date, if any
   if (outcome === 'wait') {
     const [w] = await db.select({ d: wishlist.decideAfter }).from(wishlist).where(eq(wishlist.id, id));
@@ -79,6 +85,10 @@ export async function decideWish(db: Db, id: number, outcome: 'bought' | 'droppe
     const next = extendDecide(w.d > amsterdamDay(now) ? w.d : amsterdamDay(now));
     await db.update(wishlist).set({ decideAfter: next, fitsOn: null, updatedAt: now.toISOString() }).where(eq(wishlist.id, id));
     return next;
+  }
+  if (outcome === 'stop') {
+    await stopSaving(db, id, now);
+    return null;
   }
   await closeWish(db, id, { status: outcome }, amsterdamDay(now), now);
   await recordLocalChange(db, 'wish', id, { status: outcome, decidedAt: now.toISOString() }, now);

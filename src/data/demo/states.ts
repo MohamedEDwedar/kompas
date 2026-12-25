@@ -123,7 +123,7 @@ export const states: Record<DemoState, (f: Fixture) => Fixture> = {
         ...f,
         transactions: [...(f.transactions ?? []), ...PAYDAY_ROWS],
         accounts: (f.accounts ?? []).map((a) =>
-          a.id === 1 ? { ...a, balanceCents: (a.balanceCents ?? 0) + 325000, balanceAsOf: '2026-09-27' } : a,
+          a.id === 1 ? { ...a, balanceCents: (a.balanceCents ?? 0) + 325000, balanceAsOf: '2026-09-27' } : a.id === 3 ? { ...a, balanceAsOf: '2026-09-27' } : a, // bunq as new as the other: on a balance of two weeks there is no answer (Clarity C7, C-27)
         ),
       },
       '2026-09-27T07:00:00.000Z',

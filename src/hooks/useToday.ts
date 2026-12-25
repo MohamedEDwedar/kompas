@@ -142,6 +142,7 @@ export interface TodayInput {
   budgets: BudgetWithSpend[];
   provisionsCents?: number; // without leftTerms
   savingsCents: number;
+  moreThanBuffer?: boolean;
   liabilitiesCents: number;
   // Pay-later instalments falling due in the cycle (engine/outstanding.ts): subtracted from the free amount and listed in the explain.
   instalmentsDueCents?: number;
@@ -319,6 +320,7 @@ export function buildToday(input: TodayInput): TodayModel {
       freeCents: safeCents,
       perDayCents,
       days: cycle.left,
+      ...(input.moreThanBuffer && { moreThanBuffer: true }),
       ...(input.leftTerms && { fixedParts: input.leftTerms.fixedParts, yearlyParts: input.leftTerms.yearlyParts }),
     };
   }
@@ -465,6 +467,7 @@ export async function loadToday(db: Db, o: { now: Date; lang: Lang; demo: boolea
     leftTerms: q && inputs ? leftTermsOf(q, inputs) : demo ? { fixedCents: fixedView.dueCents + fixedView.paidCents, setAsideCents: DEMO_SET_ASIDE_CENTS, ...DEMO_LEFT_PARTS } : null,
     budgets,
     savingsCents: counts.savingsCents,
+    moreThanBuffer: counts.savingsCents > (counts.buffer?.monthlyCents ?? 0),
     liabilitiesCents: counts.liabilitiesCents,
     balance,
     latest,

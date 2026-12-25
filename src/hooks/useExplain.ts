@@ -149,7 +149,7 @@ export function leftModel(e: NonNullable<TodayModel['explain']>, lang: Lang): Ex
       line('income', 'income-this-period', e.incomeCents, { sheet: 'income' }),
       { ...line('fixed', 'fixed-costs-3', e.fixedCents, { route: '/plan/fixed' }), ...costs(e.fixedParts) },
       { ...line('provisions', 'yearly-fixed-costs-2', e.provisionsCents, { route: '/plan/fixed?filter=yearly' }), ...costs(e.yearlyParts) },
-      line('savings', 'savings-buffer', e.savingsCents, { route: '/plan/savings' }),
+      line('savings', e.moreThanBuffer ? 'savings-3' : 'savings-buffer', e.savingsCents, { route: '/plan/savings' }),
       ...(e.instalmentsCents > 0
         ? [line('instalments', 'instalments-due', e.instalmentsCents, { route: '/plan/outstanding' }, e.instalments.map((d) => `${trStored(d.label, lang)} · ${formatDay(d.date, lang)} · ${formatCents(d.amountCents, { lang })}`))]
         : []),
