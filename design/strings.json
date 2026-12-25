@@ -1,5 +1,5 @@
 {
-  "generated": "2026-12-25T18:36:56.823Z",
+  "generated": "2026-12-25T18:48:52.884Z",
   "source": "prototype/parts/8-ar.html, 9-i18n.html, 10-extra-i18n.html",
   "note": "English is the source: each record is { en, nl, ar } and its key is a stable slug of the English (a second translation of the same English gets \"-2\"). Patterns match English composed sentences and give Dutch (nl) and Arabic (ar). Numbers and amounts are written in the source notation (Dutch's own, € 1.234,56); `numbers` holds each language's own notation (decimal and group marks, the currency label and its place, sign spacing, default digits), which the prototype's t() and the app's formatter show them in; Arabic wraps each amount in an LRI/PDI isolate at render time.",
   "count": 1896,
@@ -9286,10 +9286,10 @@
       "nl": "Google gaat volgende maand verder. Tot dan vertaalt je eigen AI-model; zonder model blijven teksten zoals ontvangen.",
       "ar": "يواصل Google الشهر القادم. وحتى ذلك الحين يترجم نموذج الذكاء الاصطناعي الخاص بك، ومن دونه تبقى النصوص كما وردت."
     },
-    "google-s-limit-for-today-is-reached": {
-      "en": "Google's limit for today is reached",
-      "nl": "De limiet van Google voor vandaag is bereikt",
-      "ar": "بلغت حد Google لهذا اليوم"
+    "google-s-limit-is-reached-try-again-later": {
+      "en": "Google's limit is reached, try again later",
+      "nl": "De limiet van Google is bereikt, probeer het later opnieuw",
+      "ar": "بلغت حد Google، حاول مرة أخرى لاحقًا"
     },
     "kompas-cannot-read-your-list-of-names": {
       "en": "Kompas cannot read your list of names",

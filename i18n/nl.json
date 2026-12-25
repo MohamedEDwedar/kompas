@@ -1855,7 +1855,7 @@
   "nothing-is-sent-until-a-test-works-new-texts-sta": "Er wordt niets verstuurd tot een test lukt. Nieuwe teksten blijven zoals ontvangen.",
   "this-month-s-limit-is-reached": "De limiet van deze maand is bereikt",
   "google-goes-on-next-month-until-then-your-own-ai": "Google gaat volgende maand verder. Tot dan vertaalt je eigen AI-model; zonder model blijven teksten zoals ontvangen.",
-  "google-s-limit-for-today-is-reached": "De limiet van Google voor vandaag is bereikt",
+  "google-s-limit-is-reached-try-again-later": "De limiet van Google is bereikt, probeer het later opnieuw",
   "kompas-cannot-read-your-list-of-names": "Kompas kan je namenlijst niet lezen",
   "nothing-is-sent-write-the-list-again-also-who-le": "Er wordt niets verstuurd. Schrijf de lijst opnieuw, ook wie je huishouden verliet.",
   "write-the-list": "Lijst schrijven",

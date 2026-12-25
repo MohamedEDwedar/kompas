@@ -1855,7 +1855,7 @@
   "nothing-is-sent-until-a-test-works-new-texts-sta": "لا يُرسل شيء حتى ينجح الاختبار. تبقى النصوص الجديدة كما وردت.",
   "this-month-s-limit-is-reached": "بلغت حد هذا الشهر",
   "google-goes-on-next-month-until-then-your-own-ai": "يواصل Google الشهر القادم. وحتى ذلك الحين يترجم نموذج الذكاء الاصطناعي الخاص بك، ومن دونه تبقى النصوص كما وردت.",
-  "google-s-limit-for-today-is-reached": "بلغت حد Google لهذا اليوم",
+  "google-s-limit-is-reached-try-again-later": "بلغت حد Google، حاول مرة أخرى لاحقًا",
   "kompas-cannot-read-your-list-of-names": "لا يستطيع Kompas قراءة قائمة أسمائك",
   "nothing-is-sent-write-the-list-again-also-who-le": "لا يُرسل شيء. اكتب القائمة من جديد، ومعها من غادر أسرتك.",
   "write-the-list": "كتابة القائمة",

@@ -1855,7 +1855,7 @@
   "nothing-is-sent-until-a-test-works-new-texts-sta": "Nothing is sent until a test works. New texts stay as received.",
   "this-month-s-limit-is-reached": "This month's limit is reached",
   "google-goes-on-next-month-until-then-your-own-ai": "Google goes on next month. Until then your own AI model translates; without one, texts stay as received.",
-  "google-s-limit-for-today-is-reached": "Google's limit for today is reached",
+  "google-s-limit-is-reached-try-again-later": "Google's limit is reached, try again later",
   "kompas-cannot-read-your-list-of-names": "Kompas cannot read your list of names",
   "nothing-is-sent-write-the-list-again-also-who-le": "Nothing is sent. Write the list again, also who left your household.",
   "write-the-list": "Write the list",
