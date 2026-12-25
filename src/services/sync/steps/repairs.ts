@@ -12,7 +12,7 @@ import { repairListStores } from './repairListStores';
 import { repairStoreReceipts } from './repairStoreReceipts';
 import { repairNameNorm } from './repairNameNorm';
 import { repairFixedTypes } from './repairFixedTypes';
-import { repairOutstanding } from './repairOutstanding';
+import { recalcOutstanding, repairOutstanding } from './repairOutstanding';
 import { repairConsentKeys } from './repairConsentKeys';
 import { repairPayLater } from './repairPayLater';
 import { repairTypicalDay } from './repairTypicalDay';
@@ -45,6 +45,8 @@ export async function runRepairs(db: Db, now: Date): Promise<{ receipts: number;
   await repairConsentKeys(db, now).catch((e) => log.warn('consent keys repair failed', String(e).slice(0, 120))); // cheap, once
   // Before the mail step: an order read again after a reset then finds its debt as recordOrderDebt expects it.
   const paidLater = await repairPayLater(db, now).catch((e) => { log.warn('pay later repair failed', String(e).slice(0, 120)); return { transactions: 0, plan: false }; }); // once
+  // After it: what is owed on the debts as they are now.
+  const owed = await recalcOutstanding(db, now).catch((e) => { log.warn('outstanding recalculation failed', String(e).slice(0, 120)); return false; }); // once
   const days = await repairTypicalDay(db, now).catch((e) => { log.warn('typical day repair failed', String(e).slice(0, 120)); return { plan: false, payday: false }; }); // once
   await retryMailErrors(db).catch((e) => log.warn('mail retry repair failed', String(e).slice(0, 120)));
   await repairListNames(db, now).catch((e) => log.warn('lists.names repair failed', String(e).slice(0, 120))); // cheap, once
@@ -55,7 +57,7 @@ export async function runRepairs(db: Db, now: Date): Promise<{ receipts: number;
     await checkListsFromReceipts(db, classified.receiptIds, now).catch((e) => log.warn('receipts.listcheck failed', String(e).slice(0, 120)));
     await translateProducts(db).catch((e) => log.warn('receipts.translate failed', String(e).slice(0, 120)));
   }
-  const counts = { receipts: r.repaired, rekeyed: k.rows + paidLater.transactions, ...((paidLater.plan || days.plan) && { plan: true as const }), ...(days.payday && { cycles: 1 as const }) };
+  const counts = { receipts: r.repaired, rekeyed: k.rows + paidLater.transactions, ...((paidLater.plan || owed || days.plan) && { plan: true as const }), ...(days.payday && { cycles: 1 as const }) };
   // The error carries what the step did, so the sync still refreshes the screens it changed.
   if (failed) throw Object.assign(failed instanceof Error ? failed : new Error(String(failed)), { counts });
   return counts;

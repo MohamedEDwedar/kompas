@@ -145,6 +145,7 @@ export async function updateLiabilitiesFromInstalments(db: Db, newTransactionIds
     .leftJoin(merchantRules, eq(merchantRules.merchantKey, transactions.merchantKey))
     .where(and(inArray(transactions.id, part), eq(categories.key, CATEGORY_KEY.outstanding)));
   const rows = (await Promise.all(chunks(newTransactionIds).map(select))).flat();
+  const paidOn = new Set<number>();
   for (const t of rows.filter((r) => r.amountCents < 0).sort((a, b) => a.date.localeCompare(b.date) || a.id - b.id)) {
     // Named after the provider on every path (Task 8b review): Jev's provider answer, else the name normalised.
     const label = payLaterLabel(t.ruleName ?? t.displayName ?? t.merchantKey, await payLaterProvider(db, t.merchantKey));
@@ -163,8 +164,9 @@ export async function updateLiabilitiesFromInstalments(db: Db, newTransactionIds
       instalmentCents: paid, dueDay: shared ?? cur.dueDay, updatedAt: now.toISOString(),
       ...(cur.balanceSource === 'owner' && { currentBalanceCents: Math.max(0, cur.currentBalanceCents - paid) }), // a typed balance still falls with each payment
     }).where(eq(liabilities.id, l.id));
-    await afterLiabilityChange(db, l.id, now);
+    paidOn.add(l.id);
   }
+  for (const id of paidOn) await afterLiabilityChange(db, id, now); // once per provider, whatever the number of payments
   return out;
 }
 
@@ -330,7 +332,7 @@ export async function listOpenPurchaseParts(db: Db): Promise<{ name: string; cen
       select 1, l.label || ' (purchase unknown)',
           (select p.amount_cents from liability_payments p where p.liability_id = l.id order by p.date asc, p.id asc limit 1), '', l.id
         from liabilities l
-        where l.active = 1 and exists (select 1 from liability_payments p where p.liability_id = l.id)
+        where l.active = 1 and l.balance_source <> 'derived' and exists (select 1 from liability_payments p where p.liability_id = l.id)
           and not exists (select 1 from liability_purchases lp where lp.liability_id = l.id))
     order by grp, at desc, case when grp = 0 then -id else id end`);
   return (rows as unknown as [string, number][]).map(([name, cents]) => ({ name, cents: Math.abs(Number(cents)) }));
@@ -356,7 +358,8 @@ export async function listLiabilityPurchases(db: Db, demo: boolean, now: Date = 
     };
   });
   for (const l of await listLiabilities(db, now)) {
-    if (!l.lastPayment || purchases.some(({ p }) => p.liabilityId === l.id)) continue;
+    // Derived without a purchase: every payment was for an order that was refunded (liabilityLedger.ts), so none is unknown.
+    if (!l.lastPayment || l.balanceSource === 'derived' || purchases.some(({ p }) => p.liabilityId === l.id)) continue;
     // The first payment the bank showed: what Sheet/PurchaseAssign starts from.
     const [first] = await db.select().from(liabilityPayments).where(eq(liabilityPayments.liabilityId, l.id)).orderBy(asc(liabilityPayments.date), asc(liabilityPayments.id)).limit(1);
     rows.push({
