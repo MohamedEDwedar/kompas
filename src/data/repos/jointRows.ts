@@ -8,7 +8,7 @@ type Alias = 't' | 'newest' | 'transactions';
 const col = (alias: Alias, name: string): SQL => sql.raw(`${alias}.${name}`);
 
 /** A row of the bank on a joint account. Never a row that the app books itself (an order paid later): those hang on the first account, whichever that is. */
-export const onJoint = (alias: Alias = 't'): SQL => sql`(${col(alias, 'source')} <> 'manual' and ${col(alias, 'account_id')} in ${JOINT})`;
+export const onJoint = (alias: Alias = 't'): SQL => sql`(${col(alias, 'account_id')} in ${JOINT} and ${col(alias, 'source')} <> 'manual')`;
 /** A row on any account that goes to a joint one or comes from it, by its number. */
 export const withJoint = (alias: Alias = 't'): SQL => sql`(${col(alias, 'counterparty_iban')} is not null and ${col(alias, 'counterparty_iban')} in (select iban from accounts where joint_since is not null and iban is not null))`;
 /** The newest bank row of the fixed cost or the income with this id meets `is` (a condition on `transactions newest`). */
