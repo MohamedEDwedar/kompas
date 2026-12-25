@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
     inputs:
       old_ref:
-        description: The older version, a commit SHA (default the last one before Clarity C6)
+        description: The older version, a commit SHA (default build 65, the first one with Clarity C6)
         required: false
   pull_request:
     paths:
@@ -22,7 +22,7 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  OLD_REF: ${{ inputs.old_ref || '46ed009ac212000093cfb195b06498c15242db7e' }}
+  OLD_REF: ${{ inputs.old_ref || '3fb85eb5a7bcf4674b5c74c18b312f98af73f186' }}
   NEW_REF: ${{ github.event.pull_request.head.sha || github.sha }}
 
 jobs:

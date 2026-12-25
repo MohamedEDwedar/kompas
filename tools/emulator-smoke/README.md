@@ -11,20 +11,22 @@ step what was on the screen (`<step>.xml`). A failure does not stop the run; ste
 a skipped step also makes the run red.
 
 ## What it proves
-1. **Update.** The older version (`46ed009a`, before Clarity C6) is installed and started. A reminder with a date, a
-   fixed cost and a cash payment are typed in through its screens. Then `put_data()` writes a bank account into its database
-   (eight months of payments, a salary with its payday, a rent, a quarterly bill, a yearly bill still due in this period, two
-   yearly costs with what is set aside for them, an order paid later), because nothing on an emulator can bring one in. Left to spend and the lines of its
-   explanation are read from the screen. The new version is installed over it (`adb install -r`), starts, and shows the
-   reminder and the fixed costs; the database has the columns of migrations 0043 to 0045, passes SQLite's integrity check
-   and holds the same rows (the cash payment is checked there only: no page lists one). Left to spend is read again, and the
-   summary has both readings side by side: what was set aside for the yearly costs must still be, the total on the screen
-   must be the database's, and Left to spend falls by the quarterly bill only (it had no month, so it counted nowhere): the
-   yearly bill takes off as much as before, though most of it now stands under Fixed costs and a twelfth is set aside.
+1. **Update.** The older version (`3fb85eb5`, build 65) is installed and started. A reminder with a date, a fixed cost and a
+   cash payment are typed in through its screens. Then `put_data()` writes a household into its database, because nothing on an
+   emulator can bring one in: eight months of payments, a salary that came five days early, a rent of payday that went off the
+   day before, a goal with a monthly amount that was moved and filed under Savings, a quarterly bill, a yearly bill still due in
+   this period, two yearly costs that are only set aside for, an order paid later. The next payday lies in the coming week. Left to
+   spend with the lines of its explanation, "Fixed costs still to pay", every row of Due and the notices are read. The new version
+   is installed over it (`adb install -r`), starts, and shows the reminder and the fixed costs; the database passes SQLite's
+   integrity check and holds the same rows (the cash payment is checked there only: no page lists one). The same figures are read
+   again, and the summary has both readings: Left to spend is the same, the rent is not to be paid any more, Due takes off the
+   savings of the next payday, and the three false notices of the older version (a rent at risk, a salary and savings that were
+   not seen) do not come back once they are cleared.
 2. **Demo.** Demo mode is switched on in Settings → Diagnostics. The main pages open and show texts and amounts of the
    demo data, and Android's back key returns from a pushed page to where it came from. Due and the yearly fixed costs open
    once more at the largest text of Android's settings (200 %). Then the language is switched to Arabic on the real data,
-   those two pages open at 200 % there too, and the main pages open in Arabic, mirrored.
+   those two pages open at 200 % there too, and the main pages open in Arabic, mirrored. What Settings → Assistant says is sent
+   stands below the fold of its frame, so it is read here, in English and in Arabic.
 3. **No crash.** No fatal exception, native crash, ANR or unhandled JavaScript error of the app in the log, in either
    version. An error the app caught and logged itself is listed in the summary and does not fail the run. As a control,
    the app is crashed on purpose at the very end (`logcat-control.txt`), to show that the check sees a crash.
