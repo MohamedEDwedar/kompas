@@ -149,7 +149,7 @@ function FlatHero({ safeCents, meta, metaLink, negative, onPress, ring, onLayout
           <View style={{ minWidth: 0, flexShrink: 1 }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 10 }}>
               {label}
-              <View style={{ height: 24, paddingHorizontal: 9, borderRadius: 13, backgroundColor: tint(white, 0.16), justifyContent: 'center' }}>
+              <View testID="hero-pill" style={{ minHeight: 24, paddingVertical: 4, flexShrink: 1, paddingHorizontal: 9, borderRadius: 13, backgroundColor: tint(white, 0.16), justifyContent: 'center' }}>
                 <Txt weight="500" color={white} textStyle={{ fontSize: 11, lineHeight: 16 }}>{t('how-is-this-calculated')}</Txt>
               </View>
             </View>
@@ -158,8 +158,9 @@ function FlatHero({ safeCents, meta, metaLink, negative, onPress, ring, onLayout
           </View>
           <View style={{ alignItems: 'center', gap: 6 }}>
             <CompassRing testID="hero-ring" fraction={ring.fraction} color={white} size={104} stroke={8} light bezel north needle>
-              <LtrText style="figure" color={white} textStyle={{ fontSize: 28, lineHeight: 30 }}>{formatCount(ring.days, { lang })}</LtrText>
-              <Txt weight="500" color={tint(white, 0.85)} textStyle={{ fontSize: 11, lineHeight: 14 }}>{ring.daysLabel}</Txt>
+              {/* The dial has one size, so what is in it grows only a little with the text size. */}
+              <LtrText maxFontSizeMultiplier={1.2} style="figure" color={white} textStyle={{ fontSize: 28, lineHeight: 30 }}>{formatCount(ring.days, { lang })}</LtrText>
+              <Txt maxFontSizeMultiplier={1.2} weight="500" color={tint(white, 0.85)} textStyle={{ fontSize: 11, lineHeight: 14 }}>{ring.daysLabel}</Txt>
             </CompassRing>
             <Txt weight="500" color={tint(white, 0.82)} textStyle={{ fontSize: 11, lineHeight: 14 }}>{ring.caption}</Txt>
           </View>

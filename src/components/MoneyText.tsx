@@ -1,5 +1,6 @@
 import { Text } from 'react-native';
 import { LtrText } from './primitives/LtrText';
+import { onOneLine } from '@/lib/bigText';
 import { formatCents, splitCents } from '@/lib/money';
 import { useTheme, fontFamily } from '@/lib/theme';
 import { useShallow } from 'zustand/react/shallow';
@@ -19,11 +20,11 @@ export function MoneyText({ cents, size = 'm', sign = 'auto', whole, color, stri
     // their own, and Arabic showed "٤١٢٫يورو ٣٠" (review C1). The text in reading order is formatCents' own, marks included.
     const { euros, cents: cc } = splitCents(cents, { lang, sign });
     return (
-      <LtrText testID={testID} style="hero" color={color ?? c['on-brand']} textStyle={heroSize ? { fontSize: heroSize } : undefined}>
+      <LtrText testID={testID} {...onOneLine()} style="hero" color={color ?? c['on-brand']} textStyle={heroSize ? { fontSize: heroSize } : undefined}>
         {euros}
         <Text testID={testID && `${testID}-cents`} style={{ fontSize: centsSize, fontFamily: fontFamily(lang, '500', 'display', !arabDigits) }}>{cc}</Text>
       </LtrText>
     );
   }
-  return <LtrText testID={testID} style={SIZE[size]} color={color} textStyle={{ direction: 'ltr', ...(strike && { textDecorationLine: 'line-through' as const }) }}>{formatCents(cents, { lang, sign, whole })}</LtrText>;
+  return <LtrText testID={testID} {...onOneLine()} style={SIZE[size]} color={color} textStyle={{ direction: 'ltr', ...(strike && { textDecorationLine: 'line-through' as const }) }}>{formatCents(cents, { lang, sign, whole })}</LtrText>;
 }

@@ -3,6 +3,7 @@ import Svg, { Polygon } from 'react-native-svg';
 import { Txt } from './primitives/Txt';
 import { Card } from './Card';
 import { MoneyText } from './MoneyText';
+import { isBigText } from '@/lib/bigText';
 import { useTheme, tint } from '@/lib/theme';
 import { t } from '@/i18n';
 import { perDay } from '@/i18n/compose';
@@ -60,13 +61,14 @@ export function DayBarsChart({ valuesCents, days, allowanceCents, startLabel, to
 // The head the DayBars card and PeriodBar share: kicker, period total, the per-day average on the right.
 export function SpendHead({ totalCents, averageLabel }: { totalCents: number; averageLabel: string }) {
   const { color } = useTheme();
+  const big = isBigText(); // the average on a line of its own
   return (
-    <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', gap: 12 }}>
+    <View style={{ flexDirection: big ? 'column' : 'row', justifyContent: 'space-between', alignItems: big ? 'flex-start' : 'baseline', gap: big ? 0 : 12 }}>
       <View>
         <Txt style="kicker" color={color['ink-2']}>{t('spending-this-period')}</Txt>
         <MoneyText cents={totalCents} size="figure" color={color.ink} />
       </View>
-      <Txt style="meta" color={color['ink-2']} textStyle={{ textAlign: 'right' }}>{averageLabel}</Txt>
+      <Txt style="meta" color={color['ink-2']} textStyle={big ? undefined : { textAlign: 'right' }}>{averageLabel}</Txt>
     </View>
   );
 }

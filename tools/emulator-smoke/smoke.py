@@ -674,6 +674,8 @@ def walk(r, a):
     # What only a phone shows: the longest rows of Clarity C6 at the largest text of Android's own settings.
     big = 'Largest text: start the app at 200 %'
     step(big, lambda: (text_size('2.0'), r.read('Left to spend'))[1], needs=(on,))
+    # K-15: every part of Today, to be looked at: no amount or name breaks, and nothing is cut off.
+    step('Largest text: Today', lambda: (r.tab('Today', 'screen-today'), r.top(), r.read('How is this calculated?', '€1,150.00', EN['latest-transactions'], id='screen-today', scroll=12, shots='large-today'))[2], needs=(big,))
     step('Largest text: Due', lambda: (r.tab('Plan', 'screen-plan'), follow(text='Due')(), due())[2], needs=(big,))
     step('Largest text: Yearly and quarterly', lambda: (r.tab('Plan', 'screen-plan'), yearly(), fixed_yearly())[2], needs=(big,))
     step('Largest text: back to the normal size', lambda: text_size('1.0'), needs=(on,))
@@ -712,6 +714,7 @@ def walk(r, a):
     # On the real data, because demo mode does not keep the language over the start that the text size needs.
     ar_big = 'Arabic, largest text: start the app at 200 %'
     step(ar_big, lambda: (text_size('2.0'), mirrored())[1], needs=(ar,))
+    step('Arabic, largest text: Today', lambda: (r.tab('اليوم', 'screen-today'), r.top(), r.read(AR['how-is-this-calculated'], AR['latest-transactions'], id='screen-today', scroll=12, shots='arabic-large-today'))[2], needs=(ar_big,))
     step('Arabic, largest text: Due', lambda: (r.tab('الخطة', 'screen-plan'), follow(text=AR['due'])(), r.read(AR['due'], 'Klarna', 'Smoke rent', id='screen-plan-due', scroll=5, shots='arabic-large-due'))[2], needs=(ar_big,))
     step('Arabic, largest text: Yearly and quarterly', lambda: (r.tab('الخطة', 'screen-plan'), yearly(AR['yearly-and-quarterly']), r.read(
         'Smoke holiday', 'Smoke insurance', 'Smoke water', scroll=5, shots='arabic-large-yearly'))[2], needs=(ar_big,))

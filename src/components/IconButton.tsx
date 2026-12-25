@@ -61,7 +61,7 @@ export function IconButton({ name, onPress, count, label, glass, round, ref, hit
           }}
         >
           {/* Badge text is always white on the always-red over colour, like Avatar's income label. */}
-          <Txt style="small" weight="600" color={white} textStyle={{ fontSize: 11, lineHeight: 18 }}>{formatCount(Number(count), { lang: useSession.getState().lang })}</Txt>
+          <Txt maxFontSizeMultiplier={1} style="small" weight="600" color={white} textStyle={{ fontSize: 11, lineHeight: 18 }}>{formatCount(Number(count), { lang: useSession.getState().lang })}</Txt>
         </View>
       )}
     </Press>

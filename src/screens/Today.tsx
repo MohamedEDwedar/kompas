@@ -15,6 +15,7 @@ import { Banner } from '@/components/Banner';
 import { HeroNumber } from '@/components/HeroNumber';
 import { Button } from '@/components/Button';
 import { SyncStatus } from '@/components/SyncStatus';
+import { TileRow } from '@/components/TileRow';
 import { FigureTile, FigureMeta, FigureMetaText, FigureLink, MiniTrack } from '@/components/FigureTile';
 import { Sparkline } from '@/components/charts/Sparkline';
 import { DayBars } from '@/components/DayBars';
@@ -26,6 +27,7 @@ import { EmptyState } from '@/components/EmptyState';
 import { List } from '@/components/List';
 import { ListRow } from '@/components/ListRow';
 import { TransactionRow } from '@/components/TransactionRow';
+import { isBigText } from '@/lib/bigText';
 import { useTheme, categoryColor } from '@/lib/theme';
 import { useSession, type Lang } from '@/state/session';
 import { useClock } from '@/lib/clock';
@@ -200,23 +202,23 @@ export function Today() {
       {isData && model.balance && <DataFigures model={model} nextLine={nextLine} now={now} />}
 
       {isNegative && model.balance && (
-        <FigureRow>
+        <TileRow marginTop={14}>
           <FigureTile kicker={t('balance', lang)} cents={model.balance.cents}>
             <FigureMeta>{daysAgo(daysBetween(model.balance.asOf, amsterdamDay(now)), lang)}</FigureMeta>
           </FigureTile>
           <FigureTile kicker={`${t('fixed-costs', lang)} ${t('still-to-pay', lang)}`} cents={model.fixed.remainingCents} onPress={() => router.push('/plan/fixed')}>
             {nextLine}
           </FigureTile>
-        </FigureRow>
+        </TileRow>
       )}
 
       {isNoPayday && model.balance && (
-        <FigureRow>
+        <TileRow marginTop={14}>
           <FigureTile kicker={t('balance', lang)} cents={model.balance.cents}>
             <FigureMeta>{relativeDay(model.balance.asOf, now, lang)}</FigureMeta>
           </FigureTile>
           <FigureTile kicker={`${t('fixed-costs', lang)} ${t('found', lang)}`} cents={model.fixed.foundCents} />
-        </FigureRow>
+        </TileRow>
       )}
 
       {isData && model.daily && cycle && (
@@ -247,7 +249,7 @@ export function Today() {
             // `.cat-grid`: two equal columns, 10 px apart; an odd last tile keeps its half (a spacer fills the rest).
             <View style={{ gap: 10 }}>
               {pairs(model.rulers).map((pair) => (
-                <View key={pair[0].categoryKey} testID="category-row" style={{ flexDirection: 'row', gap: 10 }}>
+                <TileRow key={pair[0].categoryKey} testID="category-row">
                   {pair.map((r) => (
                     <View key={r.categoryKey} style={{ flex: 1 }}>
                       <CategoryTile
@@ -261,8 +263,8 @@ export function Today() {
                       />
                     </View>
                   ))}
-                  {pair.length === 1 && <View style={{ flex: 1 }} />}
-                </View>
+                  {pair.length === 1 && !isBigText() && <View style={{ flex: 1 }} />}
+                </TileRow>
               ))}
             </View>
           )}
@@ -286,11 +288,6 @@ export function Today() {
       </View>
     </TabScreen>
   );
-}
-
-// `.figs`: a two-column grid of FigureTiles, 10 px apart, 14 px under the hero or quick actions.
-function FigureRow({ children }: { children: ReactNode }) {
-  return <View style={{ flexDirection: 'row', gap: 10, marginTop: 14 }}>{children}</View>;
 }
 
 // The data state's three tiles: Saldo across the grid (balance sparkline + accounts link), Vaste lasten
@@ -323,7 +320,7 @@ function DataFigures({ model, nextLine, now }: { model: TodayModel; nextLine: Re
           <FigureMeta>{relativeDay(balance.asOf, now, lang)}</FigureMeta>
         </FigureTile>
       </View>
-      <View style={{ flexDirection: 'row', gap: 10, marginTop: 10 }}>
+      <TileRow marginTop={10}>
         <FigureTile kicker={`${t('fixed-costs', lang)} ${t('still-to-pay', lang)}`} cents={model.fixed.remainingCents} onPress={() => router.push('/plan/fixed')}>
           <MiniTrack color={categoryColor(CATEGORY_KEY.housing)} segments={[{ fraction: model.fixed.foundCents > 0 ? paidCents / model.fixed.foundCents : 0 }]} />
           <FigureMeta>{paidOf(whole(paidCents, lang), whole(model.fixed.foundCents, lang), lang).map((part) => <FigureMetaText key={part}>{part}</FigureMetaText>)}</FigureMeta>
@@ -348,7 +345,7 @@ function DataFigures({ model, nextLine, now }: { model: TodayModel; nextLine: Re
           )}
           {!model.liabilitiesUnknown && model.liabilityParts.length > 0 && <FigureMeta>{klarna}</FigureMeta>}
         </FigureTile>
-      </View>
+      </TileRow>
     </>
   );
 }

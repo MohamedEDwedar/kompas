@@ -25,7 +25,7 @@ a skipped step also makes the run red.
    answers: that shows that the codes for the names of people run in the phone's engine.
 2. **Demo.** Demo mode is switched on in Settings → Diagnostics. The main pages open and show texts and amounts of the
    demo data, and Android's back key returns from a pushed page to where it came from. Due and the yearly fixed costs open
-   once more at the largest text of Android's settings (200 %). A shopping list shows where its shops' prices come from and its prices
+   once more at the largest text of Android's settings (200 %), with every part of Today to be looked at. A shopping list shows where its shops' prices come from and its prices
    after a check, in English and in Arabic (the demo asks no shop). Then the language is switched to Arabic on the real data,
    those two pages open at 200 % there too, and the main pages open in Arabic, mirrored. What Settings → Assistant says is sent
    stands below the fold of its frame, so it is read here, in English and in Arabic.
