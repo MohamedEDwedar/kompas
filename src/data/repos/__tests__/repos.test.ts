@@ -287,7 +287,7 @@ test('listCategories returns every category with its kind', async () => {
   const { db } = makeTestDb();
   await seedDemo(db, null);
   const rows = await listCategories(db);
-  expect(rows).toHaveLength(13);
+  expect(rows).toHaveLength(22);
   expect(rows.find((r) => r.key === 'wonen')?.kind).toBe('fixed');
   expect(rows.filter((r) => r.kind === 'variable')).toHaveLength(7);
 });
@@ -318,6 +318,7 @@ test('listCategories returns categories in the prototype CATKEY order', async ()
   expect(rows.map((r) => r.key)).toEqual([
     'boodschappen', 'uiteten', 'bezorgd', 'koffie', 'vervoer', 'kleding', 'overig',
     'inkomen', 'openstaand', 'abonnementen', 'wonen', 'verzekeringen', 'sparen',
+    'energie', 'water', 'internet-tv', 'telefoon', 'zorgverzekering', 'sportschool', 'kinderopvang', 'lening', 'belastingen',
   ]);
 });
 
