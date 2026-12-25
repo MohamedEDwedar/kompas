@@ -76,18 +76,28 @@ export interface AffordReady {
   later: AffordPeriod[]; // the LATER_PERIODS after `target`: what "not yet" looks at
   ahead: AffordPeriod[]; // the PLAN_MAX_PERIODS after today's: a saving plan starts on the next payday, whatever day was asked
   money: MoneyAhead | null; // Due's own; null when no balance is known
-  /** Money Due counts on that will not be on the account on that day; below zero: money that Due takes off and that stays. `returns`: it comes back by a settle-up, so it counts within its own period only. */
-  beyondDue: readonly { day: string; cents: number; returns: boolean }[];
+  beyondDue: readonly BeyondDue[];
   /** The days between the last one the app knows of the bank (`day`) and today: at the usual pace they are counted as spent, on both sides (C-32). */
   since: SpentSince | null;
   incomePendingCents: number; // this period's main income while it is not in; else 0
   movedCents: number; // of what the saving plans put aside: moved to savings, so no longer on the accounts
+  plans: readonly RunningPlan[];
   payday: number; buffer: { balanceCents: number; monthlyFixedCents: number } | null;
   balanceAsOf: string | null; // up to which day the oldest account with a balance is known; null: of one of them no day is known
   noBalance: readonly string[]; // the accounts whose balance nobody knows, beside others that have one
   periods: AffordPeriod[]; // this one and every later one that is looked at, in order: each spends what it has itself, not what this one has (C-17)
   unknown: readonly { label: string; day: string | null }[]; // the bills the money check cannot see: on a day with an amount nobody knows, or on a day nobody knows
 }
+/**
+ * Money Due counts on that will not be on the account on `day`; below zero: money that Due takes off and that stays. `returns`: it comes back by a settle-up, so it counts
+ * within its own period only. `kind` says why, for the sentence: the others' part of a bill you pay (`shared`: `wholeCents` leaves the account), another share in a
+ * later period (`share`), a cost typed by hand that the bank did not show (`unseen`), what you owe a member (`owed`), rows newer than the balance (`booked`), the days no
+ * bank row covers (`since`), an income that came early (`income`), what a saving plan put aside (`plan`). `name`: the bill, the member, the income or the plan;
+ * `on`: the day it is due, also when that has passed.
+ */
+export interface BeyondDue { day: string; cents: number; returns: boolean; kind?: 'shared' | 'share' | 'unseen' | 'owed' | 'booked' | 'since' | 'income' | 'plan'; name?: string; on?: string; wholeCents?: number; planId?: number }
+/** A saving plan that runs: the goal's id and name. */
+export interface RunningPlan extends PlannedSaving { id: number; label: string }
 /** Of the account that is known the shortest. `connected`: it is read from the bank, so no statement ends. The name is for the sheet, never for the Assistant. */
 export interface SpentSince { day: string; cents: number; account: string; connected: boolean }
 /** Where the rows of an account come from: statements, the bank, or the bank until its consent ended. */
@@ -99,7 +109,7 @@ export type BankLink = 'none' | 'live' | 'ended';
 export type AffordView = AffordReady | { ready: false; missing: 'income' | 'date' } | { ready: false; missing: 'balance'; balanceAsOf: string; account: string; bank: BankLink; old: number; total: number };
 
 /** `saving`: the plan that puts money aside for this thing. What it has put aside by then comes off the budget, never off the till. */
-export interface AffordRequest { yourCents: number; fullCents: number; saving?: PlannedSaving }
+export interface AffordRequest { yourCents: number; fullCents: number; saving?: PlannedSaving & { id?: number } }
 /**
  * The accounts below zero. `day` and `cents`: the first day, nearly always by less than one day's money. `mostCents` on `mostDay`: the lowest they come before the
  * next income, so what is really missing (C-20). `beyondDueCents`: what had to come off by then that Due does not show.
@@ -114,6 +124,12 @@ export interface AffordResult {
   /** Beside a yes: the first other period within Due's 60 days that ends short, with the thing or without it (C-11). */
   laterShort: Shortage | null;
   fitsOn: string | null; plan: SavingPlan | null; balance: 'known' | 'unknown'; balanceAsOf: string | null; noBalance: readonly string[]; since: SpentSince | null; savedCents: number; unknown: string[];
+  /** What the budget alone says of its period, also when the accounts are the reason. */
+  budget: 'fits' | 'tight' | 'below_zero';
+  /** Without the saving plans of other things it would fit: the one that takes the most of that period (C-50). */
+  blockedBy: { name: string; cents: number } | null;
+  /** When the accounts are short: what of it Due does not show, the largest first. The days without bank rows are in `since`. */
+  heldBack: readonly BeyondDue[];
 }
 
 /** Everything the answer needs, read once (data/repos/afford.ts). Any day and any amount is then worked out in memory. */
@@ -289,6 +305,7 @@ export function affordView(f: AffordFacts, on: string | null): AffordView {
       ...reserved,
     ],
     movedCents,
+    plans: [],
     since,
     incomePendingCents: missing ? main.amountCents : 0,
     buffer: f.buffer && { balanceCents: f.buffer.balanceCents, monthlyFixedCents: monthlyFixedCents(inputs.commitments.filter((c) => inContract(c, today))) },
@@ -391,7 +408,7 @@ export function affordAnswer(v: AffordReady, r: AffordRequest): AffordResult | n
   const result = (answer: AffordAnswer, reason: AffordReason, o: { fitsOn?: string; plan?: SavingPlan | null; laterShort?: Shortage | null } = {}): AffordResult => ({
     answer, reason, period: { start: v.target.start, end: v.target.end, isLater: v.target.start > v.today },
     sum: { leftCents: v.target.leftCents, thisCents: cents, remainingCents: half.remainingCents, days: v.target.days, perDayAfterCents: half.perDayAfterCents, usualPerDayCents: v.target.ordinaryPerDayCents },
-    fullCents, takenOff: v.target.takenOff, short, laterShort: o.laterShort ?? null, fitsOn: o.fitsOn ?? null, plan: o.plan ?? null, balance: m ? 'known' : 'unknown', balanceAsOf: v.balanceAsOf, noBalance: v.noBalance, since: v.since, savedCents: savedBy(v.target),
+    fullCents, takenOff: v.target.takenOff, short, laterShort: o.laterShort ?? null, fitsOn: o.fitsOn ?? null, plan: o.plan ?? null, balance: m ? 'known' : 'unknown', balanceAsOf: v.balanceAsOf, noBalance: v.noBalance, since: v.since, savedCents: savedBy(v.target), budget: 'fits', blockedBy: null, heldBack: [],
     unknown: [...new Set(v.unknown.filter((x) => x.day == null || x.day <= namedTo(o.fitsOn)).map((x) => x.label))],
   });
 

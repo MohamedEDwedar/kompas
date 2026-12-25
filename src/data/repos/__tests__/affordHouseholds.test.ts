@@ -377,9 +377,9 @@ describe('20. a rent of 1.000 typed by hand, due Saturday 24 October (C-12)', ()
   test('for four days, unless a debit was matched; longer when the balance is older than its day', async () => {
     const { h, id } = await typed(300000);
     const off = async (day: string) => (await viewOf(h, day)).beyondDue;
-    expect(await off('2026-10-28')).toEqual([{ day: '2026-10-28', cents: 100000, returns: false }]);
+    expect(await off('2026-10-28')).toMatchObject([{ day: '2026-10-28', cents: 100000, returns: false }]);
     expect(await off('2026-10-29')).toEqual([]);
-    expect((await viewOf((await typed(300000, '2026-10-23')).h, '2026-10-30')).beyondDue).toEqual([
+    expect((await viewOf((await typed(300000, '2026-10-23')).h, '2026-10-30')).beyondDue).toMatchObject([
       { day: '2026-10-30', cents: 100000, returns: false }, // the bank is known up to the day of the rent, and it is not there
       { day: '2026-10-30', cents: -300000, returns: false }, // the salary of that day is newer than the balance (C-40)
       { day: '2026-10-30', cents: 32258, returns: false }, // and five days of 2.000 / 31 are not in it (C-32)
@@ -395,7 +395,7 @@ describe('20. a rent of 1.000 typed by hand, due Saturday 24 October (C-12)', ()
     expect(await off({ detectedJson: '{"origin":"provision"}' })).toEqual([]);
     // C6, F-2: corrected by the owner it is still an estimate; with nothing set aside for it, it is a cost like another.
     expect(await off({ detectedJson: '{"origin":"provision","edited":true}' })).toEqual([]);
-    expect(await off({ reserveCents: 0 })).toEqual([{ day: '2026-10-25', cents: 100000, returns: false }]);
+    expect(await off({ reserveCents: 0 })).toMatchObject([{ day: '2026-10-25', cents: 100000, returns: false }]);
   });
 });
 
@@ -499,8 +499,8 @@ describe('25. a cost typed by hand whose day has passed, and what the bank shows
     const off = async (h: Awaited<ReturnType<typeof rent>>, day = MONDAY) => (await viewOf(h, day)).beyondDue;
     const open = [{ day: MONDAY, cents: 100000, returns: false }];
     expect([await off(await rent(180000, 98000)), await off(await rent(180000, 102000))]).toEqual([[], []]);
-    expect([await off(await rent(180000, 97999)), await off(await rent(180000, 102001)), await off(await rent(180000))]).toEqual([open, open, open]);
-    expect(await off(await rent(180000, 100000, 2))).toEqual(open); // two costs of 1.000, one debit
+    expect([await off(await rent(180000, 97999)), await off(await rent(180000, 102001)), await off(await rent(180000))]).toMatchObject([open, open, open]);
+    expect(await off(await rent(180000, 100000, 2))).toMatchObject(open); // two costs of 1.000, one debit
     const early = await rent(180000);
     await early.booked('2026-09-24', -100000); // seven days before it is due
     expect(await off(early)).toEqual([]);
@@ -524,7 +524,7 @@ describe('25. a cost typed by hand whose day has passed, and what the bank shows
     // 2.000 - 1.000 - 900 - 1.100 = -1.000
     expect(await ask(h, '2026-10-02', 90000)).toMatchObject({ reason: 'short', sum: { leftCents: 200000 }, short: { mostCents: 100000, mostDay: '2026-10-23', beyondDueCents: 100000 } });
     await h.groceries('2026-09-28', 100000);
-    expect((await viewOf(h, '2026-10-02')).beyondDue).toEqual([{ day: '2026-10-02', cents: 100000, returns: false }]);
+    expect((await viewOf(h, '2026-10-02')).beyondDue).toMatchObject([{ day: '2026-10-02', cents: 100000, returns: false }]);
     await h.booked('2026-09-29', -100000); // a debit nobody sorted
     expect((await viewOf(h, '2026-10-02')).beyondDue).toEqual([]);
   });
@@ -547,7 +547,7 @@ test('27. the same cost shared since this period began: the 1st has passed and y
   const h = await home({ balance: 120000, spent: 150000, rent: false });
   await h.share({ id: null, label: 'Huur', cents: 100000, dueDay: 1, payer: 'sa' });
   // Left 3.000 - 500 - 1.500 = 1.000. The account: 1.200 - 500 - 550 - 450 = -300.
-  expect((await viewOf(h, TODAY)).beyondDue[0]).toEqual({ day: TODAY, cents: 50000, returns: false });
+  expect((await viewOf(h, TODAY)).beyondDue[0]).toMatchObject({ day: TODAY, cents: 50000, returns: false });
   expect(await ask(h, TODAY, 55000)).toMatchObject({ reason: 'short', sum: { leftCents: 100000 }, short: { mostCents: 30000, mostDay: '2026-10-23', beyondDueCents: 50000 } });
   await h.settled('2026-10-03', 50000); // and then it is off the balance
   expect((await viewOf(h, TODAY)).beyondDue).toEqual([]);

@@ -729,3 +729,46 @@ export const sharedWithShare = (name: string, others: number, amount: string, la
 export const connectedCount = (n: number, lang?: Lang) => tr(`${n} connected`, lang);
 export const photoReceiptsThisPeriod = (n: number, lang?: Lang) => tr(`${n} ${plural(n, 'receipt', 'receipts')} this period`, lang);
 export const transactionsCount = (n: number, lang?: Lang) => tr(`${n} ${plural(n, 'transaction', 'transactions')}`, lang);
+
+// Can I afford it? (Clarity C7, UI spec 5.12). Amounts go in formatted for the language, days as formatDay(iso, 'en'), a stored name (a bill, a goal) through
+// NAME, a person's or a bank's own name through VALUE. Which sentences an answer has, and in which order, is in src/hooks/affordLines.ts.
+export const itFitsOn = (day: string, lang?: Lang) => tr(`It fits on ${day}.`, lang);
+export const fitsOnDay = (day: string, lang?: Lang) => tr(`Fits on ${day}`, lang);
+export const thenPerDayInPeriod = (amount: string, lang?: Lang) => tr(`Then ${amount} per day in that period.`, lang);
+export const thenForToday = (amount: string, lang?: Lang) => tr(`Then ${amount} for today.`, lang);
+/** Too little would be left per day. `when`: bought today, on a later day of this period, or in a later period. */
+export const tooLittlePerDay = (amount: string, usual: string, when: 'now' | 'thisPeriod' | 'laterPeriod', lang?: Lang) =>
+  tr(`If you buy ${when === 'now' ? 'it now' : 'this'}, ${amount} per day is left ${when === 'laterPeriod' ? 'in that period' : 'until payday'}, less than half of your usual ${usual}.`, lang);
+/** What stands between the price and what is left. `days` null: below zero. */
+export const affordSum = (left: string, price: string, rest: string, days: number | null, lang?: Lang) =>
+  tr(`Left to spend ${left} − this ${price} = ${rest} ${days == null ? 'below zero' : `for ${days} ${plural(days, 'day', 'days')}`}`, lang);
+export const alreadyBelowZero = (amount: string, lang?: Lang) => tr(`Left to spend is already ${amount} below zero.`, lang);
+export const alreadyTakenOff = (amount: string, names: string, lang?: Lang) => verbatim(`Already taken off, still to pay before payday: ${amount} (VALUE)`, names, L(lang));
+export const payAtTheTill = (price: string, yours: string, lang?: Lang) => tr(`You pay ${price} at the till, and ${yours} of it is your share.`, lang);
+export const savePerPeriod = (amount: string, from: string, ready: string, lang?: Lang) => tr(`Save ${amount} a period from ${from} and you have it on ${ready}.`, lang);
+export const putAsideOnce = (amount: string, day: string, lang?: Lang) => tr(`Put ${amount} aside on ${day} and you have it.`, lang);
+export const lastTimeEnough = (amount: string, lang?: Lang) => tr(`The last time ${amount} is enough.`, lang);
+/** The accounts below zero from one day on, and the most by which. `from` null: today. */
+export const shortFrom = (from: string | null, amount: string, day: string, lang?: Lang) => tr(`From ${from ?? 'today'} you would be short on your accounts, by ${amount} on ${day}.`, lang);
+export const shortOnDay = (day: string | null, amount: string, lang?: Lang) => tr(`${day ? `On ${day}` : 'Today'} you would be ${amount} short on your accounts.`, lang);
+export const shortInTheEvening = (day: string | null, amount: string, lang?: Lang) => tr(`If you spend all that is left, you are ${amount} short on your accounts ${day ? `on ${day}` : 'today'}.`, lang);
+export const shortEitherWay = (day: string, amount: string, lang?: Lang) => tr(`On ${day} you would be ${amount} short on your accounts, with or without this.`, lang);
+export const countedFrom = (day: string, lang?: Lang) => tr(`Counted from ${day}, when that period starts.`, lang);
+export const balanceFrom = (day: string, lang?: Lang) => tr(`Your balance is from ${day}.`, lang);
+export const statementEnds = (account: string, day: string, amount: string, lang?: Lang) => verbatim(`Your statement of VALUE ends on ${day}: ${amount} is counted as spent since.`, account, L(lang));
+export const bankLastUpdated = (account: string, day: string, amount: string, lang?: Lang) => verbatim(`VALUE was last updated on ${day}: ${amount} is counted as spent since.`, account, L(lang));
+export const balanceNotKnown = (account: string, lang?: Lang) => verbatim('The balance of VALUE is not known, so it is not counted.', account, L(lang));
+export const paidAfterBalance = (amount: string, lang?: Lang) => tr(`${amount} was paid after the day of your balance, so it comes off.`, lang);
+export const bringInStatement = (account: string, lang?: Lang) => verbatim('Bring in the statement of VALUE first.', account, L(lang));
+export const connectAgainFirst = (account: string, lang?: Lang) => verbatim('Connect VALUE again first.', account, L(lang));
+export const updateFirst = (account: string, lang?: Lang) => verbatim('Update VALUE first.', account, L(lang));
+export const seesAccountUpTo = (day: string, lang?: Lang) => tr(`Kompas sees this account up to ${day}, not what you paid after that.`, lang);
+export const notCountedUnknown = (names: string, lang?: Lang) => verbatim('Not counted, because the amount or the day is not known: VALUE', names, L(lang));
+export const billLeavesAccount = (bill: string, amount: string, day: string, others: string, lang?: Lang) => named(`NAME: ${amount} leaves your account on ${day}. ${others} of it is not yours, and counts once you have it back.`, bill, lang);
+export const youStillOwe = (member: string, amount: string, lang?: Lang) => verbatim(`You still owe VALUE ${amount}, so it still comes off.`, member, L(lang));
+export const incomeInBalance = (day: string, lang?: Lang) => tr(`Your income of ${day} is in your balance already, so it is not counted again.`, lang);
+export const billNotSeen = (bill: string, day: string, lang?: Lang) => named(`NAME of ${day} is not seen on your bank yet, so it still comes off.`, bill, lang);
+export const puttingAsideForThis = (amount: string, lang?: Lang) => tr(`You are putting ${amount} a period aside for this.`, lang);
+export const puttingAsideFor = (amount: string, goal: string, lang?: Lang) => named(`You are putting ${amount} a period aside for NAME.`, goal, lang);
+export const putAsideFor = (amount: string, goal: string, lang?: Lang) => named(`${amount} is put aside for NAME, so it comes off.`, goal, lang);
+export const putAsideForThis = (amount: string, lang?: Lang) => tr(`${amount} is put aside for this already.`, lang);

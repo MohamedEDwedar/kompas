@@ -27,10 +27,10 @@ async function home(balance = 70000, read: 0 | 1 = 1) {
   await h.cost('Huur', 230000, 1, {}, '2026-10-01');
   return h;
 }
-async function rome(h: AffordHome, o: { fullCents?: number; yourCents?: number } = {}) {
+async function rome(h: AffordHome, o: { fullCents?: number; yourCents?: number; label?: string } = {}) {
   const yourCents = o.yourCents ?? 200000;
   const plan = (await ask(h, TODAY, yourCents)).plan!;
-  return savePlannedWish(h.db, { label: 'Rome', fullCents: o.fullCents ?? yourCents, yourCents, plan }, at(TODAY));
+  return savePlannedWish(h.db, { label: o.label ?? 'Rome', fullCents: o.fullCents ?? yourCents, yourCents, plan }, at(TODAY));
 }
 /** Left to spend of the nine periods, as Today has it; the reader of many periods must say the same, and so must Today's own sum of the savings. */
 async function lefts(h: AffordHome) {
@@ -62,7 +62,7 @@ test('a goal of before goes on as it did, beside the plan', async () => {
 });
 
 describe('the answer about the thing itself', () => {
-  const planned = async (h: AffordHome) => { const g = await goal(h); return { saving: { startsOn: g.startsOn!, deadline: g.deadline!, monthlyCents: g.monthlyContributionCents, targetCents: g.targetCents } }; };
+  const planned = async (h: AffordHome) => { const g = await goal(h); return { saving: { id: g.id, startsOn: g.startsOn!, deadline: g.deadline!, monthlyCents: g.monthlyContributionCents, targetCents: g.targetCents } }; };
   const march = async (balance: number) => {
     const h = await home();
     await rome(h);
@@ -123,6 +123,33 @@ describe('the answer about the thing itself', () => {
       const h = await november(333400);
       await decideWish(h.db, 1, 'dropped', at('2026-11-24'));
       expect((await viewOf(h, '2026-11-24')).beyondDue).toEqual([]);
+    });
+  });
+  describe('the plan is the reason (C-50)', () => {
+    test('a thing that fits without it: the answer names it, with its part of that period', async () => {
+      const h = await home();
+      await rome(h);
+      // 300 on 24 October: 66 of 366 would stay where 349,99 must. Without the plan 400 of 700 would.
+      expect(await ask(h, TODAY, 30000, { on: '2026-10-24' })).toMatchObject({ reason: 'tight', blockedBy: { name: 'Rome', cents: 33400 } });
+      expect(await ask(h, TODAY, 36000, { on: '2026-10-24' })).toMatchObject({ reason: 'tight', blockedBy: null }); // 340 of 700 is too little too
+      expect(await ask(h, TODAY, 36601, { on: '2026-10-24' })).toMatchObject({ reason: 'below_zero', blockedBy: null });
+      expect(await ask(h, TODAY, 1600, { on: '2026-10-24' })).toMatchObject({ answer: 'yes', blockedBy: null });
+      expect(await ask(h, TODAY, 60000)).toMatchObject({ reason: 'tight', blockedBy: null }); // this period has no part of it
+    });
+    test('of two plans the one that takes the most', async () => {
+      const h = await home();
+      await rome(h);
+      await rome(h, { yourCents: 90000, label: 'Lamp' }); // five times 180, of 366
+      expect(await ask(h, TODAY, 20000, { on: '2026-10-24' })).toMatchObject({ blockedBy: { name: 'Rome', cents: 33400 }, sum: { leftCents: 18600 } });
+      const v = await viewOf(h, '2026-11-24');
+      expect(v.beyondDue.filter((x) => x.kind === 'plan' && x.day === '2026-11-24')).toEqual([
+        { day: '2026-11-24', cents: 66800, returns: false, kind: 'plan', name: 'Rome', planId: 1 }, { day: '2026-11-24', cents: 36000, returns: false, kind: 'plan', name: 'Lamp', planId: 2 },
+      ]);
+    });
+    test('its own wish: not yet, on the day it is ready, however far; and it is no reason against itself', async () => {
+      const h = await home();
+      await rome(h);
+      expect(await ask(h, TODAY, 200000, await planned(h))).toMatchObject({ answer: 'notYet', reason: 'below_zero', fitsOn: '2027-03-24', blockedBy: null, plan: null });
     });
   });
   test('a second plan sees the first: half of 366 is 183, so 1.000 takes six times 167 (the last time 165)', async () => {
@@ -196,6 +223,15 @@ describe('bought', () => {
     const c = cycleForDay(24, '2026-12-22', ['2026-12-22']);
     expect(cycleQuantities(await loadCycleInputs(h.db, c)).safeCents).toBe(70000 - (200000 - 66800));
   });
+});
+
+test('stopped in January: as let go, but the wish stays, and waits for a day that fits by itself', async () => {
+  const h = await home();
+  const id = await rome(h);
+  expect(await decideWish(h.db, id, 'stop', at('2027-01-14'))).toBeNull();
+  expect(await lefts(h)).toEqual([70000, 36600, 36600, 70000, 70000, 70000, 70000, 70000, 70000]);
+  expect(await wish(h)).toMatchObject({ status: 'parked', goalId: null, fitsOn: '2027-03-24', savedCents: null });
+  expect(await goal(h)).toMatchObject({ active: 0, deadline: '2026-12-23' });
 });
 
 test('let go in January: that period and all after it are whole again, and what is over stays as it was', async () => {

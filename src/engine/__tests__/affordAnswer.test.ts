@@ -1,5 +1,5 @@
 import { addDays, daysBetween } from '@/lib/dateMath';
-import { affordAnswer, type AffordPeriod, type AffordReady, type AffordRequest } from '../afford';
+import { affordAnswer, type BeyondDue, type AffordPeriod, type AffordReady, type AffordRequest } from '../afford';
 import type { AgendaPayment } from '../agenda';
 import type { IncomeRow } from '../budget';
 import { dueList, moneyAhead } from '../due';
@@ -30,7 +30,7 @@ function view(o: Partial<Omit<AffordReady, 'money' | 'ready'>> & Money = {}): Af
   const target = rest.target ?? THIS, today = rest.today ?? TODAY;
   const now = target.start <= today ? target : THIS, ahead = rest.ahead ?? AHEAD.filter((p) => p.start > now.start);
   return {
-    ready: true, today, day: today, target, later: [NEXT, OCT, NOV], ahead, periods: [now, ...ahead], beyondDue: [], since: null, noBalance: [], movedCents: 0, incomePendingCents: 0, payday: 24, buffer: null, balanceAsOf: '2026-09-12', unknown: [],
+    ready: true, today, day: today, target, later: [NEXT, OCT, NOV], ahead, periods: [now, ...ahead], beyondDue: [], since: null, noBalance: [], movedCents: 0, plans: [], incomePendingCents: 0, payday: 24, buffer: null, balanceAsOf: '2026-09-12', unknown: [],
     money: balance == null ? null : moneyAhead({ payments, today, incomes, balanceNowCents: balance, perDayCents: Math.round(Math.max(0, now.leftCents) / Math.max(1, now.days)), periodEnd: now.end, nextPerDayCents: 3071, openCents }),
     ...rest,
   };
@@ -43,7 +43,7 @@ describe('the table of the amendments, on the demo', () => {
     expect(ask(12000)).toEqual({
       answer: 'yes', reason: 'fits', period: { start: '2026-08-24', end: '2026-09-23', isLater: false },
       sum: { leftCents: 30930, thisCents: 12000, remainingCents: 18930, days: 11, perDayAfterCents: 1720, usualPerDayCents: 3071 },
-      fullCents: 12000, takenOff: [{ label: 'Odido', amountCents: 2700 }], short: null, laterShort: null, fitsOn: null, plan: null, balance: 'known', balanceAsOf: '2026-09-12', since: null, noBalance: [], savedCents: 0, unknown: [],
+      fullCents: 12000, takenOff: [{ label: 'Odido', amountCents: 2700 }], short: null, laterShort: null, fitsOn: null, plan: null, balance: 'known', balanceAsOf: '2026-09-12', since: null, noBalance: [], savedCents: 0, budget: 'fits', blockedBy: null, heldBack: [], unknown: [],
     });
   });
   test('140,39 is yes, 140,40 not yet: tight, on 24 September', () => {
@@ -173,16 +173,16 @@ describe('what Due counts on and the account will not have', () => {
     const o = { balance: 90000, payments: [pay('Odido', '2026-09-15', 2700), pay('Rent', '2026-09-20', 50000)] };
     expect(ask(12000, o).answer).toBe('yes'); // by Due: 90000 - 12000 - 2700 - 50000 - 18930 = 6370
     // 90000 - 12000 - 2700 - 100000 - 7 days of 1721 = -36747
-    expect(ask(12000, { ...o, beyondDue: [{ day: '2026-09-20', cents: 50000, returns: true }] })).toMatchObject({ answer: 'notYet', reason: 'short', short: { day: '2026-09-20', cents: 36747, mostCents: 43630, mostDay: '2026-09-23', beyondDueCents: 50000 } });
+    expect(ask(12000, { ...o, beyondDue: [{ day: '2026-09-20', cents: 50000, returns: true, kind: 'shared' }] })).toMatchObject({ answer: 'notYet', reason: 'short', short: { day: '2026-09-20', cents: 36747, mostCents: 43630, mostDay: '2026-09-23', beyondDueCents: 50000 } });
   });
   test('it comes back when you settle: in a later period only that period\'s own bills count', () => {
-    const beyondDue = [{ day: '2026-09-20', cents: 5000000, returns: true }];
+    const beyondDue: BeyondDue[] = [{ day: '2026-09-20', cents: 5000000, returns: true, kind: 'shared' }];
     expect(ask(12000, { beyondDue })).toMatchObject({ answer: 'notYet', reason: 'short', fitsOn: '2026-09-24' });
   });
   test('a second income that came early is in the balance: its payday brings nothing, now or later', () => {
     const o = { balance: 4000, incomes: [SALARY, { ...SALARY, id: 2, isPrimary: false, amountCents: 150000, dayOfMonth: 14 }] };
     expect(ask(3000, { ...o, day: '2026-09-14' }).answer).toBe('yes');
-    expect(ask(3000, { ...o, day: '2026-09-14', beyondDue: [{ day: '2026-09-14', cents: 150000, returns: false }] })).toMatchObject({ reason: 'short', short: { beyondDueCents: 150000 } });
+    expect(ask(3000, { ...o, day: '2026-09-14', beyondDue: [{ day: '2026-09-14', cents: 150000, returns: false, kind: 'owed' }] })).toMatchObject({ reason: 'short', short: { beyondDueCents: 150000 } });
   });
 });
 
@@ -211,7 +211,7 @@ describe('the saving plan and the money', () => {
   });
   test('what was put aside for it comes off the budget, not off the till', () => {
     const saving = { startsOn: '2026-09-24', deadline: '2027-02-24', monthlyCents: 33400, targetCents: 200000 };
-    const o = { today: '2027-02-24', day: '2027-02-24', target: P('2027-02-24', '2027-03-23', 28, 72500, 3768), later: REST.slice(3, 6), ahead: REST.slice(3), payments: [], beyondDue: [{ day: '2027-02-24', cents: 200000, returns: false }] }; // held back for it, and there when it is bought
+    const o = { today: '2027-02-24', day: '2027-02-24', target: P('2027-02-24', '2027-03-23', 28, 72500, 3768), later: REST.slice(3, 6), ahead: REST.slice(3), payments: [], beyondDue: [{ day: '2027-02-24', cents: 200000, returns: false, kind: 'plan' }] }; // held back for it, and there when it is bought
     expect(ask(200000, { ...o, balance: 280000 }, { saving })).toMatchObject({ answer: 'yes', sum: { thisCents: 0, remainingCents: 72500 }, fullCents: 200000, savedCents: 200000 }); // 2.800 - 2.000 - 725 = 75
     expect(ask(200000, { ...o, balance: 150000 }, { saving })).toMatchObject({ reason: 'short', short: { day: '2027-02-24', cents: 50000 }, plan: null });
     expect(ask(200000, { ...o, balance: 280000 }, { saving: { ...saving, targetCents: 167000 } }).sum).toMatchObject({ thisCents: 33000, remainingCents: 39500 });

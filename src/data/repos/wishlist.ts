@@ -70,7 +70,8 @@ const closeWish = (db: Db, id: number, set: { status: 'bought' | 'dropped'; tran
 });
 
 /** Gekocht / Laten gaan close the wish; Nog 7 dagen moves its decide date and returns it: from then on that day is the owner's own, not the one it was expected to fit. */
-export async function decideWish(db: Db, id: number, outcome: 'bought' | 'dropped' | 'wait', now: Date): Promise<string | null> {
+export async function decideWish(db: Db, id: number, outcome: 'bought' | 'dropped' | 'wait' | 'stop', now: Date): Promise<string | null> {
+  if (outcome === 'stop') return null;
   await dropPendingAlerts(db, `wish_decide:${id}:`, now); // the next evaluation writes the new date, if any
   if (outcome === 'wait') {
     const [w] = await db.select({ d: wishlist.decideAfter }).from(wishlist).where(eq(wishlist.id, id));

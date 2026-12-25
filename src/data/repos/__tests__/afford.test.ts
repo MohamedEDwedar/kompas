@@ -94,7 +94,7 @@ describe('a later period has its own terms', () => {
     await h.share({ id, label: 'Opstal', cents: 120000, dueDay: 5, payer, since: '2026-10-01', cadence: 'yearly', dueMonth: 11 });
     const v = await viewOf(h, TODAY);
     expect([v.target.leftCents, ...lefts(v, 2).map((x) => x[1])]).toEqual([195000, 145000, 195000]); // 50 a period; 5 November is in the second one: 600 - 2 x 50
-    expect(v.beyondDue).toEqual(payer === 'me' ? [{ day: '2026-11-05', cents: 60000, returns: true }] : []); // the other 600, which you pay first
+    expect(v.beyondDue).toMatchObject(payer === 'me' ? [{ day: '2026-11-05', cents: 60000, returns: true }] : []); // the other 600, which you pay first
   });
   test('all twelve are what Today reads when they come: set-asides of the first year and typed ones, contracts, orders, shares that start and stop', async () => {
     const h = await home();
@@ -144,7 +144,7 @@ describe('a later period has its own terms', () => {
     await h.share({ id: null, label: 'Huur', cents: 100000, dueDay: 1, payer: 'sa', since: '2026-10-10', until: '2026-12-15' });
     const v = await viewOf(h, TODAY);
     expect([v.target.leftCents, ...lefts(v).map((x) => x[1])]).toEqual([300000, 250000, 250000, 300000, 300000]); // your half on 1 November and 1 December
-    expect(v.beyondDue).toEqual([{ day: '2026-11-01', cents: 50000, returns: false }, { day: '2026-12-01', cents: 50000, returns: false }]); // Due has neither
+    expect(v.beyondDue).toMatchObject([{ day: '2026-11-01', cents: 50000, returns: false }, { day: '2026-12-01', cents: 50000, returns: false }]); // Due has neither
   });
   test('your own cost, shared from the next period on: whole now, your part later, and the bank still takes all of it', async () => {
     const h = await affordHome({ balance: 120000 });
@@ -154,7 +154,7 @@ describe('a later period has its own terms', () => {
     const v = await viewOf(h, TODAY);
     expect([v.target.leftCents, ...lefts(v, 2).map((x) => x[1])]).toEqual([200000, 250000, 250000]);
     // Due takes 1.000 on 1 November: 500 of it is not yours, and is there again when it is settled
-    expect(v.beyondDue.slice(0, 2)).toEqual([{ day: '2026-11-01', cents: -50000, returns: false }, { day: '2026-11-01', cents: 50000, returns: true }]);
+    expect(v.beyondDue.slice(0, 2)).toMatchObject([{ day: '2026-11-01', cents: -50000, returns: false }, { day: '2026-11-01', cents: 50000, returns: true }]);
   });
   test('what is put aside every month comes off all of them, what is spent now off none', async () => {
     const h = await home();
@@ -314,7 +314,7 @@ test('a rent that you pay and share, not booked yet: the partner\'s half is miss
   await h.share({ id, label: 'Huur', cents: 100000, dueDay: 12, payer: 'me' });
   const v = await viewOf(h, TODAY); // due on the 12th, today is the 14th
   expect(v.money?.openCents).toBe(50000);
-  expect(v.beyondDue.slice(0, 2)).toEqual([{ day: TODAY, cents: 50000, returns: true }, { day: '2026-11-12', cents: 50000, returns: true }]);
+  expect(v.beyondDue.slice(0, 2)).toMatchObject([{ day: TODAY, cents: 50000, returns: true }, { day: '2026-11-12', cents: 50000, returns: true }]);
 });
 
 // Clarity C6 keeps a month nobody knows unknown: such a bill has no day, so neither Due nor the money check can see it coming.
@@ -356,4 +356,47 @@ test('ten statements, one more than Due, and nothing of the bank leaves with the
   const f = await loadAffordFacts(h.db, at(TODAY));
   expect(n).toBe(10);
   expect(JSON.stringify(f)).not.toMatch(/NL00TEST/);
+});
+
+describe('what is held back beyond Due has a kind, a name and its own day', () => {
+  const held = async (h: AffordHome, day = TODAY) => (await viewOf(h, day)).beyondDue.filter((x) => x.day <= '2026-10-23' || x.kind === 'plan');
+  test('the rest of a bill that you pay, on its day; of one that is late, the day it was due', async () => {
+    const h = await home();
+    const water = await h.cost('Water', 24000, 20), gas = await h.cost('Gas', 10000, 11);
+    await h.share({ id: water, label: 'Water', cents: 24000, dueDay: 20, payer: 'me' });
+    await h.share({ id: gas, label: 'Gas', cents: 10000, dueDay: 11, payer: 'me' });
+    expect(await held(h)).toEqual([
+      { day: TODAY, cents: 5000, returns: true, kind: 'shared', name: 'Gas', on: '2026-10-11', wholeCents: 10000 },
+      { day: '2026-10-20', cents: 12000, returns: true, kind: 'shared', name: 'Water', on: '2026-10-20', wholeCents: 24000 },
+    ]);
+  });
+  test('a cost typed by hand, what you owe, rows that are newer than the balance, and an income that came early', async () => {
+    const h = await affordHome({ balance: 120000, asOf: '2026-10-11' });
+    await h.paid('2026-09-24');
+    await h.cost('Huur', 100000, 12, { merchantKey: null });
+    await h.share({ id: null, label: 'Internet', cents: 5000, dueDay: 2, payer: 'sa' });
+    await h.groceries('2026-10-13', 3000);
+    const extra = await h.income({ label: 'Bijbaan', amountCents: 20000, dayOfMonth: 18, isPrimary: 0 });
+    await h.booked('2026-10-13', 20000, { incomeSourceId: extra });
+    expect(await held(h)).toEqual([
+      { day: TODAY, cents: 100000, returns: false, kind: 'unseen', name: 'Huur', on: '2026-10-12' },
+      { day: TODAY, cents: 2500, returns: false, kind: 'owed', name: 'sa' },
+      { day: TODAY, cents: -17000, returns: false, kind: 'booked' },
+      { day: '2026-10-18', cents: 20000, returns: false, kind: 'income', name: 'Bijbaan', on: '2026-10-18' },
+    ]);
+  });
+  test('the answer has them when the accounts are short: what counts by the lowest day, the largest first', async () => {
+    const h = await affordHome({ balance: 100000 });
+    await h.paid('2026-09-24');
+    await h.cost('Huur', 90000, 12, { merchantKey: null });
+    const water = await h.cost('Water', 24000, 20);
+    await h.share({ id: water, label: 'Water', cents: 24000, dueDay: 20, payer: 'me' });
+    const r = await ask(h, TODAY, 5000);
+    expect(r.reason).toBe('short');
+    expect(r.heldBack).toEqual([
+      { day: TODAY, cents: 90000, returns: false, kind: 'unseen', name: 'Huur', on: '2026-10-12' },
+      { day: '2026-10-20', cents: 12000, returns: true, kind: 'shared', name: 'Water', on: '2026-10-20', wholeCents: 24000 },
+    ]);
+    expect((await ask(await home(), TODAY, 100)).heldBack).toEqual([]);
+  });
 });

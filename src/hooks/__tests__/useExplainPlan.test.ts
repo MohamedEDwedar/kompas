@@ -136,6 +136,15 @@ test("a member's shared cost counts your part and opens Shared costs", async () 
   expect(line(m, 'fixed').parts!.find((p) => p.label === 'Alarm')).toEqual({ label: 'Alarm', cents: 1500, link: route('/plan/shared') });
 });
 
+test('the savings are the Buffer\'s, or more than that: a saving plan takes its part of this period', async () => {
+  const { db } = await leftWorld({});
+  const row = async () => line(leftModel((await loadToday(db, { now: NOW, lang: 'en', demo: false, state: null })).explain!, 'en'), 'savings');
+  const before = await row();
+  expect(before.label).toBe('− Savings (Buffer)');
+  await db.insert(goals).values({ label: 'Rome', targetCents: 200000, monthlyContributionCents: 33400, startsOn: '2026-08-24', deadline: '2027-01-24', isBuffer: 0, active: 1 });
+  expect(await row()).toMatchObject({ label: '− Savings', cents: before.cents + 33400 });
+});
+
 test('without a yearly cost the term is 0 and has no parts', async () => {
   const { db } = await leftWorld({});
   const m = leftModel((await loadToday(db, { now: NOW, lang: 'en', demo: false, state: null })).explain!, 'en');

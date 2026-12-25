@@ -111,6 +111,8 @@ export interface TodayModel {
     freeCents: number;
     perDayCents: number;
     days: number;
+    /** Of `savingsCents` not all is the Buffer's: another goal, or a saving plan. */
+    moreThanBuffer?: boolean;
     // The costs behind `fixedCents` and `provisionsCents`, the largest first, none of 0. They add up to the two.
     fixedParts?: LeftPart[];
     yearlyParts?: LeftPart[];
