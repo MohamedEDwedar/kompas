@@ -142,6 +142,17 @@ Shared fixed costs and purchases with split modes (equal, by income, custom), yo
   - Pruned history leaves dead row ids in `share_settlements` (harmless: ids are never used twice).
   - A pay-later order refunded in part before "Reset transactions" is not found again after the import: its row has the lower amount.
   - A settle-up in cash: the debtor's cash withdrawal counts as spending next to their share. Too low for them, never too high.
+- Known and accepted (C8, second review of 25 Dec 2026). The total is right or too low, except where it says so; what "moves" lands in another period:
+  - Moves: an instalment that is paid early comes at your share on its due day, not on the day it was paid. Two refunds of the same amount for one purchase both take the day of the first credit. A shared payment of a fixed cost on the edge of a payday comes off another period than its bill.
+  - A refund as a gift card has no credit: what the partner no longer owes becomes yours 31 days after the mail, without a word about it.
+  - The refund of a shared purchase stands under Mine in Money, the purchase under Shared. They add up; nothing says why.
+  - A shared cost that ends in a period that has closed changes the balance, not the partner's closed Left to spend: too low there. "Share it again" for a bill of a period that has closed: the partner's part of it is in the balance and in no Left to spend of theirs, so that is too high by it, once.
+  - With a budget on a category of fixed costs, the bars of its page count a shared bill in full, Money's row your share of it.
+  - The monthly summary names categories at your share, and products and subcategories at their whole amount.
+  - A yearly cost that is shared halfway its first year: what you set aside for it before stays counted whole.
+  - Fixed costs, a payment that was shared by itself: the summary counts your part as paid, the row shows the whole amount.
+  - After "Reset transactions" a settle-up whose credit belongs to an income that was kept with "Keep" stays without its row. Nothing counts twice.
+  - A transfer of exactly what you owe to somebody else can be taken for your payment when you paid the partner in cash and their account is not known. With three members, a settle-up in cash of the same amount within three days can take another member's credit. Both can be corrected on the row's page.
 
 ## Parked
 Nothing. All other built work is in `main`.

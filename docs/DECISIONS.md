@@ -1241,6 +1241,11 @@ Replaces "a shared purchase the owner paid stays fully in the owner's spending" 
 - **A payment linked to a settle-up counts nowhere**, whatever it was filed under, also when the app found it as income.
 - **What another member paid is variable spending**, also in a category of fixed costs. A payment that was shared by itself and belongs to a fixed cost of yours: the others' part comes off that cost, in the period of the payment.
 - **An order paid later counts per instalment**: each part less the others' part of it, on its due day. After another division the parts that fell due stay as they were counted; what the parts to come cannot hold counts on the day of the change. In Money the others' part comes off once that instalment is paid. Due, "left after" and Outstanding keep the whole amount: the provider takes it from whoever ordered.
-- **In Money the others' part of a shared fixed cost comes off the debit that paid it**; your part of a bill another member pays counts on its due day. Both from the day after the due day, as in the balance.
+- **In Money the others' part of a shared fixed cost comes off the debit that paid it**; your part of a bill another member pays counts on its due day, from the day after it, as in the balance.
+- **What is shared or arrives after its period closed counts on that day** (`share_splits.counted_on`, never sent): a closed period stays as each phone saw it.
+- **One payment has one split.** When its fixed cost is shared for the bill it paid, the payment's own split ends, whichever came first.
+- **A shared cost never ends by itself unless it was paid before and then missed**, after its last day: a monthly one twice in a row, a quarterly or yearly one once, each after the days a debit may be off. The owner is told, and asked when it is paid after all. Where the bank can tell nothing the app asks once.
+- **A settle-up with its payment is what came in**, never another amount: a credit is not left free to be offered twice.
+- **A member's payment that is in the plan as income is not counted on** until the owner has said what it is: too low rather than too high.
 - **Mine and Shared**: a correction is in the scope that lists its payment, so the two add up to All.
 - **A wish another member marked as bought** is theirs to pay and no spending here.
