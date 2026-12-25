@@ -150,7 +150,7 @@ const COUNTS = set('two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nin
 /** "€ 2 duizend": the amount goes on in a word. */
 const THOUSANDS = set('k', 'grand', 'mille', 'hundred', 'thousand', 'million', 'honderd', 'duizend', 'miljoen', 'مائة', 'مئة', 'ألف', 'آلاف', 'مليون');
 const EVERY = set('per', 'pp', 'pm', 'each', 'every', 'apiece', 'daily', 'weekly', 'monthly', 'quarterly', 'yearly', 'annual', 'annually', 'subscription', 'subscriptions', 'membership', 'lease', 'leasing', 'instalment', 'instalments', 'installment', 'installments',
-  'elk', 'elke', 'ieder', 'iedere', 'stuk', 'dagelijks', 'wekelijks', 'wekelijkse', 'maandelijks', 'maandelijkse', 'jaarlijks', 'jaarlijkse', 'abonnement', 'abonnementen', 'lidmaatschap', 'leasen', 'termijn', 'termijnen',
+  'elk', 'elke', 'ieder', 'iedere', 'stuk', 'dagelijks', 'wekelijks', 'wekelijkse', 'maandelijks', 'maandelijkse', 'jaarlijks', 'jaarlijkse', 'abonnement', 'abonnementen', 'lidmaatschap', 'leasen', 'termijn', 'termijnen', // words, not a category key
   'كل', 'لكل', 'يوميا', 'أسبوعيا', 'شهريا', 'شهري', 'شهرية', 'سنويا', 'سنوي', 'سنوية', 'بالشهر', 'اشتراك', 'الاشتراك', 'قسط', 'أقساط', 'بالتقسيط', 'إيجار');
 const AN = set('a', 'an', 'een');
 
