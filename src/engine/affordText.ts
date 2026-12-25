@@ -25,9 +25,9 @@ const TOMORROW = set('tomorrow', 'morgen', 'غدا');
 const WEEK = set('week', 'الأسبوع');
 const MONTH = set('month', 'maand', 'الشهر');
 const WEEKEND_AR = new RegExp(`(?:${fold('عطلة')} )?${fold('نهاية الأسبوع')}`);
-// With a week or a month all three say the next one. With a weekday (rulings C-5, C-6) they differ:
+// With a week or a month all three say the next one. With a weekday only the first means next week (rulings C-5, C-6, C-10):
 const NEXT = set('next', 'volgende', 'volgend'); // that day in next week
-const COMING = set('coming', 'komende', 'komend', 'aankomende', 'aankomend', 'aanstaande', 'aanstaand'); // the first one from today on, as without it
+const COMING = set('coming', 'komende', 'komend', 'aankomende', 'aankomend', 'aanstaande', 'aanstaand'); // the first one after today; the word alone can be today
 const NEXT_AR = set('القادم', 'القادمة', 'المقبل', 'المقبلة'); // the first one after today
 const FILLER = set('this', 'on', 'in', 'at', 'the', 'of', 'op', 'dit', 'deze', 'de', 'het', 'هذا', 'هذه', 'يوم', 'في', 'من');
 
@@ -64,7 +64,7 @@ function readDay(text: string, today: string): string | null {
     if (WEEKDAYS.has(word)) {
       const thisWeek = WEEKDAYS.get(word)! - weekday; // the days from today to that day of this week, below zero when it has passed
       if (has(NEXT)) return addDays(today, thisWeek + 7);
-      return addDays(today, thisWeek > 0 || (thisWeek === 0 && !has(NEXT_AR)) ? thisWeek : thisWeek + 7);
+      return addDays(today, thisWeek > 0 || (thisWeek === 0 && !modifiers) ? thisWeek : thisWeek + 7);
     }
   }
 

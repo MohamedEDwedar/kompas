@@ -1,9 +1,9 @@
-import { monthlyOn } from '@/lib/dateMath';
-import type { MoneyAhead } from './due';
+import { addDays, daysBetween, monthlyOn } from '@/lib/dateMath';
+import { leftAfterOn, perDayOn, type MoneyAhead } from './due';
 import { shareOf } from './split';
 
-// Can I afford it? (Clarity C7, spec section 6). Pure, integer cents. This file holds the budget's half of the answer, your share of a shared
-// thing and the saving plan; the money check, and the answer made of both halves, come with step 2b.
+// Can I afford it? (Clarity C7, spec section 6). Pure, integer cents. Yes needs both halves: the budget (what is left to spend) and the money (what
+// is on the accounts, as Plan → Due counts it). A wrong yes is the worst answer there is, so in doubt it is not yes.
 /** The part of the usual pace that must stay for daily life. */
 export const KEEP_FRACTION = 0.5;
 /** How many later periods "not yet" looks at. */
@@ -59,20 +59,102 @@ export function savingPlan(cents: number, later: readonly AffordPeriod[], payday
   return null;
 }
 
+/** What the answer is worked out from (affordView). `day`: the day of buying, never before today. */
 export interface AffordReady {
-  ready: true; today: string; day: string; target: AffordPeriod; later: AffordPeriod[]; ahead: AffordPeriod[]; money: MoneyAhead | null;
-  beyondDue: readonly { day: string; cents: number; returns: boolean }[]; incomePendingCents: number; payday: number;
-  buffer: { balanceCents: number; monthlyFixedCents: number } | null; balanceAsOf: string | null; unknown: string[];
+  ready: true; today: string; day: string;
+  target: AffordPeriod; // the period that holds `day`
+  later: AffordPeriod[]; // the LATER_PERIODS after `target`: what "not yet" looks at
+  ahead: AffordPeriod[]; // the PLAN_MAX_PERIODS after today's: a saving plan starts on the next payday, whatever day was asked
+  money: MoneyAhead | null; // Due's own; null when no balance is known
+  /** Money Due counts on that will not be on the account on that day. `returns`: it comes back by a settle-up, so it counts within its own period only. */
+  beyondDue: readonly { day: string; cents: number; returns: boolean }[];
+  incomePendingCents: number; // this period's main income while it is not in; else 0
+  payday: number; buffer: { balanceCents: number; monthlyFixedCents: number } | null;
+  balanceAsOf: string | null; // the day of the oldest balance that counts; null: not known
+  unknown: string[]; // what falls due up to the end of `target` with an amount nobody knows
 }
+/** Without a payday or an income there is no answer (P-17), nor for a day further than a year (P-7). */
 export type AffordView = AffordReady | { ready: false; missing: 'income' | 'date' };
+
+/** `savedCents`: put aside for this thing by its saving plan. It comes off the budget, never off the till. */
 export interface AffordRequest { yourCents: number; fullCents: number; savedCents?: number }
 export interface AffordResult {
   answer: AffordAnswer; reason: AffordReason; period: { start: string; end: string; isLater: boolean };
   sum: { leftCents: number; thisCents: number; remainingCents: number; days: number; perDayAfterCents: number; usualPerDayCents: number };
-  fullCents: number; takenOff: AffordPeriod['takenOff']; short: { day: string; cents: number; beyondDueCents: number } | null; fitsOn: string | null; plan: SavingPlan | null;
-  balance: 'known' | 'unknown'; balanceAsOf: string | null; unknown: string[];
+  fullCents: number; takenOff: AffordPeriod['takenOff'];
+  /** The first day the accounts would go below zero, also when the budget is the reason. `beyondDueCents`: how much of it Due does not show. */
+  short: { day: string; cents: number; beyondDueCents: number } | null;
+  fitsOn: string | null; plan: SavingPlan | null; balance: 'known' | 'unknown'; balanceAsOf: string | null; unknown: string[];
 }
-export const affordAnswer = (_v: AffordReady, _r: AffordRequest): AffordResult | null => { throw new Error('not built yet'); };
+
+/** An amount that a period pays from its own amount per day. */
+interface Spend { period: AffordPeriod; cents: number }
+/** What such a period then has per day, rounded as Left to spend is. */
+const perDayAfter = (s: Spend) => Math.round(Math.max(0, s.period.leftCents - s.cents) / Math.max(1, s.period.days));
+
+// Due's figure of a day, kept with the money it was read from: every amount that is typed asks for the same days again.
+const dueDays = new WeakMap<MoneyAhead, Map<string, number>>();
+function dueOn(m: MoneyAhead, day: string): number {
+  let days = dueDays.get(m);
+  if (!days) dueDays.set(m, (days = new Map()));
+  let cents = days.get(day);
+  if (cents === undefined) days.set(day, (cents = leftAfterOn(m, day)!));
+  return cents;
+}
+
+/**
+ * The money check: the first day from `day` to the end of the last period of `spends` on which the accounts go below zero with `fullCents` paid on
+ * `day`, or null. It is Due with the thing as one more payment. A period that pays for it has less per day, or its cost would come off twice.
+ * `extraCents`: money that is not in yet, to see whether that alone is what is missing.
+ */
+function shortOn(v: AffordReady, m: MoneyAhead, day: string, fullCents: number, spends: readonly Spend[], extraCents = 0): AffordResult['short'] {
+  const last = spends[spends.length - 1], p = last.period;
+  const from = (q: AffordPeriod) => (q.start > m.today ? q.start : m.today);
+  const freed = (s: Spend, d: string) => {
+    const to = d > s.period.end ? addDays(s.period.end, 1) : d;
+    return to > from(s.period) ? (perDayOn(m, from(s.period)) - perDayAfter(s)) * daysBetween(from(s.period), to) : 0;
+  };
+  const beyond = (d: string) => v.beyondDue.reduce((sum, x) => (x.day <= d && (!x.returns || x.day >= p.start) ? sum + x.cents : sum), 0);
+  const left = (d: string) => dueOn(m, d) + extraCents - beyond(d) - fullCents + spends.reduce((sum, s) => sum + freed(s, d), 0);
+  for (let d = day; d <= p.end; d = addDays(d, 1)) if (left(d) < 0) return { day: d, cents: -left(d), beyondDueCents: beyond(d) };
+  // Due does not take the amount of the day itself. On the last evening it is gone too, and the next income is not in: all that the period had left, to the cent.
+  const evening = left(p.end) + perDayAfter(last) * daysBetween(from(p), p.end) - Math.max(0, p.leftCents - last.cents);
+  return evening < 0 ? { day: p.end, cents: -evening, beyondDueCents: beyond(p.end) } : null;
+}
+
+/** The answer (amendments 0.1). Null when there is none to give: no amount, or amounts that make no sense. */
+export function affordAnswer(v: AffordReady, r: AffordRequest): AffordResult | null {
+  const { yourCents, fullCents, savedCents = 0 } = r;
+  if (![yourCents, fullCents, savedCents].every(Number.isSafeInteger) || yourCents <= 0 || fullCents < yourCents || savedCents < 0) return null;
+  const cents = Math.max(0, yourCents - savedCents);
+  const m = v.money, half = budgetHalf(v.target, cents);
+  const budgetFits = (p: AffordPeriod) => budgetHalf(p, cents).budgetFits;
+  const shortage = (p: AffordPeriod, day: string, extraCents = 0) => (m ? shortOn(v, m, day, fullCents, [{ period: p, cents }], extraCents) : null);
+  // The income that is not in is all that is missing. Without a balance nothing says that this period can do without it.
+  const waits = (p: AffordPeriod, day: string) => v.incomePendingCents > 0 && budgetFits(p) && (m ? !!shortage(p, day) && !shortage(p, day, v.incomePendingCents) : p.start <= v.today);
+
+  const short = shortage(v.target, v.day);
+  const result = (answer: AffordAnswer, reason: AffordReason, o: { fitsOn?: string; plan?: SavingPlan | null } = {}): AffordResult => ({
+    answer, reason, period: { start: v.target.start, end: v.target.end, isLater: v.target.start > v.today },
+    sum: { leftCents: v.target.leftCents, thisCents: cents, remainingCents: half.remainingCents, days: v.target.days, perDayAfterCents: half.perDayAfterCents, usualPerDayCents: v.target.ordinaryPerDayCents },
+    fullCents, takenOff: v.target.takenOff, short, fitsOn: o.fitsOn ?? null, plan: o.plan ?? null, balance: m ? 'known' : 'unknown', balanceAsOf: v.balanceAsOf, unknown: v.unknown,
+  });
+
+  if (waits(v.target, v.day)) return result('notYet', 'income_not_in');
+  if (half.budgetFits && !short) return result('yes', 'fits');
+  const reason = half.budgetFits ? 'short' : half.because;
+  const next = v.later.find((p) => budgetFits(p) && !shortage(p, p.start));
+  if (next) return result('notYet', reason, { fitsOn: next.start });
+  if (v.later.some((p) => waits(p, p.start))) return result('notYet', 'income_not_in'); // a later period would do, but no date is promised on money that is not in
+
+  // No. The Buffer is only named when covering what is missing would bring it below a month of fixed costs, and it holds one now.
+  const missing = Math.max(0, -half.remainingCents, short?.cents ?? 0), b = v.buffer;
+  const breaksBuffer = !!b && b.monthlyFixedCents > 0 && b.balanceCents >= b.monthlyFixedCents && b.balanceCents - missing < b.monthlyFixedCents;
+  // A plan is offered when the accounts can also pay all of it on its last day.
+  const plan = savingPlan(cents, v.ahead, v.payday);
+  const pays = plan && (!m || !shortOn(v, m, plan.readyOn, fullCents, v.ahead.slice(0, plan.periods).map((period, k) => ({ period, cents: k === plan.periods - 1 ? plan.lastCents : plan.perPeriodCents }))));
+  return result('no', breaksBuffer ? 'buffer_low' : reason, { plan: pays ? plan : null });
+}
 
 export type SplitChoice = { mode: 'equal' } | { mode: 'income' } | { mode: 'custom'; yourCents: number };
 export interface AffordSplit { me: string; members: { id: string; splitIncomeCents: number | null }[] }
