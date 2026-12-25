@@ -83,7 +83,7 @@ export function dataStart(i: AnalyticsInput): number {
 }
 
 // One spend row per level: a transaction (category, or its own subcategory) or a receipt line.
-interface Row { cycleIdx: number; date: string; key: string; label: string; categoryKey: string; unsorted?: boolean; nameEn?: string | null; nameAr?: string | null; cents: number; qty: number | null; unit: string | null; store: string | null; receiptId: number | null; discretionary: boolean }
+interface Row { cycleIdx: number; date: string; key: string; label: string; categoryKey: string; unsorted?: boolean; nameEn?: string | null; nameAr?: string | null; cents: number; /** Before the discount (receipt lines only). */ full?: number; qty: number | null; unit: string | null; store: string | null; receiptId: number | null; discretionary: boolean }
 
 // Performance A: one input serves many calls (a screen ranks, compares and reads patterns from the same load), so the
 // rows of each level are made once per input.
@@ -105,7 +105,7 @@ function buildRows(i: AnalyticsInput, level: Level, parentKey: string | null): R
   const items = i.items.filter((l) => (level === 'subcategory' ? mixed || l.categoryKey === parentKey : (mixed || names(parentKey!, subKey(l.subcategoryName), l.categoryKey)) && l.productName != null));
   const fromItems: Row[] = items.map((l) => ({
     cycleIdx: l.cycleIdx, date: l.date, categoryKey: l.categoryKey, ...(l.subcategoryId === 0 && { unsorted: true }), key: level === 'subcategory' ? groupKey(i, l.subcategoryName, l.categoryKey, mixed) : l.productName!, label: level === 'subcategory' ? l.subcategoryName : l.productName!, ...(level !== 'subcategory' && { nameEn: l.productNameEn, nameAr: l.productNameAr }),
-    cents: l.lineTotalCents, qty: l.quantityNorm, unit: l.unitNorm, store: l.store, receiptId: l.receiptId, discretionary: l.discretionary,
+    cents: l.lineTotalCents, full: Math.max(l.fullCents ?? 0, l.lineTotalCents), qty: l.quantityNorm, unit: l.unitNorm, store: l.store, receiptId: l.receiptId, discretionary: l.discretionary,
   }));
   if (level !== 'subcategory') return splitByCategory(fromItems);
   // Receiptless transactions whose merchant rule names a subcategory (§26.2 step 6).
@@ -329,7 +329,9 @@ function mainUnit(rows: Row[]): Unit | null {
 /**
  * One product's price in each shop it was bought in; `productKey` is a bare name (every category) or "name:category".
  * A price is per kilo, litre or piece when the lines say so, else what one line costs, and only lines above 0 count (a
- * return or a free line is no price). A shop is priced in the product's main unit if it sells by it, else in its own.
+ * return or a free line is no price). `latestUnitCents`, and so `cheapest`, is the price before the discount, as on a shopping list: a
+ * bonus of last month is no price of now. `series` is what was paid. A shop is priced in the product's main unit if it sells by it,
+ * else in its own.
  * `cheapest` is among the shops priced in the main unit whose `latestDate` is on or after `oldest` (yyyy-MM-dd): an older price is
  * shown, and is no price of now. `store` is the receipt's merchant text as written.
  */
@@ -346,16 +348,17 @@ export function productPrices(i: AnalyticsInput, productKey: string, oldest = ''
   const shops = [...byStore].map(([store, mine]): ShopPrice => {
     const own = unit && mine.some((r) => measure(r) === unit) ? unit : mainUnit(mine);
     const price = (rs: Row[]) => (own ? unitPrice(rs).cents! : Math.round(rs.reduce((a, r) => a + r.cents, 0) / rs.length));
-    let latestDate = '';
     const cycles = new Map<number, Row[]>();
     for (const r of mine) {
       if (measure(r) !== own) continue;
-      if (r.date > latestDate) latestDate = r.date;
       const c = cycles.get(r.cycleIdx);
       if (c) c.push(r);
       else cycles.set(r.cycleIdx, [r]);
     }
-    const last = mine.filter((r) => r.date === latestDate && measure(r) === own);
+    // A line the discount made free was paid nothing for, and still says what the shop asks.
+    const asked = rows.filter((r) => r.store === store && r.full! > 0 && measure(r) === own).map((r) => ({ ...r, cents: r.full! }));
+    const latestDate = asked.reduce((a, r) => (r.date > a ? r.date : a), '');
+    const last = asked.filter((r) => r.date === latestDate);
     return { store, unit: own, latestUnitCents: price(last), latestDate, buys: new Set(mine.map((r) => r.receiptId)).size, series: [...cycles].sort(([a], [b]) => a - b).map(([cycleIdx, rs]) => ({ cycleIdx, unitCents: price(rs) })) };
   }).sort((a, b) => b.buys - a.buys || a.store.localeCompare(b.store));
   let cheapest: ShopPrice | null = null;

@@ -145,7 +145,7 @@ export async function loadAnalyticsInputFor(db: Db, list: Cycle[]): Promise<Anal
     if (!categoryKey) continue; // unlinked and unclassified: nothing says where it belongs
     items.push({
       cycleIdx, date, store: store || null, categoryKey, subcategoryId: subcategoryId ?? 0, subcategoryName: sub?.name ?? UNSORTED, discretionary: sub?.discretionary ?? false,
-      productId, productName: productId != null ? productNames.get(productId)?.c ?? null : null, productNameEn: productId != null ? productNames.get(productId)?.en ?? null : null, productNameAr: productId != null ? productNames.get(productId)?.ar ?? null : null, lineTotalCents: paidCents(checkKindOf(source), lineTotalCents, discountCents), quantityNorm, unitNorm: (unitNorm as 'kg' | 'l' | 'pc' | null) ?? null, receiptId, transactionId,
+      productId, productName: productId != null ? productNames.get(productId)?.c ?? null : null, productNameEn: productId != null ? productNames.get(productId)?.en ?? null : null, productNameAr: productId != null ? productNames.get(productId)?.ar ?? null : null, lineTotalCents: paidCents(checkKindOf(source), lineTotalCents, discountCents), fullCents: lineTotalCents, quantityNorm, unitNorm: (unitNorm as 'kg' | 'l' | 'pc' | null) ?? null, receiptId, transactionId,
     });
   }
   return { cycles, current: cycles.length - 1, transactions, items };
