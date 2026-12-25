@@ -96,7 +96,7 @@ test('a second tap while a check runs starts nothing', async () => {
 });
 
 test('a check that could not ask everything says how many are left', async () => {
-  const many = Array.from({ length: 31 }, (_, i) => `Item ${i}`);
+  const many = ['Melk', ...Array.from({ length: 30 }, (_, i) => `Item ${i}`)];
   const { list } = await fixture(many);
   const r = await mount(list);
   await act(async () => { r.result.current.check.start(); });

@@ -92,10 +92,10 @@ test('a wrong tap can be put right later: "Change" makes it a question again, fo
   const { db, list, r, tap, kept } = await sheet();
   const best = async () => (await readListChecks(db, [list])).get(list)!.best?.store ?? null;
   await tap('This is it');
-  expect([await best(), r.queryByText('Is this it?')]).toEqual(['lidl', null]);
+  expect([await best(), r.queryAllByText('Is this it?').length]).toEqual(['lidl', 0]);
   useOverlay.setState({ toast: null }); // long after its Undo is gone
   await tap('Change');
-  expect([await kept('pak'), await best(), r.queryByText(/your answer/), r.getAllByText('This is it').length]).toEqual([null, null, null, 3]);
+  expect([await kept('pak'), await best(), r.queryAllByText(/· your answer/).length, r.getAllByText('This is it').length]).toEqual([null, null, 0, 3]);
   await tap('Not this');
   expect(await kept('pak')).toEqual(['drop', true]);
 });
@@ -111,7 +111,10 @@ test('a product whose size nobody can read is only asked "Not this" where the sh
 
 test('at large text the two answers stand under each other, each in a button as wide as the sheet (review, Minor 6)', async () => {
   const direction = async () => { const { r } = await sheet(); const d = StyleSheet.flatten(r.getAllByTestId('answer-row')[0].props.style).flexDirection; await r.unmount(); return d; };
-  expect(await direction()).toBe('row');
-  const spy = jest.spyOn(PixelRatio, 'getFontScale').mockReturnValue(2);
-  try { expect(await direction()).toBe('column'); } finally { spy.mockRestore(); }
+  const spy = jest.spyOn(PixelRatio, 'getFontScale').mockReturnValue(1);
+  try {
+    expect(await direction()).toBe('row');
+    spy.mockReturnValue(2);
+    expect(await direction()).toBe('column');
+  } finally { spy.mockRestore(); }
 });

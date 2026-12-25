@@ -19,9 +19,10 @@ test('the words under the total never push the name away: they take 45 % at the 
   useSession.setState({ lang: 'nl' });
   const v = { ...view('Maandelijks Sep'), plannedCents: null, best: { cents: 7240, words: 'goedkoopst gevonden, geschat', shop: 'Albert Heijn' } };
   const styles = async () => { const r = await render(withSafeArea(<ListCard v={v} onOpen={jest.fn()} />)); const of = (id: string) => StyleSheet.flatten(r.getByTestId(id).props.style); const seen = [of('list-head'), of('list-text'), of('list-total')]; expect(r.getByText('goedkoopst gevonden, geschat').props.numberOfLines).toBeUndefined(); await r.unmount(); return seen; };
+  const spy = jest.spyOn(PixelRatio, 'getFontScale').mockReturnValue(1); // React Native's own mock says 2
   const [head, text, total] = await styles();
   expect([head.flexWrap, text.flexBasis, text.flexShrink, total.maxWidth, total.flexShrink]).toEqual(['wrap', 88, 1, '45%', 1]);
-  const spy = jest.spyOn(PixelRatio, 'getFontScale').mockReturnValue(2);
+  spy.mockReturnValue(2);
   try { expect((await styles())[1].flexBasis).toBe(176); } finally { spy.mockRestore(); } // 40 for the tile, 176, and up to 45 % of 340: more than a line holds
 });
 

@@ -383,7 +383,7 @@ test('how far off the claims are, on many lists', async () => {
   }).join('\n'));
   console.log(`S-61 on ${MANY} lists: a cheapest shop for ${of('item').length} of the ${twoPrices} items with a price at two shops, ${percent(of('item').length, twoPrices)}`);
   console.log(`on ${MANY} lists, a shop that misses something taken as a rival: ${JSON.stringify(strict)}`);
-  // ceilings a little above what was measured: 7,5, 2,4 and 1,8 %
+  // ceilings a little above what was measured: 7,5, 3,6, 1,8 and 2,3 %, and floors under 10,7 % of the lists and 44 % of the items
   const wrong = (what: Claim['what']) => off(of(what), WRONG).length / of(what).length;
-  expect([of('badge').length > 200, wrong('badge') <= 0.09, wrong('split') <= 0.04, wrong('saves') <= 0.03, wrong('item') <= 0.09]).toEqual([true, true, true, true, true]);
+  expect([of('badge').length > 200, wrong('badge') <= 0.09, wrong('split') <= 0.04, wrong('saves') <= 0.03, wrong('item') <= 0.03, of('item').length / twoPrices >= 0.4]).toEqual([true, true, true, true, true, true]);
 }, 180_000);

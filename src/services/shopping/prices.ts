@@ -156,7 +156,9 @@ export function buildPriceModel(items: { id: number; qty: number; unit?: Quote['
     const lines = shops.flatMap((s) => (s.price ? [s.price.line] : [])).sort(cheapestFirst), priced = new Set(lines.map((l) => l.store));
     const spare = (q: Quote) => q.kind === 'receipt' && priced.has(q.store); // another size of an old receipt, at a shop that has a price
     const found = [...verdicts.filter((j) => j.verdict === 'alternative' && !spare(j.quote)).map((j) => j.quote), ...notPicked];
-    return { id, shops, lines, best: lines[0] ?? null, asks, answered, alternatives: found.filter((q) => !said.has(q)), /** The shops that have another product for it. */ others: new Set(found.map((q) => q.store)) };
+    // Nobody knows how much of an item in kilos or litres a pack without a size holds. The list takes it for half to twice the usual one (S-35), but since any size is compared there (S-50) one item is not called the cheapest on that.
+    const vague = shops.some((s) => s.price?.cost.anyNumber || s.doubts.some((d) => d.cost.anyNumber));
+    return { id, shops, lines, best: lines[0] ?? null, vague, asks, answered, alternatives: found.filter((q) => !said.has(q)), /** The shops that have another product for it. */ others: new Set(found.map((q) => q.store)) };
   });
   const stores = [...new Set(drafts.flatMap((d) => d.lines.map((l) => l.store)))].sort();
 
@@ -187,14 +189,14 @@ export function buildPriceModel(items: { id: number; qty: number; unit?: Quote['
 
   const out = new Map<number, ItemPrice>();
   let pricedAt: string | null = null;
-  for (const [n, { id, lines, best, alternatives, asks, answered }] of drafts.entries()) {
+  for (const [n, { id, lines, best, vague, alternatives, asks, answered }] of drafts.entries()) {
     if (best && (pricedAt === null || best.chosen.fetchedAt > pricedAt)) pricedAt = best.chosen.fetchedAt;
     const guessed = shown.guesses.get(id);
     const all = !guessed || !best ? lines : [...lines, ...[...guessed].map(([store, g]): StoreLine => ({
       store, cents: g.cents, estimated: true, limits: { low: g.low, high: g.high }, state: 'single', offerApplied: false, quotes: [],
       chosen: { store, title: wanted?.get(id)?.name ?? '', sizeNorm: null, unit: null, priceCents: g.cents, unitPriceCents: null, kind: 'file', sourceId: 'estimate', fetchedAt: best.chosen.fetchedAt },
     }))].sort(cheapestFirst);
-    const named = best !== null && o.complete !== false && !asks.some((a) => a.quote.store === best.store) && ways.every((its) => surelyCheapest(its[n], best.store));
+    const named = best !== null && o.complete !== false && !vague && !asks.some((a) => a.quote.store === best.store) && ways.every((its) => surelyCheapest(its[n], best.store));
     out.set(id, { itemId: id, lines: all, best, alternatives, asks, answered, named });
   }
   const p = plans(shown.items, usual);

@@ -263,12 +263,15 @@ test('through the whole model: the best shop is the cheapest at the till and for
       const rivals = c.stores.filter((s) => s !== at && (others.some((l) => l.store === s) || (!line(it.id, s) && waiting('till', it, s) < Infinity)));
       const least = (by: typeof all, way: Way, s: string) => (line(it.id, s) ? by[way].get(it.id)!.get(s)!.low : waiting(way, it, s));
       const round = (way: Way) => (way === 'unit' ? 4 : 1) + 1e-6;
+      /** An item in kilos or litres, and nobody knows how much a pack holds. */
+      const vague = (q: Quote) => byQuantity(it) && p.counts(q) && p.cost(q, 'till').low < p.cost(q, 'till').high;
       if (x.named) {
         seen.items++;
         if (new Set(real(it.id).map((l) => l.chosen.sizeNorm)).size > 1) seen.itemsBySize++;
         if (x.best!.chosen.sizeNorm == null) seen.itemsWithoutSize++;
         if (byQuantity(it)) seen.itemsByWeight++;
         if (rivals.some((s) => rows.some((j) => j.verdict === 'alternative' && j.quote.store === s && p.counts(j.quote)))) seen.itemsBesidePerhaps++;
+        if (real(it.id).some((l) => vague(l.chosen))) fail(`${at} is the cheapest found for ${it.id}, and nobody knows how much of it a pack holds`);
         if (!others.length) fail(`${at} is the cheapest found for ${it.id} beside nothing`);
         if (x.asks.some((a) => a.quote.store === at)) fail(`${at} is the cheapest found for ${it.id} beside its own question`);
         for (const s of rivals) {
@@ -280,7 +283,7 @@ test('through the whole model: the best shop is the cheapest at the till and for
         seen.itemsWithheld++;
         // and it is not withheld without a reason
         const strictly = Object.fromEntries(WAYS.map((w) => [w, new Map([[it.id, bounds(c, it, p, x.lines, w, -1)]])])) as typeof all;
-        if (rows.some((j) => j.verdict === 'alternative' && j.quote.store === at) || !WAYS.every((way) => rivals.every((s) => strictly[way].get(it.id)!.get(at)!.high + round(way) < least(strictly, way, s)))) continue;
+        if (rows.some((j) => j.verdict !== 'drop' && vague(j.quote)) || rows.some((j) => j.verdict === 'alternative' && j.quote.store === at) || !WAYS.every((way) => rivals.every((s) => strictly[way].get(it.id)!.get(at)!.high + round(way) < least(strictly, way, s)))) continue;
         fail(`${at} is the cheapest for ${it.id} whatever is not known, and is not named`);
       }
       if (x.named && WAYS.every((way) => rivals.every((s) => all[way].get(it.id)!.get(at)!.high + round(way) < least(all, way, s)))) seen.clearItems++;

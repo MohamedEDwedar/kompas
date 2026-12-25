@@ -482,6 +482,11 @@ describe('the cheapest shop found for one item (S-61)', () => {
     expect([named([sizeless('a', 399), big]), named([sizeless('a', 224), big]), named([kg('a', 400, 0.5), sizeless('b', 700)])]).toEqual([null, 'a', null]);
     expect(named([sizeless('a', 100), sizeless('b', 449)])).toBe('a'); // 2,00 at the most against 2,24 at the least
   });
+  test('for kilos or litres nobody can say how much a pack without a size gives: then no shop is named, however cheap it looks', () => {
+    // 4,5 l of cola: "COLA" for 0,72 on a receipt is a bottle of half a litre, and three of 1,5 l cost 4,89
+    const cola = [sizeless('a', 72), at('b', 163, { sizeNorm: 1.5, unit: 'l' })], o: Options = { unit: ['l'], qty: [4.5] };
+    expect([named(cola, o), named([at('a', 72, { sizeNorm: 1.5, unit: 'l' }), cola[1]], o), named([...cola.slice(1), at('c', 150, { sizeNorm: 1.5, unit: 'l' }), sizeless('a', 900)], o)]).toEqual([null, 'a', null]);
+  });
   test('nor when another shop has a cheaper pack that only the price file knows; an older price of the same pack is no doubt', () => {
     const rows = (j: Judged) => [kg('a', 400, 0.5), big, j];
     expect([named(rows(file(kg('b', 350, 0.5)))), named(rows(file(kg('b', 350, 0.5), 'x')))]).toEqual([null, 'a']);
