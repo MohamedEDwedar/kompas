@@ -41,15 +41,20 @@ export async function readVerdicts(db: Db, wanted: Map<number, Wanted>, found: M
 export async function judgeEquivalence(db: Db, wanted: Map<number, Wanted>, found: Map<number, Quote[]>, deps: { fetch?: typeof fetch } = {}): Promise<Map<number, Judged[]>> {
   const out = new Map<number, Judged[]>();
   const kept = await known(db, wanted, found);
-  const asked: { w: Wanted; quote: Quote; slot: Judged[]; at: number }[] = [];
+  const asked: { w: Wanted; quote: Quote; slot: Judged[]; at: number; nth: number }[] = [];
+  const nthOf = new Map<string, number>();
+  /** The how-manieth question this is about one product at one shop's source, from 0. */
+  const nth = (id: number, q: Quote) => { const k = `${id}|${q.store}|${q.sourceId}`; const n = nthOf.get(k) ?? 0; nthOf.set(k, n + 1); return n; };
   for (const [id, quotes] of found) {
     const w = wanted.get(id);
     if (!w) continue;
     const list: Judged[] = quotes.map((q) => { const v = kept.get(keyOf(w, q)); return v && !exact(w, q) ? { quote: q, verdict: v, yes: null } : ruled(q, w); });
     out.set(id, list);
-    quotes.forEach((q, at) => { if (!exact(w, q) && !kept.has(keyOf(w, q))) asked.push({ w, quote: q, slot: list, at }); });
+    quotes.forEach((q, at) => { if (!exact(w, q) && !kept.has(keyOf(w, q))) asked.push({ w, quote: q, slot: list, at, nth: nth(id, q) }); });
   }
-  const pairs = asked.slice(0, MAX_EQUIVALENCE_PAIRS); // the surplus keeps its rule verdict
+  // The first quote of every product, shop and source, then every second one, and so on: asked product by product, a list of 12 had its
+  // questions used up by the first three or four products, and the rest had no counted price. The surplus keeps its rule verdict.
+  const pairs = asked.sort((a, b) => a.nth - b.nth).slice(0, MAX_EQUIVALENCE_PAIRS);
   if (!pairs.length || (await engineFor(db, PRODUCT_EQUIVALENCE_TASK)) !== 'classifier') return out;
 
   const side = (name: string, unit: string | null, size: number | null) => ({ name, unit, size });

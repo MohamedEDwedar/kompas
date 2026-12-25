@@ -260,6 +260,8 @@ Per-store notes follow. AH, Lidl and Jumbo were recorded live on 4 Oct 2026 and 
   available now") and the others still count.
 - **Equivalence**: each found product is judged against the wanted item by the classifier (`productEquivalence`, one batched request;
   act from 0.90, a middle band is shown as "alternative?" and not counted; without a key only the same normalised name and size count).
+  At most 120 questions a check: the first quote of every product, shop and source first, then every second one, so a long list gets a
+  price for every product and not only for its first few.
   Verdicts persist in `price_verdicts`. Calibration and thresholds: `docs/classifier.md` ("Calibration: listWord and equivalence").
 - **Offers** (`src/engine/offers.ts`): kinds `percent`, `x_for_y`, `nth_half`, `n_plus_m`, `fixed_price`, and `unknown` (shown, never
   counted). An offer never raises a price; one that ends before the shopping day is ignored; `nth_half` rounds the discount down.
