@@ -9,8 +9,10 @@ import { deleteSetting, getSetting, setSetting } from './settings';
 // on this phone, are in no record, and go with the household (`share.%`).
 // `share.settle.payer.<member id>`: the accounts a member paid from, each confirmed by the owner. `share.settle.no.<transaction id>`: a row that settles
 // nothing; it keeps the row's day, amount and account too, so that the same row read again after "Reset transactions" is still refused.
+// `share.settle.keep.<income|commitment>:<merchant key>`: a member's payment that is in the plan as income or as a fixed cost, and that the owner keeps there.
 const PAYER = 'share.settle.payer.';
 const REFUSED = 'share.settle.no.';
+const KEEP = 'share.settle.keep.';
 const PAYMENT_REQUEST = /tikkie|betaalverzoek|payment request/i;
 /** The settings under a prefix that ends in a dot, by the primary key. */
 const under = (alias: 'n' | 'x', prefix: string): SQL => sql`${sql.raw(alias)}.key >= ${prefix} and ${sql.raw(alias)}.key < ${prefix.slice(0, -1) + '/'}`;
@@ -26,11 +28,13 @@ export interface SettleCredit {
   name: string | null;
   /** The members whose account this is, as the owner confirmed earlier. */
   payers: string[];
+  /** It is in the plan as income: the owner is asked, whatever is known of the account. */
+  ofIncome?: boolean;
 }
 
-// Claimed by nothing: no receipt, fixed cost, income, purchase (a shared debit is one, by itself or through its receipt) or settle-up, no transfer between own accounts,
+// Claimed by nothing: no receipt, fixed cost, purchase (a shared debit is one, by itself or through its receipt) or settle-up, no transfer between own accounts,
 // and not refused by the owner.
-const FREE = sql`t.receipt_id is null and t.commitment_id is null and t.income_source_id is null
+const UNCLAIMED = sql`t.receipt_id is null and t.commitment_id is null
       and not exists (select 1 from receipts r where r.transaction_id = t.id)
       and not exists (select 1 from purchases p where p.transaction_id = t.id)
       and not exists (select 1 from share_settlements y where y.transaction_id = t.id)
@@ -38,6 +42,11 @@ const FREE = sql`t.receipt_id is null and t.commitment_id is null and t.income_s
       and not exists (select 1 from settings n where ${under('n', REFUSED)} and (n.key = ${REFUSED} || t.id
         or (json_extract(n.value, '$.day') = t.booking_date and json_extract(n.value, '$.cents') = t.amount_cents and json_extract(n.value, '$.iban') is t.counterparty_iban
           and not exists (select 1 from transactions g where g.id = cast(substr(n.key, ${REFUSED.length + 1}) as integer)))))`;
+const FREE = sql`${UNCLAIMED} and t.income_source_id is null`;
+// What a member sends every month was often found as income before there was a household. Then nothing would ever ask whose it is, so such a credit is offered too:
+// from an account, not the main income, and not one the owner keeps. A firm's is left out below.
+const ASKED = sql`${UNCLAIMED} and (t.income_source_id is null or (t.merchant_key like 'iban:%' and exists (select 1 from income_sources i where i.id = t.income_source_id and i.is_primary = 0)
+      and not exists (select 1 from settings z where z.key = ${`${KEEP}income:`} || t.merchant_key)))`;
 // A debit that can be a payment to another member: from the bank, no cash and no instalment.
 const PAYMENT = sql`t.source <> 'manual' and not exists (select 1 from liability_payments l where l.transaction_id = t.id)
       and coalesce((select k.key from categories k where k.id = t.category_id), '') not in (${CATEGORY_KEY.cash}, ${CATEGORY_KEY.outstanding})`;
@@ -47,9 +56,10 @@ const PAYERS = sql`(select group_concat(substr(x.key, ${PAYER.length + 1})) from
 const payersOf = (v: string | null): string[] => (v ? [...new Set(v.split(','))] : []);
 
 async function credits(db: Db, which: SQL): Promise<SettleCredit[]> {
-  const rows = (await db.values<[number, string, number, string | null, string | null]>(sql`select t.id, t.booking_date, t.amount_cents, t.counterparty_name, ${PAYERS}
-    from transactions t where ${which} and t.amount_cents > 0 and ${FREE} order by t.booking_date, t.id`)) as unknown as [number, string, number, string | null, string | null][];
-  return rows.map(([id, bookingDate, amountCents, name, payers]) => ({ id, bookingDate, amountCents, name, payers: payersOf(payers) }));
+  const rows = (await db.values<[number, string, number, string | null, string | null, number]>(sql`select t.id, t.booking_date, t.amount_cents, t.counterparty_name, ${PAYERS}, t.income_source_id is not null
+    from transactions t where ${which} and t.amount_cents > 0 and ${ASKED} order by t.booking_date, t.id`)) as unknown as [number, string, number, string | null, string | null, number][];
+  return rows.filter((r) => !r[5] || !isBusinessName(r[3] ?? ''))
+    .map(([id, bookingDate, amountCents, name, payers, ofIncome]) => ({ id, bookingDate, amountCents, name, payers: payersOf(payers), ...(ofIncome && { ofIncome: true }) }));
 }
 /** Money in, booked in [from, to], that no other thing stands for: the oldest first. */
 export const listSettleCredits = (db: Db, from: string, to: string): Promise<SettleCredit[]> => credits(db, sql`t.booking_date >= ${from} and t.booking_date <= ${to}`);
@@ -118,6 +128,50 @@ export async function forgetPayer(db: Db, memberId: string, transactionId: numbe
   if (left.length) await setSetting(db, PAYER + memberId, left); else await deleteSetting(db, PAYER + memberId);
 }
 
-/** 3b, point 5: not built yet. */
-export interface PlannedPayment { kind: 'income' | 'commitment'; id: number; label: string; amountCents: number; cadence: string; members: { id: string; name: string }[] }
-export const paymentsInPlan = async (_db: Db): Promise<PlannedPayment[]> => [];
+// ---- A member's payment and the plan (3b, point 5) ------------------------------------------------------
+
+export type PlanKind = 'income' | 'commitment';
+const memberKeys = (kind: PlanKind): SQL => sql`(select 'iban:' || json_extract(j.value, '$.iban') from settings x, json_each(x.value) j
+      where ${under('x', PAYER)} and not exists (select 1 from settings z where z.key = ${`${KEEP}${kind}:iban:`} || json_extract(j.value, '$.iban')))`;
+/**
+ * A condition on `transactions`: no payment between members. What stands for a settle-up, and what comes from or goes to an account the owner confirmed as a
+ * member's, is no income and no fixed cost, however regular it is; detection does not look at it. What the owner keeps in the plan stays what it is there.
+ */
+export const NOT_BETWEEN_MEMBERS: SQL = sql`(transactions.id not in (select transaction_id from share_settlements where transaction_id is not null)
+      and not (transactions.amount_cents > 0 and transactions.merchant_key in ${memberKeys('income')}) and not (transactions.amount_cents < 0 and transactions.merchant_key in ${memberKeys('commitment')}))`;
+
+/** A payment between members that is in the plan as income or as a fixed cost: it counts there, and in the balance too. `members`: whose it is; two can share an account. */
+export interface PlannedPayment { kind: PlanKind; id: number; label: string; amountCents: number; cadence: string; members: { id: string; name: string }[] }
+
+/**
+ * The ones the app can tell: from or to an account that the owner confirmed as a member's, or a row of the plan that fits a settle-up which still looks for its bank
+ * row (of its amount and in its days, by account and not of a firm). The owner answers with settlesUp or keepInPlan (sharing/settleUp.ts). One statement.
+ */
+export async function paymentsInPlan(db: Db): Promise<PlannedPayment[]> {
+  type Found = [kind: PlanKind, id: number, label: string, cents: number, cadence: string, memberId: string, name: string, payee: string | null];
+  const [me, member] = [sql`(select my_member_id from share_household limit 1)`, sql`substr(x.key, ${PAYER.length + 1})`];
+  const kept = (kind: PlanKind) => sql`not exists (select 1 from settings z where z.key = ${`${KEEP}${kind}:`} || i.merchant_key)`;
+  const known = (kind: PlanKind, table: SQL) => sql`select ${kind}, i.id, i.label, i.amount_cents, i.cadence, ${member}, m.name, null from settings x, json_each(x.value) j
+      join ${table} i on i.merchant_key = 'iban:' || json_extract(j.value, '$.iban') join share_members m on m.id = ${member} where ${under('x', PAYER)} and i.active = 1 and ${kept(kind)}`;
+  const fits = (kind: PlanKind, table: SQL, link: SQL, mine: SQL, other: SQL, cents: SQL, before: number, after: number) => sql`select ${kind}, i.id, i.label, i.amount_cents, i.cadence, ${other}, m.name, t.counterparty_name
+      from share_settlements s cross join transactions t cross join ${table} i on i.id = ${link} join share_members m on m.id = ${other}
+      where ${mine} = ${me} and s.transaction_id is null and t.booking_date >= date(s.day, ${`-${before} days`}) and t.booking_date <= date(s.day, ${`+${after} days`}) and t.amount_cents = ${cents}
+        and t.merchant_key like 'iban:%' and t.merchant_key = i.merchant_key and i.active = 1 and ${kept(kind)}`;
+  const rows = (await db.values<Found>(sql`${known('income', sql`income_sources`)} union ${known('commitment', sql`commitments`)}
+    union ${fits('income', sql`income_sources`, sql`t.income_source_id`, sql`s.to_id`, sql`s.from_id`, sql`s.amount_cents`, 3, 3)}
+    union ${fits('commitment', sql`commitments`, sql`t.commitment_id`, sql`s.from_id`, sql`s.to_id`, sql`-s.amount_cents`, 4, 1)} order by 1, 2, 7`)) as unknown as Found[];
+  const out: PlannedPayment[] = [];
+  for (const [kind, id, label, cents, cadence, memberId, name, payee] of rows) {
+    if (isBusinessName(payee ?? '')) continue;
+    let p = out.find((x) => x.kind === kind && x.id === Number(id));
+    if (!p) out.push((p = { kind, id: Number(id), label, amountCents: Number(cents), cadence, members: [] }));
+    if (!p.members.some((m) => m.id === memberId)) p.members.push({ id: memberId, name });
+  }
+  return out;
+}
+
+/** The owner keeps it in the plan as what it is there: it is not asked again, and detection goes on with it. */
+export async function keepPlanned(db: Db, kind: PlanKind, id: number): Promise<void> {
+  const [r] = (await db.values<[string | null]>(sql`select merchant_key from ${kind === 'income' ? sql`income_sources` : sql`commitments`} where id = ${id}`)) as unknown as [string | null][];
+  if (r?.[0]) await setSetting(db, `${KEEP}${kind}:${r[0]}`, true);
+}

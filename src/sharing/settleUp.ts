@@ -1,7 +1,8 @@
 import { eq } from 'drizzle-orm';
 import type { Db } from '@/data/db';
-import { forgetPayer, knownPayers, listSettleCredits, paidPairs, receivedPairs, refuseSettleRow, setSettleRow, type SettlePair } from '@/data/repos/settleRows';
-import { followCategories, insertSettlement } from '@/data/repos/split';
+import { deleteCommitment, deleteIncomeSource } from '@/data/repos/planWrite';
+import { forgetPayer, keepPlanned, knownPayers, listSettleCredits, paidPairs, paymentsInPlan, receivedPairs, refuseSettleRow, setSettleRow, type PlannedPayment, type SettlePair } from '@/data/repos/settleRows';
+import { endExpiredSplits, followCategories, insertSettlement } from '@/data/repos/split';
 import { shareMembers, shareSettlements } from '@/data/schema';
 import { addDays, amsterdamDay } from '@/lib/dateMath';
 import { MATCH_WINDOW_DAYS } from '@/match/receipt';
@@ -20,11 +21,12 @@ const RECORDS_BY_ITSELF = false;
 
 /**
  * After a sync, an import and an opened file: finds the credit of each settle-up received here, records what came in from a known account, and
- * finds my own debit of each settle-up I paid. Idempotent. One select without a household.
+ * finds my own debit of each settle-up I paid. A shared cost of mine that has run out stops being shared. Idempotent. One select without a household.
  */
 export const settleStep = (db: Db, now: Date, byItself = RECORDS_BY_ITSELF): Promise<{ linked: number }> => withShareLock(async () => {
   const h = await getHousehold(db);
   if (!h) return { linked: 0 };
+  await endExpiredSplits(db, now);
   await followCategories(db, now); // what the app filed since: counted as waiting, not only found when a file is made
   let linked = await matchReceived(db, h.myMemberId);
   while (byItself && (await recordKnown(db, now))) linked++; // one at a time: with three members a payment can move what another one owes
@@ -57,7 +59,7 @@ const knownSince = (entries: readonly BalanceEntry[], me: string): string =>
  */
 async function recordKnown(db: Db, now: Date): Promise<boolean> {
   const today = amsterdamDay(now), from = addDays(today, -LOOK_BACK_DAYS);
-  const credits = (await listSettleCredits(db, from, today)).filter((c) => c.payers.length === 1);
+  const credits = (await listSettleCredits(db, from, today)).filter((c) => c.payers.length === 1 && !c.ofIncome);
   if (!credits.length) return false;
   const i = await balanceInput(db, now);
   if (!i) return false;
@@ -91,6 +93,19 @@ async function matchPaid(db: Db, me: string): Promise<number> {
   }
   return taken.size;
 }
+
+/**
+ * "It settles up": a payment between members leaves the plan (paymentsInPlan), and detection never brings it back. Its bank rows are free then: one that a settle-up
+ * stands for is found at once, and a credit is offered like any other. False when it is not such a payment.
+ */
+export async function settlesUp(db: Db, p: Pick<PlannedPayment, 'kind' | 'id'>, now: Date): Promise<boolean> {
+  if (!(await paymentsInPlan(db)).some((x) => x.kind === p.kind && x.id === p.id)) return false;
+  await (p.kind === 'income' ? deleteIncomeSource(db, p.id) : deleteCommitment(db, p.id));
+  await settleStep(db, now);
+  return true;
+}
+/** "Keep": it is income, or a fixed cost, and stays that. Not asked again. */
+export const keepInPlan = (db: Db, p: Pick<PlannedPayment, 'kind' | 'id'>): Promise<void> => keepPlanned(db, p.kind, p.id);
 
 const settleOf = async (db: Db, shareId: string) => (await db.select().from(shareSettlements).where(eq(shareSettlements.shareId, shareId)))[0];
 
@@ -139,7 +154,3 @@ export const linkPayment = (db: Db, shareId: string, transactionId: number): Pro
   await setSettleRow(db, p.settleId, transactionId);
   return true;
 });
-
-/** 3b, point 5: not built yet. */
-export const settlesUp = async (_db: Db, _p: { kind: 'income' | 'commitment'; id: number }, _now: Date): Promise<boolean> => false;
-export const keepInPlan = async (_db: Db, _p: { kind: 'income' | 'commitment'; id: number }): Promise<void> => {};

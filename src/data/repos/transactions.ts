@@ -7,6 +7,7 @@ import { accounts, categories, commitments, transactions } from '../schema';
 import { addDays } from '@/lib/dateMath';
 import type { MatchCandidate } from '@/match/receipt';
 import { maskIban, shortName } from './accounts';
+import { NOT_BETWEEN_MEMBERS } from './settleRows';
 import { parseAmount } from '@/lib/parseAmount';
 import type { Lang } from '@/state/session';
 
@@ -355,12 +356,13 @@ export async function listUnfinished(db: Db): Promise<number[]> {
 }
 
 // Every transaction in the shape the recurring detector reads (src/engine/recurring.ts TxLite). Own
-// transfers are left out: moving money between one's own accounts is not a fixed cost or an income.
+// transfers are left out: moving money between one's own accounts is not a fixed cost or an income, nor is what
+// the members of a household pay each other.
 export async function listTransactionsLite(db: Db): Promise<{ merchantKey: string; displayName: string; bookingDate: string; amountCents: number; categoryId: number | null }[]> {
   const rows = await db
     .select({ merchantKey: transactions.merchantKey, displayName: transactions.displayName, bookingDate: transactions.bookingDate, amountCents: transactions.amountCents, categoryId: transactions.categoryId })
     .from(transactions)
-    .where(notLike(transactions.merchantKey, 'transfer:%'))
+    .where(and(notLike(transactions.merchantKey, 'transfer:%'), NOT_BETWEEN_MEMBERS))
     // Insertion order, as the detector's proposals have always come: without it SQLite may read the rows through
     // transactions_store_totals_idx (it covers these columns) in merchant-key order.
     .orderBy(transactions.id);
@@ -384,7 +386,7 @@ export async function listTransactionsLiteFor(db: Db, ids: number[]): Promise<{ 
   const out: { merchantKey: string; displayName: string; bookingDate: string; amountCents: number; categoryId: number | null }[] = [];
   for (let i = 0; i < list.length; i += 500) {
     const rows = (await db.values<[string, string, string, number, number | null]>(sql`select merchant_key, coalesce(display_name, merchant_key), booking_date, amount_cents, category_id from transactions
-      where merchant_key in (${sql.join(list.slice(i, i + 500).map((k) => sql`${k}`), sql`, `)})`)) as unknown as [string, string, string, number, number | null][];
+      where merchant_key in (${sql.join(list.slice(i, i + 500).map((k) => sql`${k}`), sql`, `)}) and ${NOT_BETWEEN_MEMBERS}`)) as unknown as [string, string, string, number, number | null][];
     for (const [merchantKey, displayName, bookingDate, amountCents, categoryId] of rows) out.push({ merchantKey, displayName, bookingDate, amountCents, categoryId });
   }
   return out;
