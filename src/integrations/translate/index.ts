@@ -7,3 +7,6 @@ export { packTexts } from './batch';
 export { addChars, canSpend, charsThisMonth, monthKey } from './usage';
 export { forgetKey, keyRefused, maskedKey, saveKey, setKeyRefused, testKey, usableKey } from './keys';
 export { fromWire, leaks, placeholders, prepare, remask, restore, settle, toWire } from './mask';
+export { borderline, flagsOf, type Flag, type QualityInput } from './quality';
+export { agree, checkMeaning, MEANING_TASK } from './meaning';
+export { acceptPolished, polish, type PolishInput } from './polish';
