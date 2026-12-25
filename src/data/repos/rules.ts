@@ -6,6 +6,7 @@ import { alerts, categories, corrections, merchantRules, transactions } from '..
 import { getClock } from '@/lib/clock';
 import { removeNonOutstandingPayments, updateLiabilitiesFromInstalments } from './liabilities';
 import { closePayLaterQuestion } from './payLater';
+import { followCategories } from './split';
 
 // Merchant rules: one category per merchant key (phone spec §10.2). Seed and LLM rules never replace a rule
 // the owner set by hand; a manual rule replaces anything.
@@ -74,6 +75,7 @@ export async function changeCategory(db: Db, i: { txId: number; categoryId: numb
     await removeNonOutstandingPayments(db, getClock()());
     if (keyed) await closePayLaterQuestion(db, tx.merchantKey, 'no', getClock()());
   }
+  await followCategories(db, getClock()()); // a shared payment: the household gets its new category (R-2)
   return { applied };
 }
 

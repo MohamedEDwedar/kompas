@@ -1,7 +1,7 @@
 import { eq } from 'drizzle-orm';
 import type { Db } from '@/data/db';
 import { confirmPayer, forgetPayer, listSettleCredits, paidPairs, receivedPairs, refuseSettleRow, setSettleRow } from '@/data/repos/settleRows';
-import { insertSettlement } from '@/data/repos/split';
+import { followCategories, insertSettlement } from '@/data/repos/split';
 import { shareMembers, shareSettlements } from '@/data/schema';
 import { addDays, amsterdamDay } from '@/lib/dateMath';
 import { MATCH_WINDOW_DAYS } from '@/match/receipt';
@@ -22,6 +22,7 @@ import { withShareLock } from './sync';
 export const settleStep = (db: Db, now: Date): Promise<{ linked: number }> => withShareLock(async () => {
   const h = await getHousehold(db);
   if (!h) return { linked: 0 };
+  await followCategories(db, now); // what the app filed since: counted as waiting, not only found when a file is made
   let linked = await matchReceived(db, h.myMemberId);
   while (await recordKnown(db, now)) linked++; // one at a time: with three members a payment can move what another one owes
   return { linked: linked + (await matchPaid(db, h.myMemberId)) };

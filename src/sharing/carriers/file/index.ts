@@ -2,6 +2,7 @@ import { eq, inArray } from 'drizzle-orm';
 import { getDb, type Db } from '@/data/db';
 import { log } from '@/lib/log';
 import { fileReader, fileSharer, fileWriter } from '@/platform/registry';
+import { followCategories } from '@/data/repos/split';
 import { shareHousehold, shareInboxSeen, shareMembers, shareOutbox } from '@/data/schema';
 import config from '../../../../config/sharing.json';
 import { backfillStep } from '../../backfill';
@@ -41,7 +42,10 @@ export async function exportChanges(db: Db, now: Date, send: (uri: string) => Pr
   const key = h ? (await loadKeys(db)).get(h.keyGen) : null;
   const queued = await queuedFrames(db, now);
   if (!(h && key) && !queued.length) return null;
-  if (h && key) await backfillStep(db, now, Number.MAX_SAFE_INTEGER); // an export is user-initiated: everything switched on goes
+  if (h && key) {
+    await withShareLock(() => followCategories(db, now));
+    await backfillStep(db, now, Number.MAX_SAFE_INTEGER); // an export is user-initiated: everything switched on goes
+  }
   const batches: Uint8Array[] = [];
   let pending: string[] = [];
   if (h && key) {
