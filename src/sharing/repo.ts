@@ -86,7 +86,7 @@ export async function noteRemovedItem(db: Db, itemId: number): Promise<void> {
     .innerJoin(shoppingLists, eq(shoppingLists.id, shoppingItems.listId))
     .innerJoin(shareLinks, and(eq(shareLinks.entityType, 'listItem'), eq(shareLinks.localId, shoppingItems.id), isNull(shareLinks.deletedHlc)))
     .innerJoin(shareFields, and(eq(shareFields.shareId, shareLinks.shareId), eq(shareFields.field, '_created')))
-    .where(eq(shoppingItems.id, itemId));
+    .where(and(eq(shoppingItems.id, itemId), eq(shoppingItems.private, 0))); // one that is Private itself sends nothing, not that it went either
   if (!r || (!r.private && (await sharedTypes(db)).has('list'))) return; // shared: its tombstone goes now
   await setSetting(db, REMOVED + r.listId, [...((await getSetting<RemovedItem[]>(db, REMOVED + r.listId)) ?? []), [itemId, r.shareId]]);
 }

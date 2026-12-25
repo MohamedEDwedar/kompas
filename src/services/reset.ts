@@ -4,7 +4,7 @@ import { listBankConnections } from '@/data/repos/banks';
 import { listMailAccounts } from '@/data/repos/mail';
 import { afterLiabilityChange } from '@/data/repos/liabilityLedger';
 import { keepBankRow } from '@/data/repos/purchases';
-import { endCommitmentSplits } from '@/data/repos/split';
+import { endCommitmentSplits, endWaitingSplits } from '@/data/repos/split';
 import { getClock } from '@/lib/clock';
 import { disconnect } from '@/integrations/bank/connect';
 import { clearCredentials } from '@/integrations/bank/credentials';
@@ -119,6 +119,7 @@ const FORGET_REFUNDS = sql`delete from alerts where kind in ('refund_received', 
 async function resetReceipts(db: Db) {
   await forgetReceiptSources(db);
   const photos = ((await db.values<[string]>(sql`select image_path from receipts where image_path is not null`)) as [string][]).map((r) => r[0]);
+  await endWaitingSplits(db, sql`1`, getClock()());
   await keepBankRow(db, sql`1`); // first: a purchase that was shared on its receipt stays shared on its debit
   await run(db, [
     sql`update shopping_items set receipt_item_id = null, paid_cents = null`,
@@ -140,6 +141,7 @@ async function resetReceipts(db: Db) {
 /** The mailboxes (their tokens and seen messages), the senders, and the orders and to-dos read from mail. */
 async function resetMail(db: Db) {
   for (const a of await listMailAccounts(db)) await disconnectMailbox(db, a.id);
+  await endWaitingSplits(db, sql`r.source = 'mail'`, getClock()());
   await keepBankRow(db, sql`r.source = 'mail'`);
   await run(db, [
     sql`delete from tasks`,
