@@ -177,7 +177,9 @@ export function ListDetail({ id, priceSources }: { id: string; priceSources?: Pr
   useEffect(() => { if (notFound) router.replace('/shopping' as Href); }, [notFound, router]);
   // A check that could not ask anyone and has no old prices to show: the screen stays as it was, so say why.
   const wasRunning = useRef(false);
-  const offlineEmpty = !!pr.check?.offline && !pr.model;
+  const model = pr.model;
+  const hasPrices = !!model && [...model.items.values()].some((x) => x.best);
+  const offlineEmpty = !!pr.check?.offline && !hasPrices;
   useEffect(() => {
     if (wasRunning.current && !check.running && offlineEmpty) showToast(t('no-connection-try-again', lang));
     wasRunning.current = check.running;
@@ -188,8 +190,6 @@ export function ListDetail({ id, priceSources }: { id: string; priceSources?: Pr
   const shopped = !closed && paidCents != null && plannedCents != null && !!items && items.every((i) => i.plannedCents == null || i.checked);
   const mode: Mode = closed ? 'closed' : shopped ? 'shopped' : 'open';
   const grouped = !!items && items.some((i) => i.plannedStore != null);
-  const model = pr.model;
-  const hasPrices = !!model && [...model.items.values()].some((x) => x.best);
   const phase: Phase = mode !== 'open' ? 'open'
     : demo ? (['checking', 'prices', 'offline', 'plan'].includes(demoState ?? '') ? (demoState as Phase) : 'open')
     : check.running ? 'checking' : grouped ? 'plan' : pr.check?.offline && hasPrices ? 'offline' : hasPrices ? 'prices' : 'open';
@@ -270,7 +270,13 @@ export function ListDetail({ id, priceSources }: { id: string; priceSources?: Pr
   // A shop whose price file failed is named only when it is left without a price: its app answered for the rest.
   const missed = (pr.check?.failed ?? []).filter((f) => f.sourceId !== '');
   const priceless = (store: string) => ![...(model?.items.values() ?? [])].some((x) => x.lines.some((l) => l.store === store));
-  const failedStores = phase === 'prices' ? [...new Set(missed.filter((f) => f.kind !== 'file' || priceless(f.store)).map((f) => f.store))] : [];
+  const failedStores = phase === 'prices' || (phase === 'open' && pr.nothing) ? [...new Set(missed.filter((f) => f.kind !== 'file' || priceless(f.store)).map((f) => f.store))] : [];
+  const failedBanners = failedStores.map((store) => {
+    const file = [...(model?.items.values() ?? [])].flatMap((x) => x.lines.filter((l) => l.store === store).flatMap((l) => l.quotes)).filter((q) => q.kind === 'file').map((q) => q.fetchedAt).sort().pop();
+    return <Banner key={store} tone="tight" title={verbatim('VALUE prices are not available right now.', storeLabel(store, m.storeNames), lang)}
+      sub={file ? verbatim('Its prices come from the price file of VALUE. The other sources still count.', dayLabel(file.slice(0, 10), lang), lang) : tr('The other sources still count.', lang)}
+      actions={[{ label: tr('Try again', lang), onPress: check.start }]} />;
+  });
   const skipped = phase === 'prices' ? pr.check?.skipped ?? 0 : 0;
   const saves = (c: number | null | undefined) => (c != null && c > 0 ? `${tr('saves', lang)} ${formatCents(c, { lang })}` : undefined);
   // The teaser shows the two-store plan: it is the sheet's preselected plan and the figure the prototype's frames give (cheapest per item needs three stops).
@@ -332,7 +338,9 @@ export function ListDetail({ id, priceSources }: { id: string; priceSources?: Pr
             <ProgressBar fraction={total ? done / total : 0} />
           </Card>}
           {!empty && <View style={{ marginTop: 16 }}><Button label={tr('Check prices', lang)} variant="secondary" icon="search" onPress={check.start} /></View>}
-          {!empty && pr.nothing && <Txt style="meta" color={color['ink-2']} textStyle={{ marginTop: 12, marginHorizontal: 4 }}>{tr('Prices checked. No current price was found for this list.', lang)}</Txt>}
+          {/* A check that ended without a price: the shops that failed, or else that none was found. */}
+          {!empty && failedBanners}
+          {!empty && pr.nothing && !failedBanners.length && <Txt style="meta" color={color['ink-2']} textStyle={{ marginTop: 12, marginHorizontal: 4 }}>{tr('Prices checked. No current price was found for this list.', lang)}</Txt>}
         </>
       )}
 
@@ -349,12 +357,7 @@ export function ListDetail({ id, priceSources }: { id: string; priceSources?: Pr
         <>
           {phase === 'offline' ? (
             <Banner tone="over" title={verbatim('No connection. These prices are from VALUE.', whenLabel(model.pricedAt ?? now.toISOString(), now, lang), lang)} sub={tr('You can still tick items off. Check again when you are online.', lang)} actions={[{ label: tr('Check again', lang), onPress: check.start }]} />
-          ) : failedStores.map((store) => {
-            const file = [...model.items.values()].flatMap((x) => x.lines.filter((l) => l.store === store).flatMap((l) => l.quotes)).filter((q) => q.kind === 'file').map((q) => q.fetchedAt).sort().pop();
-            return <Banner key={store} tone="tight" title={verbatim('VALUE prices are not available right now.', storeLabel(store, m.storeNames), lang)}
-              sub={file ? verbatim('Its prices come from the price file of VALUE. The other sources still count.', dayLabel(file.slice(0, 10), lang), lang) : tr('The other sources still count.', lang)}
-              actions={[{ label: tr('Try again', lang), onPress: check.start }]} />;
-          })}
+          ) : failedBanners}
           {best && best.priced > 0 && <PlanTeaser title={tr('Best plan', lang)} cents={best.totalCents} saves={saves(best.savingCents)} stores={stops.map((x) => storeLabel(x.store, m.storeNames)).join(' + ')} onPress={() => openSheet('plan', { listId: list.id })} />}
           <View style={{ marginTop: 12 }}>
             <Button label={tr('Check again', lang)} variant="secondary" icon={phase === 'offline' ? 'wifi-off' : 'search'} disabled={phase === 'offline'} onPress={check.start} />

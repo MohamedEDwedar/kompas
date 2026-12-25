@@ -7,14 +7,14 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { invalidate, qk } from './queryKeys';
 import { usualStoreCached } from './useUsualStore';
 import { getDb } from '@/data/db';
-import { getList } from '@/data/repos/shopping';
+import { getList, listItems, type ItemRow, type List } from '@/data/repos/shopping';
 import { demoCheck, demoPriceModel } from '@/data/demo/listPrices';
 import type { PlanKind } from '@/engine/plans';
 import type { PriceKind } from '@/engine/priceTypes';
 import { priceSources } from '@/integrations/prices';
 import type { PriceSource } from '@/integrations/prices/types';
 import { judgeEquivalence, readVerdicts } from '@/services/shopping/equivalence';
-import { runPriceCheck, type CheckProgress } from '@/services/shopping/priceCheck';
+import { noConnection, runPriceCheck, type CheckProgress } from '@/services/shopping/priceCheck';
 import { buildPriceModel, cachedListQuotes, choosePlan, clearPlan, type PriceModel } from '@/services/shopping/prices';
 import { getClock } from '@/lib/clock';
 import { amsterdamDay } from '@/lib/dates';
@@ -22,9 +22,10 @@ import { log, safeErr } from '@/lib/log';
 import { useSession } from '@/state/session';
 import config from '../../config/prices.json';
 
-export interface FailedSource { store: string; sourceId: string; kind: PriceKind | null }
+export interface FailedSource { store: string; sourceId: string; reason?: string; kind: PriceKind | null }
 /** What the last check of a list said (kept for the session; the verdicts are in price_verdicts). */
-export interface CheckInfo { failed: FailedSource[]; skipped: number; at: string; offline: boolean }
+export interface CheckInfo { failed: FailedSource[]; skipped: number; at: string; offline: boolean; /** The shops and products that were asked about (asksOf). */ asked?: string[] }
+const asksOf = (list: List, items: ItemRow[]): string[] => [...list.storeKeys.map((s) => `shop ${s}`), ...items.map((i) => `item ${i.productId ?? i.text}`)];
 const last = new Map<number, CheckInfo>();
 // Test seam (no production caller): tests reset the per-session check memo through it.
 export const forgetChecks = () => last.clear(); // tests
@@ -36,7 +37,7 @@ async function offlineNow(): Promise<boolean> {
 
 const kindOf = (sourceId: string): PriceKind | null => priceSources().find((s) => s.id === sourceId)?.kind ?? null;
 
-/** `nothing`: the shops were asked, as lately as prices are kept, and no price came of it. */
+/** `nothing`: the shops were asked about everything on the list, as lately as prices are kept, and no price came of it. */
 export interface ListPrices { model: PriceModel | null; check: CheckInfo | null; nothing: boolean }
 
 /** The list's prices as the page and the sheets read them; `choose` writes the plan and regroups the list. */
@@ -58,7 +59,7 @@ export function useListPrices(idParam: string, enabled = true) {
       const today = amsterdamDay(now);
       const { items, wanted, found } = await cachedListQuotes(db, id, now, list);
       const check = last.get(id) ?? null;
-      const asked = check != null && !check.offline && now.getTime() - Date.parse(check.at) <= config.limits.quoteTtlHours * 3_600_000;
+      const asked = check != null && !check.offline && asksOf(list, items).every((k) => check.asked?.includes(k)) && now.getTime() - Date.parse(check.at) <= config.limits.quoteTtlHours * 3_600_000;
       if (!found.size) return { model: null, check, nothing: asked };
       const judged = await readVerdicts(db, wanted, found);
       const model = buildPriceModel(items.map((i) => ({ id: i.id, qty: i.qty, unit: i.unit })), judged, await usualStoreCached(client, db, today), list.shoppingDay ?? today, wanted);
@@ -101,6 +102,8 @@ export function usePriceCheck(idParam: string, o: { sources?: PriceSource[] } = 
         last.set(id, { failed: [], skipped: 0, at: now.toISOString(), offline: true });
         return { quotes: new Map(), failed: [], skipped: 0, requests: 0 };
       }
+      const list = await getList(db, id);
+      const asked = list ? asksOf(list, await listItems(db, id)) : [];
       let latest: CheckProgress = [];
       const r = await runPriceCheck(db, id, { fetch: globalThis.fetch, now, sources: o.sources, onProgress: (p) => { latest = p; setProgress(p); }, onPass: (_store, done, total) => setStep({ done, total }),
         onItem: (_done, _total, itemId) => {
@@ -113,11 +116,13 @@ export function usePriceCheck(idParam: string, o: { sources?: PriceSource[] } = 
       const { wanted } = await cachedListQuotes(db, id, now);
       await judgeEquivalence(db, wanted, r.quotes, { fetch: globalThis.fetch }); // the verdicts are kept in price_verdicts
       const failed = r.failed.map((f) => ({ ...f, kind: kindOf(f.sourceId) }));
-      // No shop's app could be reached: the cached prices stand and the screen says there is no connection. Only a shop with an app can tell:
-      // the price file fails for every shop without a copy and off Wi-Fi, and the owner's receipts never do.
+      // No shop's app gave an answer, and one of them for want of a connection: the cached prices stand and the screen says so. An app that
+      // failed for another reason (refused, a page that is not loaded yet) is named instead. Only a shop with an app can tell: the price file
+      // fails for every shop without a copy and off Wi-Fi, and the owner's receipts never do.
       const apps = latest.filter((p) => (o.sources ?? priceSources()).some((s) => s.kind === 'app' && s.stores.includes(p.store)));
-      const offline = apps.length > 0 && apps.every((p) => failed.some((f) => f.store === p.store && f.sourceId !== '' && f.kind !== 'file'));
-      last.set(id, { failed, skipped: r.skipped, at: now.toISOString(), offline });
+      const offline = apps.length > 0 && apps.every((p) => failed.some((f) => f.store === p.store && f.sourceId !== '' && f.kind !== 'file'))
+        && failed.some((f) => f.kind !== 'file' && noConnection(f.reason));
+      last.set(id, { failed, skipped: r.skipped, at: now.toISOString(), offline, asked });
       return { ...r, failed };
     },
     onSettled: () => { if (refresh.current) { clearTimeout(refresh.current); refresh.current = null; } return invalidate(client, 'listPrices'); },

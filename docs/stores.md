@@ -195,8 +195,8 @@ Per-store notes follow. AH, Lidl and Jumbo were recorded live on 4 Oct 2026 and 
   every query word must match. Matching near words ("brood" in "Volkorenbrood") was measured and left out while the file stands still.
 - **Failure**: no file and no Wi-Fi, a failed download or a malformed file throws `PriceSourceUnavailable`. A download in which none
   of the shops that count has a readable row (a changed format) counts as malformed and never replaces a good copy; a single shop
-  without a readable row keeps the rows and the day it had. The file failing alone is not "No connection": only the shops with an app
-  of their own can tell (`usePriceCheck.ts`). A shop is named as failed for the file only when it is left without a price.
+  without a readable row keeps the rows and the day it had. The file failing alone is not "No connection" (below).
+  A shop is named as failed for the file only when it is left without a price.
 - **Shown** with its day on the list when that is before yesterday (the file is made once a day), and always in the price sheet.
 
 ### The owner's receipts
@@ -222,7 +222,10 @@ Per-store notes follow. AH, Lidl and Jumbo were recorded live on 4 Oct 2026 and 
   prices.
 - **Shown** with the receipt icon ("Your receipts") and its day, on the list, in a plan and in the price sheet.
 
-A check that ends without any price says so under "Check prices", for as long as prices are kept (6 hours).
+**What the list says after a check.** "No connection" only when no shop's app gave an answer and at least one of them failed for want of
+a connection (`network`, or `HTTP 0` of a shop's page). Otherwise each shop that failed is named ("… prices are not available right
+now."). A check without any price in which no shop failed says "Prices checked. No current price was found for this list.", for as long as
+prices are kept (6 hours) and nothing was added to the list. Every situation is a row in `ListDetail.test.tsx`.
 
 ### Albert Heijn (prices)
 

@@ -9,12 +9,14 @@ import { itemNorm } from '@/normalise/item';
 import config from '../../../config/prices.json';
 
 export type CheckProgress = { store: string; state: 'busy' | 'ok' | 'failed' }[];
-export interface PriceCheckResult { quotes: Map<number, Quote[]>; failed: { store: string; sourceId: string }[]; skipped: number; requests: number }
+export interface PriceCheckResult { quotes: Map<number, Quote[]>; failed: { store: string; sourceId: string; /** Short and safe to keep (reasonOf). */ reason: string }[]; skipped: number; requests: number }
 export interface PriceCheckDeps { fetch: typeof fetch; now: Date; sources?: PriceSource[]; onProgress?: (p: CheckProgress) => void; /** An item is finished when its lookup at every store has finished (answered, cached, skipped or its source dead): "7 of 12". */ onItem?: (done: number, total: number, itemId: number) => void; /** Items finished at the store being asked, out of all items; restarts at 0 for each store: the bar of the store's own pass. */ onPass?: (store: string, done: number, total: number) => void }
 
 const CONCURRENCY = 4;
 /** Why a source failed, short and safe to keep: the adapters' own fixed messages ("HTTP 406", "network"), else only the error's class. */
 const reasonOf = (e: unknown) => (e instanceof PriceSourceUnavailable || e instanceof PriceRateLimited ? e.message : `unexpected ${e instanceof Error ? e.name : 'error'}`).slice(0, 80);
+/** The reasons that mean there was no connection: a request that got no answer, and the status a shop's own page gives then. */
+export const noConnection = (reason: string | undefined): boolean => reason === 'network' || reason === 'HTTP 0';
 /** The price stores of a list: each of its stores as its chain's id, else dropped (nothing to ask there). */
 export const listPriceStores = (storeKeys: string[]): string[] => {
   const ids = new Set(priceStoreIds());
@@ -75,7 +77,7 @@ export async function runPriceCheck(db: Db, listId: number, deps: PriceCheckDeps
     progress.push(entry);
     emit();
     if (!sources.length) {
-      result.failed.push({ store, sourceId: '' });
+      result.failed.push({ store, sourceId: '', reason: 'no source' });
       entry.state = 'failed';
       emit();
       continue;
@@ -117,8 +119,9 @@ export async function runPriceCheck(db: Db, listId: number, deps: PriceCheckDeps
         dead.add(source.id);
         if (e instanceof PriceNotLoggedIn || !first) return; // no session is silent, not an error
         if (e instanceof PriceTooOld) { log.info('prices.source too old', { source: source.id, store, days: e.days }); return; } // so are prices that stopped changing: the shop has none
-        log.warn('prices.source failed', { source: source.id, store, reason: reasonOf(e) }); // never a URL, query word, token or body
-        result.failed.push({ store, sourceId: source.id }); // unavailable, rate limited, or anything unexpected: named once
+        const reason = reasonOf(e); // never a URL, query word, token or body
+        log.warn('prices.source failed', { source: source.id, store, reason });
+        result.failed.push({ store, sourceId: source.id, reason }); // unavailable, rate limited, or anything unexpected: named once
       }
     };
     await pool(tasks, CONCURRENCY, async (task) => {
