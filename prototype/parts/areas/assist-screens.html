@@ -186,7 +186,8 @@
       </section>
 
       <!-- ================= INBOX: a shared cost that ran out (Clarity C8, ruling G-2) =================
-           Its last day has passed and two monthly bills did not come (a yearly one: its next bill): the sharing ended by itself and says so. When a bill comes after all, one question, from that bill on. -->
+           Its last day has passed and two monthly bills did not come (a yearly one: its next bill): the sharing ended by itself and says so. When a bill comes after all, one question, from that bill on.
+           A cost that never had a payment linked to it does not end by itself: Kompas asks once (ruling H-3). -->
       <section class="screen" id="s-inbox-share-ended" data-tab="today" data-component="Screen/Inbox-ShareEnded">
         <div class="header sub"><button class="back" onclick="back()"><svg class="i"><use href="#i-chev-l"/></svg>Back</button></div>
         <div class="scroll">
@@ -195,6 +196,7 @@
           <div class="section-header" style="margin-top:20px"><span class="t-section">Today</span></div>
           <div class="list card" data-component="AlertRow">
             <div data-kind="questions" class="alert" data-component="AlertRow"><span class="dot"><svg class="i"><use href="#i-bell"/></svg></span><div class="main">Netflix was paid again on 12 Sep<small>Share it again, from that bill on?</small><div class="actions"><button class="btn primary" onclick="toast('Saved')">Yes</button><button class="btn text">No</button></div></div><span class="time">09:12</span></div>
+            <div data-kind="questions" class="alert" data-component="AlertRow"><span class="dot"><svg class="i"><use href="#i-bell"/></svg></span><div class="main">Has Ziggo ended?<small>It is still shared.</small><div class="actions"><button class="btn primary" onclick="toast('Sharing stopped')">Stop sharing</button><button class="btn text" onclick="toast('Saved')">Keep</button></div></div><span class="time">09:10</span></div>
           </div>
           <div class="section-header"><span class="t-section">Earlier</span></div>
           <div class="list card">

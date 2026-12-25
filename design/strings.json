@@ -1,8 +1,8 @@
 {
-  "generated": "2026-12-25T19:26:34.770Z",
+  "generated": "2026-12-25T19:50:20.069Z",
   "source": "prototype/parts/8-ar.html, 9-i18n.html, 10-extra-i18n.html",
   "note": "English is the source: each record is { en, nl, ar } and its key is a stable slug of the English (a second translation of the same English gets \"-2\"). Patterns match English composed sentences and give Dutch (nl) and Arabic (ar). Numbers and amounts are written in the source notation (Dutch's own, € 1.234,56); `numbers` holds each language's own notation (decimal and group marks, the currency label and its place, sign spacing, default digits), which the prototype's t() and the app's formatter show them in; Arabic wraps each amount in an LRI/PDI isolate at render time.",
-  "count": 1881,
+  "count": 1880,
   "missingNl": 0,
   "missingAr": 1,
   "strings": {
@@ -5649,7 +5649,7 @@
     "a-new-key-is-made-for-the-others-she-keeps-what-": {
       "en": "A new key is made for the others. She keeps what she already has and gets nothing new.",
       "nl": "Er komt een nieuwe sleutel voor de anderen. Ze houdt wat ze al heeft en krijgt niets nieuws.",
-      "ar": "يُصنع مفتاح جديد للآخرين. تحتفظ بما لديها ولا تتلقى شيئًا جديدًا."
+      "ar": "يُصنع مفتاح جديد للآخرين. ما وصل إلى ذلك الهاتف يبقى فيه، ولا يصله شيء جديد."
     },
     "a-shared-folder-in-your-onedrive": {
       "en": "A shared folder in your OneDrive.",
@@ -5679,7 +5679,7 @@
     "added-by": {
       "en": "Added by",
       "nl": "Toegevoegd door",
-      "ar": "أضافه"
+      "ar": "أُضيف بواسطة"
     },
     "added-to-the-list": {
       "en": "Added to the list",
@@ -5949,7 +5949,7 @@
     "it-was-made-with-an-old-key-ask-her-to-send-it-a": {
       "en": "It was made with an old key. Ask her to send it again.",
       "nl": "Het is met een oude sleutel gemaakt. Vraag haar het opnieuw te sturen.",
-      "ar": "أُنشئ بمفتاح قديم. اطلب منها إرساله مجددًا."
+      "ar": "أُنشئ بمفتاح قديم. اطلب إرساله مجددًا."
     },
     "item-removed": {
       "en": "Item removed",
@@ -6194,7 +6194,7 @@
     "paid-by-sara": {
       "en": "Paid by Sara",
       "nl": "Betaald door Sara",
-      "ar": "دفعتها Sara"
+      "ar": "مدفوعة من Sara"
     },
     "pairing-cancelled": {
       "en": "Pairing cancelled",
@@ -6239,12 +6239,12 @@
     "private-items-stay-on-this-phone-sara-sees-every": {
       "en": "Private items stay on this phone. Sara sees everything else on this list.",
       "nl": "Privé-producten blijven op deze telefoon. Sara ziet de rest van deze lijst.",
-      "ar": "تبقى الأصناف الخاصة على هذا الهاتف. ترى Sara كل ما عداها في هذه القائمة."
+      "ar": "تبقى الأصناف الخاصة على هذا الهاتف. وكل ما عداها في هذه القائمة يظهر لدى Sara."
     },
     "private-keeps-further-changes-on-this-phone-what": {
       "en": "Private keeps further changes on this phone. What Sara already has stays on her phone until she deletes it.",
       "nl": "Privé houdt verdere wijzigingen op deze telefoon. Wat Sara al heeft, blijft op haar telefoon tot zij het verwijdert.",
-      "ar": "يُبقي الخاص التغييرات اللاحقة على هذا الهاتف. ما لدى Sara يبقى على هاتفها حتى تحذفه."
+      "ar": "يُبقي الخاص التغييرات اللاحقة على هذا الهاتف. ما وصل إلى هاتف Sara يبقى فيه حتى يُحذف منه."
     },
     "quantity": {
       "en": "Quantity",
@@ -6289,27 +6289,27 @@
     "sara-is-not-on-this-network": {
       "en": "Sara is not on this network",
       "nl": "Sara zit niet op dit netwerk",
-      "ar": "Sara ليست على هذه الشبكة"
+      "ar": "هاتف Sara ليس على هذه الشبكة"
     },
     "sara-joined-thuis": {
       "en": "Sara joined Thuis",
       "nl": "Sara is lid van Thuis",
-      "ar": "انضمت Sara إلى Thuis"
+      "ar": "تم انضمام Sara إلى Thuis"
     },
     "sara-removed": {
       "en": "Sara removed",
       "nl": "Sara verwijderd",
-      "ar": "أُزيلت Sara"
+      "ar": "تمت إزالة Sara"
     },
     "sara-scans-this-code-with-kompas-on-her-phone": {
       "en": "Sara scans this code with Kompas on her phone.",
       "nl": "Sara scant deze code met Kompas op haar telefoon.",
-      "ar": "تمسح Sara هذا الرمز بكومباس على هاتفها."
+      "ar": "يُمسح هذا الرمز بكومباس من هاتف Sara."
     },
     "sara-sees-and-edits-this-list": {
       "en": "Sara sees and edits this list",
       "nl": "Sara ziet en bewerkt deze lijst",
-      "ar": "ترى Sara هذه القائمة وتعدّلها"
+      "ar": "تظهر هذه القائمة لدى Sara ويمكن تعديلها هناك"
     },
     "sara-s-last-file-could-not-be-opened": {
       "en": "Sara's last file could not be opened.",
@@ -6399,7 +6399,7 @@
     "she-keeps-what-she-already-has-and-gets-nothing-": {
       "en": "She keeps what she already has and gets nothing new. A new key is made for everyone else.",
       "nl": "Ze houdt wat ze al heeft en krijgt niets nieuws. Voor alle anderen komt een nieuwe sleutel.",
-      "ar": "تحتفظ بما لديها ولا تتلقى شيئًا جديدًا. ويُصنع مفتاح جديد للجميع."
+      "ar": "ما وصل إلى ذلك الهاتف يبقى فيه، ولا يصله شيء جديد. ويُصنع مفتاح جديد للجميع."
     },
     "shopping-day": {
       "en": "Shopping day",
@@ -6589,7 +6589,7 @@
     "added-by-2": {
       "en": "added by",
       "nl": "toegevoegd door",
-      "ar": "أضافه"
+      "ar": "أُضيف بواسطة"
     },
     "alternative": {
       "en": "alternative?",
@@ -6624,7 +6624,7 @@
     "changed-by": {
       "en": "changed by",
       "nl": "gewijzigd door",
-      "ar": "عدّله"
+      "ar": "عُدّل بواسطة"
     },
     "checking": {
       "en": "checking…",
@@ -6679,7 +6679,7 @@
     "last-seen-2-min-ago": {
       "en": "last seen 2 min ago",
       "nl": "laatst gezien 2 min geleden",
-      "ar": "شوهدت قبل دقيقتين"
+      "ar": "آخر ظهور قبل دقيقتين"
     },
     "lists-items-and-ticks-3-lists": {
       "en": "lists, items and ticks · 3 lists",
@@ -6735,11 +6735,6 @@
       "en": "only on this phone",
       "nl": "alleen op deze telefoon",
       "ar": "على هذا الهاتف فقط"
-    },
-    "owes-you": {
-      "en": "owes you",
-      "nl": "is je schuldig",
-      "ar": "مدينة لك"
     },
     "paid-2": {
       "en": "paid",
@@ -6824,7 +6819,7 @@
     "ticked-by": {
       "en": "ticked by",
       "nl": "afgevinkt door",
-      "ar": "حدّده"
+      "ar": "حُدّد بواسطة"
     },
     "usual": {
       "en": "usual",
@@ -6959,12 +6954,12 @@
     "last-seen-just-now": {
       "en": "last seen just now",
       "nl": "zojuist gezien",
-      "ar": "شوهدت الآن"
+      "ar": "آخر ظهور الآن"
     },
     "not-seen-yet": {
       "en": "not seen yet",
       "nl": "nog niet gezien",
-      "ar": "لم تُرَ بعد"
+      "ar": "لا ظهور بعد"
     },
     "no-file-yet": {
       "en": "no file yet",
@@ -6979,7 +6974,7 @@
     "the-other-person-scans-this-code-with-kompas-on-": {
       "en": "The other person scans this code with Kompas on their phone.",
       "nl": "De ander scant deze code met Kompas op de eigen telefoon.",
-      "ar": "يمسح الشخص الآخر هذا الرمز بكومباس على هاتفه."
+      "ar": "يُمسح هذا الرمز بكومباس من الهاتف الآخر."
     },
     "camera-access-is-off-allow-it-in-settings-to-sca": {
       "en": "Camera access is off. Allow it in Settings to scan.",
@@ -7089,17 +7084,17 @@
     "it-was-made-with-an-old-key-ask-them-to-send-it-": {
       "en": "It was made with an old key. Ask them to send it again.",
       "nl": "Het is met een oude sleutel gemaakt. Vraag hen het opnieuw te sturen.",
-      "ar": "أُنشئ بمفتاح قديم. اطلب منهم إرساله مجددًا."
+      "ar": "أُنشئ بمفتاح قديم. اطلب إرساله مجددًا."
     },
     "they-keep-what-they-already-have-and-get-nothing": {
       "en": "They keep what they already have and get nothing new. A new key is made for everyone else.",
       "nl": "Zij houden wat ze al hebben en krijgen niets nieuws. Voor alle anderen komt een nieuwe sleutel.",
-      "ar": "يحتفظون بما لديهم ولا يتلقون شيئًا جديدًا. ويُصنع مفتاح جديد للجميع."
+      "ar": "ما وصل إلى ذلك الهاتف يبقى فيه، ولا يصله شيء جديد. ويُصنع مفتاح جديد للجميع."
     },
     "a-new-key-is-made-for-the-others-they-keep-what-": {
       "en": "A new key is made for the others. They keep what they already have and get nothing new.",
       "nl": "Er komt een nieuwe sleutel voor de anderen. Zij houden wat ze al hebben en krijgen niets nieuws.",
-      "ar": "يُصنع مفتاح جديد للآخرين. يحتفظون بما لديهم ولا يتلقون شيئًا جديدًا."
+      "ar": "يُصنع مفتاح جديد للآخرين. ما وصل إلى ذلك الهاتف يبقى فيه، ولا يصله شيء جديد."
     },
     "teal": {
       "en": "Teal",
@@ -7209,17 +7204,12 @@
     "per-month-you-enter-only-your-own-income-each-me": {
       "en": "Per month. You enter only your own income; each member enters theirs on their phone.",
       "nl": "Per maand. Je vult alleen je eigen inkomen in; elk lid vult dat van hem of haar in op de eigen telefoon.",
-      "ar": "شهريًا. تُدخل دخلك أنت فقط؛ ويُدخل كل عضو دخله على هاتفه."
+      "ar": "شهريًا. تُدخل دخلك أنت فقط؛ ودخل كل عضو يُدخَل على هاتفه."
     },
     "the-split-is-fixed-when-you-save-what-sara-owes-": {
       "en": "The split is fixed when you save. What Sara owes you appears under Shared costs.",
       "nl": "De verdeling ligt vast zodra je opslaat. Wat Sara je schuldig is, staat onder Gedeelde kosten.",
-      "ar": "تُثبَّت القسمة عند الحفظ. ما تدين به Sara لك يظهر ضمن التكاليف المشتركة."
-    },
-    "you-owe": {
-      "en": "You owe",
-      "nl": "Je bent schuldig aan",
-      "ar": "تدين لـ"
+      "ar": "تُثبَّت القسمة عند الحفظ. ما لك عند Sara يظهر ضمن التكاليف المشتركة."
     },
     "amount-to-transfer": {
       "en": "Amount to transfer",
@@ -7264,7 +7254,7 @@
     "no-household-phone-found-nearby": {
       "en": "No household phone found nearby",
       "nl": "Geen huishoudtelefoon in de buurt gevonden",
-      "ar": "لم يُعثر على هاتف من العائلة بالقرب"
+      "ar": "لم يُعثر على هاتف من الأسرة بالقرب"
     },
     "net-balance": {
       "en": "Net balance",
@@ -8100,11 +8090,6 @@
       "en": "Period figures copied",
       "nl": "Periodecijfers gekopieerd",
       "ar": "نُسخت أرقام الفترة"
-    },
-    "shop-date-amount-category-and-items": {
-      "en": "shop, date, amount, category and items",
-      "nl": "winkel, datum, bedrag, categorie en producten",
-      "ar": "المتجر والتاريخ والمبلغ والفئة والأصناف"
     },
     "1-new-receipt": {
       "en": "1 new receipt",
@@ -9074,7 +9059,7 @@
     "your-partner-scans-it": {
       "en": "Your partner scans it",
       "nl": "Je partner scant hem",
-      "ar": "يمسحه شريكك"
+      "ar": "يُمسح بالهاتف الآخر"
     },
     "scan-the-code-on-the-other-phone": {
       "en": "Scan the code on the other phone",
@@ -9084,7 +9069,7 @@
     "your-partner-chooses-show-my-code": {
       "en": "Your partner chooses Show my code",
       "nl": "Je partner kiest Toon mijn code",
-      "ar": "يختار شريكك: اعرض رمزي"
+      "ar": "على الهاتف الآخر: اعرض رمزي"
     },
     "open-an-invite-file": {
       "en": "Open an invite file",
@@ -9129,12 +9114,12 @@
     "you-re-even": {
       "en": "You're even",
       "nl": "Jullie staan quitte",
-      "ar": "أنتما متعادلان"
+      "ar": "لا لك ولا عليك"
     },
     "then-you-re-even": {
       "en": "Then you're even",
       "nl": "Dan staan jullie quitte",
-      "ar": "عندها تصبحان متعادلين"
+      "ar": "عندها لا يبقى لك ولا عليك شيء"
     },
     "synced-just-now": {
       "en": "Synced just now",
@@ -9294,12 +9279,12 @@
     "what-you-owe-each-other-is-then-no-longer-on-thi": {
       "en": "What you owe each other is then no longer on this phone, only on the other phones. You get no new changes.",
       "nl": "Wat jullie elkaar schuldig zijn staat dan niet meer op deze telefoon, alleen nog op de andere. Je krijgt geen nieuwe wijzigingen.",
-      "ar": "عندها لا يبقى ما يدين به كلٌّ منكم للآخر على هذا الهاتف، بل على الهواتف الأخرى فقط. ولن تصلك تغييرات جديدة."
+      "ar": "عندها لا يبقى ما بينكم من ديون على هذا الهاتف، بل على الهواتف الأخرى فقط. ولن تصلك تغييرات جديدة."
     },
     "your-household-is-not-in-a-backup-what-you-owe-e": {
       "en": "Your household is not in a backup. What you owe each other is then no longer on this phone, only on the other phones.",
       "nl": "Je huishouden zit niet in een back-up. Wat jullie elkaar schuldig zijn staat dan niet meer op deze telefoon, alleen nog op de andere.",
-      "ar": "أسرتك ليست ضمن النسخة الاحتياطية. عندها لا يبقى ما يدين به كلٌّ منكم للآخر على هذا الهاتف، بل على الهواتف الأخرى فقط."
+      "ar": "أسرتك ليست ضمن النسخة الاحتياطية. عندها لا يبقى ما بينكم من ديون على هذا الهاتف، بل على الهواتف الأخرى فقط."
     },
     "the-whole-amount-counts-for-you-again-from-today": {
       "en": "The whole amount counts for you again, from today.",
@@ -9340,6 +9325,16 @@
       "en": "This was shared twice. Now it counts once.",
       "nl": "Dit was dubbel gedeeld. Nu telt het één keer.",
       "ar": "كان هذا مشتركًا مرتين. الآن يُحسب مرة واحدة."
+    },
+    "every-e-mail-receipt-earlier-ones-too-with-its-i": {
+      "en": "Every e-mail receipt, earlier ones too, with its items.",
+      "nl": "Elke e-mailbon, ook eerdere, met wat erop staat.",
+      "ar": "كل إيصالات البريد، والسابقة أيضًا، مع ما فيها."
+    },
+    "it-is-still-shared": {
+      "en": "It is still shared.",
+      "nl": "Het wordt nog gedeeld.",
+      "ar": "ما زالت مشتركة."
     },
     "paid-1-sep": {
       "en": "paid 1 Sep",
@@ -11101,17 +11096,17 @@
     {
       "source": "/^last seen (\\d+) min ago$/",
       "nl": "laatst gezien $1 min geleden",
-      "ar": "شوهدت قبل $1 دقيقة"
+      "ar": "آخر ظهور قبل $1 دقيقة"
     },
     {
       "source": "/^last seen (\\d+) h ago$/",
       "nl": "laatst gezien $1 uur geleden",
-      "ar": "شوهدت قبل $1 ساعة"
+      "ar": "آخر ظهور قبل $1 ساعة"
     },
     {
       "source": "/^last seen (\\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec))$/",
       "nl": "laatst gezien $1",
-      "ar": "شوهدت $1"
+      "ar": "آخر ظهور $1"
     },
     {
       "source": "/^last file (today|yesterday|\\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)) (\\d{1,2}:\\d{2})$/",
@@ -11161,7 +11156,7 @@
     {
       "source": "/^(.+) joined (.+)$/",
       "nl": "$1 is lid van $2",
-      "ar": "انضم $1 إلى $2"
+      "ar": "تم انضمام $1 إلى $2"
     },
     {
       "source": "/^Remove (.+)\\?$/",
@@ -11176,7 +11171,7 @@
     {
       "source": "/^Private keeps further changes on this phone\\. What (.+) already has stays on her phone until she deletes it\\.$/",
       "nl": "Privé houdt verdere wijzigingen op deze telefoon. Wat $1 al heeft, blijft op haar telefoon tot zij het verwijdert.",
-      "ar": "يُبقي الخاص التغييرات اللاحقة على هذا الهاتف. ما لدى $1 يبقى على هاتفها حتى تحذفه."
+      "ar": "يُبقي الخاص التغييرات اللاحقة على هذا الهاتف. ما وصل إلى هاتف $1 يبقى فيه حتى يُحذف منه."
     },
     {
       "source": "/^(.+)'s last file could not be opened\\.$/",
@@ -11191,7 +11186,7 @@
     {
       "source": "/^Private items stay on this phone\\. (.+) sees everything else on this list\\.$/",
       "nl": "Privé-producten blijven op deze telefoon. $1 ziet de rest van deze lijst.",
-      "ar": "تبقى الأصناف الخاصة على هذا الهاتف. ترى $1 كل ما عداها في هذه القائمة."
+      "ar": "تبقى الأصناف الخاصة على هذا الهاتف. وكل ما عداها في هذه القائمة يظهر لدى $1."
     },
     {
       "source": "/^Daily (.+)$/",
@@ -11216,7 +11211,7 @@
     {
       "source": "/^Private keeps further changes on this phone\\. What (.+) already has stays on their phone until they delete it\\.$/",
       "nl": "Privé houdt verdere wijzigingen op deze telefoon. Wat $1 al heeft, blijft op hun telefoon tot ze het verwijderen.",
-      "ar": "يُبقي الخاص التغييرات اللاحقة على هذا الهاتف. ما لدى $1 يبقى على هاتفهم حتى يحذفوه."
+      "ar": "يُبقي الخاص التغييرات اللاحقة على هذا الهاتف. ما وصل إلى هاتف $1 يبقى فيه حتى يُحذف منه."
     },
     {
       "source": "/^Application (\\S+)… · key saved$/",
@@ -11236,7 +11231,7 @@
     {
       "source": "/^Paid by (.+)$/",
       "nl": "Betaald door $1",
-      "ar": "دفعها $1"
+      "ar": "مدفوعة من $1"
     },
     {
       "source": "/^Transfer to (.+)$/",
@@ -11251,12 +11246,12 @@
     {
       "source": "/^The split is fixed when you save\\. What (.+) owes you appears under Shared costs\\.$/",
       "nl": "De verdeling ligt vast zodra je opslaat. Wat $1 je schuldig is, staat onder Gedeelde kosten.",
-      "ar": "تُثبَّت القسمة عند الحفظ. ما يدين به $1 لك يظهر ضمن التكاليف المشتركة."
+      "ar": "تُثبَّت القسمة عند الحفظ. ما لك عند $1 يظهر ضمن التكاليف المشتركة."
     },
     {
       "source": "/^More than (.+) owes you$/",
       "nl": "Meer dan $1 je schuldig is",
-      "ar": "أكثر مما يدين به $1 لك"
+      "ar": "أكثر مما لك عند $1"
     },
     {
       "source": "/^(€ [\\d.,]+) came in on (\\d{1,2} [A-Za-z]{3})$/",
@@ -11271,27 +11266,27 @@
     {
       "source": "/^Then (.+) owes you (€ [\\d.,]+)$/",
       "nl": "Dan is $1 je $2 schuldig",
-      "ar": "عندها يدين لك $1 بمبلغ $2"
+      "ar": "عندها يصبح لك عند $1 $2"
     },
     {
       "source": "/^Then you owe (.+) (€ [\\d.,]+)$/",
       "nl": "Dan ben je $1 $2 schuldig",
-      "ar": "عندها تدين لـ $1 بمبلغ $2"
+      "ar": "عندها يصبح عليك لـ $1 $2"
     },
     {
       "source": "/^(.+) owes you (€ [\\d.,]+)$/",
       "nl": "$1 is je $2 schuldig",
-      "ar": "يدين لك $1 بمبلغ $2"
+      "ar": "لك عند $1 $2"
     },
     {
       "source": "/^You owe (.+) (€ [\\d.,]+)$/",
       "nl": "Je bent $1 $2 schuldig",
-      "ar": "تدين لـ $1 بمبلغ $2"
+      "ar": "عليك لـ $1 $2"
     },
     {
       "source": "/^(.+) owes you$/",
       "nl": "$1 is je schuldig",
-      "ar": "يدين لك $1"
+      "ar": "لك عند $1"
     },
     {
       "source": "/^shared with (\\d+) members, your share (€ [\\d.,]+)$/",
@@ -11306,7 +11301,7 @@
     {
       "source": "/^You owe (.+)$/",
       "nl": "Je bent schuldig aan $1",
-      "ar": "تدين لـ $1"
+      "ar": "عليك لـ $1"
     },
     {
       "source": "/^Ask (.+) to mark it settled\\.$/",
@@ -11686,7 +11681,7 @@
     {
       "source": "/^(€ [\\d.,]+) came in, (.+) owed (€ [\\d.,]+)$/",
       "nl": "$1 ontvangen, $2 was $3 schuldig",
-      "ar": "وصل $1، وكان على $2 $3"
+      "ar": "وصل $1، وكان لك عند $2 $3"
     },
     {
       "source": "/^Is this from (.+) or (.+)\\?$/",
@@ -11852,6 +11847,16 @@
       "source": "/^(.+) was paid again on (\\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec))$/",
       "nl": "$1 is op $2 weer betaald",
       "ar": "دُفعت ⁨$1⁩ من جديد في $2"
+    },
+    {
+      "source": "/^Has (.+) ended\\?$/",
+      "nl": "Is $1 gestopt?",
+      "ar": "هل انتهت $1؟"
+    },
+    {
+      "source": "/^If (.+) shares all lists, those come to this phone too\\.$/",
+      "nl": "Deelt $1 alle lijsten, dan komen die ook op deze telefoon.",
+      "ar": "إذا كانت قوائم $1 كلها مشتركة، فستصل إلى هذا الهاتف أيضًا."
     }
   ],
   "brands": [

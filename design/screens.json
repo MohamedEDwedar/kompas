@@ -1,5 +1,5 @@
 {
-  "generated": "2026-12-25T19:26:34.770Z",
+  "generated": "2026-12-25T19:50:20.069Z",
   "size": {
     "width": 412,
     "height": 915
@@ -1020,6 +1020,17 @@
         "en": "reference/en/list-detail-closed.png",
         "nl": "reference/nl/list-detail-closed.png",
         "ar": "reference/ar/list-detail-closed.png"
+      }
+    },
+    {
+      "id": "list-detail-household",
+      "label": "List — not shared",
+      "group": "Shopping",
+      "component": "Screen/ListDetail-Household",
+      "files": {
+        "en": "reference/en/list-detail-household.png",
+        "nl": "reference/nl/list-detail-household.png",
+        "ar": "reference/ar/list-detail-household.png"
       }
     },
     {

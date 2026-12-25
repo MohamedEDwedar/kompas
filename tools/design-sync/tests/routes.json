@@ -571,6 +571,12 @@
       "group": "Boodschappenlijst",
       "label": "List — finished"
     },
+    "list-detail-household": {
+      "route": "/shopping/lists/weekboodschappen?state=household",
+      "status": "planned",
+      "group": "Delen",
+      "label": "List — not shared"
+    },
     "list-detail-shared": {
       "route": "/shopping/lists/weekboodschappen?state=shared",
       "status": "planned",

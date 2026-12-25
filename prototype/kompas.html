@@ -2004,7 +2004,7 @@ button.kv{width:100%;text-align:start}
         <div class="scroll">
 <div class="t-title" style="margin-top:4px">Shared</div>
 <div class="t-meta ink-2"><span translate="no">Thuis</span> · <span>24 Aug – 23 Sep</span></div>
-<div class="card" style="margin-top:16px;padding:16px" data-component="Balance"><div class="t-kicker ink-2"><span translate="no">Sara</span> <span>owes you</span></div><div class="t-amount-xl">€ 86,40</div><div class="t-meta ink-2">since 1 Sep · 3 shared receipts</div><button class="btn primary" style="margin-top:12px" onclick="openSheet('sh-share-settle')">Settle up</button></div>
+<div class="card" style="margin-top:16px;padding:16px" data-component="Balance"><div class="t-kicker ink-2">Sara owes you</div><div class="t-amount-xl">€ 86,40</div><div class="t-meta ink-2">since 1 Sep · 3 shared receipts</div><button class="btn primary" style="margin-top:12px" onclick="openSheet('sh-share-settle')">Settle up</button></div>
 <div data-component="SyncLine" class="t-meta ink-2" style="display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:44px;margin:4px 4px 0"><span>12 changes are waiting for Sara.</span><button class="btn text" style="height:44px;padding:0" onclick="openSheet('sh-share-send')">Send</button></div>
 <div class="card" style="margin-top:4px;padding:12px 16px" data-component="YourShare"><div class="kv"><span class="k">Shared costs this period</span><span class="t-amount">€ 1.284,55</span></div><div class="kv"><span class="k"><b>Your share</b></span><span class="t-amount-l">€ 668,20</span></div><div class="progress" data-component="ProgressBar" style="--p:var(--color-brand)"><i style="width:52%"></i></div><div class="t-meta ink-2" style="margin-top:6px">Left to spend on Today uses your share.</div></div>
 <div class="list card" style="margin-top:12px"><button class="row" onclick="openSheet('sh-share-income')" data-component="IncomeForSplitRow"><span class="tile" style="--c:var(--color-brand)"><svg class="i"><use href="#i-coins"/></svg></span><div class="main"><div class="l1"><span class="name">Your income for splitting</span></div></div><span class="t-amount">€ 2.850,00</span><svg class="i chev"><use href="#i-chev-r"/></svg></button></div>
@@ -2548,6 +2548,12 @@ button.kv{width:100%;text-align:start}
         </div>
       </section>
 
+      <!-- A list in a household that is not shared: the Shared switch is off (Clarity C8). Filled in 7b from Screen/ListDetail. -->
+      <section class="screen" id="s-list-detail-household" data-tab="shopping" data-component="Screen/ListDetail-Household">
+<div class="header sub"><button class="back" onclick="back()"><svg class="i"><use href="#i-chev-l"/></svg>Shopping</button></div>
+        <div class="scroll"></div>
+      </section>
+
       <!-- Shared list with the household on: the Shared switch under the title (Clarity C8), who added, changed or ticked an item (SharedMarker) and a private item that never leaves this phone. -->
       <section class="screen" id="s-list-detail-shared" data-tab="shopping" data-component="Screen/ListDetail-Shared">
 <div class="header sub"><button class="back" onclick="back()"><svg class="i"><use href="#i-chev-l"/></svg>Shopping</button></div>
@@ -2759,7 +2765,8 @@ button.kv{width:100%;text-align:start}
       </section>
 
       <!-- ================= INBOX: a shared cost that ran out (Clarity C8, ruling G-2) =================
-           Its last day has passed and two monthly bills did not come (a yearly one: its next bill): the sharing ended by itself and says so. When a bill comes after all, one question, from that bill on. -->
+           Its last day has passed and two monthly bills did not come (a yearly one: its next bill): the sharing ended by itself and says so. When a bill comes after all, one question, from that bill on.
+           A cost that never had a payment linked to it does not end by itself: Kompas asks once (ruling H-3). -->
       <section class="screen" id="s-inbox-share-ended" data-tab="today" data-component="Screen/Inbox-ShareEnded">
         <div class="header sub"><button class="back" onclick="back()"><svg class="i"><use href="#i-chev-l"/></svg>Back</button></div>
         <div class="scroll">
@@ -2768,6 +2775,7 @@ button.kv{width:100%;text-align:start}
           <div class="section-header" style="margin-top:20px"><span class="t-section">Today</span></div>
           <div class="list card" data-component="AlertRow">
             <div data-kind="questions" class="alert" data-component="AlertRow"><span class="dot"><svg class="i"><use href="#i-bell"/></svg></span><div class="main">Netflix was paid again on 12 Sep<small>Share it again, from that bill on?</small><div class="actions"><button class="btn primary" onclick="toast('Saved')">Yes</button><button class="btn text">No</button></div></div><span class="time">09:12</span></div>
+            <div data-kind="questions" class="alert" data-component="AlertRow"><span class="dot"><svg class="i"><use href="#i-bell"/></svg></span><div class="main">Has Ziggo ended?<small>It is still shared.</small><div class="actions"><button class="btn primary" onclick="toast('Sharing stopped')">Stop sharing</button><button class="btn text" onclick="toast('Saved')">Keep</button></div></div><span class="time">09:10</span></div>
           </div>
           <div class="section-header"><span class="t-section">Earlier</span></div>
           <div class="list card">
@@ -4032,7 +4040,7 @@ button.kv{width:100%;text-align:start}
           <div class="handle"></div>
           <div class="sheet-body">
             <div class="t-title">Settle up</div>
-            <div class="t-meta ink-2" style="margin-top:4px"><span translate="no">Sara</span> <span>owes you</span> <span class="money">€ 86,40</span></div>
+            <div class="t-meta ink-2" style="margin-top:4px">Sara owes you € 86,40</div>
             <div class="field"><label>Amount received</label><div class="amount-input"><span class="euro">€</span><input value="80,00" inputmode="decimal"></div></div>
             <div class="field"><label>Date</label><label class="input"><input value="2026-09-16" dir="ltr"></label></div>
             <div class="t-body" data-component="BalanceAfter" style="margin:16px 4px 0;font-weight:500">Then Sara owes you € 6,40</div>
@@ -4046,7 +4054,7 @@ button.kv{width:100%;text-align:start}
           <div class="handle"></div>
           <div class="sheet-body">
             <div class="t-title">Settle up</div>
-            <div class="t-meta ink-2" style="margin-top:4px"><span>You owe</span> <span translate="no">Sara</span> <span class="money">€ 86,40</span></div>
+            <div class="t-meta ink-2" style="margin-top:4px">You owe Sara € 86,40</div>
             <div class="card" style="margin-top:16px;padding:12px 16px;background:var(--color-paper);box-shadow:none">
               <div class="kv"><span class="k">Amount to transfer</span><span class="t-amount">€ 86,40</span></div>
               <div class="kv"><span class="k">To</span><span class="t-amount" translate="no">Sara</span></div>
@@ -4440,7 +4448,7 @@ button.kv{width:100%;text-align:start}
             <div class="list" style="margin-top:12px" data-component="ShareTypes">
               <button class="row two" onclick="toggleSwitch(this.querySelector('.switch'))"><span class="tile" style="--c:var(--cat-bezorgd)"><svg class="i"><use href="#i-list"/></svg></span><div class="main"><div class="l1"><span class="name">Shopping lists</span></div><div class="l2">One list is shared</div></div><span class="switch" role="switch" aria-checked="true"></span></button>
               <button class="row two" onclick="toggleSwitch(this.querySelector('.switch'))"><span class="tile" style="--c:var(--cat-koffie)"><svg class="i"><use href="#i-bookmark"/></svg></span><div class="main"><div class="l1"><span class="name">Wishes</span></div><div class="l2">what, price and decision day · 3 wishes</div></div><span class="switch" role="switch" aria-checked="true"></span></button>
-              <button class="row two" onclick="toggleSwitch(this.querySelector('.switch'))"><span class="tile" style="--c:var(--cat-vers)"><svg class="i"><use href="#i-receipt"/></svg></span><div class="main"><div class="l1"><span class="name">Receipts</span></div><div class="l2">shop, date, amount, category and items</div></div><span class="switch" role="switch" aria-checked="true"></span></button>
+              <button class="row two" onclick="toggleSwitch(this.querySelector('.switch'))"><span class="tile" style="--c:var(--cat-vers)"><svg class="i"><use href="#i-receipt"/></svg></span><div class="main"><div class="l1"><span class="name">Receipts</span></div><div class="l2">Every e-mail receipt, earlier ones too, with its items.</div></div><span class="switch" role="switch" aria-checked="true"></span></button>
               <button class="row two" onclick="toggleSwitch(this.querySelector('.switch'))"><span class="tile" style="--c:var(--cat-sparen)"><svg class="i"><use href="#i-star"/></svg></span><div class="main"><div class="l1"><span class="name">Savings goals</span></div><div class="l2">the goal, its target and amounts only</div></div><span class="switch" role="switch" aria-checked="false"></span></button>
               <button class="row two" onclick="toggleSwitch(this.querySelector('.switch'))"><span class="tile" style="--c:var(--cat-abonnementen)"><svg class="i"><use href="#i-todo"/></svg></span><div class="main"><div class="l1"><span class="name">To-dos you typed</span></div><div class="l2">never to-dos from your e-mail</div></div><span class="switch" role="switch" aria-checked="false"></span></button>
             </div>
@@ -4660,7 +4668,7 @@ const SCREENS = [
   ['Money', [['money','Money'],['money-changed','What changed'],['money-changed-empty','What changed — empty'],['money-changed-shared','What changed — shared'],['money-receipts','Receipts'],['money-receipts-empty','Receipts — empty'],['money-receipts-shared','Receipts — shared'],['money-product','Product prices'],['money-product-empty','Product prices — none'],['transactions','Transactions'],['transactions-empty','Transactions — empty'],['transactions-shared','Transactions — shared'],['tx-detail','Transaction detail'],['tx-detail-commit','Transaction — fixed cost'],['tx-detail-notfound','Transaction — not found'],['tx-detail-household','Transaction — not shared'],['tx-detail-split','Transaction — shared'],['tx-detail-settled','Transaction — settled up'],['receipt-detail','Receipt detail'],['receipt-detail-share','Receipt — shared'],['receipt-detail-note','Receipt — with a note'],['receipt-detail-mail','Receipt — e-mail'],['receipt-detail-paylater','Receipt — outstanding'],['insights-category','Category'],['insights-category-differs','Category — differs from Money']]],
   ['Plan', [['plan','Plan hub'],['plan-empty','Plan — empty'],['plan-due','Due'],['plan-due-short','Due — not enough'],['plan-due-empty','Due — empty'],['plan-due-shared','Due — shared'],['plan-income','Income'],['plan-income-nomonth','Income — month unknown'],['plan-fixed','Fixed costs'],['plan-fixed-ending','Fixed costs — ending'],['plan-fixed-yearly','Fixed costs — yearly and quarterly'],['plan-fixed-shared','Fixed costs — shared'],['plan-fixed-detail','Fixed cost detail'],['plan-fixed-detail-contract','Fixed cost — contract'],['plan-fixed-detail-yearly','Fixed cost — yearly'],['plan-fixed-detail-nomonth','Fixed cost — month unknown'],['plan-fixed-detail-household','Fixed cost — not shared'],['plan-fixed-detail-shared','Fixed cost — shared'],['plan-fixed-detail-theirs','Fixed cost — paid by the other'],['plan-savings','Savings and health'],['plan-savings-shared','Savings and health — shared'],['plan-savings-nopayday','Savings and health — no payday'],['plan-savings-empty','Savings and health — empty'],['plan-budgets','Budgets'],['plan-proposal','Budget suggestion'],['plan-wishlist','Wishes'],['plan-wishlist-shared','Wishes — shared'],['plan-liabilities','Outstanding'],['plan-liabilities-unknown','Outstanding — unknown'],['plan-liabilities-shared','Outstanding — shared'],['sharing-split','Shared'],['sharing-split-empty','Shared — empty'],['sharing-split-owe','Shared — you owe'],['sharing-split-group','Shared — household'],['sharing-split-proposal','Shared — proposal'],['sharing-split-proposal-other','Shared — another amount'],['sharing-split-even','Shared — even'],['sharing-split-waiting','Shared — waiting'],['sharing-split-inplan','Shared — a payment in the plan'],['sharing-split-nohousehold','Shared — no household']]],
   ['Agenda', [['agenda','Agenda'],['agenda-empty','Agenda — empty'],['agenda-past','Agenda — past'],['agenda-shared','Agenda — shared']]],
-  ['Shopping', [['shopping','Shopping'],['shopping-empty','Shopping — empty'],['list-detail','List'],['list-detail-empty','List — empty'],['list-detail-checking','List — checking prices'],['list-detail-prices','List — prices'],['list-detail-offline','List — offline'],['list-detail-plan','List — plan'],['list-detail-shopped','List — shopped'],['list-detail-closed','List — closed'],['list-detail-shared','List — shared'],['stores','Shops'],['stores-empty','Shops — empty'],['store-detail','Shop detail'],['store-detail-shared','Shop detail — household'],['insights-groceries','Products'],['insights-groceries-shared','Products — shared'],['insights-subcategory','Product category'],['insights-product','Product']]],
+  ['Shopping', [['shopping','Shopping'],['shopping-empty','Shopping — empty'],['list-detail','List'],['list-detail-empty','List — empty'],['list-detail-checking','List — checking prices'],['list-detail-prices','List — prices'],['list-detail-offline','List — offline'],['list-detail-plan','List — plan'],['list-detail-shopped','List — shopped'],['list-detail-closed','List — closed'],['list-detail-household','List — not shared'],['list-detail-shared','List — shared'],['stores','Shops'],['stores-empty','Shops — empty'],['store-detail','Shop detail'],['store-detail-shared','Shop detail — household'],['insights-groceries','Products'],['insights-groceries-shared','Products — shared'],['insights-subcategory','Product category'],['insights-product','Product']]],
   ['Inbox and Assistant', [['inbox','Inbox'],['inbox-empty','Inbox — empty'],['inbox-missing','Inbox — missing payment'],['inbox-price-rise','Inbox — price rise'],['inbox-budget','Inbox — budget'],['inbox-settled','Inbox — settled up'],['inbox-share-ended','Inbox — sharing ended'],['chat','Assistant'],['chat-empty','Assistant — empty'],['chat-live','Assistant — live'],['scan-camera','Scan — camera'],['scan-processing','Scan — processing'],['scan-failed','Scan — failed']]],
   ['Settings', [['settings','Settings'],['settings-sources','Sources'],['sources-status','Sources — status'],['settings-banks','Banks'],['settings-bank','Bank'],['settings-bank-add','Add a bank'],['settings-receipts','Shop apps'],['settings-webview','Shop login'],['settings-mail','E-mail'],['settings-mail-senders','E-mail senders'],['settings-ai','Assistant settings'],['settings-import','Statement import'],['settings-import-bank','Import — bank steps'],['settings-import-done','Import — done'],['settings-import-error','Import — error'],['bank-callback','Bank callback'],['settings-backup','Backup'],['settings-reset','Reset data'],['settings-notifications','Notifications'],['settings-language','Language'],['settings-diagnostics','Diagnostics'],['settings-log','Log'],['settings-about','About'],['settings-sharing','Household'],['settings-sharing-empty','Household — none'],['settings-sharing-error','Household — error'],['sharing-invite','Invite'],['sharing-invite-expired','Invite — expired'],['sharing-join','Join'],['sharing-join-ask','Join — an invite was opened'],['sharing-join-ask-member','Join — in a household already'],['sharing-defaults','Default share'],['sharing-defaults-empty','Default share — none'],['sharing-confirm','Confirm the code']]],
 ];
@@ -5177,6 +5185,11 @@ function storeMergeAsk(){ $('#store-merge-list').hidden = true; $('#sh-store-mer
 function storeMergeBack(){ $('#store-merge-list').hidden = false; $('#sh-store-merge .input.search').hidden = false; $('#store-merge-ask').hidden = true; $('#store-merge-actions').hidden = true; }
 $('#store-split-list').innerHTML = [['app','Albert Heijn','bank link'],['bank','AH to go','AI 92 %'],['mail','AH Online','by you']].map(([k, n, how]) => `<button class="row two" role="checkbox" aria-checked="false" onclick="storeSplitTick(this)"><span class="tile" style="--c:var(--color-ink-2)"><svg class="i" role="img" aria-label="${SRC_LABEL[k]}"><use href="#${SRC_ICON[k]}"/></svg></span><div class="main"><div class="l1"><span class="name" translate="no" dir="auto">${n}</span></div><div class="l2">${how}</div></div><svg class="i c-action tick"><use href="#i-check"/></svg></button>`).join('');
 function storeSplitTick(b){ b.setAttribute('aria-checked', b.getAttribute('aria-checked') !== 'true'); $('#store-split-go').disabled = !$$('#store-split-list [aria-checked="true"]').length; }
+/* Screen/ListDetail-Household: the list of Screen/ListDetail on a phone in a household, not shared: the switch is off. The line under it only while this phone shares no lists yet:
+   from the first shared list on it takes the partner's lists too (ruling H-4). */
+{ const dst = $('#s-list-detail-household .scroll'); dst.innerHTML = $('#s-list-detail .scroll').innerHTML;
+  dst.children[1].insertAdjacentHTML('afterend', `<div class="list card" style="margin-top:12px" data-component="SharedSwitchRow"><button class="toggle" onclick="toggleSwitch(this.querySelector('.switch'))"><span>Shared<small class="t-small ink-2" style="display:block">Only you see this</small></span><span class="switch" role="switch" aria-checked="false"></span></button></div><p class="t-meta ink-2" style="margin:8px 4px 0" data-component="PartnerSees">If Sara shares all lists, those come to this phone too.</p>`);
+  dst.querySelectorAll('[id]').forEach(e => e.removeAttribute('id')); }
 /* Screen/StoreDetail-Shared: the page above again (ids dropped, so nothing answers twice), with the household's purchases after Purchases. */
 { const dst = $('#s-store-detail-shared .scroll'); dst.innerHTML = $('#s-store-detail .scroll').innerHTML;
   dst.querySelector('#store-purchases').nextElementSibling.insertAdjacentHTML('beforebegin', $('#tpl-store-household').innerHTML);
@@ -5253,7 +5266,7 @@ const balanceHtml = (kicker, amount, button = '') => `<div class="card" style="m
 const askCard = (name, title, lines, yes, no, note = '') => `<div class="card" style="margin:4px 0 12px;padding:14px 16px" data-component="${name}"><div style="display:flex;gap:12px"><span class="tile" style="--c:var(--color-brand)">${svgUse('i-check')}</span><div style="flex:1;min-width:0"><div style="font-weight:500">${title}</div>${lines.map(l => `<div class="t-meta ink-2" style="margin-top:2px">${l}</div>`).join('')}</div></div><div class="btn-row" style="margin-top:12px"><button class="btn primary" style="height:44px;font-size:14px" onclick="toast('${yes[1]}')">${yes[0]}</button><button class="btn secondary" style="height:44px;font-size:14px" onclick="toast('${no[1]}')">${no[0]}</button></div>${note ? `<p class="t-meta ink-2" style="margin:10px 0 0">${note}</p>` : ''}</div>`;
 const S2_PAYER = '<span translate="no">S. Jansen</span>';
 { const d = s2Clone('sharing-split-owe', 'sharing-split');
-  d.querySelector('[data-component=Balance]').outerHTML = balanceHtml('<span>You owe</span> <span translate="no">Sara</span>', '€ 86,40', `<button class="btn primary" style="margin-top:12px" onclick="openSheet('sh-share-settle-owe')">Settle up</button>`);
+  d.querySelector('[data-component=Balance]').outerHTML = balanceHtml('You owe Sara', '€ 86,40', `<button class="btn primary" style="margin-top:12px" onclick="openSheet('sh-share-settle-owe')">Settle up</button>`);
   d.querySelector('[data-component=SyncLine]').outerHTML = syncLineHtml('Synced 5 min ago');
   d.querySelector('[data-component=SettledRow] .name').textContent = 'Transfer to Sara'; d.querySelector('[data-component=SettledRow] .l3').remove(); // only the one who received the money takes it back
   s2Done(d); }
@@ -6105,7 +6118,6 @@ Object.assign(NL, {
 'offer until':'aanbieding tot',
 'on':'aan',
 'only on this phone':'alleen op deze telefoon',
-'owes you':'is je schuldig',
 'paid':'betaald',
 'paid less':'minder betaald',
 'paid more':'meer betaald',
@@ -6209,7 +6221,6 @@ Object.assign(NL, {
 'Your income for splitting':'Jouw inkomen om te verdelen',
 'Per month. You enter only your own income; each member enters theirs on their phone.':'Per maand. Je vult alleen je eigen inkomen in; elk lid vult dat van hem of haar in op de eigen telefoon.',
 'The split is fixed when you save. What Sara owes you appears under Shared costs.':'De verdeling ligt vast zodra je opslaat. Wat Sara je schuldig is, staat onder Gedeelde kosten.',
-'You owe':'Je bent schuldig aan',
 'Amount to transfer':'Over te maken bedrag',
 'To':'Naar',
 'Ask':'Vraag',
@@ -6349,7 +6360,6 @@ Object.assign(NL, {
 'Energy ends on 1 Mar':'Energie loopt af op 1 mrt',
 'Per kind: Categorise 8 · Assistant 3 · Explanations 1':'Per soort: Categoriseren 8 · Assistent 3 · Uitleg 1',
 'Period figures copied':'Periodecijfers gekopieerd',
-'shop, date, amount, category and items':'winkel, datum, bedrag, categorie en producten',
 '1 new receipt':'1 nieuwe bon',
 'Access is revoked and all message references are wiped. Receipts stay.':'De toegang wordt ingetrokken en alle berichtverwijzingen worden gewist. Bonnen blijven staan.',
 'Sender added, 6 receipts read':'Afzender toegevoegd, 6 bonnen gelezen',
@@ -6575,6 +6585,8 @@ Object.assign(NL, {
 'It was not paid when it was due.':'Niet betaald toen het moest.',
 'Share it again, from that bill on?':'Weer delen, vanaf die betaling?',
 'This was shared twice. Now it counts once.':'Dit was dubbel gedeeld. Nu telt het één keer.',
+'Every e-mail receipt, earlier ones too, with its items.':'Elke e-mailbon, ook eerdere, met wat erop staat.',
+'It is still shared.':'Het wordt nog gedeeld.',
 /* NL anchor (English first): add a new string's 'English':'Dutch' entry above this line. */
 /* English first: strings that had only an Arabic entry; their Dutch, so every string has all three languages. */
 'paid 1 Sep':'betaald 1 sep','Kompas · 08:00':'Kompas · 08:00','Test':'Test','Kompas 0.1':'Kompas 0.1','Bank':'Bank','Sneakers € 80 — beslis nu':'Sneakers € 80 — beslis nu','Lidl, Veghel':'Lidl, Veghel','Albert Heijn, Veghel':'Albert Heijn, Veghel','Lidl ✓, AH ✓, Jumbo –':'Lidl ✓, AH ✓, Jumbo –','Doritos nacho':'Doritos nacho','Cola zero 1,5L':'Cola zero 1,5L','English@2':'English','ING':'ING','Rabobank':'Rabobank',
@@ -6899,6 +6911,8 @@ RULES.push([/^(€ [\d.,]+) per day on average$/, '$1 per dag gemiddeld'], [/^Fo
   [/^(\d+) lists are shared$/, '$1 lijsten worden gedeeld'],
   [/^(.+) is no longer shared$/, '$1 wordt niet meer gedeeld'],
   [/^(.+) was paid again on (\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec))$/, '$1 is op $2 weer betaald'],
+  [/^Has (.+) ended\?$/, 'Is $1 gestopt?'],
+  [/^If (.+) shares all lists, those come to this phone too\.$/, 'Deelt $1 alle lijsten, dan komen die ook op deze telefoon.'],
   /* RULES anchor (English first): add a new English-anchored rule that produces Dutch above this line, and its Arabic partner at the
      same place above the AR_RULES anchor (extract.mjs pairs RULES[i] with AR_RULES[i]). */
 );
@@ -7090,14 +7104,14 @@ Object.assign(AR, {
 '5 items added · 2 ticked':'5 أصناف أُضيفت · 2 محددان',
 'A file made after you both joined works.':'يعمل أي ملف أُنشئ بعد انضمامكما معًا.',
 'A new QR code makes a new key for everyone.':'يصنع رمز QR جديد مفتاحًا جديدًا للجميع.',
-'A new key is made for the others. She keeps what she already has and gets nothing new.':'يُصنع مفتاح جديد للآخرين. تحتفظ بما لديها ولا تتلقى شيئًا جديدًا.',
+'A new key is made for the others. She keeps what she already has and gets nothing new.':'يُصنع مفتاح جديد للآخرين. ما وصل إلى ذلك الهاتف يبقى فيه، ولا يصله شيء جديد.',
 'A shared folder in your OneDrive.':'مجلد مشترك في OneDrive الخاص بك.',
 'A shared folder you both pick once. Kompas only sees that folder.':'مجلد مشترك تختارانه مرة واحدة. لا يرى كومباس سوى ذلك المجلد.',
 
 'A week list runs Monday to Sunday and renews by itself. Unticked items carry over.':'تمتد قائمة الأسبوع من الاثنين إلى الأحد وتتجدد وحدها. تنتقل الأصناف غير المحددة.',
 'Add a member':'إضافة عضو',
 'Add an item':'أضف صنفًا',
-'Added by':'أضافه',
+'Added by':'أُضيف بواسطة',
 'Added to the list':'أُضيف إلى القائمة',
 'Always on this list':'دائمًا على هذه القائمة',
 'Amount received':'المبلغ المستلم',
@@ -7155,7 +7169,7 @@ Object.assign(AR, {
 'Invite file':'ملف الدعوة',
 'Invite file ready to send':'ملف الدعوة جاهز للإرسال',
 'It is left out of every plan equally.':'يُستبعد من كل الخطط بالتساوي.',
-'It was made with an old key. Ask her to send it again.':'أُنشئ بمفتاح قديم. اطلب منها إرساله مجددًا.',
+'It was made with an old key. Ask her to send it again.':'أُنشئ بمفتاح قديم. اطلب إرساله مجددًا.',
 'Item removed':'أُزيل الصنف',
 'Its prices come from the price file of 12 Sep. The other sources still count.':'تأتي أسعارها من ملف الأسعار بتاريخ 12 سبتمبر. وتبقى المصادر الأخرى محتسبة.',
 'Join with a code':'انضم برمز',
@@ -7204,7 +7218,7 @@ Object.assign(AR, {
 'Opens Google sign-in':'يفتح تسجيل دخول Google',
 'Other products found':'منتجات أخرى وُجدت',
 'Paid':'المدفوع',
-'Paid by Sara':'دفعتها Sara',
+'Paid by Sara':'مدفوعة من Sara',
 'Pairing cancelled':'أُلغي الاقتران',
 'Pick a day':'اختر يومًا',
 'Planned':'المخطَّط',
@@ -7214,8 +7228,8 @@ Object.assign(AR, {
 
 'Prices from today 11:42. Offers that end before your shopping day are ignored.':'أسعار اليوم 11:42. تُتجاهل العروض التي تنتهي قبل يوم تسوقك.',
 'Private':'خاص',
-'Private items stay on this phone. Sara sees everything else on this list.':'تبقى الأصناف الخاصة على هذا الهاتف. ترى Sara كل ما عداها في هذه القائمة.',
-'Private keeps further changes on this phone. What Sara already has stays on her phone until she deletes it.':'يُبقي الخاص التغييرات اللاحقة على هذا الهاتف. ما لدى Sara يبقى على هاتفها حتى تحذفه.',
+'Private items stay on this phone. Sara sees everything else on this list.':'تبقى الأصناف الخاصة على هذا الهاتف. وكل ما عداها في هذه القائمة يظهر لدى Sara.',
+'Private keeps further changes on this phone. What Sara already has stays on her phone until she deletes it.':'يُبقي الخاص التغييرات اللاحقة على هذا الهاتف. ما وصل إلى هاتف Sara يبقى فيه حتى يُحذف منه.',
 'Quantity':'الكمية',
 'Record transfer':'تسجيل التحويل',
 'Remove Sara?':'إزالة Sara؟',
@@ -7225,11 +7239,11 @@ Object.assign(AR, {
 'Returns every time the list renews':'تعود في كل مرة تُجدَّد فيها القائمة',
 
 'Same Wi-Fi':'الشبكة نفسها',
-'Sara is not on this network':'Sara ليست على هذه الشبكة',
-'Sara joined Thuis':'انضمت Sara إلى Thuis',
-'Sara removed':'أُزيلت Sara',
-'Sara scans this code with Kompas on her phone.':'تمسح Sara هذا الرمز بكومباس على هاتفها.',
-'Sara sees and edits this list':'ترى Sara هذه القائمة وتعدّلها',
+'Sara is not on this network':'هاتف Sara ليس على هذه الشبكة',
+'Sara joined Thuis':'تم انضمام Sara إلى Thuis',
+'Sara removed':'تمت إزالة Sara',
+'Sara scans this code with Kompas on her phone.':'يُمسح هذا الرمز بكومباس من هاتف Sara.',
+'Sara sees and edits this list':'تظهر هذه القائمة لدى Sara ويمكن تعديلها هناك',
 'Sara\'s last file could not be opened.':'تعذّر فتح آخر ملف من Sara.',
 'Saturday 19 Sep':'السبت 19 سبتمبر',
 'Scan the code on the other person\'s phone':'امسح الرمز على هاتف الشخص الآخر',
@@ -7248,7 +7262,7 @@ Object.assign(AR, {
 'Shared fixed costs':'التكاليف الثابتة المشتركة',
 'Shared item':'عنصر مشترك',
 
-'She keeps what she already has and gets nothing new. A new key is made for everyone else.':'تحتفظ بما لديها ولا تتلقى شيئًا جديدًا. ويُصنع مفتاح جديد للجميع.',
+'She keeps what she already has and gets nothing new. A new key is made for everyone else.':'ما وصل إلى ذلك الهاتف يبقى فيه، ولا يصله شيء جديد. ويُصنع مفتاح جديد للجميع.',
 'Shopping day':'يوم التسوق',
 'Shopping lists':'قوائم التسوق',
 'Simulate a scan':'محاكاة المسح',
@@ -7294,14 +7308,14 @@ Object.assign(AR, {
 'Your name here':'اسمك هنا',
 'Your own changes to the same items are kept where they are newer.':'تبقى تغييراتك على الأصناف نفسها إذا كانت أحدث.',
 'Your share':'حصتك',
-'added by':'أضافه',
+'added by':'أُضيف بواسطة',
 'alternative?':'بديل؟',
 'always':'دائمًا',
 'app':'التطبيق',
 'app not reachable':'التطبيق غير متاح',
 'bought':'تم الشراء',
 'by 20 Sep':'قبل 20 سبتمبر',
-'changed by':'عدّله',
+'changed by':'عُدّل بواسطة',
 'checking…':'جارٍ التحقق…',
 'confirmed':'مؤكَّد',
 'counted: app':'المحتسب: التطبيق',
@@ -7312,7 +7326,7 @@ Object.assign(AR, {
 'last bought':'آخر شراء',
 'last file 15 Sep 21:14':'آخر ملف 15 سبتمبر 21:14',
 'last file yesterday 21:14':'آخر ملف أمس 21:14',
-'last seen 2 min ago':'شوهدت قبل دقيقتين',
+'last seen 2 min ago':'آخر ظهور قبل دقيقتين',
 'lists, items and ticks · 3 lists':'القوائم والأصناف والتحديدات · 3 قوائم',
 'matched with your bank':'مطابَق مع مصرفك',
 'never to-dos from your e-mail':'ليس مهام بريدك الإلكتروني أبدًا',
@@ -7324,7 +7338,6 @@ Object.assign(AR, {
 'offer until':'العرض حتى',
 'on':'مفعّل',
 'only on this phone':'على هذا الهاتف فقط',
-'owes you':'مدينة لك',
 'paid':'مدفوع',
 'paid less':'دُفع أقل',
 'paid more':'دُفع أكثر',
@@ -7344,7 +7357,7 @@ Object.assign(AR, {
 
 'the goal, its target and amounts only':'الهدف والمبلغ المستهدف والمبالغ فقط',
 'this phone':'هذا الهاتف',
-'ticked by':'حدّده',
+'ticked by':'حُدّد بواسطة',
 'usual':'معتاد',
 'what, price and decision day · 3 wishes':'ماذا والسعر ويوم القرار · 3 أمنيات',
 'you':'أنت',
@@ -7377,11 +7390,11 @@ Object.assign(AR, {
 '2 members':'عضوان',
 'lists, items and ticks':'القوائم والأصناف وعلامات الشراء',
 'what, price and decision day':'ماذا والسعر ويوم القرار',
-'last seen just now':'شوهدت الآن',
-'not seen yet':'لم تُرَ بعد',
+'last seen just now':'آخر ظهور الآن',
+'not seen yet':'لا ظهور بعد',
 'no file yet':'لا يوجد ملف بعد',
 'This household is full.':'هذه الأسرة ممتلئة.',
-'The other person scans this code with Kompas on their phone.':'يمسح الشخص الآخر هذا الرمز بكومباس على هاتفه.',
+'The other person scans this code with Kompas on their phone.':'يُمسح هذا الرمز بكومباس من الهاتف الآخر.',
 'Camera access is off. Allow it in Settings to scan.':'الوصول إلى الكاميرا متوقف. اسمح به من الإعدادات للمسح.',
 'This isn\'t a Kompas invite.':'هذه ليست دعوة كومباس.',
 'Couldn\'t make the file. Try again.':'تعذّر إنشاء الملف. حاول مرة أخرى.',
@@ -7404,9 +7417,9 @@ Object.assign(AR, {
 'Send the file to the other phone first. It shows the same six digits once it opens the file.':'أرسل الملف إلى الهاتف الآخر أولًا. سيعرض الأرقام الستة نفسها بعد أن يفتحه.',
 'Open the file the other phone sends to see the code.':'افتح الملف الذي يرسله الهاتف الآخر لرؤية الرمز.',
 'You are already in a household.':'أنت في أسرة بالفعل.',
-'It was made with an old key. Ask them to send it again.':'أُنشئ بمفتاح قديم. اطلب منهم إرساله مجددًا.',
-'They keep what they already have and get nothing new. A new key is made for everyone else.':'يحتفظون بما لديهم ولا يتلقون شيئًا جديدًا. ويُصنع مفتاح جديد للجميع.',
-'A new key is made for the others. They keep what they already have and get nothing new.':'يُصنع مفتاح جديد للآخرين. يحتفظون بما لديهم ولا يتلقون شيئًا جديدًا.',
+'It was made with an old key. Ask them to send it again.':'أُنشئ بمفتاح قديم. اطلب إرساله مجددًا.',
+'They keep what they already have and get nothing new. A new key is made for everyone else.':'ما وصل إلى ذلك الهاتف يبقى فيه، ولا يصله شيء جديد. ويُصنع مفتاح جديد للجميع.',
+'A new key is made for the others. They keep what they already have and get nothing new.':'يُصنع مفتاح جديد للآخرين. ما وصل إلى ذلك الهاتف يبقى فيه، ولا يصله شيء جديد.',
 
 'Teal':'أزرق مخضر',
 'Blue':'أزرق',
@@ -7426,9 +7439,8 @@ Object.assign(AR, {
 'shared · your share':'مشترك · حصتك',
 'paid by you':'مدفوع منك',
 'Your income for splitting':'دخلك للتقسيم',
-'Per month. You enter only your own income; each member enters theirs on their phone.':'شهريًا. تُدخل دخلك أنت فقط؛ ويُدخل كل عضو دخله على هاتفه.',
-'The split is fixed when you save. What Sara owes you appears under Shared costs.':'تُثبَّت القسمة عند الحفظ. ما تدين به Sara لك يظهر ضمن التكاليف المشتركة.',
-'You owe':'تدين لـ',
+'Per month. You enter only your own income; each member enters theirs on their phone.':'شهريًا. تُدخل دخلك أنت فقط؛ ودخل كل عضو يُدخَل على هاتفه.',
+'The split is fixed when you save. What Sara owes you appears under Shared costs.':'تُثبَّت القسمة عند الحفظ. ما لك عند Sara يظهر ضمن التكاليف المشتركة.',
 'Amount to transfer':'المبلغ المراد تحويله',
 'To':'إلى',
 'Ask':'اطلب من',
@@ -7437,7 +7449,7 @@ Object.assign(AR, {
 'Sync now nearby':'زامن الآن مع الأجهزة القريبة',
 'Phones on the same Wi-Fi sync directly':'تتزامن الهواتف على الشبكة نفسها مباشرة',
 'Searching nearby…':'جارٍ البحث في الجوار…',
-'No household phone found nearby':'لم يُعثر على هاتف من العائلة بالقرب',
+'No household phone found nearby':'لم يُعثر على هاتف من الأسرة بالقرب',
 'Net balance':'الرصيد',
 'No one else is in the household':'لا يوجد أحد غيرك في المنزل',
 'One question at a time':'سؤال واحد في كل مرة',
@@ -7568,7 +7580,6 @@ Object.assign(AR, {
 'Energy ends on 1 Mar':'عقد الطاقة ينتهي في 1 مارس',
 'Per kind: Categorise 8 · Assistant 3 · Explanations 1':'حسب النوع: التصنيف 8 · المساعد 3 · الشرح 1',
 'Period figures copied':'نُسخت أرقام الفترة',
-'shop, date, amount, category and items':'المتجر والتاريخ والمبلغ والفئة والأصناف',
 '1 new receipt':'إيصال جديد واحد',
 'Access is revoked and all message references are wiped. Receipts stay.':'يُلغى الوصول وتُمسح كل مراجع الرسائل. تبقى الإيصالات.',
 'Sender added, 6 receipts read':'أُضيف المرسل، قُرئت 6 إيصالات',
@@ -7739,9 +7750,9 @@ Object.assign(AR, {
 'No account and no server. What you share goes from phone to phone, encrypted.':'بلا حساب وبلا خادم. ما تشاركه ينتقل مشفّرًا من هاتف إلى هاتف.',
 'Share with a partner':'المشاركة مع شريك',
 'Show my code':'اعرض رمزي',
-'Your partner scans it':'يمسحه شريكك',
+'Your partner scans it':'يُمسح بالهاتف الآخر',
 'Scan the code on the other phone':'امسح الرمز على الهاتف الآخر',
-'Your partner chooses Show my code':'يختار شريكك: اعرض رمزي',
+'Your partner chooses Show my code':'على الهاتف الآخر: اعرض رمزي',
 'Open an invite file':'فتح ملف دعوة',
 'When you are not together':'إذا لم تكونا معًا',
 'Both phones need the newest version of Kompas.':'يحتاج الهاتفان إلى أحدث نسخة من كومباس.',
@@ -7750,8 +7761,8 @@ Object.assign(AR, {
 'Join':'انضمام',
 'To join another one, leave this one first.':'للانضمام إلى أسرة أخرى، غادر هذه أولًا.',
 'To your household':'إلى أسرتك',
-"You're even":'أنتما متعادلان',
-"Then you're even":'عندها تصبحان متعادلين',
+"You're even":'لا لك ولا عليك',
+"Then you're even":'عندها لا يبقى لك ولا عليك شيء',
 'Synced just now':'تمت المزامنة الآن',
 'Copy amount':'انسخ المبلغ',
 'Amount copied':'نُسخ المبلغ',
@@ -7783,8 +7794,8 @@ Object.assign(AR, {
 'It is out of your plan':'لم يعد في خطتك',
 'Not in Left to spend until you choose.':'لا يدخل في المتاح للإنفاق حتى تختار.',
 'Leave the household first':'غادر الأسرة أولًا',
-'What you owe each other is then no longer on this phone, only on the other phones. You get no new changes.':'عندها لا يبقى ما يدين به كلٌّ منكم للآخر على هذا الهاتف، بل على الهواتف الأخرى فقط. ولن تصلك تغييرات جديدة.',
-'Your household is not in a backup. What you owe each other is then no longer on this phone, only on the other phones.':'أسرتك ليست ضمن النسخة الاحتياطية. عندها لا يبقى ما يدين به كلٌّ منكم للآخر على هذا الهاتف، بل على الهواتف الأخرى فقط.',
+'What you owe each other is then no longer on this phone, only on the other phones. You get no new changes.':'عندها لا يبقى ما بينكم من ديون على هذا الهاتف، بل على الهواتف الأخرى فقط. ولن تصلك تغييرات جديدة.',
+'Your household is not in a backup. What you owe each other is then no longer on this phone, only on the other phones.':'أسرتك ليست ضمن النسخة الاحتياطية. عندها لا يبقى ما بينكم من ديون على هذا الهاتف، بل على الهواتف الأخرى فقط.',
 'The whole amount counts for you again, from today.':'يُحسب المبلغ كله عليك من جديد ابتداءً من اليوم.',
 'Out counts only your share.':'الصادر يحسب حصتك فقط.',
 'The total counts your share. The rows show the whole amount.':'المجموع يحسب حصتك. والصفوف تعرض المبلغ كاملًا.',
@@ -7793,6 +7804,8 @@ Object.assign(AR, {
 'It was not paid when it was due.':'لم تُدفع في موعدها.',
 'Share it again, from that bill on?':'هل تشاركها من جديد ابتداءً من تلك الدفعة؟',
 'This was shared twice. Now it counts once.':'كان هذا مشتركًا مرتين. الآن يُحسب مرة واحدة.',
+'Every e-mail receipt, earlier ones too, with its items.':'كل إيصالات البريد، والسابقة أيضًا، مع ما فيها.',
+'It is still shared.':'ما زالت مشتركة.',
 /* AR anchor (English first): add a new string's 'English':'Arabic' entry above this line. */
 });
 AR_RULES.push([/^(€ [\d.,]+) per day on average$/, '$1 في اليوم في المتوسط'], [/^Found: (€ [\d.,]+) on the (1|21|31)st$/, 'وُجد: $1 في يوم $2'], [/^Found: (€ [\d.,]+) on the (2|22)nd$/, 'وُجد: $1 في يوم $2'], [/^Found: (€ [\d.,]+) on the (3|23)rd$/, 'وُجد: $1 في يوم $2'], [/^Found: (€ [\d.,]+) on the (\d{1,2})th$/, 'وُجد: $1 في يوم $2'], [/^AI calls this month: (\d+) · ([\d.]+) tokens$/, 'استدعاءات الذكاء الاصطناعي هذا الشهر: $1 · $2 رمز'], [/^Backup made, ([\d,]+) MB$/, 'أُنشئت النسخة الاحتياطية، $1 MB'], [/^(\d+) of (\d+) correct · ([\d,]+) s average · (€ [\d.,]+|—) per 100$/, '$1 من $2 صحيحة · $3 ث متوسط · $4 لكل 100'], [/^([\d.]+) new, (\d+) duplicates, (\d+) accounts$/, '$1 جديدة، $2 مكررة، $3 حسابات'], [/^([\d.]+) new, (\d+) duplicates, 1 account$/, '$1 جديدة، $2 مكررة، حساب واحد'], [/^(€ [\d.,]+) per day$/, '$1 في اليوم'], [/^(\d+) days left$/, 'متبقٍ $1 يومًا'], [/^(\d+)× bought$/, '$1× مشتراة'], [/^(\d+) × (€ [\d.,]+) · next (.+)$/, '$1 × $2 · التالي $3'], [/^instalment (\d) of (\d) · (.+)$/, 'القسط $1 من $2 · $3'], [/^Also applied to ([3-9]|10) earlier items with the same name\.$/, 'يُطبَّق أيضًا على $1 عناصر سابقة بالاسم نفسه.'], [/^Also applied to (\d+) earlier items with the same name\.$/, 'يُطبَّق أيضًا على $1 عنصرًا سابقًا بالاسم نفسه.'], [/^Receipt saved, linked to (.+) (€ [\d.,]+)$/, 'حُفظ الإيصال، مرتبط بـ $1 $2'], [/^(\d+)× this period · usually (Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday)$/, '$1× هذه الفترة · غالبًا $2'], [/^(\d+)× this period$/, '$1× هذه الفترة'], [/^(.+) \(purchase unknown\)$/, '$1 (عملية شراء غير معروفة)'], [/^Opens (.+) in the browser$/, 'يفتح $1 في المتصفح'], [/^Consent valid until (\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec) \d{4})$/, 'الإذن ساري حتى $1'], [/^First payment seen on (\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec))\. What is still outstanding\?$/, 'شوهدت أول دفعة في $1. كم المتبقي؟'], [/^(.+) vs last period · (rising|falling|stable)$/, '$1 مقارنة بالفترة السابقة · $2'], [/^This replaces all data on this phone with the backup file (.+)\.$/, 'هذا يستبدل كل البيانات على هذا الهاتف بملف النسخة الاحتياطية $1.'],
@@ -7951,9 +7964,9 @@ AR_RULES.push([/^(€ [\d.,]+) per day on average$/, '$1 في اليوم في ا
   [/^1 member · end-to-end encrypted$/, 'عضو واحد · تشفير تام بين الطرفين'],
   [/^(\d+) members · end-to-end encrypted$/, '$1 أعضاء · تشفير تام بين الطرفين'],
   [/^(\d+) members$/, '$1 أعضاء'],
-  [/^last seen (\d+) min ago$/, 'شوهدت قبل $1 دقيقة'],
-  [/^last seen (\d+) h ago$/, 'شوهدت قبل $1 ساعة'],
-  [/^last seen (\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec))$/, 'شوهدت $1'],
+  [/^last seen (\d+) min ago$/, 'آخر ظهور قبل $1 دقيقة'],
+  [/^last seen (\d+) h ago$/, 'آخر ظهور قبل $1 ساعة'],
+  [/^last seen (\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec))$/, 'آخر ظهور $1'],
   [/^last file (today|yesterday|\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)) (\d{1,2}:\d{2})$/, 'آخر ملف $1 $2'],
   [/^1 change is waiting for (.+)\.$/, 'تغيير واحد بانتظار $1.'],
   [/^1 change for (.+)$/, 'تغيير واحد لـ $1'],
@@ -7963,36 +7976,36 @@ AR_RULES.push([/^(€ [\d.,]+) per day on average$/, '$1 في اليوم في ا
   [/^(\d+) wishes$/, '$1 أمنيات'],
   [/^You left (.+)$/, 'غادرت $1'],
   [/^(.+) removed$/, 'تمت إزالة $1'],
-  [/^(.+) joined (.+)$/, 'انضم $1 إلى $2'],
+  [/^(.+) joined (.+)$/, 'تم انضمام $1 إلى $2'],
   [/^Remove (.+)\?$/, 'إزالة $1؟'],
   [/^Stop sharing (.+)\?$/, 'إيقاف مشاركة $1؟'],
-  [/^Private keeps further changes on this phone\. What (.+) already has stays on her phone until she deletes it\.$/, 'يُبقي الخاص التغييرات اللاحقة على هذا الهاتف. ما لدى $1 يبقى على هاتفها حتى تحذفه.'],
+  [/^Private keeps further changes on this phone\. What (.+) already has stays on her phone until she deletes it\.$/, 'يُبقي الخاص التغييرات اللاحقة على هذا الهاتف. ما وصل إلى هاتف $1 يبقى فيه حتى يُحذف منه.'],
   [/^(.+)'s last file could not be opened\.$/, 'تعذّر فتح آخر ملف من $1.'],
   [/^(.+) needs you to sign in again\.$/, 'يحتاج $1 إلى تسجيل دخولك مجددًا.'],
 
-  [/^Private items stay on this phone\. (.+) sees everything else on this list\.$/, 'تبقى الأصناف الخاصة على هذا الهاتف. ترى $1 كل ما عداها في هذه القائمة.'],
+  [/^Private items stay on this phone\. (.+) sees everything else on this list\.$/, 'تبقى الأصناف الخاصة على هذا الهاتف. وكل ما عداها في هذه القائمة يظهر لدى $1.'],
   [/^Daily (.+)$/, 'يومي $1'], [/^Weekly (.+)$/, 'أسبوعي $1'], [/^Monthly (.+)$/, 'شهري $1'], [/^Shopping (\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec))$/, 'تسوق $1'],
-  [/^Private keeps further changes on this phone\. What (.+) already has stays on their phone until they delete it\.$/, 'يُبقي الخاص التغييرات اللاحقة على هذا الهاتف. ما لدى $1 يبقى على هاتفهم حتى يحذفوه.'],
+  [/^Private keeps further changes on this phone\. What (.+) already has stays on their phone until they delete it\.$/, 'يُبقي الخاص التغييرات اللاحقة على هذا الهاتف. ما وصل إلى هاتف $1 يبقى فيه حتى يُحذف منه.'],
   [/^Application (\S+)… · key saved$/, 'التطبيق ⁨$1⁩… · المفتاح محفوظ'],
   [/^Synced (\d+) changes$/, 'تمت مزامنة $1 تغييرًا'],
   [/^Synced 1 change$/, 'تمت مزامنة تغيير واحد'],
-  [/^Paid by (.+)$/, 'دفعها $1'],
+  [/^Paid by (.+)$/, 'مدفوعة من $1'],
   [/^Transfer to (.+)$/, 'تحويل إلى $1'],
   [/^Transfer from (.+)$/, 'تحويل من $1'],
   
   
-  [/^The split is fixed when you save\. What (.+) owes you appears under Shared costs\.$/, 'تُثبَّت القسمة عند الحفظ. ما يدين به $1 لك يظهر ضمن التكاليف المشتركة.'],
-  [/^More than (.+) owes you$/, 'أكثر مما يدين به $1 لك'],
+  [/^The split is fixed when you save\. What (.+) owes you appears under Shared costs\.$/, 'تُثبَّت القسمة عند الحفظ. ما لك عند $1 يظهر ضمن التكاليف المشتركة.'],
+  [/^More than (.+) owes you$/, 'أكثر مما لك عند $1'],
   [/^(€ [\d.,]+) came in on (\d{1,2} [A-Za-z]{3})$/, 'وصل $1 في $2'],
   [/^Mark the transfer from (.+) as settled\?$/, 'هل تريد تأكيد تسوية التحويل من $1؟'],
-  [/^Then (.+) owes you (€ [\d.,]+)$/, 'عندها يدين لك $1 بمبلغ $2'],
-  [/^Then you owe (.+) (€ [\d.,]+)$/, 'عندها تدين لـ $1 بمبلغ $2'],
-  [/^(.+) owes you (€ [\d.,]+)$/, 'يدين لك $1 بمبلغ $2'],
-  [/^You owe (.+) (€ [\d.,]+)$/, 'تدين لـ $1 بمبلغ $2'],
-  [/^(.+) owes you$/, 'يدين لك $1'],
+  [/^Then (.+) owes you (€ [\d.,]+)$/, 'عندها يصبح لك عند $1 $2'],
+  [/^Then you owe (.+) (€ [\d.,]+)$/, 'عندها يصبح عليك لـ $1 $2'],
+  [/^(.+) owes you (€ [\d.,]+)$/, 'لك عند $1 $2'],
+  [/^You owe (.+) (€ [\d.,]+)$/, 'عليك لـ $1 $2'],
+  [/^(.+) owes you$/, 'لك عند $1'],
   [/^shared with (\d+) members, your share (€ [\d.,]+)$/, 'مشترك مع $1 أفراد، حصتك $2'],
   [/^shared with (.+), your share (€ [\d.,]+)$/, 'مشترك مع $1، حصتك $2'],
-  [/^You owe (.+)$/, 'تدين لـ $1'],
+  [/^You owe (.+)$/, 'عليك لـ $1'],
   [/^Ask (.+) to mark it settled\.$/, 'اطلب من $1 تأكيد التسوية.'],
   [/^You sign in at (.+)\. Kompas only sees your current account, 1 day\.$/, 'تسجّل الدخول لدى $1. كومباس يرى حسابك الجاري فقط، يومًا واحدًا.'],
   [/^You sign in at (.+)\. Kompas only sees your current account, (\d+) days\.$/, 'تسجّل الدخول لدى $1. كومباس يرى حسابك الجاري فقط، $2 يومًا.'],
@@ -8071,7 +8084,7 @@ AR_RULES.push([/^(€ [\d.,]+) per day on average$/, '$1 في اليوم في ا
   [/^(.+) is disconnected$/, 'تم فصل ⁨$1⁩'],
   [/^Consent until (\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec))$/, 'الإذن حتى $1'],
   /* Clarity C8: sharing in the flow. */
-  [/^(€ [\d.,]+) came in, (.+) owed (€ [\d.,]+)$/, 'وصل $1، وكان على $2 $3'],
+  [/^(€ [\d.,]+) came in, (.+) owed (€ [\d.,]+)$/, 'وصل $1، وكان لك عند $2 $3'],
   [/^Is this from (.+) or (.+)\?$/, 'هل هذا من $1 أم من $2؟'],
   [/^Is this from (.+)\?$/, 'هل هذا من $1؟'],
   [/^Not from (.+)$/, 'ليس من $1'],
@@ -8105,6 +8118,8 @@ AR_RULES.push([/^(€ [\d.,]+) per day on average$/, '$1 في اليوم في ا
   [/^(\d+) lists are shared$/, '$1 قائمة مشتركة'],
   [/^(.+) is no longer shared$/, 'لم تعد ⁨$1⁩ مشتركة'],
   [/^(.+) was paid again on (\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec))$/, 'دُفعت ⁨$1⁩ من جديد في $2'],
+  [/^Has (.+) ended\?$/, 'هل انتهت $1؟'],
+  [/^If (.+) shares all lists, those come to this phone too\.$/, 'إذا كانت قوائم $1 كلها مشتركة، فستصل إلى هذا الهاتف أيضًا.'],
   /* AR_RULES anchor (English first): add the Arabic partner of a new rule above this line, at the same index as in RULES. */
 );
 setLang(lang);

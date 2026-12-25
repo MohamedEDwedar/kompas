@@ -1687,17 +1687,17 @@
   {
     "source": "/^last seen (\\d+) min ago$/",
     "nl": "laatst gezien $1 min geleden",
-    "ar": "شوهدت قبل $1 دقيقة"
+    "ar": "آخر ظهور قبل $1 دقيقة"
   },
   {
     "source": "/^last seen (\\d+) h ago$/",
     "nl": "laatst gezien $1 uur geleden",
-    "ar": "شوهدت قبل $1 ساعة"
+    "ar": "آخر ظهور قبل $1 ساعة"
   },
   {
     "source": "/^last seen (\\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec))$/",
     "nl": "laatst gezien $1",
-    "ar": "شوهدت $1"
+    "ar": "آخر ظهور $1"
   },
   {
     "source": "/^last file (today|yesterday|\\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)) (\\d{1,2}:\\d{2})$/",
@@ -1747,7 +1747,7 @@
   {
     "source": "/^(.+) joined (.+)$/",
     "nl": "$1 is lid van $2",
-    "ar": "انضم $1 إلى $2"
+    "ar": "تم انضمام $1 إلى $2"
   },
   {
     "source": "/^Remove (.+)\\?$/",
@@ -1762,7 +1762,7 @@
   {
     "source": "/^Private keeps further changes on this phone\\. What (.+) already has stays on her phone until she deletes it\\.$/",
     "nl": "Privé houdt verdere wijzigingen op deze telefoon. Wat $1 al heeft, blijft op haar telefoon tot zij het verwijdert.",
-    "ar": "يُبقي الخاص التغييرات اللاحقة على هذا الهاتف. ما لدى $1 يبقى على هاتفها حتى تحذفه."
+    "ar": "يُبقي الخاص التغييرات اللاحقة على هذا الهاتف. ما وصل إلى هاتف $1 يبقى فيه حتى يُحذف منه."
   },
   {
     "source": "/^(.+)'s last file could not be opened\\.$/",
@@ -1777,7 +1777,7 @@
   {
     "source": "/^Private items stay on this phone\\. (.+) sees everything else on this list\\.$/",
     "nl": "Privé-producten blijven op deze telefoon. $1 ziet de rest van deze lijst.",
-    "ar": "تبقى الأصناف الخاصة على هذا الهاتف. ترى $1 كل ما عداها في هذه القائمة."
+    "ar": "تبقى الأصناف الخاصة على هذا الهاتف. وكل ما عداها في هذه القائمة يظهر لدى $1."
   },
   {
     "source": "/^Daily (.+)$/",
@@ -1802,7 +1802,7 @@
   {
     "source": "/^Private keeps further changes on this phone\\. What (.+) already has stays on their phone until they delete it\\.$/",
     "nl": "Privé houdt verdere wijzigingen op deze telefoon. Wat $1 al heeft, blijft op hun telefoon tot ze het verwijderen.",
-    "ar": "يُبقي الخاص التغييرات اللاحقة على هذا الهاتف. ما لدى $1 يبقى على هاتفهم حتى يحذفوه."
+    "ar": "يُبقي الخاص التغييرات اللاحقة على هذا الهاتف. ما وصل إلى هاتف $1 يبقى فيه حتى يُحذف منه."
   },
   {
     "source": "/^Application (\\S+)… · key saved$/",
@@ -1822,7 +1822,7 @@
   {
     "source": "/^Paid by (.+)$/",
     "nl": "Betaald door $1",
-    "ar": "دفعها $1"
+    "ar": "مدفوعة من $1"
   },
   {
     "source": "/^Transfer to (.+)$/",
@@ -1837,12 +1837,12 @@
   {
     "source": "/^The split is fixed when you save\\. What (.+) owes you appears under Shared costs\\.$/",
     "nl": "De verdeling ligt vast zodra je opslaat. Wat $1 je schuldig is, staat onder Gedeelde kosten.",
-    "ar": "تُثبَّت القسمة عند الحفظ. ما يدين به $1 لك يظهر ضمن التكاليف المشتركة."
+    "ar": "تُثبَّت القسمة عند الحفظ. ما لك عند $1 يظهر ضمن التكاليف المشتركة."
   },
   {
     "source": "/^More than (.+) owes you$/",
     "nl": "Meer dan $1 je schuldig is",
-    "ar": "أكثر مما يدين به $1 لك"
+    "ar": "أكثر مما لك عند $1"
   },
   {
     "source": "/^(€ [\\d.,]+) came in on (\\d{1,2} [A-Za-z]{3})$/",
@@ -1857,27 +1857,27 @@
   {
     "source": "/^Then (.+) owes you (€ [\\d.,]+)$/",
     "nl": "Dan is $1 je $2 schuldig",
-    "ar": "عندها يدين لك $1 بمبلغ $2"
+    "ar": "عندها يصبح لك عند $1 $2"
   },
   {
     "source": "/^Then you owe (.+) (€ [\\d.,]+)$/",
     "nl": "Dan ben je $1 $2 schuldig",
-    "ar": "عندها تدين لـ $1 بمبلغ $2"
+    "ar": "عندها يصبح عليك لـ $1 $2"
   },
   {
     "source": "/^(.+) owes you (€ [\\d.,]+)$/",
     "nl": "$1 is je $2 schuldig",
-    "ar": "يدين لك $1 بمبلغ $2"
+    "ar": "لك عند $1 $2"
   },
   {
     "source": "/^You owe (.+) (€ [\\d.,]+)$/",
     "nl": "Je bent $1 $2 schuldig",
-    "ar": "تدين لـ $1 بمبلغ $2"
+    "ar": "عليك لـ $1 $2"
   },
   {
     "source": "/^(.+) owes you$/",
     "nl": "$1 is je schuldig",
-    "ar": "يدين لك $1"
+    "ar": "لك عند $1"
   },
   {
     "source": "/^shared with (\\d+) members, your share (€ [\\d.,]+)$/",
@@ -1892,7 +1892,7 @@
   {
     "source": "/^You owe (.+)$/",
     "nl": "Je bent schuldig aan $1",
-    "ar": "تدين لـ $1"
+    "ar": "عليك لـ $1"
   },
   {
     "source": "/^Ask (.+) to mark it settled\\.$/",
@@ -2272,7 +2272,7 @@
   {
     "source": "/^(€ [\\d.,]+) came in, (.+) owed (€ [\\d.,]+)$/",
     "nl": "$1 ontvangen, $2 was $3 schuldig",
-    "ar": "وصل $1، وكان على $2 $3"
+    "ar": "وصل $1، وكان لك عند $2 $3"
   },
   {
     "source": "/^Is this from (.+) or (.+)\\?$/",
@@ -2438,5 +2438,15 @@
     "source": "/^(.+) was paid again on (\\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec))$/",
     "nl": "$1 is op $2 weer betaald",
     "ar": "دُفعت \u2068$1\u2069 من جديد في $2"
+  },
+  {
+    "source": "/^Has (.+) ended\\?$/",
+    "nl": "Is $1 gestopt?",
+    "ar": "هل انتهت $1؟"
+  },
+  {
+    "source": "/^If (.+) shares all lists, those come to this phone too\\.$/",
+    "nl": "Deelt $1 alle lijsten, dan komen die ook op deze telefoon.",
+    "ar": "إذا كانت قوائم $1 كلها مشتركة، فستصل إلى هذا الهاتف أيضًا."
   }
 ]
