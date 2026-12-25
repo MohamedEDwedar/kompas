@@ -1,5 +1,5 @@
 {
-  "generated": "2026-12-25T10:32:49.199Z",
+  "generated": "2026-12-25T12:17:43.182Z",
   "size": {
     "width": 412,
     "height": 915
@@ -517,39 +517,6 @@
       }
     },
     {
-      "id": "plan-provisions",
-      "label": "Yearly fixed costs",
-      "group": "Plan",
-      "component": "Screen/PlanProvisions",
-      "files": {
-        "en": "reference/en/plan-provisions.png",
-        "nl": "reference/nl/plan-provisions.png",
-        "ar": "reference/ar/plan-provisions.png"
-      }
-    },
-    {
-      "id": "plan-goals",
-      "label": "Savings",
-      "group": "Plan",
-      "component": "Screen/PlanGoals",
-      "files": {
-        "en": "reference/en/plan-goals.png",
-        "nl": "reference/nl/plan-goals.png",
-        "ar": "reference/ar/plan-goals.png"
-      }
-    },
-    {
-      "id": "plan-goals-shared",
-      "label": "Savings — shared",
-      "group": "Plan",
-      "component": "Screen/PlanGoals-Shared",
-      "files": {
-        "en": "reference/en/plan-goals-shared.png",
-        "nl": "reference/nl/plan-goals-shared.png",
-        "ar": "reference/ar/plan-goals-shared.png"
-      }
-    },
-    {
       "id": "plan-savings",
       "label": "Savings and health",
       "group": "Plan",
@@ -668,39 +635,6 @@
         "en": "reference/en/plan-liabilities-shared.png",
         "nl": "reference/nl/plan-liabilities-shared.png",
         "ar": "reference/ar/plan-liabilities-shared.png"
-      }
-    },
-    {
-      "id": "insights-health",
-      "label": "Health",
-      "group": "Plan",
-      "component": "Screen/InsightsHealth",
-      "files": {
-        "en": "reference/en/insights-health.png",
-        "nl": "reference/nl/insights-health.png",
-        "ar": "reference/ar/insights-health.png"
-      }
-    },
-    {
-      "id": "insights-health-nopayday",
-      "label": "Health — no payday",
-      "group": "Plan",
-      "component": "Screen/InsightsHealth-NoPayday",
-      "files": {
-        "en": "reference/en/insights-health-nopayday.png",
-        "nl": "reference/nl/insights-health-nopayday.png",
-        "ar": "reference/ar/insights-health-nopayday.png"
-      }
-    },
-    {
-      "id": "insights-health-empty",
-      "label": "Health — empty",
-      "group": "Plan",
-      "component": "Screen/InsightsHealth-Empty",
-      "files": {
-        "en": "reference/en/insights-health-empty.png",
-        "nl": "reference/nl/insights-health-empty.png",
-        "ar": "reference/ar/insights-health-empty.png"
       }
     },
     {
@@ -1557,11 +1491,6 @@
       "id": "sh-explain-health",
       "component": "Sheet/Explain",
       "file": "reference/en/sh-explain-health.png"
-    },
-    {
-      "id": "sh-provision",
-      "component": "Sheet/ProvisionEdit",
-      "file": "reference/en/sh-provision.png"
     },
     {
       "id": "sh-budget",

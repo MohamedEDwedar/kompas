@@ -110,25 +110,12 @@
             <div class="list explain" style="margin-top:12px">
               <button class="kv" onclick="closeSheet();go('plan-income')"><span>Income received</span><span class="t-amount">€ 3.300,00</span></button>
               <div><button class="kv" onclick="closeSheet();go('plan-savings')"><span>Moved to savings</span><span class="t-amount">€ 250,00</span></button><div class="t-meta ink-2" style="padding:0 0 12px"><span>8 %</span> <span>of income received</span></div></div>
-              <div><button class="kv" onclick="closeSheet();go('plan-savings')"><span>Buffer</span><span class="t-amount">€ 960,00</span></button><div class="t-meta ink-2" style="padding:0 0 12px"><span>0,4</span> <span>months of fixed costs</span></div></div>
+              <div><button class="kv" onclick="closeSheet();go('plan-savings')"><span>Buffer</span><span class="t-amount">€ 960,00</span></button><div class="t-meta ink-2" style="padding:0 0 12px"><div><span>0,4</span> <span>months of usual costs</span></div><div><span>Fixed costs</span> · <span class="money">€ 1.830,00</span></div><div><span>Usual variable spending</span> · <span class="money">€ 570,00</span></div></div></div>
               <div><button class="kv" onclick="closeSheet();go('plan-fixed')"><span>Fixed costs</span><span class="t-amount">€ 1.830,00</span></button><div class="t-meta ink-2" style="padding:0 0 12px"><span>55 %</span> <span>of income received</span></div></div>
               <div><button class="kv" onclick="closeSheet();go('money')"><span>Discretionary</span><span class="t-amount">€ 289,70</span></button><div class="t-meta ink-2" style="padding:0 0 12px"><span>9 %</span> <span>of income received</span></div></div>
             </div>
           </div>
           <div class="sticky"><button class="btn secondary" onclick="closeSheet()">Close</button></div>
-        </div>
-
-        <div class="sheet" id="sh-provision" hidden data-component="Sheet/ProvisionEdit">
-          <div class="handle"></div>
-          <div class="sheet-body">
-            <div class="t-title">MOT &amp; maintenance</div>
-            <div class="field"><label>Name</label><label class="input"><input value="MOT &amp; maintenance"></label></div>
-            <div class="field"><label>Per year</label><div class="amount-input"><span class="euro">€</span><input value="400,00" inputmode="decimal" oninput="provCalc(this)"></div></div>
-            <div class="field"><label>Month</label><div class="seg"><button aria-pressed="true">April</button><button>October</button><button>other</button></div></div>
-            <div class="card" style="margin-top:16px;padding:12px 16px;background:var(--color-paper);box-shadow:none"><div class="kv"><span class="k">Set aside per month</span><span class="t-amount" id="prov-monthly">€ 33,33</span></div><div class="t-meta ink-2">Calculated automatically; adjust if you like</div></div>
-            <div class="toggle" style="margin-top:8px"><span>Kind</span><div class="seg" style="width:200px"><button aria-pressed="true">cost</button><button>income</button><button>admin</button></div></div>
-          </div>
-          <div class="sticky"><button class="btn primary" onclick="closeSheet();toast('Saved')">Save</button></div>
         </div>
 
         <!-- Plan → Budgetten: tapping a row edits that category's limit (2026-09-27, owner request). -->
