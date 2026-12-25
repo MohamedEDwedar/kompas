@@ -77,9 +77,10 @@ const inList = (ids: readonly (number | string)[]) => sql`(SELECT value FROM jso
 
 // Every document: a store's list and detail need them all (a store's receipts can be any age). These are the only
 // reads that scan receipts (1 505 rows on the five-year seed, under a millisecond); the plan guard allows them by name.
-async function loadDocs(db: Db): Promise<{ rcs: Rc[]; pus: Pu[]; lps: Lp[] }> {
-  const rLines = new Map(((await db.values<[number, number]>(sql`select receipt_id, count(*) from receipt_items group by receipt_id`)) as unknown as [number, number][]).map(([id, n]) => [id, Number(n)]));
-  const pLines = new Map(((await db.values<[number, number]>(sql`select purchase_id, count(*) from purchase_items group by purchase_id`)) as unknown as [number, number][]).map(([id, n]) => [id, Number(n)]));
+// `lines`: how many lines each has, which only a store's own page shows; counting them reads every line of every receipt.
+async function loadDocs(db: Db, lines: boolean): Promise<{ rcs: Rc[]; pus: Pu[]; lps: Lp[] }> {
+  const rLines = new Map(!lines ? [] : ((await db.values<[number, number]>(sql`select receipt_id, count(*) from receipt_items group by receipt_id`)) as unknown as [number, number][]).map(([id, n]) => [id, Number(n)]));
+  const pLines = new Map(!lines ? [] : ((await db.values<[number, number]>(sql`select purchase_id, count(*) from purchase_items group by purchase_id`)) as unknown as [number, number][]).map(([id, n]) => [id, Number(n)]));
   const rcs = ((await db.values<[number, string, string, string, number, number | null, number, number]>(sql`select id, merchant, source, purchased_at, total_cents, transaction_id, raw_json is null, refunded_at is not null from receipts /* stores: every document */`)) as unknown as [number, string, string, string, number, number | null, number, number][])
     .map(([id, merchant, source, date, cents, txId, noRaw, refunded]) => ({ id, merchant, source, date: date.slice(0, 10), cents, txId, lines: rLines.get(id) ?? 0, manual: source === 'photo' && Number(noRaw) === 1, refunded: Number(refunded) === 1 }));
   // What a split hangs on is no document of its own (Clarity C8): it says nothing that its bank row or its receipt does not.
@@ -136,11 +137,11 @@ const emptyLedger = (): StoreLedger => ({ purchases: [], txs: [], hasCard: false
 /**
  * The ledger of one store (`only`: its store key, as resolved) or, without `only`, of every store that has a document
  * (the bank rows no document points at are one purchase each: unlinkedTotals sums them in SQL). One pass over the rows
- * and the documents; entries newest first.
+ * and the documents; entries newest first. Without `only` the entries have no line counts: the list shows none.
  */
 export async function buildLedgers(db: Db, only?: string, aliases?: Aliases): Promise<Map<string, StoreLedger>> {
   const { resolve, members } = aliases ?? (await aliasMap(db));
-  const { rcs, pus, lps } = await loadDocs(db);
+  const { rcs, pus, lps } = await loadDocs(db, only != null);
   // One normalisation per distinct merchant name (1 505 receipts carry a few dozen names; normaliseName costs ~8 µs).
   const byName = new Map<string, string>();
   const nameStore = (name: string) => { let k = byName.get(name); if (k === undefined) byName.set(name, (k = resolve(storeKeyForName(name)))); return k; };
@@ -250,9 +251,11 @@ export async function buildLedgers(db: Db, only?: string, aliases?: Aliases): Pr
     l.purchases.push({ id: `bnpl:${lp.id}`, date: lp.date, cents: lp.cents, sources: ['bnpl'], lineCount: 0, status: 'charged', open: { kind: 'liability', id: lp.liabilityId } });
     l.docNames.push(lp.merchant);
   }
-  for (const l of out.values()) l.purchases.sort((a, b) => b.date.localeCompare(a.date) || b.id.localeCompare(a.id));
+  for (const l of out.values()) l.purchases.sort(newestFirst);
   return out;
 }
+/** Days (yyyy-mm-dd) and ids compared as they are written: localeCompare gives the same order for these and was most of what the whole list cost. */
+const newestFirst = (a: StorePurchase, b: StorePurchase): number => (a.date !== b.date ? (a.date < b.date ? 1 : -1) : a.id < b.id ? 1 : a.id > b.id ? -1 : 0);
 
 /** The store's purchases (any of its keys) between two days, inclusive, newest first. */
 export async function storePurchases(db: Db, storeKey: string, range: { from: string; to: string }): Promise<StorePurchase[]> {

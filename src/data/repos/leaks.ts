@@ -18,21 +18,14 @@ const LEAK_KINDS = ['snack', 'drink', 'alcohol', 'ready_meal'] as const;
 
 // One grouped query over the cycle's variable debits that are not a fixed cost; the per-merchant amounts
 // come back as one list (group_concat) so the median needs no second query.
+// Read with db.values, as the store reads (services/stores/purchases.ts): the select builder's mapping of every cell cost a third of what the leaks cost.
 export async function merchantStats(db: Db, cycle: Cycle): Promise<MerchantStat[]> {
-  const rows = await db
-    .select({
-      merchantKey: transactions.merchantKey,
-      label: sql<string>`max(coalesce(${transactions.displayName}, ${transactions.merchantKey}))`,
-      categoryKey: categories.key,
-      amounts: sql<string>`group_concat(-${transactions.amountCents})`,
-    })
-    .from(transactions)
-    .innerJoin(categories, eq(transactions.categoryId, categories.id))
-    .where(leakDebits(db, cycle.start, cycle.end))
-    .groupBy(transactions.merchantKey, categories.key);
-  return rows.map((r) => {
-    const amounts = String(r.amounts).split(',').map(Number);
-    return { merchantKey: r.merchantKey, label: r.label, categoryKey: r.categoryKey, count: amounts.length, totalCents: amounts.reduce((a, x) => a + x, 0), medianCents: median(amounts) };
+  type Row = [merchantKey: string, label: string, categoryKey: string, amounts: string];
+  const rows = (await db.values<Row>(sql`select ${transactions.merchantKey}, max(coalesce(${transactions.displayName}, ${transactions.merchantKey})), ${categories.key}, group_concat(-${transactions.amountCents})
+    from ${transactions} inner join ${categories} on ${transactions.categoryId} = ${categories.id} where ${leakDebits(db, cycle.start, cycle.end)} group by ${transactions.merchantKey}, ${categories.key}`)) as unknown as Row[];
+  return rows.map(([merchantKey, label, categoryKey, list]) => {
+    const amounts = String(list).split(',').map(Number);
+    return { merchantKey, label, categoryKey, count: amounts.length, totalCents: amounts.reduce((a, x) => a + x, 0), medianCents: median(amounts) };
   });
 }
 
@@ -63,19 +56,17 @@ async function historyTotals(db: Db, cycles: Cycle[]): Promise<SpentThen[][]> {
   const out = cycles.map((): SpentThen[] => []);
   // Which cycle a day is in: the first (newest) one that has started by then.
   const cycleOf = (day: typeof transactions.bookingDate | typeof receipts.purchasedAt) => sql<number>`case ${sql.join(cycles.map((c, n) => sql`when ${day} >= ${c.start} then ${sql.raw(String(n))}`), sql` `)} end`.mapWith(Number);
+  type Row = [n: number, id: string, categoryKey: string, totalCents: number];
   const [merchants, kinds] = await Promise.all([
-    db.select({ n: cycleOf(transactions.bookingDate), id: transactions.merchantKey, categoryKey: categories.key, totalCents: sql<number>`sum(-${transactions.amountCents})`.mapWith(Number) })
-      .from(transactions)
-      .innerJoin(categories, eq(transactions.categoryId, categories.id))
-      .where(leakDebits(db, from, cycles[0].end))
-      .groupBy(sql`1`, transactions.merchantKey, categories.key),
+    db.values<Row>(sql`select ${cycleOf(transactions.bookingDate)}, ${transactions.merchantKey}, ${categories.key}, sum(-${transactions.amountCents})
+      from ${transactions} inner join ${categories} on ${transactions.categoryId} = ${categories.id} where ${leakDebits(db, from, cycles[0].end)} group by 1, ${transactions.merchantKey}, ${categories.key}`) as unknown as Promise<Row[]>,
     db.select({ n: cycleOf(receipts.purchasedAt), totalCents: sql<number>`sum(${paidItemCents})`.mapWith(Number) })
       .from(receiptItems)
       .innerJoin(receipts, eq(receiptItems.receiptId, receipts.id))
       .where(and(gte(receipts.purchasedAt, from), lt(receipts.purchasedAt, cycles[0].nextPayday), inArray(receiptItems.itemKind, [...LEAK_KINDS])))
       .groupBy(sql`1`),
   ]);
-  for (const m of merchants) out[m.n].push({ id: m.id, categoryKey: m.categoryKey, totalCents: m.totalCents });
+  for (const [n, id, categoryKey, totalCents] of merchants) out[Number(n)].push({ id, categoryKey, totalCents: Number(totalCents) });
   for (const k of kinds) out[k.n].push({ id: RECEIPT_KINDS_ID, totalCents: k.totalCents });
   return out;
 }
