@@ -2,6 +2,7 @@ import { eq } from 'drizzle-orm';
 import { makeTestDb } from '@/data/__tests__/testDb';
 import type { Db } from '@/data/db';
 import { insertTransactions, upsertAccount } from '@/data/repos/import';
+import { setJoint } from '@/data/repos/joint';
 import { ensurePurchaseForTransaction } from '@/data/repos/purchases';
 import { refundSplit, setSplit } from '@/data/repos/split';
 import { accounts, categories, purchases, receipts, shareSplits, transactions, wishlist, shareOutbox } from '@/data/schema';
@@ -98,6 +99,15 @@ export async function bankRow(p: Phone, o: { day: string; cents: number; categor
     source: 'camt', dedupeHash: `row:${++made}`, needsReview: 0, createdAt: 't', categoryId, ...rest,
   }]);
   return inserted[0];
+}
+
+/** The account the two have together. */
+export const JOINT = 'NL00TEST0000000777';
+/** That account on this phone: marked as joint on `since`, not marked yet when left out. A row on it: bankRow with this id as `accountId`. */
+export async function jointAccount(p: Phone, since?: string): Promise<number> {
+  const id = await upsertAccount(p.db, { iban: JOINT, provider: 'camt', currency: 'EUR' });
+  if (since) await setJoint(p.db, id, true, new Date(`${since}T10:00:00Z`));
+  return id;
 }
 
 /** A receipt with the purchase a split of it hangs on; `transactionId`: the debit it is linked to, none yet when left out. */
