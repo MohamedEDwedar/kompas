@@ -1,6 +1,6 @@
 import { CATEGORY_KEY } from '@/lib/categoryKeys';
-import { addDays, amsterdamWindow, monthsAgo } from '@/lib/dateMath';
-import { and, desc, eq, gte, lt, lte, sql, type SQL } from 'drizzle-orm';
+import { addDays, amsterdamWindow } from '@/lib/dateMath';
+import { and, eq, gte, lte, sql, type SQL } from 'drizzle-orm';
 import type { Db } from '../db';
 import { incomeSources, transactions } from '../schema';
 import { cycleFor, type Cycle } from '@/engine/cycle';
@@ -12,24 +12,16 @@ import type { PlanInputs } from '@/engine/plan';
 import { savingsIn } from './goals';
 import { receiptKindTotals } from './leaks';
 import { loadInstalmentFacts } from './liabilities';
+import { IS_INCOME, listSalaryDates } from './salary';
 import { instalmentsDue } from '@/engine/outstanding';
 import type { CategoryActual } from '@/engine/cycleClose';
 import { listBudgetsWithSpend } from './budgets';
-import { getClock } from '@/lib/clock';
 import { applyShares, parseSplitData, settledToPayer, SPLIT_JSON } from '@/sharing/yourShare';
+
+export { IS_INCOME, listSalaryDates };
 
 // Phase 3: the engine's inputs for one cycle, read with grouped queries over that cycle's rows only
 // (phone spec §19), never every transaction into JS.
-
-/** A credit `t` that is the income `s` itself: at least half of its amount. An employer pays other things too, an expense claim or a bonus (C7, C-22). */
-export const IS_INCOME = sql`t.amount_cents > 0 and t.amount_cents * 2 >= s.amount_cents`;
-
-/** Booking dates of the main income's credits in the last 14 months, newest first: the early-salary snap. One statement, every screen reads it. */
-export async function listSalaryDates(db: Db): Promise<string[]> {
-  const rows = await db.values<[string]>(sql`select t.booking_date from (select id, amount_cents from income_sources where is_primary = 1 and active = 1 limit 1) s
-    join transactions t on t.income_source_id = s.id where t.booking_date >= ${monthsAgo(getClock()(), 14)} and ${IS_INCOME} order by t.booking_date desc`);
-  return rows.map((r) => r[0]);
-}
 
 /**
  * The one current cycle every screen uses: the payday plus the salary's real credit dates (the early-salary snap), as
