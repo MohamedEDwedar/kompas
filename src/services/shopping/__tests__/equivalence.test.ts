@@ -69,6 +69,16 @@ test('a receipt line is never asked about and gets no verdict of its own; only i
   expect((await readVerdicts(db(), any, new Map([[1, lines]]))).get(1)!.map((j) => j.verdict)).toEqual(Array(5).fill('use'));
 });
 
+// The review of steps 1 to 3 (S-5): nameNorm drops the size, so "Cola 1,5 L" finds "COLA 0,5L" too.
+test('no usual size: the size in the words on the list decides about a receipt line; words without one take what was bought', async () => {
+  const line = (title: string, sizeNorm: number | null): Quote => ({ ...quote(title, sizeNorm, sizeNorm == null ? null : 'l'), store: 'lidl', kind: 'receipt', sourceId: 'receipts' });
+  const lines = new Map([[1, [line('COLA 0,5L', 0.5), line('COLA 1,5L', 1.5), line('COLA', null)]]]);
+  const verdicts = async (name: string) => (await readVerdicts(db(), new Map([[1, { name, unit: null, sizeNorm: null }]]), lines)).get(1)!.map((j) => j.verdict);
+  expect(await verdicts('Cola 1,5 L')).toEqual(['alternative', 'use', 'alternative']);
+  expect(await verdicts('Cola 500 ml')).toEqual(['use', 'alternative', 'alternative']);
+  expect(await verdicts('Cola')).toEqual(['use', 'use', 'use']);
+});
+
 test('more than 120 pairs: the surplus falls back to the rule', async () => {
   const f = new Map([[1, Array.from({ length: MAX_EQUIVALENCE_PAIRS + 5 }, (_, i) => quote(`Melk ${i}`))]]);
   const sent: Sent[] = [];

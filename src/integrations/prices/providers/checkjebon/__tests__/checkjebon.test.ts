@@ -42,6 +42,10 @@ test('searching the slice for halfvolle melk at the AH chain returns file quotes
   expect(q[0].unitPriceCents).toBe(Math.round(q[0].priceCents / q[0].sizeNorm!));
 });
 
+test('the recorded slice holds only what the project itself collected, no rows it took from another site', () => {
+  expect((JSON.parse(RAW) as { c: string }[]).map((c) => c.c)).toEqual(['AH', 'Dirk', 'Jumbo', 'PLUS']);
+});
+
 test('not refreshed under 24 h; not downloaded off Wi-Fi even when stale', async () => {
   const f = fakes({ file: SLICE, fetchedAt: '2026-10-04T05:00:00Z', wifi: true });
   await src(f).search({ text: 'melk' }, 'ah', deps(f));

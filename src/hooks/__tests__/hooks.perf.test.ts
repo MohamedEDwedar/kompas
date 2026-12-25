@@ -560,7 +560,7 @@ test('paidLines, by product and by printed name: 90 days of receipts', async () 
   raw.prepare('update receipt_items set name_norm = ? where product_id = (select id from products where canonical_name = ?)').run(nameNorm(n), n);
   try {
     for (const [label, by] of [['product', { product: n }], ['printed name', { nameNorm: nameNorm(n) }]] as const) {
-      const t = await within(BUDGET.pageMs, () => timeFn(`paidLines ${label}`, () => paidLines(seed.db, by, addDays(amsterdamDay(NOW), -90))));
+      const t = await within(BUDGET.pageMs, () => timeFn(`paidLines ${label}`, () => paidLines(seed.db, by, { from: addDays(amsterdamDay(NOW), -90), to: amsterdamDay(NOW) })));
       record(`paidLines by ${label}`, '-', { ...t, rows: rowsOf(t.result) }, BUDGET.pageMs, { budgetStmts: 1 });
       expect(rowsOf(t.result)).toBeGreaterThan(0);
       expect(t.stmts).toBe(1);

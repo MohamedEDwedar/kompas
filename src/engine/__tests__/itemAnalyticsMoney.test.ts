@@ -90,6 +90,17 @@ test('a price older than the limit is shown with its day and does not compete fo
   expect(productPrices(i, 'Melk', '2026-09-03').cheapest).toBeNull();
 });
 
+// The review of steps 1 to 3 (S-4): a bonus of last month is no price of today.
+test('the price per shop and the cheapest are before the discount; the history is what was paid', () => {
+  const i = input([buy('2026-09-01', 279, 1, { fullCents: 479 }), buy('2026-09-03', 399, 2, { store: 'lidl', fullCents: 399 })]);
+  const p = productPrices(i, 'Melk');
+  expect(p.cheapest).toBe('lidl');
+  expect(p.shops.map((s) => [s.store, s.latestUnitCents, s.series.map((x) => x.unitCents)])).toEqual([['ah', 479, [279]], ['lidl', 399, [399]]]);
+  // Per litre too, and a last buy that the discount made free still says what the shop asks.
+  const free = input([buy('2026-09-01', 200, 1, { quantityNorm: 2, fullCents: 300 }), buy('2026-09-05', 0, 2, { quantityNorm: 2, fullCents: 320 })]);
+  expect(productPrices(free, 'Melk').shops.map((s) => [s.latestUnitCents, s.latestDate, s.series.map((x) => x.unitCents)])).toEqual([[160, '2026-09-05', [100]]]);
+});
+
 test('a product never bought has no shops', () => {
   expect(productPrices(input([]), 'Melk')).toEqual({ unit: null, shops: [], cheapest: null, buysPerCycle: 0, nameEn: null, nameAr: null });
 });

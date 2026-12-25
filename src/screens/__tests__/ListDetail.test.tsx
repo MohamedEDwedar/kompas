@@ -9,7 +9,7 @@ import { receiptItems, subcategories } from '@/data/schema';
 import { upsertProduct } from '@/data/repos/products';
 import { insertReceipt } from '@/data/repos/receipts';
 import { addItem, closeList, createList, getList, listItems, openLists, updateItem, updateList } from '@/data/repos/shopping';
-import { PriceSourceUnavailable } from '@/integrations/prices/types';
+import { PriceSourceUnavailable, PriceTooOld, type PriceSource } from '@/integrations/prices/types';
 import { fakeQuote, fakeSource } from '@/integrations/prices/testing';
 import { forgetChecks } from '@/hooks/usePriceCheck';
 import { arText } from '@/test-utils/arabic';
@@ -293,6 +293,42 @@ describe('Check prices: real data, fake sources', () => {
       expect(plan.getByText('22 Sep')).toBeTruthy();
       await plan.unmount();
     }
+  });
+
+  // The review of steps 1 to 3 (S-1): a check that ends without a price must not look as if it did nothing.
+  const NOTHING = 'Prices checked. No current price was found for this list.';
+  test.each<[string, string[], () => PriceSource[]]>([
+    ['every price is too old', ['jumbo', 'spar'], () => [fakeSource({ id: 'checkjebon', kind: 'file', stores: ['jumbo', 'spar'], search: async () => { throw new PriceTooOld(15); } })]],
+    ['a shop with receipts only, and none of it', ['plus'], () => [fakeSource({ id: 'receipts', kind: 'receipt', stores: ['plus'], search: async () => [] })]],
+    ['no shop of the list can be asked', ['name:oost-west'], () => []],
+  ])('no price at the end of a check, %s: the list says so in one line', async (_name, stores, using) => {
+    const { list } = await fixture(['Melk'], stores);
+    const r = await renderReal(list, using());
+    expect(r.queryByText(NOTHING)).toBeNull(); // nothing was checked yet
+    await act(async () => { fireEvent.press(r.getByText('Check prices')); });
+    await waitFor(() => expect(r.getByText(NOTHING)).toBeTruthy(), { timeout: 4000 });
+    expect(r.getByTestId('screen-list-detail')).toBeTruthy();
+    expect(useOverlay.getState().toast).toBeNull();
+  });
+
+  test('no shop could be reached, on a list that also has a shop with receipts only: no connection, not "no price found"', async () => {
+    const { list } = await fixture(['Melk'], ['ah', 'plus']);
+    const down = fakeSource({ id: 'ah-app', stores: ['ah'], search: async () => { throw new PriceSourceUnavailable('network'); } });
+    const r = await renderReal(list, [down, fakeSource({ id: 'receipts', kind: 'receipt', stores: ['ah', 'plus'], search: async () => [] })]);
+    await act(async () => { fireEvent.press(r.getByText('Check prices')); });
+    await waitFor(() => expect(useOverlay.getState().toast?.text).toBe('No connection. Try again.'), { timeout: 4000 });
+    expect(r.queryByText(NOTHING)).toBeNull();
+  });
+
+  test('a price of the file shows its day when that is before yesterday', async () => {
+    const { list } = await fixture(['Melk', 'Brood'], ['jumbo']);
+    const file = fakeSource({ id: 'checkjebon', kind: 'file', stores: ['jumbo'], search: async (q) => [fakeQuote('jumbo', q.text, { kind: 'file', sourceId: 'checkjebon', fetchedAt: q.text === 'Melk' ? '2026-09-12T06:08:06.000Z' : '2026-09-22T06:08:06.000Z' })] });
+    const r = await renderReal(list, [file]);
+    await act(async () => { fireEvent.press(r.getByText('Check prices')); });
+    await waitFor(() => expect(r.getByTestId('screen-list-detail-prices')).toBeTruthy(), { timeout: 4000 });
+    expect(r.getAllByLabelText('Price file')).toHaveLength(2);
+    expect(r.getAllByText('12 Sep')).toHaveLength(1);
+    expect(r.queryByText('22 Sep')).toBeNull(); // the file is made once a day: yesterday's is today's
   });
 
   test('the step "Price file" shows only when a shop of the list is in the file', async () => {

@@ -15,9 +15,10 @@ const bread: Row = { n: 'Volkoren brood', l: 'brood-1', p: 2.19, s: '800 g' };
 const chain = (c: string, d: unknown[]) => ({ n: c.toLowerCase(), c, u: `https://shop.example/${c.toLowerCase()}/`, d });
 const fileOf = (...chains: ReturnType<typeof chain>[]) => JSON.stringify(chains);
 
-/** A phone and the place the file comes from: `file` is the file as it stands there, `committed` the day it was last changed (null: nobody answers that question). */
+/** A phone and the place the file comes from: `file` is the file as it stands there, `committed` the day it was last changed (null: that question
+ * is refused; `silent`: it is never answered). */
 function world(file: string, committed: string | null, shops = ['jumbo', 'spar']) {
-  const w = { file, committed, shops, wifi: true, stored: null as { text: string; fetchedAt: string } | null, urls: [] as string[], writes: 0 };
+  const w = { file, committed, silent: false, shops, wifi: true, stored: null as { text: string; fetchedAt: string } | null, urls: [] as string[], writes: 0 };
   const seen: string[] = [];
   const fs = {
     read: async () => w.stored,
@@ -28,6 +29,7 @@ function world(file: string, committed: string | null, shops = ['jumbo', 'spar']
   const fetch = (async (url: string, init?: { headers?: Record<string, string> }) => {
     w.urls.push(String(url));
     if (String(url).includes('api.github.com')) {
+      if (w.silent) return new Promise(() => {});
       if (!w.committed) throw new Error('offline');
       return reply(200, JSON.stringify([{ commit: { committer: { date: w.committed } } }]));
     }
@@ -118,6 +120,54 @@ test('a file that has not changed is not downloaded again: only the time of aski
 test('nobody answers how old the file is: the moment of the download stands in', async () => {
   const w = world(fileOf(chain('Jumbo', [milk(1.19)])), null);
   expect((await w.ask(first))[0].fetchedAt).toBe(first);
+});
+
+// The review of steps 1 to 3 (S-6): React Native sets no time limit of its own.
+test('the question how old the file is gets 10 seconds: a server that never answers does not hold the prices', async () => {
+  const w = world(fileOf(chain('Jumbo', [milk(1.19)])), committed);
+  w.silent = true;
+  jest.useFakeTimers();
+  try {
+    let got: { fetchedAt: string }[] | null = null;
+    void w.ask(first).then((q) => { got = q; });
+    await jest.advanceTimersByTimeAsync(9_900);
+    expect(got).toBeNull();
+    await jest.advanceTimersByTimeAsync(200);
+    expect(got).toEqual([expect.objectContaining({ priceCents: 119, fetchedAt: first })]);
+    expect(jest.getTimerCount()).toBe(0);
+  } finally { jest.useRealTimers(); }
+});
+
+test('a day that nobody could tell is asked again, also when the file has not changed, until it is known', async () => {
+  const w = world(fileOf(chain('Jumbo', [milk(1.19)]), chain('SPAR', [milk(1.29)])), null);
+  const late = '2026-10-14T10:00:00.000Z'; // the file is of 1 Oct
+  expect((await w.ask(late))[0].fetchedAt).toBe(late); // the moment of the download stands in
+  expect((await w.ask('2026-10-15T11:00:00.000Z'))[0].fetchedAt).toBe(late); // still nobody
+  w.committed = committed;
+  await expect(w.ask('2026-10-16T12:00:00.000Z')).rejects.toMatchObject({ days: 15 }); // now it is known: too old after all
+  await expect(w.ask('2026-10-16T12:00:00.000Z', 'spar')).rejects.toBeInstanceOf(PriceTooOld);
+  const questions = w.datesAsked();
+  await expect(w.ask('2026-10-18T12:00:00.000Z')).rejects.toBeInstanceOf(PriceTooOld);
+  expect(w.datesAsked()).toBe(questions); // known: not asked again
+});
+
+test('a known day is not made younger by a question that is answered later', async () => {
+  const w = world(fileOf(chain('Jumbo', [milk(1.19)]), chain('SPAR', [milk(1.29)])), committed);
+  await w.ask(first);
+  w.file = fileOf(chain('Jumbo', [milk(1.19)]), chain('SPAR', [milk(1.35)]));
+  w.committed = null;
+  await w.ask('2026-10-03T10:00:00.000Z');
+  w.committed = '2026-10-03T06:00:00Z';
+  expect((await w.ask('2026-10-05T10:00:00.000Z', 'spar'))[0].fetchedAt).toBe('2026-10-03T06:00:00.000Z');
+  expect((await w.ask('2026-10-05T10:00:00.000Z'))[0].fetchedAt).toBe(since); // Jumbo's prices are older than that commit
+});
+
+test.each([['the day is known by then', committed, since], ['nobody tells the day', null, '2026-10-03T10:00:00.000Z']])('a phone clock that was months ahead: put right, the file is asked for again and no price is of the future (%s)', async (_name, answer, day) => {
+  const w = world(fileOf(chain('Jumbo', [milk(1.19)])), null);
+  await w.ask('2027-01-25T10:00:00.000Z');
+  w.committed = answer;
+  expect((await w.ask('2026-10-03T10:00:00.000Z'))[0].fetchedAt).toBe(day);
+  expect(w.stored!.fetchedAt).toBe('2026-10-03T10:00:00.000Z');
 });
 
 test.each([

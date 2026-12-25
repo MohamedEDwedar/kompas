@@ -163,6 +163,17 @@ describe('the price file fails for every shop', () => {
   test('no app answers: offline', async () => {
     expect((await checked([])).check!.offline).toBe(true);
   });
+
+  // The review of steps 1 to 3 (S-6): a shop that has only the owner's receipts cannot fail, and says nothing about the connection.
+  test('no app answers on a list that also has a shop without an app: offline', async () => {
+    const { list } = await fixture();
+    const own = fakeSource({ id: 'receipts', kind: 'receipt', stores: ['ah', 'lidl', 'jumbo'], search: async () => [] });
+    const r = await mount(list, [], undefined, [app('ah', false), own]);
+    await act(async () => { r.result.current.check.start(); });
+    await waitFor(() => expect(r.result.current.check.running).toBe(false));
+    await waitFor(() => expect(r.result.current.prices.check).toBeTruthy());
+    expect(r.result.current.prices.check!.offline).toBe(true);
+  });
 });
 
 test('a plan is written in chunks of one UPDATE, not one per item, and every item gets its own values', async () => {

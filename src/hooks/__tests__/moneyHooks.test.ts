@@ -217,6 +217,15 @@ describe('a product', () => {
     }
   });
 
+  test('a bonus does not make a shop the cheapest now: coffee at € 4,79 less € 2,00 against € 3,99, and the history keeps what was paid', async () => {
+    const { raw, receipt } = await ledger();
+    const bonus = await receipt('Albert Heijn', '2026-09-10', [['koffie', 479]], { source: 'ah' });
+    raw.prepare('update receipt_items set discount_cents = 200 where receipt_id = ?').run(bonus);
+    await receipt('Lidl', '2026-09-11', [['koffie', 399]]);
+    const m = (await loaded(() => useProductPrices('koffie'))).result.current.data!;
+    expect(m.shops.map((s) => [s.name, s.cents, s.cheapest, s.points, s.fromCents])).toEqual([['Albert Heijn', 479, false, [279], 279], ['Lidl', 399, true, [399], 399]]);
+  });
+
   test('"Cheapest now" is among the prices of the last 90 days: on the 90th day a price counts, the day after it does not', async () => {
     const { receipt } = await ledger();
     await receipt('Aldi', '2026-06-15', [['melk', 60]]); // 90 days before 13 Sep

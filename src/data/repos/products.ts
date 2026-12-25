@@ -104,13 +104,13 @@ export async function listStapleLines(db: Db, since: string, limit = 30): Promis
 export interface PaidLine { chain: string; name: string; qty: number; lineTotalCents: number; quantityNorm: number | null; unitNorm: Unit | null; at: string }
 /** What was paid for a product, by its canonical name or by a printed name, on or after `since` (yyyy-MM-dd): the newest line first.
  * A refund, a free line and a line without a quantity are no price. `lineTotalCents` is before the discount. */
-export async function paidLines(db: Db, by: { product: string } | { nameNorm: string }, since: string): Promise<PaidLine[]> {
+export async function paidLines(db: Db, by: { product: string } | { nameNorm: string }, days: { from: string; to: string }): Promise<PaidLine[]> {
   // name_norm has a partial index (name_norm <> ''), which SQLite uses only when the statement says the same.
   const which = 'product' in by ? sql`ri.product_id = (select id from products where canonical_name = ${by.product})` : sql`ri.name_norm <> '' and ri.name_norm = ${by.nameNorm}`;
   type V = [string, string, string, number, number, number | null, string | null, string];
   const rows = (await db.values<V>(sql`select r.source, r.merchant, ri.name, ri.qty, ri.line_total_cents, ri.quantity_norm, ri.unit_norm, r.purchased_at
     from receipt_items ri join receipts r on r.id = ri.receipt_id
-    where ${which} and r.purchased_at >= ${since} and ri.qty > 0 and ri.line_total_cents > 0
+    where ${which} and r.purchased_at >= ${days.from} and ri.qty > 0 and ri.line_total_cents > 0
     order by r.purchased_at desc, ri.id desc`)) as unknown as V[];
   return rows.map(([source, merchant, name, qty, lineTotalCents, quantityNorm, unitNorm, at]) => ({ chain: chainOf(source, merchant), name, qty, lineTotalCents, quantityNorm, unitNorm: (unitNorm as Unit | null) ?? null, at }));
 }

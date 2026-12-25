@@ -17,7 +17,8 @@ export function createReceiptPriceSource(db: () => Db = () => getDb()): PriceSou
     get stores() { return priceStoreIds(); },
     async search(q: PriceQuery, store: string, d: PriceDeps): Promise<Quote[]> {
       const by = q.product ? { product: q.product.name } : { nameNorm: nameNorm(q.text) };
-      const lines = await paidLines(db(), by, addDays(amsterdamDay(d.now), -config.limits.receiptMaxAgeDays));
+      const today = amsterdamDay(d.now);
+      const lines = await paidLines(db(), by, { from: addDays(today, -config.limits.receiptMaxAgeDays), to: today });
       const line = lines.find((l) => priceStoreOf(l.chain) === store); // the newest
       if (!line) return [];
       const priceCents = Math.round(line.lineTotalCents / line.qty);

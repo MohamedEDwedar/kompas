@@ -19,17 +19,18 @@ beforeEach(() => { mockKey = 'ts-key'; });
 
 const NOW = new Date('2026-10-05T10:00:00Z');
 
-async function setup() {
+/** A list with one item: the product halfvolle melk, or words of the owner's own (`typed`). */
+async function setup(typed?: string) {
   const { db } = makeTestDb();
   await seedTaxonomy(db);
   const [sub] = await db.select({ id: subcategories.id }).from(subcategories).limit(1);
   const melk = await upsertProduct(db, 'halfvolle melk', sub.id, 'l');
-  const buy = async (merchant: string, day: string, name: string, cents: number, litres: number | null) => {
+  const buy = async (merchant: string, day: string, name: string, cents: number, litres: number | null, o: Partial<typeof receiptItems.$inferInsert> = {}) => {
     const r = await insertReceipt(db, { source: 'photo', store: null, totalCents: cents, imagePath: null, rawJson: '{}', merchant, purchasedAt: day }, [{ name, qty: 1, unitPriceCents: cents, lineTotalCents: cents, discountCents: 0 }]);
-    await db.update(receiptItems).set({ productId: melk, quantityNorm: litres, unitNorm: litres == null ? null : 'l' }).where(eq(receiptItems.id, r.itemIds[0]));
+    await db.update(receiptItems).set({ productId: melk, quantityNorm: litres, unitNorm: litres == null ? null : 'l', ...o }).where(eq(receiptItems.id, r.itemIds[0]));
   };
   const listId = await createList(db, { name: 'L', rhythm: 'week', startsOn: '2026-10-05', endsOn: '2026-10-11', stores: ['ah', 'lidl', 'plus'] }, NOW);
-  const itemId = await addItem(db, { listId, text: 'melk', productId: melk, origin: 'typed' }, NOW);
+  const itemId = await addItem(db, { listId, text: typed ?? 'melk', productId: typed ? null : melk, origin: 'typed' }, NOW);
   const sent: Sent[] = [];
   const web = jest.fn(async () => { throw new Error('no network'); });
   const app = fakeSource({ id: 'ah', stores: ['ah'], search: async () => [fakeQuote('ah', 'AH Halfvolle melk', { priceCents: 129, unit: 'l', sizeNorm: 1, sourceId: 'ah' })] });
@@ -86,4 +87,33 @@ test('a pack of another size is shown and not counted; so is a line without a si
   const { item } = await check();
   expect(item.lines.map((l) => l.store)).toEqual(['ah']);
   expect(item.alternatives.map((q) => [q.store, q.priceCents])).toEqual([['lidl', 59], ['plus', 69]]);
+});
+
+test('the usual size counts although another size was bought there later; that one is not offered beside it', async () => {
+  const { buy, check } = await setup();
+  await buy('Lidl', '2026-08-20', 'HUISMERK HV MELK', 98, 1);
+  await buy('Lidl', '2026-09-01', 'HUISMERK HV MELK', 99, 1);
+  await buy('Lidl', '2026-09-20', 'HUISMERK HV MELK 0,5L', 59, 0.5);
+  const { item } = await check();
+  expect(item.lines.filter((l) => l.store === 'lidl').map((l) => [l.cents, l.chosen.fetchedAt])).toEqual([[99, '2026-09-01']]);
+  expect(item.alternatives).toEqual([]);
+});
+
+test('a guessed product is no price, although it is the cheapest line', async () => {
+  const { buy, check } = await setup();
+  await buy('Lidl', '2026-09-03', 'KOFFIEMELK', 69, null, { needsReview: 1 });
+  const { item } = await check();
+  expect(item.lines.map((l) => [l.store, l.cents])).toEqual([['ah', 129]]);
+  expect(item.alternatives).toEqual([]);
+});
+
+test('"Cola 1,5 L" typed on the list: half a litre is shown and not counted, one and a half litre counts', async () => {
+  mockKey = null;
+  const { buy, check } = await setup('Cola 1,5 L');
+  const own = { productId: null, quantityNorm: null, unitNorm: null }; // not sorted yet: only the printed names
+  await buy('Lidl', '2026-09-20', 'COLA 0,5L', 79, null, own);
+  await buy('PLUS', '2026-09-10', 'COLA 1,5L', 189, null, own);
+  const { item } = await check();
+  expect(item.lines.map((l) => [l.store, l.cents, l.chosen.sizeNorm])).toEqual([['plus', 189, 1.5]]);
+  expect(item.alternatives.filter((q) => q.kind === 'receipt').map((q) => [q.store, q.priceCents])).toEqual([['lidl', 79]]);
 });
