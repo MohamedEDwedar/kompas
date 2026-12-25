@@ -245,9 +245,11 @@ async function run(db: Db, items: readonly FlowItem[], o: FlowOpts): Promise<Flo
   const inBatches = async (parts: Outgoing[][], ask: (batch: Outgoing[]) => Promise<StopReason | null>) => {
     const ended = await inOrder(parts.slice(0, Math.max(0, o.maxBatches - batches)), (batch) => { batches++; return ask(batch); });
     stop = stop ?? ended;
+    return stop;
   };
-  await inBatches(packed(all.filter((t) => !own(t.kind)), 'google'), askGoogle);
-  await inBatches(packed(all.filter((t) => own(t.kind)), 'model'), (batch) => askModel(batch, 'no-model'));
+  const reached = (await inBatches(packed(all.filter((t) => !own(t.kind)), 'google'), askGoogle)) !== 'network';
+  // When Google cannot be reached the phone is offline, as a rule.
+  if (reached) await inBatches(packed(all.filter((t) => own(t.kind)), 'model'), (batch) => askModel(batch, 'no-model'));
 
   const open = texts.findIndex((t) => t !== null && !refused(t) && !rows.has(key(t)));
   const done = texts.map((t) => { if (!t || refused(t)) return ''; const r = rows.get(key(t)); return r && !isLeft(r) ? t.source : null; });

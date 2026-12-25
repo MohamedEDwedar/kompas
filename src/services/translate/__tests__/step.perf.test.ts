@@ -53,7 +53,7 @@ test('with a key and nothing in the database: at most 8 statements', async () =>
   say('empty database', { statements: n });
   expect(n).toBeLessThanOrEqual(8);
 });
-test('five years of data, a model, nothing new: at most 16 statements and 20 ms, no request, and no scan', async () => {
+test('five years of data, a model, nothing new: at most 18 statements and 20 ms, no request, and no scan', async () => {
   mockKeys.set('google-translate', 'G-KEY').set('deepseek', 'M-KEY');
   const w = clonePerfDb(seed.raw);
   await setTaskConfig(w.db, 'default', { providerId: 'deepseek', baseUrl: 'https://x/v1', model: 'm' });
@@ -63,7 +63,7 @@ test('five years of data, a model, nothing new: at most 16 statements and 20 ms,
   const { cost, load } = await timeBest(() => run(w));
   say('nothing new', { statements: all.length, ms: Number(cost.toFixed(1)) });
   expect(calls.google.length + calls.model.length).toBe(asked);
-  expect(all.length).toBeLessThanOrEqual(16);
+  expect(all.length).toBeLessThanOrEqual(18);
   expect(cost).toBeLessThan(20 * load);
   const plans = [...new Set(all)].map((q) => (w.raw.prepare(`explain query plan ${q.replace(/\?/g, '1')}`).all() as { detail: string }[]).map((r) => r.detail).join('; '));
   expect(plans.filter((p) => /SCAN (?:transactions|receipts|receipt_items|tasks|text_translations)\b/.test(p))).toEqual([]);

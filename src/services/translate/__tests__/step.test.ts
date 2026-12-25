@@ -241,7 +241,7 @@ describe('one run', () => {
     const { db, calls, run, sources, stored } = await setup();
     const letters = (n: number) => String.fromCharCode(97 + Math.floor(n / 26), 97 + (n % 26));
     await insertReceipt(db, { source: 'ah', externalId: 'r1', merchant: 'Dorpswinkel', store: null, purchasedAt: '2026-10-01', totalCents: 1, imagePath: null, rawJson: null, rawSource: null, checkNote: null },
-      Array.from({ length: 450 }, (_v, i) => ({ name: `Verse volle melk maat ${letters(i)}`, qty: 1, unitPriceCents: 1, lineTotalCents: 1, discountCents: 0 })));
+      Array.from({ length: 450 }, (_v, i) => ({ name: `Verse volle melk maat q${letters(i)}`, qty: 1, unitPriceCents: 1, lineTotalCents: 1, discountCents: 0 })));
     await run();
     expect(calls.google.map((c) => c.q.length)).toEqual([100, 100, 100]);
     await run();

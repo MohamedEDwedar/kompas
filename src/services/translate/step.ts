@@ -2,8 +2,7 @@ import { and, desc, eq, gte, isNull, ne, sql } from 'drizzle-orm';
 import type { Db } from '@/data/db';
 import { translationStore } from '@/data/repos/textTranslations';
 import { receiptItems, receipts, tasks, transactions } from '@/data/schema';
-import { modelReady } from '@/integrations/model';
-import { incomingMode, repolishFlagged, translateConfig, translateTexts, usableKey, type FlowItem, type StopReason, type Target } from '@/integrations/translate';
+import { incomingMode, repolishFlagged, translateConfig, translateTexts, usableKey, type FlowItem, type Target } from '@/integrations/translate';
 import { addDays, amsterdamDay } from '@/lib/dates';
 import { isBusinessName, rawName } from '@/normalise/merchant';
 import { bankFreeText } from './bankText';
@@ -25,28 +24,16 @@ export async function translateIncoming(db: Db, o: { now: Date; lang: Target; fe
   const store = translationStore(db);
   const since = addDays(amsterdamDay(o.now), -stepDays);
   const run = { store, target: o.lang, now: o.now, until: Date.now() + stepBudgetMs, fetchImpl: o.fetchImpl };
-  let batches = maxBatchesPerSync;
-  let stored = 0;
-  let stop: StopReason | null = null;
-  const translate = async (items: FlowItem[]): Promise<(string | null)[]> => {
-    if (!items.length) return [];
-    const r = await translateTexts(db, items, { ...run, maxBatches: batches });
-    batches -= r.batches;
-    stored += r.stored;
-    stop = r.stop;
-    return r.done;
-  };
-  /** Whether the run goes on: not after a stop, but for the ones that are Google's alone when Google is not asked. */
-  const goesOn = (withoutGoogle = false) => stop === null || (withoutGoogle && (stop === 'quota' || stop === 'bad-reply'));
 
-  // The Dutch app shows a Dutch bank or shop line as it is (P-5). The rows wait for another language.
-  if (o.lang !== 'nl') await bankRows(db, since, translate);
-  if (goesOn()) await translate(await fresh(store, o.lang, await lines(db, since, o.lang)));
-  if (goesOn(true) && (await modelReady(db, 'translate'))) {
-    await translate(await fresh(store, o.lang, await agenda(db)));
-    if (goesOn(true)) stored += await repolishFlagged(db, run);
-  }
-  return { stored };
+  // The Dutch app shows a Dutch bank or shop line as it is (P-5): the rows wait for another language.
+  const { open, sources }: BankRows = o.lang === 'nl' ? { open: [], sources: {} } : await bankRows(db, since);
+  const items = [...open.map((x) => x.item), ...await fresh(store, o.lang, [...await lines(db, since, o.lang), ...await agenda(db)])];
+  const r = items.length ? await translateTexts(db, items, { ...run, maxBatches: maxBatchesPerSync }) : null;
+  open.forEach(({ id }, i) => { const source = r?.done[i]; if (source != null) sources[id] = source; });
+  if (Object.keys(sources).length) await db.run(sql`update transactions set text_source = j.value from json_each(${JSON.stringify(sources)}) j where transactions.id = cast(j.key as integer)`);
+  // What is still doubted, and what another model left. Not when nobody can be reached.
+  const improved = r?.stop === 'network' ? 0 : await repolishFlagged(db, run);
+  return { stored: (r?.stored ?? 0) + improved };
 }
 
 type Store = ReturnType<typeof translationStore>;
@@ -78,23 +65,28 @@ function company(name: string | null): boolean {
   return words.length > 1 && isBusinessName(last) && !NAMES_TOO.test(plain(last));
 }
 
-async function bankRows(db: Db, since: string, translate: (items: FlowItem[]) => Promise<(string | null)[]>): Promise<void> {
+interface BankRows {
+  /** What goes to the flow. */
+  open: { id: number; item: FlowItem }[];
+  /** By row what is remembered of it: '' for one of which nothing is translated. */
+  sources: Record<number, string>;
+}
+/** The rows nobody has looked at yet. */
+async function bankRows(db: Db, since: string): Promise<BankRows> {
   // A row without a merchant key is not read yet (post-processing failed): nobody knows whom it is with.
   const rows = await db.select({ id: transactions.id, text: transactions.descriptionRaw, source: transactions.source, party: transactions.counterpartyName, iban: transactions.counterpartyIban, fixedCost: transactions.commitmentId })
     .from(transactions).where(and(isNull(transactions.textSource), gte(transactions.bookingDate, since), ne(transactions.merchantKey, '')))
     .orderBy(desc(transactions.bookingDate), desc(transactions.id)).limit(ROWS);
-  const found: Record<number, string> = {};
-  const open: { id: number; item: FlowItem }[] = [];
+  const open: BankRows['open'] = [];
+  const sources: BankRows['sources'] = {};
   for (const r of rows) {
     const raw = r.source === 'manual' ? '' : bankFreeText(r.text);
     const name = rawName({ counterpartyIban: r.iban, counterpartyName: r.party, descriptionRaw: r.text, ownIbans: [] });
     const person = REQUEST.test(r.text) || !company(name);
-    if (!raw || (person && r.fixedCost === null)) found[r.id] = '';
+    if (!raw || (person && r.fixedCost === null)) sources[r.id] = '';
     else open.push({ id: r.id, item: { kind: 'tx_text', raw, known: [r.party, name].filter((n): n is string => !!n), person } });
   }
-  (await translate(open.map((x) => x.item))).forEach((source, i) => { if (source !== null) found[open[i].id] = source; });
-  if (!Object.keys(found).length) return;
-  await db.run(sql`update transactions set text_source = j.value from json_each(${JSON.stringify(found)}) j where transactions.id = cast(j.key as integer)`);
+  return { open, sources };
 }
 
 /**
