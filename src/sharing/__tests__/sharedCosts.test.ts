@@ -75,6 +75,18 @@ describe('it was paid, and then no more', () => {
     expect([await inbox(t.a), await inbox(t.b)]).toEqual([[ENDED], []]);
   });
 
+  // I-1: a bank whose consent ran out, or statements read once in two months: the debits of both bills arrive together, and nothing has linked them to the cost yet.
+  test('the debits of two months in one sync or import: linked before anything is looked at, so nothing ends', async () => {
+    const t = await contract({ endDate: '2026-10-31', paid: ['2026-10-01'], seen: '2026-10-20' });
+    const merchantKey = 'name:policy';
+    await t.a.db.update(commitments).set({ merchantKey });
+    for (const day of ['2026-11-01', '2026-12-01']) await bankRow(t.a, { day, cents: -BILL, category: insurance, merchantKey });
+    await bankRow(t.a, { day: '2026-12-20', cents: -100, category: groceries });
+    expect(await run(t, '2026-12-20')).toEqual([null]);
+    expect(await balance(t.b, '2026-12-20')).toBe(-3 * HERS);
+    expect(await inbox(t.a)).toEqual([]);
+  });
+
   test('the step says when something ended or was asked: the sync refreshes the pages and the Inbox for it', async () => {
     const t = await contract({ endDate: '2026-10-31', paid: ['2026-10-01'], seen: '2026-12-20' });
     const step = (d: string) => on(t.a, () => settleStep(t.a.db, at(d)));
