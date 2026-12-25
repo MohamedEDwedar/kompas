@@ -27,6 +27,12 @@ jobs:
             echo "::error::src/data/schema.ts and the last snapshot in src/data/migrations/meta differ by the SQL above."
             exit 1
           fi
+          # A phone runs only a migration whose `when` is later than that of the last one it ran, so one out of order never runs there. An empty database runs them all.
+          node -e '
+            const { entries } = require("./src/data/migrations/meta/_journal.json");
+            const late = entries.filter((e, i) => i > 0 && e.when <= entries[i - 1].when).map((e) => e.tag);
+            if (late.length) { console.log(`::error::Not later than the migration before it in _journal.json, so phones skip it: ${late.join(", ")}. Generate it again.`); process.exit(1); }
+          '
       - run: npm run typecheck
       # A leaked handle (timer, socket, open DB) keeps an in-band jest alive after the last test, and the job would hang until cancelled.
       # The timeout turns that into a failure within minutes of the normal runtime (about 10 minutes for npm test on 2 cores).
