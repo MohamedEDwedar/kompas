@@ -197,7 +197,7 @@ test('a check keeps the best shop of the whole list; one that left products out 
   await waitFor(() => expect(r.result.current.prices.model).toBeTruthy());
   expect(r.result.current.prices.model!.totals).toEqual([]);
 
-  const long = await fixture(Array.from({ length: 31 }, (_, i) => `Item ${i}`));
+  const long = await fixture(['Melk', ...Array.from({ length: 30 }, (_, i) => `Item ${i}`)]);
   await setListCheck(long.db, long.list, OLD);
   const many = await mount(long.list);
   await act(async () => { many.result.current.check.start(); });
