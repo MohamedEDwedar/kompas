@@ -31,9 +31,9 @@ export interface PutEntry { day: string; cents: number }
 export interface PutIn { months: PutMonth[]; entries: PutEntry[]; /** What still has to go back, by payment. */ open: { id: number; cents: number }[] }
 
 const DAYS = paidWindowDays('monthly');
-/** The last due day up to and including `day`, and the one after a due day. */
-const dueUpTo = (dueDay: number, day: string): string => { const [y, m] = day.split('-').map(Number), here = monthlyOn(y, m, dueDay); return here <= day ? here : monthlyOn(y, m - 1, dueDay); };
-const dueAfter = (dueDay: number, due: string, n = 1): string => { const [y, m] = due.split('-').map(Number); return monthlyOn(y, m + n, dueDay); };
+/** The last due day up to and including `day`, and the one after a due day (`n` months on). */
+export const dueUpTo = (dueDay: number, day: string): string => { const [y, m] = day.split('-').map(Number), here = monthlyOn(y, m, dueDay); return here <= day ? here : monthlyOn(y, m - 1, dueDay); };
+export const dueAfter = (dueDay: number, due: string, n = 1): string => { const [y, m] = due.split('-').map(Number); return monthlyOn(y, m + n, dueDay); };
 /** The due day in whose days `day` falls: they begin a week before it (paidWindow.ts billOpens) and end where those of the next one begin. */
 const monthOf = (dueDay: number, day: string): string => dueUpTo(dueDay, addDays(day, DAYS));
 
@@ -109,15 +109,20 @@ function walk(f: PutInFacts, terms: Terms | null, to: string): PutIn & { extras:
   return { months, entries: [...entries, ...extras, ...outs.map((o) => ({ day: o.day, cents: -o.cents }))], open: own.map((o) => ({ id: o.id, cents: o.open })), extras };
 }
 
+/** The usual day of the largest amount of each of the last three months in which something was put in; null when nothing was. The same rows give the same day on every phone (M-1). */
+export function usualPutDay(put: readonly PutEntry[]): number | null {
+  const largest = new Map<string, PutEntry>();
+  for (const p of [...put].sort((a, b) => a.day.localeCompare(b.day))) if (p.cents > 0 && p.cents >= (largest.get(p.day.slice(0, 7))?.cents ?? 0)) largest.set(p.day.slice(0, 7), p);
+  return largest.size ? usualDue([...largest.values()].slice(-3).map((p) => p.day), 'commitment', 'monthly').day : null;
+}
+
 /**
  * What a person puts in every month when nobody said it: on the usual day of their largest transfer of each month, the lower sum of the last two months with a transfer, so that an extra or a first
  * deposit does not become the usual. Of the three months before only, and nothing before there are two: a single 300 is not 300 a month (M-5). Null when there is nothing to go by.
  */
 export function likelyTerms(put: readonly PutEntry[]): Terms | null {
-  const largest = new Map<string, PutEntry>();
-  for (const p of [...put].sort((a, b) => a.day.localeCompare(b.day))) if (p.cents > 0 && p.cents >= (largest.get(p.day.slice(0, 7))?.cents ?? 0)) largest.set(p.day.slice(0, 7), p);
-  if (largest.size < 2) return null;
-  const dueDay = usualDue([...largest.values()].slice(-3).map((p) => p.day), 'commitment', 'monthly').day;
+  const dueDay = usualPutDay(put);
+  if (dueDay == null) return null;
   const sums = new Map<string, number>();
   for (const p of put) if (p.cents > 0) sums.set(monthOf(dueDay, p.day), (sums.get(monthOf(dueDay, p.day)) ?? 0) + p.cents);
   const months = [...sums.keys()].sort(), amounts = [{ from: months[0], cents: 0 }];

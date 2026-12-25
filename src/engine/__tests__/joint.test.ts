@@ -160,6 +160,7 @@ describe('it does not stay silent either (D-8)', () => {
     const o = { today: '2026-10-09', spent: { '2026-10-03': 1000 }, mine: { '2026-09-25': 900, '2026-10-02': 1000 } };
     expect([left(o), of(o).perDayCents]).toEqual([[425, 185], 1500]);
     expect(of({ today: '2026-10-09', spent: { '2026-10-03': 140 } }).perDayCents).toBe(2500); // the shopping of a week is
+    expect(of({ today: '2026-10-09', spent: { '2026-10-03': 280, '2026-10-06': 280 } }).perDayCents).toBe(3500); // and so is the second one
   });
   test('the usual is the middle one of the last three months', () => {
     expect(of({ today: '2026-09-26', spent: { '2026-08-30': 900 } }).perDayCents).toBe(1500);
