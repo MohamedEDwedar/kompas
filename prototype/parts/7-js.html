@@ -127,7 +127,8 @@ function catTile(b){
 const DAILY = [31.2,18.5,0,44.1,12.9,9.4,58.3,23.9,35.6,0,14.2,52.0,26.4,8.9,41.7,19.3,0,30.9,103.0,64.5,47.9];
 function daybars(vals, days, allowance){
   const mx = Math.max(...vals, allowance ? allowance*1.15 : 0);
-  const line = (allowance ? `<div class="db-line" style="bottom:${(allowance/mx*100).toFixed(1)}%"><span>${eur0(allowance)} per day</span></div>` : '') + `<i class="db-needle" style="--x:${((vals.length-.5)/days*100).toFixed(1)}%"></i>`;
+  const x = (vals.length-.5)/days; // the label takes about 28 % of the width: where today is under it, it stands at the start of the line
+  const line = `<i class="db-needle" style="--x:${(x*100).toFixed(1)}%"></i>` + (allowance ? `<div class="db-line${x>.72?' start':''}" style="bottom:${(allowance/mx*100).toFixed(1)}%"><span>${eur0(allowance)} per day</span></div>` : '');
   return `<div class="db-wrap"><div class="daybars" aria-hidden="true">${vals.map((v,i)=>`<i class="${i===vals.length-1?'today':''}${v===0?' zero':''}${allowance&&v>allowance?' hi':''}" style="height:${Math.max(4, v/mx*100)}%" title="${eur(v)}"></i>`).join('')}${Array.from({length:days-vals.length},()=>'<i class="rest"></i>').join('')}</div>${line}</div><div class="daybars-foot"><span>24 Aug</span><span class="now" style="--x:${((vals.length-.5)/days*100).toFixed(1)}%">today</span><span>23 Sep</span></div>`;
 }
 function spendHead(){ return `<div class="top" style="display:flex;justify-content:space-between;align-items:baseline;gap:12px"><div><div class="t-kicker ink-2">Spending this period</div><div class="t-figure">${eur(DAILY.reduce((a,b)=>a+b,0))}</div></div><span class="t-meta ink-2" style="text-align:end">€ 31 per day on average</span></div>`; }

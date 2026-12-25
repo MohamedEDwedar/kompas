@@ -278,7 +278,7 @@ Build these as components with the listed variants/states. Names are the Figma c
 
 **CategoryTile** — Card, two per row: ring (fill = spent ÷ limit in the category colour; `tight` / `over` colour when the status says so; tick at elapsed) with the status chip beside it, category name (15 px 500), "**€ 312** van € 480" (18 px 600). Over: ring in `over` and the chip reads "+ € 6". Tap → Insights category.
 
-**DayBars** — Card: kicker "Uitgaven deze periode", period total (`figure`), "€ 31 per dag gemiddeld" right; 31 bars (one per cycle day, brand 42 %, today solid brand, days above the daily allowance in `tight`, zero days and remaining days as 3-px stubs); a dashed `brand` **allowance line** with a `brand-soft` label ("€ 37 per dag"); a small `brand` needle above today's bar; axis with cycle start, "vandaag" under today's bar, cycle end.
+**DayBars** — Card: kicker "Uitgaven deze periode", period total (`figure`), "€ 31 per dag gemiddeld" right; 31 bars (one per cycle day, brand 42 %, today solid brand, days above the daily allowance in `tight`, zero days and remaining days as 3-px stubs); a dashed `brand` **allowance line** with a `brand-soft` label ("€ 37 per dag") at its end, or at its start when today is under the label (from about 72 % of the period on, sooner with larger text); a small `brand` needle above today's bar, behind the label; axis with cycle start, "vandaag" under today's bar, cycle end.
 
 **MiniBars** — inside a chat answer figure: up to five rows of name · bar (category colour) · amount, scaled to the largest.
 
