@@ -1217,6 +1217,7 @@ Migration 0045. Left to spend gives the same number after the update, apart from
 - An income that came up to ten days before its day is in the balance, and its payday adds nothing: every income, not only the salary (C7, C-13). A credit is an income from half of its amount on (C-22). The same holds for the salary that starts a period up to three days early: a small payment of the employer does not.
 - Bills whose day has passed without a debit come off from the start, inside those 7 or 14 days, but only costs the bank can match. Of an order paid later, what is still open is found per order, never from the provider's balance, so a typed balance hides no new order; late parts of one provider together are at most its known balance.
 
+- Every account has the switch that takes it out of the budget (C7, C-25). One without a connection, from a statement or of a bank that was disconnected, has it on the page behind "Imported statements". An imported account counts until the owner switches it off: a statement does not say that it is a savings account.
 - Certain is a contract, an instalment, or a cost the owner entered or edited. The plan also called a payment certain after an announced debit or an invoice by mail; that is not built, so a detected cost with an invoice stays "Likely".
 
 **The rest**
