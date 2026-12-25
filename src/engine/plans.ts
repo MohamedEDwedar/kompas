@@ -12,7 +12,7 @@ export interface PlanItem {
   perhaps?: ReadonlyMap<string, number>;
 }
 export type PlanKind = 'per_item' | 'one_store' | 'two_stores';
-export interface Plan { totalCents: number; priced: number; unpriced: number; savingCents: number | null; byStore: Record<string, number[]>; notHere: number[]; /** items bought on a guess */ estimatedItems: number }
+export interface Plan { totalCents: number; priced: number; unpriced: number; byStore: Record<string, number[]>; notHere: number[]; /** items bought on a guess */ estimatedItems: number }
 /** A plan with what it costs at the most, whatever the guessed prices turn out to be, and `compare`: what plans are compared by. */
 export interface Weighed { key: string; plan: Plan; high: number; compare: number }
 
@@ -39,7 +39,7 @@ export function savingOn(usual: string, items: PlanItem[], byStore: Record<strin
 // Each priced item bought at its cheapest store within `stores`; the rest are notHere. A guess competes only for an item no store of the
 // set has a real price for. A tie goes to the store that is cheapest for the most items of the list (then the usual
 // store, then the id), so a tie never adds a stop.
-export function buyAt(priced: PlanItem[], unpriced: number, stores: string[], usual: string | null, whole = true): Weighed {
+export function buyAt(priced: PlanItem[], unpriced: number, stores: string[], usual: string | null): Weighed {
   const byStore: Record<string, number[]> = {};
   const notHere: number[] = [];
   let total = 0, high = 0, gap = 0, estimatedItems = 0;
@@ -63,7 +63,7 @@ export function buyAt(priced: PlanItem[], unpriced: number, stores: string[], us
   }
   // Two sets of stores are compared with every guess at its dearest, so a guess is no reason to go to a shop, and with what they lack at the
   // cheapest price elsewhere, so a shop is not the cheaper one because it lacks the coffee.
-  return { key: stores.join(','), high, compare: whole ? high + gap : total, plan: { totalCents: total, priced: priced.length, unpriced, savingCents: usual === null ? null : savingOn(usual, priced, byStore), byStore, notHere, estimatedItems } };
+  return { key: stores.join(','), high, compare: high + gap, plan: { totalCents: total, priced: priced.length, unpriced, byStore, notHere, estimatedItems } };
 }
 
 /** The most items first; then the least cost as `compare` has it, the fewest guesses, the lowest total, the fewest stores actually used, the ids. */
@@ -79,10 +79,9 @@ export function pricedIn(items: PlanItem[]): { priced: PlanItem[]; stores: strin
   return { priced, stores: [...new Set(priced.flatMap((i) => [...i.perStore.keys()]))].sort() };
 }
 
-/** `whole` false: what the screens read until they mark a guess (services/shopping/prices.ts, SHOW_WHOLE_LIST); shops are compared by their bare totals, whatever they lack. */
-export function plans(items: PlanItem[], usualStore: string | null, whole = true): Record<PlanKind, Plan> {
+export function plans(items: PlanItem[], usualStore: string | null): Record<PlanKind, Plan> {
   const { priced, stores } = pricedIn(items);
-  const buy = (set: string[]) => buyAt(priced, items.length - priced.length, set, usualStore, whole);
+  const buy = (set: string[]) => buyAt(priced, items.length - priced.length, set, usualStore);
   const best = (sets: string[][]) => sets.map(buy).sort(byCost)[0].plan;
   if (!stores.length) {
     const zero = buy([]).plan;

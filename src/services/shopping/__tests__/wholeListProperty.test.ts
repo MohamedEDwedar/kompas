@@ -142,7 +142,7 @@ test('through the whole model: the best shop is the cheapest at the till and for
   const failures = new Map<string, string[]>(); // by kind, so that one run shows them all
   for (let n = 0; n < 6000; n++) {
     const c = anyCase(next);
-    const m = buildPriceModel(c.items, c.judged, 'a', DAY, c.wanted, { whole: true, complete: c.complete, blocked: c.blocked });
+    const m = buildPriceModel(c.items, c.judged, 'a', DAY, c.wanted, { complete: c.complete, blocked: c.blocked });
     const fail = (what: string, items = '') => { const kind = what.replace(/[\d.]+/g, '#').replace(/\b[a-d]\b/g, 'x'); failures.set(kind, [...(failures.get(kind) ?? []), `list ${n}: ${what}${items}`]); };
     const priced = c.items.filter((it) => m.items.get(it.id)!.best);
     const line = (id: number, s: string) => m.items.get(id)!.lines.find((l) => l.store === s);

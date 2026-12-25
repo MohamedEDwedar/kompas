@@ -15,6 +15,7 @@ import { Banner } from '@/components/Banner';
 import { Button } from '@/components/Button';
 import { CheckProgress } from '@/components/CheckProgress';
 import { PlanSummary, PlanTeaser } from '@/components/PlanCards';
+import { ShopTotals } from '@/components/ShopTotals';
 import type { StepItem } from '@/components/Steps';
 import { Card } from '@/components/Card';
 import { Chip } from '@/components/Chip';
@@ -37,11 +38,12 @@ import { storeLabel } from '@/services/shopping/storeName';
 import { useListDetail, useListSuggestions } from '@/hooks/useListDetail';
 import { useListPrices, usePriceCheck } from '@/hooks/usePriceCheck';
 import { buyingDay } from '@/engine/offers';
-import { defaultPlan } from '@/services/shopping/planChoice';
+import { demoPhase } from '@/data/demo/listPrices';
+import { comparable, defaultPlan, oldPlanDay } from '@/services/shopping/planChoice';
 import { planStops, type ItemPrice } from '@/services/shopping/prices';
 import { priceStoreOf, sourcesFor } from '@/integrations/prices';
 import type { PriceSource } from '@/integrations/prices/types';
-import { agreementChip, offerChip, priceDay, sourceIcons, whenLabel } from '@/services/shopping/priceText';
+import { agreementChip, noCheapest, offerChip, plannedParts, priceDay, sourceIcons, whenLabel } from '@/services/shopping/priceText';
 import type { ItemView } from '@/services/shopping/detail';
 import type { Due } from '@/services/shopping/lists';
 import { listTitle, periodLabel } from '@/services/shopping/listName';
@@ -58,14 +60,15 @@ import { t, tr, trName } from '@/i18n';
 // by store, then Finish list. Finished: paid and planned, Use again, the items read-only. Virtualised (SectionList); every
 // text is made once per data change. A tick is optimistic: the row flips at once and one statement follows.
 //
-// Check prices (Screen/ListDetail-Checking, -Prices, -Offline, -Plan): the same list drawn by its price phase. `checking` while
-// the check runs (progress per store, a spinner on the rows still to price), `prices` once quotes are cached (the cheapest
-// store per item, its sources, offer and agreement; a failed source named; the best plan), `offline` when nothing could be
-// asked (the old prices, dated), `plan` once a plan is chosen (regrouped by store, subtotals, no-price last).
+// Check prices (Screen/ListDetail-Checking, -Prices and its four other states, -Offline, -Plan, -PlanOld): the same list drawn by its price phase.
+// `checking` while the check runs (progress per store, a spinner on the rows still to price), `prices` once quotes are cached (the cheapest store per
+// item, its sources, offer and agreement; the suggested plan; the whole list per shop, and which is the cheapest found or why none is; a failed
+// source, a missing AI key), `offline` when nothing could be asked (the old prices, dated), `plan` once a plan is chosen (regrouped by store, subtotals,
+// no-price last; its own prices, and their day once that is an earlier one).
 type Mode = 'open' | 'shopped' | 'closed';
 type Phase = 'open' | 'checking' | 'prices' | 'offline' | 'plan';
 interface PriceCtx { phase: Phase; prices: ItemPrice | undefined; shoppingDay: string; now: Date; pending: boolean; storeNames?: Record<string, string> }
-const PLAN_TITLE = { per_item: 'Cheapest per item', one_store: 'Best single shop', two_stores: 'Best two shops' } as const;
+const PLAN_TITLE = { per_item: 'Cheapest per item', one_store: 'One shop', two_stores: 'Two shops' } as const;
 type Made = () => Promise<number | null>; // eslint-disable-line design
 type Head = { kind: 'plain'; text: string } | { kind: 'store'; name: string; label: string; cents: number };
 type Section = { key: string; head: Head | null; data: ItemView[] };
@@ -78,20 +81,18 @@ function priced(i: ItemView, px: PriceCtx, sub: ItemRowView['sub'], amount: numb
   if (phase === 'plan') {
     if (!i.plannedStore) return { sub, amountCents: undefined };
     const at = priceStoreOf(i.plannedStore) ?? i.plannedStore;
-    const line = p?.lines.find((l) => l.store === at);
-    return { sub: line ? [sourceIcons(line, lang), ...priceDay(line, px.now, lang), ...[offerChip(line, i.qty, px.shoppingDay, lang, i.unit)].filter((c) => c != null)] : [], amountCents: amount };
+    return { sub: plannedParts(i, p?.lines.find((l) => l.store === at), px.shoppingDay, px.now, lang), amountCents: amount };
   }
   const best = p?.best;
-  if (!best) return phase === 'checking' && px.pending ? { sub: [{ spin: true }, tr('checking…', lang)], amountCents: undefined } : { sub: [tr('no price', lang)], amountCents: null };
+  const open: ItemRowView['sub'] = phase === 'prices' && p?.asks.length ? [{ chip: tr('alternative?', lang), tone: 'review' }] : []; // its sheet asks the owner about it
+  if (!best) return phase === 'checking' && px.pending ? { sub: [{ spin: true }, tr('checking…', lang)], amountCents: undefined } : { sub: [tr('no price', lang), ...open], amountCents: null };
   const day = amsterdamDay(new Date(best.chosen.fetchedAt));
   const parts: ItemRowView['sub'] = [{ store: best.store, label: storeLabel(best.store, px.storeNames) }, sourceIcons(best, lang)];
   const dated = priceDay(best, px.now, lang);
   if (dated.length) parts.push(...dated);
   else if (phase === 'offline' && day !== amsterdamDay(px.now)) parts.push(relativeDay(day, px.now, lang));
   for (const c of [offerChip(best, i.qty, px.shoppingDay, lang, i.unit), agreementChip(best.state, lang)]) if (c) parts.push(c);
-  const cheaper = p!.alternatives.filter((q) => best.cents - q.priceCents > 0);
-  if (phase !== 'offline' && cheaper.length) parts.push({ chip: tr('alternative?', lang), tone: 'review' });
-  return { sub: parts, amountCents: best.cents };
+  return { sub: [...parts, ...open], amountCents: best.cents };
 }
 
 /** The item's second line as parts (the prototype lays each in a flex row with a gap, a literal "·" between). */
@@ -181,6 +182,7 @@ export function ListDetail({ id, priceSources }: { id: string; priceSources?: Pr
   const wasRunning = useRef(false);
   const model = pr.model;
   const hasPrices = !!model && [...model.items.values()].some((x) => x.best);
+  const hasFound = hasPrices || (!!model && [...model.items.values()].some((x) => x.asks.length > 0)); // nothing counts yet, but the owner can say what does
   const offlineEmpty = !!pr.check?.offline && !hasPrices;
   useEffect(() => {
     if (wasRunning.current && !check.running && offlineEmpty) showToast(t('no-connection-try-again', lang));
@@ -193,9 +195,16 @@ export function ListDetail({ id, priceSources }: { id: string; priceSources?: Pr
   const mode: Mode = closed ? 'closed' : shopped ? 'shopped' : 'open';
   const grouped = !!items && items.some((i) => i.plannedStore != null);
   const phase: Phase = mode !== 'open' ? 'open'
-    : demo ? (['checking', 'prices', 'offline', 'plan'].includes(demoState ?? '') ? (demoState as Phase) : 'open')
-    : check.running ? 'checking' : grouped ? 'plan' : pr.check?.offline && hasPrices ? 'offline' : hasPrices ? 'prices' : 'open';
+    : demo ? demoPhase(demoState) ?? 'open'
+    : check.running ? 'checking' : grouped ? 'plan' : pr.check?.offline && hasPrices ? 'offline' : hasFound && !pr.check?.offline ? 'prices' : 'open';
   const shoppingDay = buyingDay(list?.shoppingDay, today);
+
+  // A plan from before Kompas kept the day of its prices cannot say how old they are: it goes, and the owner is told to check (S-17).
+  const undated = phase === 'plan' && !demo && !!items && items.some((i) => i.plannedStore != null && i.plannedDay == null) && items.every((i) => i.paidCents == null);
+  const { unchoose } = pr;
+  useEffect(() => {
+    if (undated) unchoose().then(() => showToast(tr('Check again before you go to the shop.', lang)), (e) => log.error('listDetail undated plan not dropped', safeErr(e)));
+  }, [undated]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const sections = useMemo<Section[]>(() => {
     if (!items || !items.length) return [];
@@ -221,9 +230,9 @@ export function ListDetail({ id, priceSources }: { id: string; priceSources?: Pr
   // Under the price phases an item opens its prices; a plan's no-price group and the other frames open the item itself.
   const openItem = useCallback((itemId: number) => {
     if (closed || !list) return;
-    const priced = phase === 'checking' || phase === 'prices' || phase === 'offline' || (phase === 'plan' && !!items?.find((i) => i.id === itemId)?.plannedStore);
+    const priced = phase === 'checking' || phase === 'prices' || phase === 'offline' || (phase === 'plan' && !!items?.find((i) => i.id === itemId)?.plannedStore && !!model?.items.get(itemId)?.best); // an old plan's prices are no longer kept
     openSheet(priced ? 'item-prices' : 'list-item', { listId: list.id, itemId });
-  }, [closed, list, openSheet, phase, items]);
+  }, [closed, list, openSheet, phase, items, model]);
   const acceptDue = useCallback((productId: number) => { const due = suggestions.find((x) => x.productId === productId); if (due) d.acceptSuggestion(due).catch(() => showToast(t('couldn-t-save-try-again', lang))); }, [suggestions, d.acceptSuggestion, showToast, lang]); // eslint-disable-line react-hooks/exhaustive-deps
   const skipDue = useCallback((productId: number) => { d.skipSuggestion(productId).catch(() => showToast(t('couldn-t-save-try-again', lang))); }, [d.skipSuggestion, showToast, lang]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -280,13 +289,19 @@ export function ListDetail({ id, priceSources }: { id: string; priceSources?: Pr
       actions={[{ label: tr('Try again', lang), onPress: check.start }]} />;
   });
   const skipped = phase === 'prices' ? pr.check?.skipped ?? 0 : 0;
-  const saves = (c: number | null | undefined) => (c != null && c > 0 ? `${tr('saves', lang)} ${formatCents(c, { lang })}` : undefined);
   // The teaser shows the plan the sheet starts on: the best two stores, or the single store when a second stop is not worth it (cheapest per item needs three stops).
   const best = model ? model.plans[defaultPlan(model, null)] : undefined;
   const stops = best && model ? planStops(best, model) : [];
   const plannedTotal = items.reduce((a, i) => a + (i.plannedCents ?? 0), 0);
   const plannedItems = items.filter((i) => i.plannedCents != null).length;
   const plannedStores = new Set(items.map((i) => i.plannedStore).filter((x) => x != null)).size;
+  // What the last check came to: not without one, nor once its first prices drop out, nor when the shops cannot be compared.
+  const whole = phase === 'prices' && model && pr.outcome && pr.outcome.status !== 'over' && comparable(model) ? { model, outcome: pr.outcome } : null;
+  const cheaperPair = whole && pr.claims && model?.cheaper.split ? planStops(model.plans.two_stores, model).map((x) => storeLabel(x.store, m.storeNames)).join(' + ') : undefined;
+  const old = phase === 'plan' ? oldPlanDay(items, today) : null;
+  // The plan that was chosen is called cheaper only while the shops still ask just what it cost.
+  const plan = model && list.chosenPlan && list.chosenPlan in PLAN_TITLE ? (list.chosenPlan as keyof typeof PLAN_TITLE) : null;
+  const planCheaper = !old && pr.claims && plan && model?.cheaper.plans[plan] && model.plans[plan].totalCents === plannedTotal;
   // "7 of 12": items finished at every store (the demo frame's own figure: the priced ones)
   const checked = demo ? (model ? [...model.items.values()].filter((x) => x.best).length : 0) : check.step.done;
   const file: StepItem = { label: tr('Price file (Checkjebon)', lang), status: demo || check.progress.some((p) => p.state !== 'busy') ? 'done' : 'current' };
@@ -360,7 +375,14 @@ export function ListDetail({ id, priceSources }: { id: string; priceSources?: Pr
           {phase === 'offline' ? (
             <Banner tone="over" title={verbatim('No connection. These prices are from VALUE.', whenLabel(model.pricedAt ?? now.toISOString(), now, lang), lang)} sub={tr('You can still tick items off. Check again when you are online.', lang)} actions={[{ label: tr('Check again', lang), onPress: check.start }]} />
           ) : failedBanners}
-          {best && best.priced > 0 && <PlanTeaser title={tr('Best plan', lang)} cents={best.totalCents} saves={saves(best.savingCents)} stores={stops.map((x) => storeLabel(x.store, m.storeNames)).join(' + ')} onPress={() => openSheet('plan', { listId: list.id })} />}
+          {phase === 'prices' && pr.noKey && (
+            <Banner title={tr('Without an AI key, Kompas counts few prices.', lang)} sub={tr('Only products with exactly the same name count now, and what is on your receipts.', lang)} actions={[{ label: tr('Add a key', lang), onPress: () => router.push('/settings/assistant' as Href) }]} />
+          )}
+          {best && best.priced > 0 && <PlanTeaser title={tr('Suggested plan', lang)} cents={best.totalCents} stores={stops.map((x) => storeLabel(x.store, m.storeNames)).join(' + ')} onPress={() => openSheet('plan', { listId: list.id })} />}
+          {whole && (
+            <ShopTotals split={cheaperPair} says={pr.claims || whole.outcome.status !== 'stands' ? noCheapest(whole.model, whole.outcome, (s) => storeLabel(s, m.storeNames), lang) : []}
+              rows={whole.model.totals.map((x) => ({ store: x.store, name: storeLabel(x.store, m.storeNames), cents: x.totalCents, best: pr.claims && x.best, estimated: x.estimated, missing: x.missing }))} />
+          )}
           <View style={{ marginTop: 12 }}>
             <Button label={tr('Check again', lang)} variant="secondary" icon={phase === 'offline' ? 'wifi-off' : 'search'} disabled={phase === 'offline'} onPress={check.start} />
           </View>
@@ -368,10 +390,11 @@ export function ListDetail({ id, priceSources }: { id: string; priceSources?: Pr
         </>
       )}
 
+      {old && <Banner tone="tight" title={verbatim('These prices are from VALUE.', dayLabel(old, lang), lang)} sub={tr('Check again before you go to the shop.', lang)} actions={[{ label: tr('Check again', lang), onPress: check.start }]} />}
       {phase === 'plan' && (
         <PlanSummary title={tr(PLAN_TITLE[plannedStores === 1 && list.chosenPlan !== 'per_item' ? 'one_store' : (list.chosenPlan as keyof typeof PLAN_TITLE) ?? 'two_stores'] ?? PLAN_TITLE.two_stores, lang)} change={tr('Change plan', lang)} cents={plannedTotal}
-          saves={model && list.chosenPlan ? saves(model.plans[list.chosenPlan as keyof typeof PLAN_TITLE]?.savingCents ?? null) : undefined}
-          meta={tr(`${plannedStores} ${plannedStores === 1 ? 'shop' : 'shops'} · ${plannedItems} of ${total} items priced`, lang)} onChange={() => openSheet('plan', { listId: list.id })} />
+          cheaper={planCheaper ? tr('cheaper than your usual shop', lang) : undefined}
+          meta={tr(`${plannedStores} ${plannedStores === 1 ? 'shop' : 'shops'} · ${plannedItems} of ${total} items priced`, lang)} onChange={hasPrices ? () => openSheet('plan', { listId: list.id }) : undefined} />
       )}
 
       {empty && !closed && (
@@ -409,7 +432,7 @@ export function ListDetail({ id, priceSources }: { id: string; priceSources?: Pr
   ) : null;
 
   return (
-    <View testID={`screen-list-detail${closed ? '-closed' : shopped ? '-shopped' : phase !== 'open' ? `-${phase}` : empty ? '-empty' : demo && demoState === 'shared' ? '-shared' : ''}`} style={{ flex: 1, backgroundColor: color.paper }}>
+    <View testID={`screen-list-detail${closed ? '-closed' : shopped ? '-shopped' : phase !== 'open' ? `-${demo ? demoState : phase}` : empty ? '-empty' : demo && demoState === 'shared' ? '-shared' : ''}`} style={{ flex: 1, backgroundColor: color.paper }}>
       {/* C2: the page that checks prices reads back to its list's own title (Screen/ListDetail-Checking); every other state to Shopping. */}
       <ScreenHeader back={{ label: phase === 'checking' ? listTitle(list, lang) : t('shopping', lang), onPress: () => goBack(router, '/shopping') }} />
       <SectionList<ItemView, Section>

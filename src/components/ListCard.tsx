@@ -21,6 +21,8 @@ export interface ListCardView { id: number; name: string; chip: string; period: 
 export const ListCard = memo(function ListCard({ v, first, onOpen }: { v: ListCardView; first?: boolean; onOpen: (id: number) => void }) {
   const { color, category } = useTheme();
   const c = category[v.category];
+  const found = v.plannedCents == null ? v.best : null; // a plan is what the owner chose; the cheapest shop found is only what a check came to
+  const total = v.plannedCents ?? found?.cents;
   // The first card follows a section header: its 10px bottom margin and the card's 12px top margin collapse in CSS.
   return (
     <Press onPress={() => onOpen(v.id)} style={{ width: '100%', marginTop: first ? 2 : 12 }} accessibilityRole="button">
@@ -35,8 +37,9 @@ export const ListCard = memo(function ListCard({ v, first, onOpen }: { v: ListCa
             </View>
           </View>
           <View style={{ alignItems: 'flex-end' }}>
-            {v.plannedCents != null ? <MoneyText cents={v.plannedCents} size="m" /> : <Txt style="amount">–</Txt>}
-            <Txt style="small" color={color['ink-2']}>{v.planned}</Txt>
+            {total != null ? <MoneyText cents={total} size="m" /> : <Txt style="amount">–</Txt>}
+            <Txt style="small" color={color['ink-2']}>{found ? found.words : v.planned}</Txt>
+            {found ? <DataText style="small" color={color['ink-2']}>{found.shop}</DataText> : null}
           </View>
         </View>
         <ProgressBar fraction={v.fraction} color={c} blend={0.6} />

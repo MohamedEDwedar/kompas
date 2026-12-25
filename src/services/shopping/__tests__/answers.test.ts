@@ -32,7 +32,7 @@ async function shopped(lists = 1) {
   const rows: [string, string, string, number][] = [['Melk', 'ah', 'melk', 100], ['Brood', 'ah', 'brood', 200], ['Brood', 'lidl', 'brood', 160], ['Melk', 'lidl', PAK, 60], ['Melk', 'lidl', MAGERE, 50]];
   const at = NOW.toISOString();
   await saveQuotes(db, rows.map(([text, storeKey, title, priceCents]) => ({ queryNorm: itemNorm(text), storeKey, sourceId: storeKey, kind: 'app' as const, title, ...PIECE, priceCents, unitPriceCents: null, offerJson: null, url: null, fetchedAt: at, cachedAt: at })));
-  const read = async (n = 0) => { const m = (await listPriceModel(db, (await getList(db, ids[n]))!, NOW, async () => null, { whole: true })).model!; const it = m.items.get(milk[n])!; return { m, it, lines: it.lines.map((l) => [l.store, l.cents]), asks: it.asks.map((a) => a.quote.title) }; };
+  const read = async (n = 0) => { const m = (await listPriceModel(db, (await getList(db, ids[n]))!, NOW, async () => null)).model!; const it = m.items.get(milk[n])!; return { m, it, lines: it.lines.map((l) => [l.store, l.cents]), asks: it.asks.map((a) => a.quote.title) }; };
   const quoteOf = async (title: string) => (await read()).it.alternatives.find((q) => q.title === title)!;
   const kept = async (title: string) => (await verdictsFor(db, ['melk'])).find((r) => r.titleNorm === itemNorm(title));
   return { db, ids, milk, read, quoteOf, kept };

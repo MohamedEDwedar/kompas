@@ -18,10 +18,9 @@ import { itemNorm } from '@/normalise/item';
 
 // What a list's prices are, as numbers: per item, per store, the counted quote (the app's before the file's, two sources
 // within a cent = confirmed; the owner's receipt only where the store has neither), its cost for the quantity on the shopping day (offers that ended are ignored), the products
-// that were found but are not counted (alternatives), and the three plans over the counted prices; in the whole-list form also a guess
-// for what a shop lacks and the total per shop. Pure: the quotes and their verdicts come in, so the screen, the sheets and the tests
+// that were found but are not counted (alternatives), a guess for what a shop lacks, the total per shop and the three plans. Pure: the quotes and their verdicts come in, so the screen, the sheets and the tests
 // share one reading.
-export interface StoreLine { store: string; cents: number; chosen: Quote; state: CheckState; offerApplied: boolean; quotes: Quote[]; /** How many whole packs `cents` buys, in the whole-list form; not for goods by weight. */ packs?: number; /** A guess from the other shops' prices (engine/estimate.ts): it has no quotes, is never an item's best price, and `chosen` is a stand-in with the source 'estimate'. */ estimated?: true; /** Between which amounts the guessed price is taken to lie. */ limits?: Limits }
+export interface StoreLine { store: string; cents: number; chosen: Quote; state: CheckState; offerApplied: boolean; quotes: Quote[]; /** How many whole packs `cents` buys; not for goods by weight. */ packs?: number; /** A guess from the other shops' prices (engine/estimate.ts): it has no quotes, is never an item's best price, and `chosen` is a stand-in with the source 'estimate'. */ estimated?: true; /** Between which amounts the guessed price is taken to lie. */ limits?: Limits }
 /** A product that is perhaps the one on the list, for the owner to say so (S-52): it would be cheaper than its shop's price, or is all the shop has. `cents`: what it costs for the quantity on the list. */
 export interface Ask { quote: Quote; cents: number }
 export interface ItemPrice {
@@ -33,23 +32,14 @@ export interface ItemPrice {
   /** Whether `best` may be called the cheapest found: every question of the check was answered, and no cheaper product is still open. */
   named: boolean;
 }
-/** `totals`: the whole list per shop, empty in the form without guesses (SHOW_WHOLE_LIST). `thirdStopCents` and the plans' `savingCents` are only for that form: the whole one says that something is `cheaper`, without an amount. */
-export interface PriceModel { items: Map<number, ItemPrice>; plans: Record<PlanKind, Plan>; usual: string | null; pricedAt: string | null; totals: ShopTotal[]; thirdStopCents: number; cheaper: Cheaper; /** Whether two shops surely cost € 2 less than the one of the single-shop plan. It decides which plan is offered first (P-8) and is never said: another shop may have everything for as little. */ splitPays: boolean }
+/** `totals`: the whole list per shop. `cheaper`: what may be called so, without an amount. */
+export interface PriceModel { items: Map<number, ItemPrice>; plans: Record<PlanKind, Plan>; usual: string | null; pricedAt: string | null; totals: ShopTotal[]; cheaper: Cheaper; /** Whether two shops surely cost € 2 less than the one of the single-shop plan. It decides which plan is offered first (P-8) and is never said: another shop may have everything for as little. */ splitPays: boolean }
 /**
  * What is cheaper than what, by € 2 at the least whatever Kompas does not know about the products it found: two shops than any single one that has or
  * may have all of it, the cheapest shop per product than any two, and each plan than the usual shop. In words only: an amount was more than 50 cents too high three
  * times in ten, because the search does not give every product (S-53).
  */
 export interface Cheaper { split: boolean; third: boolean; plans: Record<PlanKind, boolean> }
-const NOTHING: Cheaper = { split: false, third: false, plans: { one_store: false, two_stores: false, per_item: false } };
-
-/**
- * Whether the screens get the whole-list form of the model: guesses for what a shop lacks, totals per shop, and only packs of about one
- * size compared (P-16). Off until they mark a guess (C11 step 8: the "Estimated" chips, the card, the price sheet, which cannot draw a
- * line without quotes yet); a plan must not hold a price that no screen marks. Step 8 turns it on and removes the other form.
- */
-export const SHOW_WHOLE_LIST: boolean = false;
-
 /** The owner is asked about so many products of a shop at once; the next ones come when those are answered. */
 const ASKS_PER_SHOP = 3;
 
@@ -88,8 +78,7 @@ const cheaper = (x: Cost, than: Cost): boolean => (['packs', 'perUnit'] as const
 /** Whether it surely is, in all three ways. A product of which nobody knows what is in it never is. */
 const costsLess = (x: Cost, than: Cost): boolean => x.shown < than.shown && x.packs < than.packs && x.perUnit != null && than.perUnit != null && x.perUnit < than.perUnit;
 
-export function buildPriceModel(items: { id: number; qty: number; unit?: Quote['unit'] }[], judged: Map<number, Judged[]>, usualKey: string | null, shoppingDay: string, wanted?: Map<number, Wanted>, o: { whole?: boolean; /** False: the check left a question open, so nothing is named (S-21). */ complete?: boolean; /** item -> the shops no guess may be made for */ blocked?: ReadonlyMap<number, ReadonlySet<string>> } = {}): PriceModel {
-  const whole = o.whole ?? SHOW_WHOLE_LIST;
+export function buildPriceModel(items: { id: number; qty: number; unit?: Quote['unit'] }[], judged: Map<number, Judged[]>, usualKey: string | null, shoppingDay: string, wanted?: Map<number, Wanted>, o: { /** False: the check left a question open, so nothing is named (S-21). */ complete?: boolean; /** item -> the shops no guess may be made for */ blocked?: ReadonlyMap<number, ReadonlySet<string>> } = {}): PriceModel {
   const usual = usualKey != null ? priceStoreOf(usualKey) ?? usualKey : null;
   const drafts = items.map(({ id, qty, unit }) => {
     const byQuantity = unit === 'kg' || unit === 'l' ? unit : null;
@@ -102,9 +91,8 @@ export function buildPriceModel(items: { id: number; qty: number; unit?: Quote['
       const live = qs.filter((q) => q.kind !== 'receipt');
       return { store, all: live.length ? live : [qs.reduce((a, b) => (b.fetchedAt > a.fetchedAt ? b : a))] };
     });
-    const basis = whole ? basisOf(want, counted.flatMap((c) => c.all), (q, pack) => costOf({ ...q, offer: undefined }, qty, unit, shoppingDay, pack).packs, byQuantity) : null;
-    const compared = (q: Quote): boolean => !basis || basis.counts(q);
-    const cost = (q: Quote) => costOf(q, qty, unit, shoppingDay, basis?.pack ?? null);
+    const basis = basisOf(want, counted.flatMap((c) => c.all), (q, pack) => costOf({ ...q, offer: undefined }, qty, unit, shoppingDay, pack).packs, byQuantity);
+    const cost = (q: Quote) => costOf(q, qty, unit, shoppingDay, basis.pack);
     const own = ownPack(want, byQuantity != null);
     /** Whether a shop is priced on the owner's own pack (S-43). A shop that has not that pack is priced and doubted as if no size were asked for. */
     const keeps = (price: Quote): boolean => own != null && !!sameSize(price, own);
@@ -117,26 +105,21 @@ export function buildPriceModel(items: { id: number; qty: number; unit?: Quote['
     const beside = (q: Quote, price: Quote): boolean => keeps(price) && sameSize(q, own!) === false;
     // A product nobody judged yet (S-22), or that is perhaps the one (S-49), can be the shop's cheapest, or the one it is not known to have. A receipt
     // that does not say its size is the product, but is not compared (S-5).
-    const maybe = whole ? verdicts.filter((j) => j.verdict === 'alternative' && (j.unjudged || j.quote.kind !== 'receipt') && compared(j.quote)).map((j) => j.quote) : [];
+    const maybe = verdicts.filter((j) => j.verdict === 'alternative' && (j.unjudged || j.quote.kind !== 'receipt') && basis.counts(j.quote)).map((j) => j.quote);
     const lines: StoreLine[] = [];
-    const rows: { store: string; cost: Cost; plain: Cost; rest: Cost[] }[] = []; // the whole-list form: the line, the same without an offer, and what else the shop has that could be cheaper
+    const rows: { store: string; cost: Cost; plain: Cost; rest: Cost[] }[] = []; // the line, the same without an offer, and what else the shop has that could be cheaper
     const notPicked: Quote[] = []; // counted products of a store that are not its pick, or of another size: shown as alternatives
     for (const { store, all } of counted) {
-      const right = all.filter(compared), nearest = pickPerSource(right, basis?.pack ?? want);
-      const picks = whole ? nearest.map((q) => cheapestPack(q, right)) : nearest;
+      const right = all.filter(basis.counts);
+      const picks = pickPerSource(right, basis.pack ?? want).map((q) => cheapestPack(q, right));
       const main = crossCheck(picks)?.chosen;
       // the price file says nothing about the app's price when it has another pack; that one can still be the cheaper one (below)
-      const quotes = whole && main ? picks.filter((q) => q === main || sameSize(q, main) !== false) : picks;
+      const quotes = main ? picks.filter((q) => q === main || sameSize(q, main) !== false) : picks;
       const spare = all.filter((q) => !quotes.includes(q));
       notPicked.push(...spare);
       const c = crossCheck(quotes);
       if (!c) continue;
       const base = { store, chosen: c.chosen, state: c.state, quotes };
-      if (!whole) {
-        const { cents, offerApplied } = priceFor(c.chosen, qty, shoppingDay, unit);
-        lines.push({ ...base, cents, offerApplied });
-        continue;
-      }
       const { line, ...price } = cost(c.chosen);
       lines.push({ ...base, cents: price.shown, ...line });
       // So can one that counts and is not the price: nobody knows what is in it, or only the price file has it (an older price of a pack the app gave as well says nothing).
@@ -182,22 +165,20 @@ export function buildPriceModel(items: { id: number; qty: number; unit?: Quote['
       }),
     };
   };
-  const shown = whole ? countedAs('shown') : null;
-  const planItems = shown?.items ?? drafts.map((d): PlanItem => ({ itemId: d.id, perStore: new Map(d.lines.map((l) => [l.store, l.cents])) }));
+  const shown = countedAs('shown');
 
   const out = new Map<number, ItemPrice>();
   let pricedAt: string | null = null;
   for (const { id, lines, best, alternatives, asks, undecided, named } of drafts) {
     if (best && (pricedAt === null || best.chosen.fetchedAt > pricedAt)) pricedAt = best.chosen.fetchedAt;
-    const guessed = shown?.guesses.get(id);
+    const guessed = shown.guesses.get(id);
     const all = !guessed || !best ? lines : [...lines, ...[...guessed].map(([store, g]): StoreLine => ({
       store, cents: g.cents, estimated: true, limits: { low: g.low, high: g.high }, state: 'single', offerApplied: false, quotes: [],
       chosen: { store, title: wanted?.get(id)?.name ?? '', sizeNorm: null, unit: null, priceCents: g.cents, unitPriceCents: null, kind: 'file', sourceId: 'estimate', fetchedAt: best.chosen.fetchedAt },
     }))].sort(cheapestFirst);
     out.set(id, { itemId: id, lines: all, best, alternatives, asks, undecided, named });
   }
-  const p = plans(planItems, usual, whole);
-  if (!shown) return { items: out, plans: p, usual, pricedAt, totals: [], thirdStopCents: p.two_stores.totalCents - p.per_item.totalCents, cheaper: NOTHING, splitPays: false };
+  const p = plans(shown.items, usual);
 
   // The totals are those on the shelf. What is named has to hold at the till and for as much too, in each of the three ways (S-25).
   const ways = [shown.items, countedAs('packs').items, countedAs('perUnit').items];
@@ -209,10 +190,8 @@ export function buildPriceModel(items: { id: number; qty: number; unit?: Quote['
   const pairs = shops.flatMap((a, i) => shops.slice(i + 1).map((b) => [a, b]));
   const splitPays = pays((its) => sureSaving(its, p.one_store, p.two_stores));
   const than = (plan: Plan) => usual !== null && saves((its) => savingOn(usual, its, plan.byStore));
-  const plain = (plan: Plan): Plan => ({ ...plan, savingCents: null });
   return {
-    items: out, usual, pricedAt, thirdStopCents: 0,
-    plans: { per_item: plain(p.per_item), one_store: plain(p.one_store), two_stores: plain(p.two_stores) },
+    items: out, usual, pricedAt, plans: p,
     totals: totals.map((t) => ({ ...t, best: t.best && sure })),
     splitPays,
     cheaper: { split: splitPays && saves((its) => Math.min(...shops.map((s) => savingOnShops(its, p.two_stores, [s])))), third: saves((its) => sureSaving(its, p.two_stores, p.per_item)) && saves((its) => Math.min(...pairs.map((x) => savingOnShops(its, p.per_item, x)))), plans: { one_store: than(p.one_store), two_stores: than(p.two_stores), per_item: than(p.per_item) } },
@@ -268,25 +247,24 @@ async function pastPrices(db: Db, stores: string[], wanted: Map<number, Wanted>,
   return new Map([...await readVerdicts(db, wanted, past)].map(([id, js]) => [id, new Set(js.filter((j) => j.verdict !== 'drop').map((j) => j.quote.store))]));
 }
 
-/** `last`: the check that was kept, and what it is worth now; null in today's form and when the outcome was given. `unjudged`: something was found that nobody judged yet. */
+/** `last`: the check that was kept, and what it is worth now; null when the outcome was given. `unjudged`: something was found that nobody judged yet. */
 export interface ListPriceModel { items: ItemRow[]; model: PriceModel | null; askedAt: string | null; last: { check: ListCheck; status: CheckStatus } | null; unjudged: boolean }
 /**
  * A list's prices from what the phone keeps: the one reading behind the list's own screen and the best shop kept for the Shopping page
  * (listBest.ts). `usual` is asked for only when there is a price. `outcome`: what a check that just ended came to. Without it the kept one
  * holds (S-21): a best shop or a saving is named only while that stands, had no question open, and says the same shop. The model is null when no price is kept.
  */
-export async function listPriceModel(db: Db, list: List, now: Date, usual: () => Promise<string | null>, o: { whole?: boolean; outcome?: Outcome } = {}): Promise<ListPriceModel> {
-  const whole = o.whole ?? SHOW_WHOLE_LIST;
+export async function listPriceModel(db: Db, list: List, now: Date, usual: () => Promise<string | null>, o: { outcome?: Outcome } = {}): Promise<ListPriceModel> {
   const today = amsterdamDay(now);
-  const last = whole && !o.outcome ? await standingCheck(db, list, now) : null;
+  const last = !o.outcome ? await standingCheck(db, list, now) : null;
   const outcome: Outcome = o.outcome ?? { complete: last?.status === 'stands' && last.check.complete, failed: last?.check.failed ?? {} };
   const { items, wanted, found: kept, askedAt } = await cachedListQuotes(db, list.id, now, list);
-  const found = !whole ? kept : new Map([...kept].map(([id, qs]): [number, Quote[]] => [id, qs.filter((q) => current(q, today))]).filter(([, qs]) => qs.length > 0));
+  const found = new Map([...kept].map(([id, qs]): [number, Quote[]] => [id, qs.filter((q) => current(q, today))]).filter(([, qs]) => qs.length > 0));
   if (!found.size) return { items, model: null, askedAt, last, unjudged: false };
   const judged = await readVerdicts(db, wanted, found);
-  const blocked = whole ? await pastPrices(db, listPriceStores(list.storeKeys), wanted, kept, found, sinceOf(now)) : new Map<number, Set<string>>();
+  const blocked = await pastPrices(db, listPriceStores(list.storeKeys), wanted, kept, found, sinceOf(now));
   for (const [store, ids] of Object.entries(outcome.failed)) for (const id of ids) blocked.set(id, new Set([...(blocked.get(id) ?? []), store]));
-  const model = buildPriceModel(items.map((i) => ({ id: i.id, qty: i.qty, unit: i.unit })), judged, await usual(), buyingDay(list.shoppingDay, today), wanted, { whole, complete: outcome.complete, blocked });
+  const model = buildPriceModel(items.map((i) => ({ id: i.id, qty: i.qty, unit: i.unit })), judged, await usual(), buyingDay(list.shoppingDay, today), wanted, { complete: outcome.complete, blocked });
   if (last) model.totals = model.totals.map((t) => ({ ...t, best: t.best && t.store === last.check.best?.store }));
   return { items, askedAt, model, last, unjudged: [...judged.values()].some((js) => js.some((j) => j.unjudged)) };
 }

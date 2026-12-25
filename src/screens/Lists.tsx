@@ -21,6 +21,7 @@ import { useOverlay } from '@/state/overlay';
 import { useClock } from '@/lib/clock';
 import { amsterdamDay } from '@/lib/dates';
 import { listTitle, periodLabel } from '@/services/shopping/listName';
+import { storeLabel } from '@/services/shopping/storeName';
 import { formatCents } from '@/lib/money';
 import { useStores } from '@/hooks/useStores';
 import { useLists, type ListCard as ListData } from '@/hooks/useLists';
@@ -48,6 +49,7 @@ const LOOK = {
 const cardView = (l: ListData, today: string, lang: Lang): ListCardView => ({
   id: l.id, name: listTitle(l, lang), chip: t(l.rhythm, lang), period: periodLabel(l, today, lang), plannedCents: l.plannedCents, planned: t('planned-2', lang),
   fraction: l.total ? l.done / l.total : 0, progress: tr(`${l.done} of ${l.total}`, lang), ticked: t('items-ticked', lang), ...LOOK[l.rhythm],
+  best: l.best && { cents: l.best.cents, words: tr(l.best.estimated ? 'cheapest found, estimated' : 'cheapest found', lang), shop: storeLabel(l.best.store) },
 });
 const finishedView = (l: ListData, today: string, lang: Lang): FinishedView => ({
   id: l.id, name: listTitle(l, lang), meta: periodLabel(l, today, lang), paid: l.paidCents != null ? formatCents(l.paidCents, { lang }) : null,

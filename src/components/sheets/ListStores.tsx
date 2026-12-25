@@ -82,7 +82,7 @@ export function ListStores({ listId }: { listId?: number } = {}) {
           {choices.map((c) => <ChoiceRow key={c.key} c={c} checked={on.includes(c.key)} lang={lang} onToggle={toggle} />)}
         </List>
       </Card>
-      <Txt style="meta" color={color['ink-2']} textStyle={{ marginTop: 12, marginHorizontal: 4 }}>{tr('The usual shop is where you spent the most in the last 3 months. Savings are shown against it.', lang)}</Txt>
+      <Txt style="meta" color={color['ink-2']} textStyle={{ marginTop: 12, marginHorizontal: 4 }}>{tr('The usual shop is where you spent the most in the last 3 months. The plans are compared with it.', lang)}</Txt>
     </>
   );
 }

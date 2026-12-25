@@ -1,12 +1,15 @@
 import type { PriceKind, Quote } from '@/engine/priceTypes';
-import type { StoreLine } from './prices';
+import type { CheckStatus } from '@/data/repos/shopping';
+import type { ItemView } from './detail';
+import type { PriceModel, StoreLine } from './prices';
 import { priceFor } from '@/engine/offers';
 import type { Lang } from '@/state/session';
 import { addDays } from '@/lib/dateMath';
 import { relativeDay, amsterdamDay, formatTime } from '@/lib/dates';
 import { formatCents } from '@/lib/money';
-import { couponWords } from '@/integrations/prices';
+import { couponWords, priceSources } from '@/integrations/prices';
 import { tr } from '@/i18n';
+import { verbatim } from '@/i18n/compose';
 import { dayLabel } from '@/lib/listText';
 import { offerParts } from '@/lib/offerText';
 import type { SubPart } from '@/components/ListItemRow';
@@ -50,11 +53,37 @@ export function sourceIcons(line: StoreLine, lang: Lang): Extract<SubPart, { sou
   return { sources: kinds.map((kind) => ({ kind, label: priceSourceName(kind, lang) })) };
 }
 
-/** The day of a line's price, when it is not one of now: a receipt's always, the price file's when it is before yesterday (it is made once
+/** Beside a price that is only a guess from the other shops' prices. */
+export const estimatedChip = (lang: Lang): Chip => ({ chip: tr('Estimated', lang), tone: 'plain' });
+/** What kind of source a kept price came from; null for a guess, and for a source this version no longer has. */
+export const priceKindOf = (sourceId: string | null | undefined): PriceKind | null => priceSources().find((s) => s.id === sourceId)?.kind ?? null;
+
+/** The day of a price, when it is not one of now: a receipt's always, the price file's when it is before yesterday (it is made once
  * a day). Empty for a shop's app. */
-export function priceDay(line: StoreLine, now: Date, lang: Lang): string[] {
-  const day = amsterdamDay(new Date(line.chosen.fetchedAt));
-  return line.chosen.kind === 'receipt' || (line.chosen.kind === 'file' && day < addDays(amsterdamDay(now), -1)) ? [dayLabel(day, lang)] : [];
+export const kindDay = (kind: PriceKind, day: string, now: Date, lang: Lang): string[] => (kind === 'receipt' || (kind === 'file' && day < addDays(amsterdamDay(now), -1)) ? [dayLabel(day, lang)] : []);
+export const priceDay = (line: StoreLine, now: Date, lang: Lang): string[] => kindDay(line.chosen.kind, amsterdamDay(new Date(line.chosen.fetchedAt)), now, lang);
+
+/**
+ * What a chosen plan says of an item's price: where it came from and, when that matters, its day. The plan keeps both, so it says the same when the
+ * shop asks something else by now, or its prices are no longer kept. The offer only while the shop still has just that price.
+ */
+export function plannedParts(i: Pick<ItemView, 'plannedStore' | 'plannedCents' | 'plannedSource' | 'plannedDay' | 'qty' | 'unit'>, line: StoreLine | undefined, shoppingDay: string, now: Date, lang: Lang): SubPart[] {
+  if (i.plannedSource === 'estimate') return [estimatedChip(lang)];
+  if (line && !line.estimated && line.cents === i.plannedCents && line.chosen.sourceId === i.plannedSource) {
+    const offer = offerChip(line, i.qty, shoppingDay, lang, i.unit);
+    return [sourceIcons(line, lang), ...priceDay(line, now, lang), ...(offer ? [offer] : [])];
+  }
+  const kind = priceKindOf(i.plannedSource);
+  return kind ? [{ sources: [{ kind, label: priceSourceName(kind, lang) }] }, ...(i.plannedDay ? kindDay(kind, i.plannedDay, now, lang) : [])] : [];
+}
+
+/** Under the shops' totals: why none of them is called the cheapest (UI spec 5.58), one reason, the first that holds. Nothing when one is. */
+export function noCheapest(model: PriceModel, outcome: { status: CheckStatus; failed: string[] }, nameOfShop: (store: string) => string, lang: Lang): string[] {
+  if (outcome.status !== 'stands') return [tr('The list or the day changed after this check. Check again to compare the shops.', lang)];
+  if (outcome.failed.length) return [verbatim('No cheapest shop is named, because VALUE did not answer.', nameOfShop(outcome.failed[0]), lang)];
+  if (model.totals.some((x) => x.best)) return [];
+  const open = [...model.items.values()].some((x) => x.asks.length > 0);
+  return [tr('The difference is too small or too uncertain to name the cheapest shop.', lang), ...(open ? [tr('Products marked "alternative?" can change that: open one and say whether it is right.', lang)] : [])];
 }
 
 /** "today 11:42" / "yesterday 18:20" / "12 Sep 09:15": the day and time of a fetch, as the banner and the footnote say it; a receipt's day has no time. */

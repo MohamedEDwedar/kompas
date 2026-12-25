@@ -1,8 +1,8 @@
 {
-  "generated": "2026-12-25T20:16:15.315Z",
+  "generated": "2026-12-25T20:28:52.110Z",
   "source": "prototype/parts/8-ar.html, 9-i18n.html, 10-extra-i18n.html",
   "note": "English is the source: each record is { en, nl, ar } and its key is a stable slug of the English (a second translation of the same English gets \"-2\"). Patterns match English composed sentences and give Dutch (nl) and Arabic (ar). Numbers and amounts are written in the source notation (Dutch's own, € 1.234,56); `numbers` holds each language's own notation (decimal and group marks, the currency label and its place, sign spacing, default digits), which the prototype's t() and the app's formatter show them in; Arabic wraps each amount in an LRI/PDI isolate at render time.",
-  "count": 1868,
+  "count": 1858,
   "missingNl": 0,
   "missingAr": 1,
   "strings": {
@@ -5716,11 +5716,6 @@
       "nl": "Terug naar prijzen",
       "ar": "العودة إلى الأسعار"
     },
-    "best-plan": {
-      "en": "Best plan",
-      "nl": "Beste plan",
-      "ar": "أفضل خطة"
-    },
     "both-phones-show-this-code-once-they-connect-che": {
       "en": "Both phones show this code once they connect. Check that it matches.",
       "nl": "Beide telefoons tonen deze code zodra ze verbinden. Controleer of hij klopt.",
@@ -5750,11 +5745,6 @@
       "en": "Changes from Sara",
       "nl": "Wijzigingen van Sara",
       "ar": "تغييرات من Sara"
-    },
-    "cheapest-now-albert-heijn-with-the-offer": {
-      "en": "Cheapest now: Albert Heijn with the offer",
-      "nl": "Nu het goedkoopst: Albert Heijn met de aanbieding",
-      "ar": "الأرخص الآن: Albert Heijn مع العرض"
     },
     "cheapest-per-item": {
       "en": "Cheapest per item",
@@ -6791,11 +6781,6 @@
       "nl": "wordt maandag vernieuwd",
       "ar": "تُجدَّد يوم الاثنين"
     },
-    "saves": {
-      "en": "saves",
-      "nl": "bespaart",
-      "ar": "توفّر"
-    },
     "shared-with": {
       "en": "shared with",
       "nl": "gedeeld met",
@@ -6850,16 +6835,6 @@
       "en": "The list and its items are removed from this phone. This cannot be undone.",
       "nl": "De lijst en de producten worden van deze telefoon verwijderd. Dit kan niet ongedaan worden gemaakt.",
       "ar": "تُحذف القائمة وأصنافها من هذا الهاتف. لا يمكن التراجع عن ذلك."
-    },
-    "cheapest-now-value-with-the-offer": {
-      "en": "Cheapest now: VALUE with the offer",
-      "nl": "Nu het goedkoopst: VALUE met de aanbieding",
-      "ar": "الأرخص الآن: VALUE مع العرض"
-    },
-    "cheapest-now-value": {
-      "en": "Cheapest now: VALUE",
-      "nl": "Nu het goedkoopst: VALUE",
-      "ar": "الأرخص الآن: VALUE"
     },
     "counted-file": {
       "en": "counted: file",
@@ -8216,16 +8191,6 @@
       "nl": "Winkel-app",
       "ar": "تطبيق المتجر"
     },
-    "best-two-shops": {
-      "en": "Best two shops",
-      "nl": "Beste twee winkels",
-      "ar": "أفضل متجرين"
-    },
-    "best-single-shop": {
-      "en": "Best single shop",
-      "nl": "Beste enkele winkel",
-      "ar": "أفضل متجر واحد"
-    },
     "shops-for-this-list": {
       "en": "Shops for this list",
       "nl": "Winkels voor deze lijst",
@@ -8266,16 +8231,6 @@
       "nl": "Sommige plannen zijn hetzelfde: dezelfde winkels zijn het goedkoopst.",
       "ar": "بعض هذه الخطط متطابقة: المتاجر نفسها هي الأرخص."
     },
-    "three-stops-saves-eur-0-30-more-than-two-shops": {
-      "en": "Three stops. Saves € 0,30 more than two shops.",
-      "nl": "Drie winkels. Bespaart € 0,30 meer dan twee winkels.",
-      "ar": "ثلاث محطات. توفّر 0,30 € أكثر من متجرين."
-    },
-    "three-stops-saves-value-more-than-two-shops": {
-      "en": "Three stops. Saves VALUE more than two shops.",
-      "nl": "Drie winkels. Bespaart VALUE meer dan twee winkels.",
-      "ar": "ثلاث محطات. توفّر VALUE أكثر من متجرين."
-    },
     "prices-are-compared-in-the-shops-you-switch-on": {
       "en": "Prices are compared in the shops you switch on.",
       "nl": "Prijzen worden vergeleken in de winkels die je aanzet.",
@@ -8285,11 +8240,6 @@
       "en": "shop app signed in · offers included",
       "nl": "winkel-app ingelogd · aanbiedingen inbegrepen",
       "ar": "تطبيق المتجر مسجَّل · العروض مشمولة"
-    },
-    "the-usual-shop-is-where-you-spent-the-most-in-th": {
-      "en": "The usual shop is where you spent the most in the last 3 months. Savings are shown against it.",
-      "nl": "De vaste winkel is waar je de laatste 3 maanden het meest uitgaf. Besparingen worden daartegen getoond.",
-      "ar": "المتجر المعتاد هو الذي أنفقت فيه أكثر خلال الأشهر الثلاثة الماضية. وتُعرض التوفيرات مقارنةً به."
     },
     "48-transactions-last-12-sep": {
       "en": "48 transactions · last 12 Sep",
@@ -9271,7 +9221,7 @@
       "nl": "Telt vanaf nu niet mee",
       "ar": "لن يُحتسب من الآن فصاعدًا"
     },
-    "the-usual-shop-is-where-you-spent-the-most-in-th-2": {
+    "the-usual-shop-is-where-you-spent-the-most-in-th": {
       "en": "The usual shop is where you spent the most in the last 3 months. The plans are compared with it.",
       "nl": "De vaste winkel is waar je de laatste 3 maanden het meest uitgaf. De plannen worden daarmee vergeleken.",
       "ar": "المتجر المعتاد هو الذي أنفقت فيه أكثر خلال الأشهر الثلاثة الماضية. وتُقارن الخطط به."

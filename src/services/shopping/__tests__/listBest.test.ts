@@ -37,7 +37,7 @@ async function listOf(prices: Price[] = PRICES, o: { shoppingDay?: string; store
   await keep(db, prices);
   const shown = async (at = later(0, 5)) => (await loadOpenLists(db, at)).find((l) => l.id === id)!.best;
   /** What the list itself says at that moment. */
-  const said = async (at: Date) => { const t = (await listPriceModel(db, (await getList(db, id))!, at, async () => null, { whole: true })).model?.totals[0]; return t?.best ? { store: t.store, cents: t.totalCents } : null; };
+  const said = async (at: Date) => { const t = (await listPriceModel(db, (await getList(db, id))!, at, async () => null)).model?.totals[0]; return t?.best ? { store: t.store, cents: t.totalCents } : null; };
   return { db, raw, id, ids, shown, said };
 }
 const lidl = { store: 'lidl', cents: 280, estimated: false };
@@ -77,7 +77,7 @@ test('without a sure best shop none is kept, and the one that was kept goes', as
 describe('the list and the Shopping page follow the same kept outcome, also after a restart (S-21)', () => {
   // melk, brood and kaas at both; the eggs only at Albert Heijn
   const eggs: Price[] = [...PRICES, ['kaas', 'ah', 300], ['kaas', 'lidl', 240], ['ei', 'ah', 400]];
-  const model = async (f: Awaited<ReturnType<typeof listOf>>) => (await listPriceModel(f.db, (await getList(f.db, f.id))!, later(0, 5), async () => null, { whole: true })).model!;
+  const model = async (f: Awaited<ReturnType<typeof listOf>>) => (await listPriceModel(f.db, (await getList(f.db, f.id))!, later(0, 5), async () => null)).model!;
   test('a shop that did not answer about the eggs: no guess for them, no best and no saving, on both', async () => {
     const f = await listOf(eggs);
     await refreshListBest(f.db, f.id, NOW, { complete: false, failed: { lidl: [f.ids.ei] } });

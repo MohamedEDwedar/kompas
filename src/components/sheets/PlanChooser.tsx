@@ -7,9 +7,8 @@ import { useSheetSticky } from '../Sheet';
 import { useTheme } from '@/lib/theme';
 import { useSession } from '@/state/session';
 import { useOverlay } from '@/state/overlay';
-import { formatCents } from '@/lib/money';
-import { isolateAmounts, t, tr } from '@/i18n';
-import { verbatim } from '@/i18n/compose';
+import { t, tr } from '@/i18n';
+import { estimatedCount, verbatim } from '@/i18n/compose';
 import { nameOf } from '@/lib/listText';
 import { storeLabel } from '@/services/shopping/storeName';
 import { log, safeErr } from '@/lib/log';
@@ -19,13 +18,13 @@ import type { PlanKind } from '@/engine/plans';
 import { planStops, type PriceModel } from '@/services/shopping/prices';
 import { defaultPlan, plansCoincide } from '@/services/shopping/planChoice';
 
-// prototype/parts/5c-shopping-sharing-sheets.html Sheet/Plan: the three plans over the counted prices, each with its total,
-// the stores it stops at, what it saves against the usual store and how many items it prices; choose one and the list is
-// regrouped by store. Items without a counted price are left out of every plan equally.
+// prototype/parts/areas/shopping-sheets.html Sheet/Plan: the three plans over the counted prices, each with its total, the stores it stops at, how
+// many items it prices and how many of those prices are a guess, and that it is cheaper than the usual store when that is sure; choose one and the
+// list is regrouped by store. Items without a counted price are left out of every plan equally.
 const ORDER: { kind: PlanKind; id: string; title: string }[] = [
-  { kind: 'two_stores', id: 'two', title: 'Best two shops' },
+  { kind: 'two_stores', id: 'two', title: 'Two shops' },
   { kind: 'per_item', id: 'item', title: 'Cheapest per item' },
-  { kind: 'one_store', id: 'one', title: 'Best single shop' },
+  { kind: 'one_store', id: 'one', title: 'One shop' },
 ];
 
 /** The store with the most counted prices that still lacks one: "Lidl is not offered: it has no counted price for Appelsap 1 L." */
@@ -54,16 +53,14 @@ export function PlanChooser({ listId }: { listId?: number } = {}) {
   useSheetSticky(<Button label={tr('Use this plan', lang)} variant="primary" onPress={use} />);
   if (!model) return null;
 
-  const money = (c: number) => formatCents(c, { lang });
   const label = (store: string) => storeLabel(store, d.model?.storeNames);
   const nameById = (id: number) => { const i = d.items?.find((x) => x.id === id); return i ? nameOf(i, lang) : ''; };
-  const third = model.thirdStopCents;
   const unpriced = (d.items ?? []).filter((i) => !model.items.get(i.id)?.best);
   const missing = notOffered(model, nameById);
 
   const note = (kind: PlanKind): string | undefined => {
     const stops = planStops(model.plans[kind], model).length;
-    if (kind === 'per_item' && stops === 3 && third > 0) return isolateAmounts(verbatim('Three stops. Saves VALUE more than two shops.', money(third), lang), lang);
+    if (kind === 'per_item' && stops === 3) return tr(pr.claims && model.cheaper.third ? 'Three stops. Cheaper than two shops.' : 'Three stops.', lang);
     if (kind === 'one_store' && missing && model.plans.one_store.notHere.length === 0) return tr('VALUE is not offered: it has no counted price for ITEM.', lang).replace('VALUE', () => label(missing.store)).replace('ITEM', () => missing.item);
     return undefined;
   };
@@ -78,14 +75,14 @@ export function PlanChooser({ listId }: { listId?: number } = {}) {
           const plan = model.plans[kind];
           return (
             <PlanCard key={kind} id={id} title={tr(title, lang)} cents={plan.totalCents} stores={planStops(plan, model).map((x) => label(x.store))}
-              saves={plan.savingCents != null && plan.savingCents > 0 ? `${tr('saves', lang)} ${money(plan.savingCents)}` : undefined}
-              priced={tr(`${plan.priced - plan.notHere.length} of ${plan.priced + plan.unpriced} items priced`, lang)} note={note(kind)} selected={sel === kind} onPress={() => setPicked(kind)} />
+              cheaper={pr.claims && model.cheaper.plans[kind] ? tr('cheaper than your usual shop', lang) : undefined}
+              priced={tr(`${plan.priced - plan.notHere.length} of ${plan.priced + plan.unpriced} items priced`, lang)} estimated={plan.estimatedItems ? estimatedCount(plan.estimatedItems, lang) : undefined} note={note(kind)} selected={sel === kind} onPress={() => setPicked(kind)} />
           );
         })}
       </View>
-      {unpriced.length > 0 && (
-        <Txt style="meta" color={color['ink-2']} textStyle={{ marginTop: 12, marginHorizontal: 4 }}>{`${tr('No price for', lang)} ${unpriced.map((i) => nameOf(i, lang)).join(', ')}\n${tr('It is left out of every plan equally.', lang)}`}</Txt>
-      )}
+      <Txt style="meta" color={color['ink-2']} textStyle={{ marginTop: 12, marginHorizontal: 4 }}>
+        {[...(unpriced.length ? [`${tr('No price for', lang)} ${unpriced.map((i) => nameOf(i, lang)).join(', ')}`, tr('It is left out of every plan equally.', lang)] : []), tr('From the prices Kompas found.', lang)].join('\n')}
+      </Txt>
     </>
   );
 }

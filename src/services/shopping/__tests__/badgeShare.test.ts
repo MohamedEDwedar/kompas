@@ -122,7 +122,7 @@ function ordinaryList(next: () => number): World {
   return w;
 }
 
-const price = (w: World, judged: Map<number, Judged[]>): PriceModel => buildPriceModel(w.items, judged, 'ah', DAY, w.wanted, { whole: true, complete: true });
+const price = (w: World, judged: Map<number, Judged[]>): PriceModel => buildPriceModel(w.items, judged, 'ah', DAY, w.wanted, { complete: true });
 const best = (m: PriceModel) => m.totals.find((t) => t.best)?.store ?? null;
 
 /** What Kompas does not know, by the rule that then withholds a best shop. */
@@ -272,7 +272,7 @@ function tillOnly(w: World, m: PriceModel): PriceModel {
   const same = (quote: Quote): Quote => ({ ...quote, sizeNorm: 1, unit: 'pc' });
   return buildPriceModel(w.items, new Map([...m.items].map(([id, x]): [number, Judged[]] => [id, [
     ...x.lines.filter((l) => !l.estimated).map((l): Judged => ({ quote: same(l.chosen), verdict: 'use', yes: null })), ...x.alternatives.map((q): Judged => ({ quote: same(q), verdict: 'alternative', yes: null })),
-  ]])), 'ah', DAY, undefined, { whole: true, complete: true });
+  ]])), 'ah', DAY, undefined, { complete: true });
 }
 
 test('how often an ordinary list of 12 products at three shops gets a best shop, after one, two and three checks', async () => {

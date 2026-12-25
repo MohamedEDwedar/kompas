@@ -16,7 +16,7 @@ export async function refreshListBest(db: Db, listId: number, now: Date, result:
   if (!list) return null;
   const sig = await listSignature(db, list); // before the prices are read: an edit made meanwhile hides the outcome
   const outcome: Outcome = asked === undefined || asked === sig ? result : { ...result, complete: false };
-  const { model, askedAt } = await listPriceModel(db, list, now, async () => null, { whole: true, outcome }); // the totals do not depend on the usual shop
+  const { model, askedAt } = await listPriceModel(db, list, now, async () => null, { outcome }); // the totals do not depend on the usual shop
   const top = model?.totals.find((t) => t.best);
   const fresh = askedAt && new Date(Date.parse(askedAt) + config.limits.quoteTtlHours * 3_600_000).toISOString();
   const check = !model || !fresh ? null : {

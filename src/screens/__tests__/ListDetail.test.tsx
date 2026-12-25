@@ -545,6 +545,7 @@ describe('Check prices: real data, fake sources', () => {
       const { db, list, ids } = await planned([['receipts', '2026-09-03'], ['lidl', '2026-09-22']]);
       const r = await renderReal(list, []);
       expect(r.getByText('These prices are from 22 Sep.')).toBeTruthy();
+      expect(r.queryByText('Change plan')).toBeNull(); // the shops' prices are no longer kept: there are no plans to choose from
       await r.unmount();
       await updateItem(db, ids[0], { checked: 1, paidCents: 100 }, NOW);
       expect((await renderReal(list, [])).queryByText(/These prices are from/)).toBeNull();

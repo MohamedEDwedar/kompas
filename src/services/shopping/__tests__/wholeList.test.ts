@@ -1,6 +1,5 @@
 import { like } from 'drizzle-orm';
 import { makeTestDb } from '@/data/__tests__/testDb';
-import { demoPriceModel } from '@/data/demo/listPrices';
 import { upsertProduct } from '@/data/repos/products';
 import { addItem, createList, getList, listItems, saveQuotes, saveVerdicts, setWordLink, type Outcome } from '@/data/repos/shopping';
 import { settings, subcategories } from '@/data/schema';
@@ -29,11 +28,11 @@ const perhaps = (store: string, priceCents: number): Judged => ({ ...at(store, p
 const dropped = (j: Judged): Judged => ({ ...j, verdict: 'drop', unjudged: undefined });
 /** A product nobody has judged yet. */
 const unjudged = (store: string, priceCents: number, over: Partial<Quote> = {}): Judged => ({ ...at(store, priceCents, over), verdict: 'alternative', unjudged: true });
-type Options = { qty?: number[]; unit?: Quote['unit'][]; usual?: string; wanted?: Record<number, Wanted>; whole?: boolean; complete?: boolean; blocked?: Record<number, string[]> };
+type Options = { qty?: number[]; unit?: Quote['unit'][]; usual?: string; wanted?: Record<number, Wanted>; complete?: boolean; blocked?: Record<number, string[]> };
 /** One row per product. */
 const model = (rows: Judged[][], o: Options = {}): PriceModel =>
   buildPriceModel(rows.map((_, n) => ({ id: n + 1, qty: o.qty?.[n] ?? 1, unit: o.unit?.[n] ?? null })), new Map(rows.map((r, n) => [n + 1, r])), o.usual ?? null, DAY, o.wanted && new Map(Object.entries(o.wanted).map(([id, w]) => [Number(id), w])),
-    { whole: o.whole ?? true, complete: o.complete, blocked: new Map(Object.entries(o.blocked ?? {}).map(([id, s]) => [Number(id), new Set(s)])) });
+    { complete: o.complete, blocked: new Map(Object.entries(o.blocked ?? {}).map(([id, s]) => [Number(id), new Set(s)])) });
 /** What each shop's line for an item says it costs. */
 const costs = (m: PriceModel, item = 1) => Object.fromEntries(m.items.get(item)!.lines.map((l) => [l.store, l.cents]));
 const best = (m: PriceModel) => m.totals.find((t) => t.best)?.store ?? null;
@@ -365,9 +364,8 @@ describe('the pack a shop is priced on (S-39)', () => {
     expect([mince.cheaper.plans.one_store, salmon.cheaper.split, salmon.plans.one_store.totalCents, none.cheaper.plans.one_store]).toEqual([false, false, 1800, false]);
   });
   test('the price file confirms or contradicts a price only with the same pack', () => {
-    const state = (cents: number, size: number, whole = true) => { const l = model([[kg('a', 449, 0.5), kg('a', cents, size, { kind: 'file', sourceId: 'checkjebon', title: 'y' })]], { ...choices[0], whole }).items.get(1)!.lines[0]; return [l.state, l.quotes.length]; };
+    const state = (cents: number, size: number) => { const l = model([[kg('a', 449, 0.5), kg('a', cents, size, { kind: 'file', sourceId: 'checkjebon', title: 'y' })]], choices[0]).items.get(1)!.lines[0]; return [l.state, l.quotes.length]; };
     expect([state(449, 0.45), state(399, 0.45), state(449, 0.49), state(399, 0.5)]).toEqual([['single', 1], ['single', 1], ['confirmed', 2], ['differs', 2]]);
-    expect([state(449, 0.45, false), state(399, 0.45, false)]).toEqual([['confirmed', 2], ['differs', 2]]); // the screens of today
   });
   test('"Cola 6 x 330 ml" on the list is six cans', () => {
     const cola = (store: string, cents: number, size: number) => at(store, cents, { sizeNorm: size, unit: 'l' });
@@ -416,9 +414,6 @@ describe('the pack a shop is priced on (S-39)', () => {
     const other = model(cheese(file(350, 0.45, 'y'))), same = model(cheese(file(350, 0.5, 'x')));
     expect([costs(other), best(other), costs(same), best(same)]).toEqual([{ a: 400, b: 449 }, null, { a: 400, b: 449 }, 'a']);
   });
-  test('the screens of today show the pack and the amount they did', () => {
-    expect(costs(model(cheese(kg('b', 350, 0.45)), { whole: false }))).toEqual({ a: 400, b: 449 });
-  });
 });
 
 describe('what is called cheaper (S-46, S-51, S-53): from € 2 at the least, in words, never with an amount', () => {
@@ -446,12 +441,12 @@ describe('what is called cheaper (S-46, S-51, S-53): from € 2 at the least, in
     const third = (...more: Judged[]) => model([[at('a', 100), at('b', 500), at('c', 500)], [at('a', 500), at('b', 100), at('c', 500)], [at('a', 460), at('b', 449), at('c', 149), ...more]]).cheaper.third;
     expect([third(), third(perhaps('b', 420)), third(perhaps('b', 340))]).toEqual([true, true, false]);
   });
-  test('nothing without a usual shop, with a question open, or in the form the screens read today; and no amount in the model', () => {
+  test('nothing without a usual shop, or with a question open; and no amount in the model', () => {
     const none = { split: false, third: false, plans: { one_store: false, two_stores: false, per_item: false } };
     expect(model(rows()).cheaper.plans).toEqual(none.plans);
-    expect([model(rows(), { complete: false, usual: 'a' }).cheaper, model(rows(), { whole: false, usual: 'a' }).cheaper]).toEqual([none, none]);
+    expect(model(rows(), { complete: false, usual: 'a' }).cheaper).toEqual(none);
     const m = model(rows(), { usual: 'a' });
-    expect([Object.values(m.plans).map((x) => x.savingCents), m.thirdStopCents, 'splitSavingCents' in m, 'savings' in m]).toEqual([[null, null, null], 0, false, false]);
+    expect([m, ...Object.values(m.plans)].flatMap((x) => Object.keys(x)).filter((k) => /saving|thirdStop/i.test(k))).toEqual([]);
   });
 });
 
@@ -511,7 +506,7 @@ describe('which plan the owner is offered first', () => {
   });
   test('but not for a product that the second shop is only guessed to have', () => {
     // six products: one shop has five of them, two shops have all six, the sixth for certain or on a guess
-    const plan = (notHere: number[], estimatedItems: number): Plan => ({ totalCents: 0, priced: 6, unpriced: 0, savingCents: null, byStore: {}, notHere, estimatedItems });
+    const plan = (notHere: number[], estimatedItems: number): Plan => ({ totalCents: 0, priced: 6, unpriced: 0, byStore: {}, notHere, estimatedItems });
     const m = (guessed: number): PriceModel => ({ ...model([[at('a', 100)]]), plans: { one_store: plan([6], 0), two_stores: plan([], guessed), per_item: plan([], 0) } });
     expect([worthSplitting(m(0)), worthSplitting(m(1))]).toEqual([true, false]);
   });
@@ -521,23 +516,6 @@ describe('which plan the owner is offered first', () => {
     const m = model([...four, [at('c', 100)]]);
     expect([m.plans.two_stores.totalCents, m.plans.two_stores.estimatedItems, m.plans.per_item.totalCents]).toEqual([920, 1, 700]);
     expect([model(four).cheaper.third, m.cheaper.third]).toEqual([true, false]); // 8,00 against 6,00 for the four; the fifth costs 1,00 at c and can be 0,60 at a: 1,60
-  });
-});
-
-describe('until the screens mark a guess (step 8)', () => {
-  test('the model they read has none: no guessed line, no total, packs compared as before', () => {
-    const now = buildPriceModel(gap.map((_, n) => ({ id: n + 1, qty: 1 })), new Map(gap.map((r, n) => [n + 1, r])), null, DAY);
-    expect(shops(now, 4)).toEqual(['a', 'b']);
-    expect([now.totals, now.cheaper.split, now.plans.one_store.totalCents, now.plans.one_store.estimatedItems]).toEqual([[], false, 1000, 0]);
-    expect(shops(model([[at('a', 249, { sizeNorm: 0.2, unit: 'kg' }), at('b', 549, { sizeNorm: 0.5, unit: 'kg' })]], { whole: false }), 1)).toEqual(['a', 'b']);
-    // no shop complete: the lowest total, whatever it lacks
-    expect(model([[at('a', 200), at('b', 210)], [at('b', 50)], [at('a', 1049)]], { whole: false }).plans.one_store.byStore).toEqual({ b: [1, 2] });
-    for (const state of ['checking', 'prices', 'offline', 'plan']) {
-      const demo = demoPriceModel(state)!;
-      expect([...demo.items.values()].flatMap((i) => i.lines).some((l) => l.estimated)).toBe(false);
-      expect(demo.totals).toEqual([]);
-      expect(defaultPlan(demo, null)).toBe('two_stores');
-    }
   });
 });
 
@@ -554,7 +532,7 @@ async function kept(rows: Kept[], o: { stores?: string[]; shoppingDay?: string }
   for (const text of new Set(rows.map((r) => r[0]))) await addItem(db, { listId: id, text, productId: null, origin: 'typed' }, NOW);
   await saveVerdicts(db, rows.filter((r) => r[3] !== 'receipt').map((r) => right(r[0], r[1])));
   await saveQuotes(db, rows.map(([text, storeKey, priceCents, kind, fetchedAt]) => ({ queryNorm: itemNorm(text), storeKey, sourceId: kind === 'receipt' ? 'receipts' : kind === 'file' ? 'checkjebon' : storeKey, kind, title: text, ...PIECE, priceCents, unitPriceCents: null, offerJson: null, url: null, fetchedAt, cachedAt: NOW.toISOString() })));
-  const read = async (when: string, over: { whole?: boolean; outcome?: Outcome } = { whole: true, outcome: { complete: true, failed: {} } }) => (await listPriceModel(db, (await getList(db, id))!, new Date(when), async () => null, over)).model!;
+  const read = async (when: string, over: { outcome?: Outcome } = { outcome: { complete: true, failed: {} } }) => (await listPriceModel(db, (await getList(db, id))!, new Date(when), async () => null, over)).model!;
   return { db, id, read };
 }
 const TODAY = '2026-10-05T19:00:00.000Z';
@@ -568,18 +546,17 @@ describe('an old price that drops out overnight', () => {
     const evening = await read('2026-10-05T21:59:00Z'), night = await read('2026-10-05T22:01:00Z');
     expect(evening.totals.map((t) => [t.store, t.totalCents, t.missing, t.best])).toEqual([[shop, 270, 0, true], ['ah', 300, 0, false]]);
     expect(night.totals.map((t) => [t.store, t.totalCents, t.missing, t.best])).toEqual([['ah', 300, 0, false], [shop, 180, 1, false]]);
-    expect((await read('2026-10-05T22:01:00Z', {})).items.size).toBe(2); // what the screens read today is as it was
   });
   test('when nothing is left there is no model', async () => {
     const { db, id } = await kept([['melk', 'lidl', 90, 'receipt', '2026-07-07']]);
     const list = (await getList(db, id))!;
-    expect((await listPriceModel(db, list, new Date('2026-10-05T22:01:00Z'), async () => null, { whole: true })).model).toBeNull();
+    expect((await listPriceModel(db, list, new Date('2026-10-05T22:01:00Z'), async () => null)).model).toBeNull();
   });
 });
 
 test('a list whose check left a question open names no best shop and no saving; nor does one that was never checked by this version', async () => {
   const { read } = await kept([['melk', 'ah', 300, 'app', TODAY], ['melk', 'lidl', 500, 'app', TODAY], ['brood', 'ah', 500, 'app', TODAY], ['brood', 'lidl', 280, 'app', TODAY]]);
-  const all = await read(NOW.toISOString()), some = await read(NOW.toISOString(), { whole: true, outcome: { complete: false, failed: {} } }), never = await read(NOW.toISOString(), { whole: true });
+  const all = await read(NOW.toISOString()), some = await read(NOW.toISOString(), { outcome: { complete: false, failed: {} } }), never = await read(NOW.toISOString());
   expect([best(all), all.cheaper.split]).toEqual(['lidl', true]); // 7,80 against 8,00; both shops 5,80
   for (const m of [some, never]) expect([best(m), m.cheaper.split, m.totals.map((t) => t.totalCents)]).toEqual([null, false, [780, 800]]);
 });
@@ -637,18 +614,14 @@ test('after the shopping day the offers of today count, not those of that day (S
   await saveVerdicts(db, [right('koffie', 'ah')]);
   await saveQuotes(db, [{ queryNorm: 'koffie', storeKey: 'ah', sourceId: 'ah', kind: 'app', title: 'koffie', ...PIECE, priceCents: 499, unitPriceCents: null, offerJson: JSON.stringify(parseOffer('nu 2,99', '2026-10-08', '2026-10-11')), url: null, fetchedAt: sat, cachedAt: sat },
     { queryNorm: 'koffie', storeKey: 'lidl', sourceId: 'lidl', kind: 'app', title: 'koffie', ...PIECE, priceCents: 399, unitPriceCents: null, offerJson: null, url: null, fetchedAt: sat, cachedAt: sat }]);
-  for (const whole of [false, true]) {
-    const m = (await listPriceModel(db, (await getList(db, id))!, new Date(sat), async () => null, { whole })).model!;
-    expect(m.items.get(1)!.best).toMatchObject({ store: 'ah', cents: 299, offerApplied: true });
-  }
+  const m = (await listPriceModel(db, (await getList(db, id))!, new Date(sat), async () => null)).model!;
+  expect(m.items.get(1)!.best).toMatchObject({ store: 'ah', cents: 299, offerApplied: true });
 });
 
 test('the chip of an offer speaks of the packs that are bought: 3 kg from packs of 2 kg is two packs', () => {
   const half = parseOffer('2e halve prijs', null, null);
-  const rows = [[at('a', 400, { sizeNorm: 2, unit: 'kg', offer: half })]];
-  const line = (whole: boolean) => model(rows, { unit: ['kg'], qty: [3], whole }).items.get(1)!.lines[0];
-  expect([line(true).cents, offerChip(line(true), 3, DAY, 'en', 'kg')?.chip]).toEqual([600, '2nd half price']);
-  expect([line(false).cents, offerChip(line(false), 3, DAY, 'en', 'kg')?.chip]).toEqual([600, '2nd half price: buy 2']); // by weight, as before
+  const line = model([[at('a', 400, { sizeNorm: 2, unit: 'kg', offer: half })]], { unit: ['kg'], qty: [3] }).items.get(1)!.lines[0];
+  expect([line.cents, offerChip(line, 3, DAY, 'en', 'kg')?.chip]).toEqual([600, '2nd half price']);
 });
 
 test('a chosen plan keeps where each price came from and its day, a guess as such; "Back to prices" forgets them', async () => {

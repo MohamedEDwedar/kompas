@@ -51,6 +51,8 @@ export const SHEETS: Record<SheetId, (() => ComponentType<any>) | null> = {
   // Check prices: every quote of one item (and the frame where its sources disagree), and the three plans.
   'item-prices': () => require('./ItemPrices').ItemPrices,
   'item-prices-differ': () => require('./ItemPrices').ItemPricesDiffer,
+  'item-prices-estimated': () => require('./ItemPrices').ItemPricesEstimated,
+  'item-prices-alternative': () => require('./ItemPrices').ItemPricesAlternative,
   'plan': () => require('./PlanChooser').PlanChooser,
   // Sharing: an opened .kompas file (what it holds, Apply) and a file that cannot be opened.
   'share-import': () => require('./ShareImport').ShareImport,

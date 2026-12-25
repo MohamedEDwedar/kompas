@@ -240,7 +240,7 @@ describe('a list that changes while its prices are checked', () => {
     const calls: string[] = [];
     const r = await mount(list, [], undefined, [await shopAt(db, 'ah', 100, gate.open, calls), await shopAt(db, 'lidl', 90, gate.open)]);
     const named = async () => {
-      const m = (await listPriceModel(db, (await getList(db, list))!, NOW, async () => null, { whole: true })).model!;
+      const m = (await listPriceModel(db, (await getList(db, list))!, NOW, async () => null)).model!;
       return [m.totals.find((x) => x.best)?.store ?? null, (await loadOpenLists(db, NOW)).find((l) => l.id === list)!.best?.store ?? null];
     };
     await act(async () => { r.result.current.check.start(); });

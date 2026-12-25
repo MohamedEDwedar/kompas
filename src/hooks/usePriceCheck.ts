@@ -1,23 +1,26 @@
 // Boodschappenlijst, Check prices (spec 2026-09-27): the check is a mutation that runs off the render path (never awaited on a
 // tap), reports progress per store, and leaves quotes in the cache table; the page reads them back through useListPrices
 // (cached quotes -> verdicts -> crossCheck -> plans), a query of its own so useListDetail's statement budget is untouched.
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import * as Network from 'expo-network';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { invalidate, qk } from './queryKeys';
 import { usualStoreCached } from './useUsualStore';
 import { getDb } from '@/data/db';
-import { getList, listItems, listSignature, setListCheck, type ItemRow, type List } from '@/data/repos/shopping';
-import { demoCheck, demoPriceModel } from '@/data/demo/listPrices';
+import { getList, listItems, listSignature, setListCheck, type CheckStatus, type ItemRow, type List } from '@/data/repos/shopping';
+import { demoAnswer, demoCheck, demoOutcome, demoPriceModel, isPriceFrame } from '@/data/demo/listPrices';
 import type { PlanKind } from '@/engine/plans';
-import type { PriceKind } from '@/engine/priceTypes';
+import type { PriceKind, Quote } from '@/engine/priceTypes';
+import { engineFor } from '@/integrations/ai/route';
 import { priceSources } from '@/integrations/prices';
 import type { PriceSource } from '@/integrations/prices/types';
+import { answerProduct } from '@/services/shopping/answers';
 import { judgeEquivalence } from '@/services/shopping/equivalence';
 import { refreshListBest } from '@/services/shopping/listBest';
 import { noConnection, runPriceCheck, type CheckProgress } from '@/services/shopping/priceCheck';
 import { cachedListQuotes, choosePlan, clearPlan, listPriceModel, type PriceModel } from '@/services/shopping/prices';
-import { getClock } from '@/lib/clock';
+import { PRODUCT_EQUIVALENCE_TASK } from '@/services/shopping/shoppingQuestions';
+import { getClock, useClock } from '@/lib/clock';
 import { amsterdamDay } from '@/lib/dates';
 import { log, safeErr } from '@/lib/log';
 import { useSession } from '@/state/session';
@@ -38,31 +41,55 @@ async function offlineNow(): Promise<boolean> {
 
 const kindOf = (sourceId: string): PriceKind | null => priceSources().find((s) => s.id === sourceId)?.kind ?? null;
 
-/** `nothing`: the shops were asked about everything on the list, as lately as prices are kept, and no price came of it. */
-export interface ListPrices { model: PriceModel | null; check: CheckInfo | null; nothing: boolean }
+/** What the last check of the list came to, also after a restart: what that is worth now, the shops that gave no answer about something, and when it is worth something else. */
+export interface ListOutcome { status: CheckStatus; failed: string[]; next: string | null }
+/**
+ * `nothing`: the shops were asked about everything on the list, as lately as prices are kept, and nothing that could be the product was found.
+ * `outcome`: null before a check, and while one runs. `noKey`: products were found that nobody judged, for want of an AI key.
+ */
+export interface ListPrices { model: PriceModel | null; check: CheckInfo | null; nothing: boolean; outcome: ListOutcome | null; noKey: boolean }
+const NONE: ListPrices = { model: null, check: null, nothing: false, outcome: null, noKey: false };
 
-/** The list's prices as the page and the sheets read them; `choose` writes the plan and regroups the list. */
-export function useListPrices(idParam: string, enabled = true) {
+/**
+ * The list's prices as the page and the sheets read them; `choose` writes the plan and regroups the list, `answer` keeps what the owner says of a
+ * product that is perhaps the one. `claims`: whether anything may be called the cheapest or cheaper now. Not without a check that still stands,
+ * and not while the prices are read again after a change: until then they are those of the list as it was. `frame`: the demo's prices for a
+ * sheet that is opened over another page.
+ */
+export function useListPrices(idParam: string, enabled = true, frame: string = 'prices') {
   const demo = useSession((s) => s.demo);
   const state = useSession((s) => s.state);
   const client = useQueryClient();
   const id = Number(idParam);
+  const shown = isPriceFrame(state) ? state : frame;
   const q = useQuery({
-    queryKey: [qk.listPrices, idParam, demo, demo ? state : null], enabled, staleTime: demo ? Infinity : undefined,
+    queryKey: [qk.listPrices, idParam, demo, demo ? shown : null], enabled, staleTime: demo ? Infinity : undefined,
     queryFn: async (): Promise<ListPrices> => {
-      // over Today (no frame named) a sheet shows the Prices frame's figures
-      if (demo) { const frame = ['checking', 'prices', 'offline', 'plan'].includes(state ?? '') ? state : 'prices'; return { model: demoPriceModel(frame), check: demoCheck(frame), nothing: false }; }
-      if (!Number.isInteger(id)) return { model: null, check: null, nothing: false };
+      if (demo) return { model: demoPriceModel(shown), check: demoCheck(shown), nothing: false, outcome: demoOutcome(shown), noKey: shown === 'prices-nokey' };
+      if (!Number.isInteger(id)) return NONE;
       const db = getDb();
       const list = await getList(db, id);
-      if (!list) return { model: null, check: null, nothing: false };
+      if (!list) return NONE;
       const now = getClock()();
       const check = last.get(id) ?? null;
-      const { items, model } = await listPriceModel(db, list, now, () => usualStoreCached(client, db, amsterdamDay(now)));
+      const { items, model, last: kept, unjudged } = await listPriceModel(db, list, now, () => usualStoreCached(client, db, amsterdamDay(now)));
       const asked = check != null && !check.offline && asksOf(list, items).every((k) => check.asked?.includes(k)) && now.getTime() - Date.parse(check.at) <= config.limits.quoteTtlHours * 3_600_000;
-      return { model, check, nothing: asked && !(model && [...model.items.values()].some((x) => x.best)) };
+      const outcome = kept && { status: kept.status, failed: Object.keys(kept.check.failed), next: kept.status === 'stands' ? kept.check.until : kept.status === 'changed' ? kept.check.fresh ?? null : null };
+      return {
+        model, check, outcome, nothing: asked && !(model && [...model.items.values()].some((x) => x.best || x.asks.length)),
+        noKey: unjudged && (await engineFor(db, PRODUCT_EQUIVALENCE_TASK)) !== 'classifier',
+      };
     },
   });
+  // The page can stay open longer than the prices hold, and past midnight.
+  const next = q.data?.outcome?.next ?? null;
+  useEffect(() => {
+    if (!next) return undefined;
+    const timer = setTimeout(() => { void client.invalidateQueries({ queryKey: [qk.listPrices, idParam] }); }, Math.max(0, Date.parse(next) - getClock()().getTime()));
+    return () => clearTimeout(timer);
+  }, [next, client, idParam]);
+  const now = useClock();
+  const claims = q.data?.outcome?.status === 'stands' && !q.isFetching && !(next && next <= now.toISOString());
   const choose = useCallback(async (kind: PlanKind) => {
     if (demo) { useSession.setState({ state: 'plan' }); return; }
     const model = q.data?.model;
@@ -74,7 +101,14 @@ export function useListPrices(idParam: string, enabled = true) {
     if (demo) { useSession.setState({ state: 'prices' }); return; }
     try { await clearPlan(getDb(), id, getClock()()); } finally { await invalidate(client, 'listEdit'); }
   }, [demo, id, client]);
-  return { model: q.data?.model ?? null, check: q.data?.check ?? null, nothing: q.data?.nothing ?? false, claims: false as boolean, choose, unchoose };
+  /** "This is it" or "Not this" about a product found for an item; `wanted` is what the item is called there. What it returns takes it back. */
+  const answer = useCallback(async (item: { id: number; wanted: string }, quote: Quote, yes: boolean): Promise<() => Promise<void>> => {
+    const read = () => (demo ? client.invalidateQueries({ queryKey: [qk.listPrices] }) : invalidate(client, 'priceCheck'));
+    const undo = demo ? demoAnswer(item.id, quote, yes) : await answerProduct(getDb(), item.wanted, quote, yes, getClock()());
+    await read();
+    return async () => { try { await undo(); } finally { await read(); } };
+  }, [demo, client]);
+  return { ...(q.data ?? NONE), claims, choose, unchoose, answer };
 }
 
 const IDLE: CheckProgress = [];
@@ -104,7 +138,7 @@ export function usePriceCheck(idParam: string, o: { sources?: PriceSource[] } = 
       const asked = list ? asksOf(list, await listItems(db, id)) : [];
       // from here on the prices of the check before are being replaced: no shop is named until this one has ended, on the Shopping page either
       await setListCheck(db, id, null);
-      void invalidate(client, ['lists'], [qk.listDetail, qk.listSuggestions, qk.listPrices, qk.marker]);
+      void invalidate(client, ['lists'], [qk.listDetail, qk.listSuggestions, qk.marker]);
       let latest: CheckProgress = [];
       const r = await runPriceCheck(db, id, { fetch: globalThis.fetch, now, sources: o.sources, onProgress: (p) => { latest = p; setProgress(p); }, onPass: (_store, done, total) => setStep({ done, total }),
         onItem: (_done, _total, itemId) => {

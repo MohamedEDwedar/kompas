@@ -36,6 +36,9 @@ export const verbatim = (sentence: string, value: string, lang: Lang = useSessio
 
 export const seenTimes = (n: number, lastDay: string, lang?: Lang) => tr(`seen ${n}×, last ${lastDay}`, lang);
 
+/** Beside a total of a shopping list: how many of its prices are a guess, and how many products have none. */
+export const estimatedCount = (n: number, lang?: Lang) => tr(`${n} estimated`, lang);
+export const itemsMissing = (n: number, lang?: Lang) => tr(`${n} ${plural(n, 'item', 'items')} missing`, lang);
 export const itemCount = (n: number, lang?: Lang) => tr(`${n} ${plural(n, 'item', 'items')}`, lang);
 export const receiptCount = (n: number, lang?: Lang) => tr(`${n} ${plural(n, 'receipt', 'receipts')}`, lang);
 export const wishesToDecide = (n: number, lang?: Lang) => tr(`${n} ${plural(n, 'wish', 'wishes')} to decide`, lang);

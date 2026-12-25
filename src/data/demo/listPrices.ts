@@ -1,72 +1,107 @@
-// The demo's prices for the week list (prototype/parts/4d-shopping-sharing-screens.html Screen/ListDetail-Checking, -Prices,
-// -Offline, -Plan and Sheet/ItemPrices, -Differ, Plan). The quotes are chosen so the real engine (crossCheck, priceFor, plans)
-// lands on the frames' figures: two stores € 34,93 (saves € 7,02 against Albert Heijn), cheapest per item € 34,63, Jumbo alone
-// € 40,73, and Tahin without a price.
+// The demo's prices for the week list (prototype/parts/areas/shopping-screens.html Screen/ListDetail-Checking, -Prices and its states, -Offline, -Plan,
+// and Sheet/ItemPrices with its states, Plan). The quotes are chosen so the real engine (crossCheck, priceFor, the guesses, the totals, the plans)
+// lands on the frames' figures: the whole list € 40,70 at Jumbo with the bread guessed, € 41,95 at Albert Heijn, € 34,46 at Lidl without the apple
+// juice; two shops € 34,93, the cheapest shop per item € 34,63, and Tahin without a price.
 import type { Offer, Quote } from '@/engine/priceTypes';
+import type { CheckStatus } from '@/data/repos/shopping';
 import type { Judged } from '@/services/shopping/equivalence';
 import { buildPriceModel, type PriceModel } from '@/services/shopping/prices';
 
 type Store = 'ah' | 'lidl' | 'jumbo';
-type Q = [store: Store, kind: 'app' | 'file', cents: number, o?: { offer?: Offer; title?: string; alt?: boolean }];
+type Q = [store: Store, kind: Quote['kind'], cents: number, o?: { offer?: Offer; title?: string; size?: number; /** The classifier's "perhaps", or a product nobody judged. */ open?: 'perhaps' | 'unjudged' }];
 const offer = (o: Partial<Offer> & Pick<Offer, 'kind' | 'text'>): Offer => ({ validFrom: null, validUntil: '2026-09-20', ...o });
 const PERCENT = offer({ kind: 'percent', percent: 25, text: '25% korting' });
 const TWO_FOR = offer({ kind: 'x_for_y', x: 2, yCents: 300, text: '2 voor € 3' });
 const HALF = offer({ kind: 'nth_half', text: '2e halve prijs' });
 
-// item id (the demo list's order) -> its quotes
-const QUOTES: Record<number, Q[]> = {
-  1: [['ah', 'file', 189], ['lidl', 'file', 169], ['jumbo', 'file', 189]],
-  2: [['ah', 'file', 179], ['lidl', 'file', 149], ['jumbo', 'file', 169]],
-  3: [['ah', 'file', 159], ['lidl', 'file', 135], ['jumbo', 'file', 155]],
-  4: [['ah', 'app', 649, { offer: PERCENT }], ['ah', 'file', 649], ['lidl', 'file', 599], ['jumbo', 'file', 629], ['lidl', 'file', 529, { alt: true, title: 'Kipfilet 500 g' }]],
-  5: [['ah', 'app', 289], ['ah', 'file', 285], ['lidl', 'file', 249], ['jumbo', 'file', 279]],
-  6: [['ah', 'file', 124], ['lidl', 'file', 99], ['jumbo', 'file', 115]],
-  7: [['ah', 'file', 200], ['lidl', 'file', 169, { offer: TWO_FOR }], ['jumbo', 'file', 175]],
-  8: [['ah', 'file', 1297], ['lidl', 'file', 1049, { offer: HALF }], ['jumbo', 'file', 1235]],
-  9: [['ah', 'app', 159], ['ah', 'file', 159], ['jumbo', 'file', 129], ['lidl', 'file', 99, { alt: true, title: 'Appelsap 1,5 L' }]],
-  10: [['ah', 'file', 499], ['lidl', 'file', 379], ['jumbo', 'file', 459]],
-  11: [['ah', 'file', 289], ['lidl', 'file', 219], ['jumbo', 'file', 249]],
+// item id (the demo list's order) -> its name, what is in a pack, how many the list asks for, and its quotes
+const ITEMS: Record<number, { name: string; size: [number, Quote['unit']]; qty?: number; quotes: Q[] }> = {
+  1: { name: 'Halfvolle melk 2 L', size: [2, 'l'], quotes: [['ah', 'app', 189], ['lidl', 'receipt', 169], ['jumbo', 'file', 189]] },
+  2: { name: 'Bananen 1 kg', size: [1, 'kg'], quotes: [['ah', 'app', 179], ['lidl', 'receipt', 149], ['jumbo', 'file', 169]] },
+  3: { name: 'Volkoren brood', size: [1, 'pc'], quotes: [['ah', 'app', 159], ['lidl', 'receipt', 135]] },
+  4: { name: 'Kipfilet 600 g', size: [0.6, 'kg'], quotes: [['ah', 'app', 649, { offer: PERCENT }], ['ah', 'file', 649], ['lidl', 'receipt', 599], ['jumbo', 'file', 629], ['lidl', 'app', 529, { open: 'perhaps', title: 'Kipfilet 500 g', size: 0.5 }]] },
+  5: { name: 'Eieren 10 stuks', size: [10, 'pc'], quotes: [['ah', 'app', 289], ['ah', 'file', 285], ['lidl', 'receipt', 249], ['jumbo', 'file', 279]] },
+  6: { name: 'Penne 500 g', size: [0.5, 'kg'], qty: 2, quotes: [['ah', 'app', 124], ['lidl', 'receipt', 99], ['jumbo', 'file', 115]] },
+  7: { name: 'Tomaten 500 g', size: [0.5, 'kg'], qty: 2, quotes: [['ah', 'app', 200], ['lidl', 'app', 169, { offer: TWO_FOR }], ['jumbo', 'file', 175]] },
+  8: { name: 'Koffiebonen 1 kg', size: [1, 'kg'], quotes: [['ah', 'app', 1297], ['lidl', 'app', 1049, { offer: HALF }], ['jumbo', 'file', 1235]] },
+  9: { name: 'Appelsap 1 L', size: [1, 'l'], quotes: [['ah', 'app', 159], ['ah', 'file', 159], ['jumbo', 'file', 129]] },
+  10: { name: 'Wc-papier 8 rollen', size: [8, 'pc'], quotes: [['ah', 'app', 499], ['lidl', 'receipt', 379], ['jumbo', 'file', 459]] },
+  11: { name: 'Pindakaas 350 g', size: [0.35, 'kg'], quotes: [['ah', 'app', 289], ['lidl', 'receipt', 219], ['jumbo', 'file', 249]] },
+  12: { name: 'Tahin 250 g', size: [0.25, 'kg'], quotes: [] },
 };
-const DEMO_QTY: Record<number, number> = { 6: 2, 7: 2 };
-const NAMES: Record<number, string> = { 1: 'Halfvolle melk 2 L', 2: 'Bananen 1 kg', 3: 'Volkoren brood', 4: 'Kipfilet 600 g', 5: 'Eieren 10 stuks', 6: 'Penne 500 g', 7: 'Tomaten 500 g', 8: 'Koffiebonen 1 kg', 9: 'Appelsap 1 L', 10: 'Wc-papier 8 rollen', 11: 'Pindakaas 350 g' };
+/** What a state's frame has in place of that. */
+const INSTEAD: Record<string, Record<number, Q[]>> = {
+  // Lidl perhaps has the apple juice, for less
+  'prices-unsure': { 9: [['ah', 'app', 159], ['jumbo', 'file', 129], ['lidl', 'app', 99, { open: 'perhaps', title: 'Troebel appelsap 1 L' }]] },
+  // without a key only the receipts count here: what Albert Heijn's app found goes under other names
+  'prices-nokey': {
+    ...Object.fromEntries([1, 2, 3, 5, 6, 10, 11].map((id) => [id, ITEMS[id].quotes.filter(([, kind]) => kind === 'receipt')])),
+    ...Object.fromEntries([4, 7, 8, 9].map((id) => [id, [['ah', 'app', ITEMS[id].quotes[0][2], { open: 'unjudged', title: `AH ${ITEMS[id].name}` }]] as Q[]])),
+  },
+};
 
-/** Today 11:42 (the demo's day is 13 Sep); offline, the day before at 18:20. */
+/** The page's phase in each of the demo's price states (`?state=`). */
+const PHASES = {
+  checking: 'checking', prices: 'prices', 'prices-unsure': 'prices', 'prices-noanswer': 'prices', 'prices-changed': 'prices', 'prices-nokey': 'prices', offline: 'offline', plan: 'plan', 'plan-old': 'plan',
+} as const;
+type Frame = keyof typeof PHASES;
+export const isPriceFrame = (state: string | null | undefined): state is Frame => !!state && Object.hasOwn(PHASES, state);
+export const demoPhase = (state: string | null | undefined): (typeof PHASES)[Frame] | null => (isPriceFrame(state) ? PHASES[state] : null);
+
+/** Today 11:42 (the demo's day is 13 Sep); offline, the day before at 18:20. The price file is of yesterday, Lidl's receipts are of 3 Sep. */
 const TODAY = '2026-09-13T09:42:00.000Z';
 const FILE_DAY = '2026-09-12T10:00:00.000Z';
 const YESTERDAY = '2026-09-12T16:20:00.000Z';
+const PAID = '2026-09-03';
 
-function demoJudged(state: string | null, only?: number[]): Map<number, Judged[]> {
-  const out = new Map<number, Judged[]>();
-  for (const [id, qs] of Object.entries(QUOTES)) {
-    if (only && !only.includes(Number(id))) continue;
-    out.set(Number(id), qs.map(([store, kind, priceCents, o], n) => {
-      const quote: Quote = {
-        store, title: o?.title ?? NAMES[Number(id)], sizeNorm: null, unit: null, priceCents, unitPriceCents: null, kind, sourceId: kind === 'app' ? `${store}-app` : 'checkjebon',
-        fetchedAt: state === 'offline' ? YESTERDAY : kind === 'app' ? TODAY : FILE_DAY, ...(o?.offer ? { offer: o.offer } : {}),
-      };
-      void n;
-      return { quote, verdict: o?.alt ? 'alternative' : 'use', yes: null } as Judged;
-    }));
-  }
-  return out;
+const answerKey = (itemId: number, q: Pick<Quote, 'store' | 'title'>) => `${itemId}|${q.store}|${q.title}`;
+/** What was tapped in the demo ("This is it", "Not this"): as in the app it holds until it is taken back, but only until the app starts again. */
+const answers = new Map<string, boolean>();
+export function demoAnswer(itemId: number, quote: Quote, yes: boolean): () => void {
+  answers.set(answerKey(itemId, quote), yes);
+  return () => { answers.delete(answerKey(itemId, quote)); };
 }
 
-/** The frames' prices: `checking` has the first seven items priced; `prices`, `offline` and `plan` all eleven. */
+function demoJudged(state: Frame, ids: number[]): Map<number, Judged[]> {
+  return new Map(ids.map((id): [number, Judged[]] => [id, (INSTEAD[state]?.[id] ?? ITEMS[id].quotes).map(([store, kind, priceCents, o]): Judged => {
+    const [size, unit] = ITEMS[id].size;
+    const quote: Quote = {
+      store, title: o?.title ?? ITEMS[id].name, sizeNorm: o?.size ?? size, unit, priceCents, unitPriceCents: null, kind, sourceId: kind === 'app' ? store : kind === 'file' ? 'checkjebon' : 'receipts',
+      fetchedAt: kind === 'receipt' ? PAID : state === 'offline' ? YESTERDAY : kind === 'app' ? TODAY : FILE_DAY, ...(o?.offer ? { offer: o.offer } : {}),
+    };
+    const said = o?.open ? answers.get(answerKey(id, quote)) : undefined;
+    if (said !== undefined) return { quote, verdict: said ? 'use' : 'drop', yes: null };
+    return { quote, verdict: o?.open ? 'alternative' : 'use', yes: null, ...(o?.open === 'unjudged' ? { unjudged: true as const } : {}) };
+  })]));
+}
+
+/** What the last check of the demo's list came to: whether it still stands, and the shops that gave no answer. */
+export function demoOutcome(state: string | null): { status: CheckStatus; failed: string[]; next: null } | null {
+  if (!isPriceFrame(state) || state === 'checking') return null;
+  return { status: state === 'prices-changed' ? 'changed' : 'stands', failed: state === 'prices-noanswer' ? ['jumbo'] : [], next: null };
+}
+
+/** The frames' prices: `checking` has the first seven items priced, the others all eleven; `prices-changed` has a product more that nobody was asked about. */
 export function demoPriceModel(state: string | null): PriceModel | null {
-  if (state !== 'checking' && state !== 'prices' && state !== 'offline' && state !== 'plan') return null;
-  const ids = Object.keys(NAMES).map(Number);
-  const judged = demoJudged(state, state === 'checking' ? [1, 2, 3, 4, 5, 6, 7] : undefined);
-  const model = buildPriceModel([...ids, 12].map((id) => ({ id, qty: DEMO_QTY[id] ?? 1 })), judged, 'albert heijn', '2026-09-19');
-  // the jumbo app is down in the Prices frame: its app quote is not in the model, and the sheet says so
-  return state === 'prices' ? { ...model, pricedAt: TODAY } : model;
+  if (!isPriceFrame(state)) return null;
+  const ids = Object.keys(ITEMS).map(Number), outcome = demoOutcome(state);
+  const items = [...ids.map((id) => ({ id, qty: ITEMS[id].qty ?? 1 })), ...(state === 'prices-changed' ? [{ id: 13, qty: 1 }] : [])];
+  const model = buildPriceModel(items, demoJudged(state, state === 'checking' ? ids.slice(0, 7) : ids), 'albert heijn', '2026-09-19', undefined, {
+    complete: outcome?.status === 'stands' && !outcome.failed.length,
+    // Lidl's apple juice was last bought too long ago: such a price is not guessed again (S-24). And nothing is guessed that Jumbo was not heard about.
+    blocked: new Map<number, Set<string>>([[9, new Set(['lidl'])], ...(state === 'prices-noanswer' ? [[3, new Set(['jumbo'])] as const] : [])]),
+  });
+  return PHASES[state] === 'prices' ? { ...model, pricedAt: TODAY } : model;
 }
 
 /** What the last check said, per frame. */
 export function demoCheck(state: string | null) {
-  if (state === 'prices') return { failed: [{ store: 'jumbo', sourceId: 'jumbo-app', kind: 'app' as const }], skipped: 0, at: TODAY, offline: false };
-  if (state === 'offline') return { failed: [{ store: 'ah', sourceId: 'ah-app', kind: 'app' as const }, { store: 'lidl', sourceId: 'checkjebon', kind: 'file' as const }, { store: 'jumbo', sourceId: 'jumbo-app', kind: 'app' as const }], skipped: 0, at: YESTERDAY, offline: true };
-  return null;
+  const app = (store: Store) => ({ store, sourceId: store, kind: 'app' as const });
+  if (state === 'offline') return { failed: (['ah', 'lidl', 'jumbo'] as const).map(app), skipped: 0, at: YESTERDAY, offline: true };
+  return demoPhase(state) === 'prices' ? { failed: state === 'prices-noanswer' ? [app('jumbo')] : [], skipped: 0, at: TODAY, offline: false } : null;
 }
 
-/** Sheet/ItemPrices and -Differ over Today: Kipfilet (the counted offer) and Eieren (the sources disagree). */
-export const DEMO_PRICE_ITEMS = { prices: 4, differ: 5 } as const;
+/** The sheets of one item over Today: Kipfilet (the counted offer), Eieren (the sources disagree), Volkoren brood (a guess) and Appelsap (perhaps the one), each with the frame its prices come from. */
+export const DEMO_PRICE_ITEMS = {
+  prices: { itemId: 4, frame: 'prices' }, differ: { itemId: 5, frame: 'prices-noanswer' }, estimated: { itemId: 3, frame: 'prices' }, alternative: { itemId: 9, frame: 'prices-unsure' },
+} as const satisfies Record<string, { itemId: number; frame: Frame }>;

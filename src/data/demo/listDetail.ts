@@ -22,13 +22,16 @@ const ROWS: Row[] = [
   ['Tahin 250 g', 'abonnementen', '2026-08-14', 'Jumbo'],
 ];
 
-const item = (r: Row, i: number, mode: 'open' | 'plan' | 'shopped' | 'closed'): ItemView => {
+/** A chosen plan keeps the source and the day of each price: Lidl's are from the receipt of 3 Sep, but for the two offers of its app; the rest is of the day the shops were asked. */
+const plannedFrom = (n: number, o: Row[4], asked: string): Pick<ItemView, 'plannedSource' | 'plannedDay'> =>
+  (o?.planned == null ? {} : o.at === 'Lidl' && n !== 6 && n !== 7 ? { plannedSource: 'receipts', plannedDay: '2026-09-03' } : { plannedSource: o.at === 'Lidl' ? 'lidl' : 'ah', plannedDay: asked });
+const item = (r: Row, i: number, mode: 'open' | 'plan' | 'shopped' | 'closed', asked = '2026-09-13'): ItemView => {
   const [name, categoryKey, lastBought, lastStore, o = {}] = r;
   const paid = (mode === 'shopped' || mode === 'closed') && o.paid != null;
   return {
     id: i + 1, text: name, productId: i + 1, canonicalName: name, nameEn: name, nameAr: name, categoryKey,
     qty: o.qty ?? 1, unit: null, always: !!o.always, checked: paid,
-    plannedStore: mode !== 'open' ? o.at ?? null : null, plannedCents: mode !== 'open' ? o.planned ?? null : null, paidCents: paid ? o.paid! : null,
+    plannedStore: mode !== 'open' ? o.at ?? null : null, plannedCents: mode !== 'open' ? o.planned ?? null : null, ...(mode !== 'open' ? plannedFrom(i, o, asked) : {}), paidCents: paid ? o.paid! : null,
     lastBought, lastStore,
   };
 };
@@ -54,7 +57,8 @@ const SHARED: Record<number, Partial<ItemView>> = {
 export function demoListDetail(state: string | null): ListDetail {
   if (state === 'shared') return { list: WEEK, items: ROWS.map((r, i) => ({ ...item(r, i, 'open'), ...SHARED[i + 1] })), receipts: [], shared: { others: ['Sara'] } };
   if (state === 'empty') return { list: WEEK, items: [], receipts: [] };
-  if (state === 'plan') return { list: { ...WEEK, chosenPlan: 'two_stores' }, items: ROWS.map((r, i) => item(r, i, 'plan')), receipts: [] };
+  if (state === 'plan' || state === 'plan-old') return { list: { ...WEEK, chosenPlan: 'two_stores' }, items: ROWS.map((r, i) => item(r, i, 'plan', state === 'plan' ? undefined : '2026-09-06')), receipts: [] };
+  if (state === 'prices-changed') return { list: WEEK, items: [...ROWS, ['Roomboter 250 g', 'abonnementen', '2026-08-14', 'Jumbo'] as Row].map((r, i) => item(r, i, 'open')), receipts: [] };
   if (state === 'shopped') {
     return { list: { ...WEEK, chosenPlan: 'two_stores' }, items: ROWS.map((r, i) => item(r, i, 'shopped')), receipts: [{ store: 'Lidl', day: '2026-09-15' }, { store: 'Albert Heijn', day: '2026-09-15' }] };
   }
