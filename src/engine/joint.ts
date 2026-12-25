@@ -20,7 +20,7 @@ export interface PotFacts {
   from: string; // the first day of which this phone has the bank's rows of it
   balance: Dated | null; // what the bank said was on it, on that day
   bills: readonly PotBill[]; // up to POT_DAYS ahead
-  yearly: readonly CommitmentRow[]; // its quarterly and yearly fixed costs
+  yearly: readonly (CommitmentRow & { debitDays?: readonly string[] })[]; // its quarterly and yearly fixed costs, and the days on which they were paid lately
   incomes: readonly Dated[]; // what is expected on it from elsewhere and has not come
   spent: readonly (Dated & { moved?: boolean })[]; // what left it beside the bills; money back is below zero. `moved`: to one of us or to savings, no spending
   people: readonly PotPerson[];
@@ -88,7 +88,7 @@ function keptBack(f: PotFacts, day: number, start: string, until: string): Map<n
 
 export function pot(f: PotFacts): Pot {
   const { today, balance } = f, ahead = addDays(today, POT_DAYS);
-  const day = usualPutDay(f.people.flatMap((p) => p.transfers)) ?? f.people.find((p) => p.terms)?.terms?.dueDay ?? 1;
+  const day = usualPutDay(f.people.flatMap((p) => p.transfers)) ?? f.people.find((p) => p.terms)?.terms?.amounts.at(-1)?.dueDay ?? 1;
   const start = dueUpTo(day, today), until = dueAfter(day, start);
   const people = f.people.map((p) => ({ who: p.who, ...putIn({ payday: day, terms: p.terms, since: f.since, until: f.until, skipped: p.skipped, transfers: p.transfers }, ahead) }));
 

@@ -4,11 +4,11 @@ import { countedIn, likelyTerms, putIn, type PutInFacts } from '../putIn';
 // What I put on a joint account counts as a fixed cost of mine (C8, rule 2 of the design with J-13): the agreed amount of each month, once. The table "the hard months, by hand": every row
 // was worked out on paper first. Payday 24, agreed 900, due on the 25th, unless a row says otherwise. Oct is 24 Sep to 23 Oct, Nov 24 Oct to 23 Nov, Dec 24 Nov to 23 Dec, Jan 24 Dec to 23 Jan.
 type Put = readonly [day: string, euros: number];
-interface Case { put: Put[]; agreed?: number | null; due?: number; since?: string; until?: string; salaries?: string[]; own?: { day: string; marked?: string; euros: number }[]; skipped?: string[]; raise?: { from: string; euros: number } }
+interface Case { put: Put[]; agreed?: number | null; due?: number; since?: string; until?: string; salaries?: string[]; own?: { day: string; marked?: string; euros: number }[]; skipped?: string[]; raise?: { from: string; euros?: number; due?: number } }
 const SEP: Put = ['2026-09-25', 900], OCT: Put = ['2026-10-25', 900], NOV: Put = ['2026-11-25', 900];
 const facts = (c: Case): PutInFacts => ({
   payday: 24, salaryDates: c.salaries, since: c.since ?? '2026-09-10', until: c.until, skipped: c.skipped,
-  terms: c.agreed === null ? null : { dueDay: c.due ?? 25, amounts: [{ from: '2026-01-01', cents: (c.agreed ?? 900) * 100 }, ...(c.raise ? [{ from: c.raise.from, cents: c.raise.euros * 100 }] : [])] },
+  terms: c.agreed === null ? null : { amounts: [{ from: '2026-01-01', cents: (c.agreed ?? 900) * 100, dueDay: c.due ?? 25 }, ...(c.raise ? [{ from: c.raise.from, cents: (c.raise.euros ?? 900) * 100, dueDay: c.raise.due ?? c.due ?? 25 }] : [])] },
   transfers: c.put.map(([day, euros], id) => ({ id, day, cents: euros * 100 })),
   own: c.own?.map((o, id) => ({ id, day: o.day, marked: o.marked ?? o.day, cents: o.euros * 100 })),
 });
@@ -31,6 +31,11 @@ describe('the hard months', () => {
     ['450 and 450, the second on 9 October (D-2)', { put: [['2026-09-25', 450], ['2026-10-09', 450], OCT, NOV] }, [900, 900, 900]],
     ['450 and 450, the second on the 20th of the next month', { put: [['2026-09-25', 450], ['2026-10-20', 450], ['2026-10-25', 450], ['2026-11-20', 450], ['2026-11-25', 450], ['2026-12-20', 450]] }, [900, 900, 900]],
     ['700, the other 200 on 19 November, and 25 November as always', { put: [SEP, ['2026-10-25', 700], ['2026-11-19', 200], NOV] }, [900, 900, 900]],
+    ['950 ten days early with the salary (E-1): the 50 counts on its day, and January is full', { salaries: ['2026-12-14'], put: [SEP, OCT, NOV, ['2026-12-15', 950]] }, [900, 900, 950]],
+    ['800 in September, and 500 extra on 5 November: 100 of it closes September', { put: [['2026-09-25', 800], OCT, ['2026-11-05', 500], NOV] }, [900, 1300, 900]],
+    ['from the 25th to the 20th, said on 10 November (E-2): what was put in on 25 October stays where it is', { raise: { from: '2026-11-10', due: 20 }, put: [SEP, OCT, ['2026-11-20', 900], ['2026-12-20', 900]] }, [900, 1800, 900]],
+    ['from the 20th to the 25th, said on 10 November: nothing leaves my account in that period', { due: 20, raise: { from: '2026-11-10', due: 25 }, put: [['2026-09-20', 900], ['2026-10-20', 900], NOV, ['2026-12-25', 900]] }, [900, 0, 900]],
+    ['from the 20th to the 25th, said on 22 November, when the 20th was in: not once more on the 25th', { due: 20, raise: { from: '2026-11-22', due: 25 }, put: [['2026-09-20', 900], ['2026-10-20', 900], ['2026-11-20', 900], ['2026-12-25', 900]] }, [900, 900, 0]],
     ['nothing is agreed and nothing is put in', { agreed: null, put: [] }, [0, 0, 0]],
     ['700 is agreed and nothing is put in', { agreed: 700, put: [] }, [700, 700, 700]],
     ['the salary ten days early, and put in with it (R-1)', { salaries: ['2026-12-14'], put: [SEP, OCT, NOV, ['2026-12-15', 900]] }, [900, 900, 900]],
@@ -63,6 +68,16 @@ describe('the hard months', () => {
   test('January after a salary and a transfer that were ten days early counts 900 too, and the month is full', () => {
     const c: Case = { salaries: ['2026-12-14'], put: [SEP, OCT, NOV, ['2026-12-15', 900]] };
     expect([counts(c)[3], month(c, '2026-11-25'), month(c, '2026-12-25')]).toEqual([900, [900, 0, 0], [900, 0, 0]]);
+    const more: Case = { ...c, put: [SEP, OCT, NOV, ['2026-12-15', 950]] }; // E-1: 1.850 for the two together, not 2.750
+    expect([counts(more)[3], month(more, '2026-11-25'), month(more, '2026-12-25')]).toEqual([900, [900, 0, 50], [900, 0, 0]]);
+  });
+
+  test('a payday at the end of the month and a due day just before it: one in every period, in February too (E-4)', () => {
+    const of = (payday: number, dueDay: number) => {
+      const p = putIn({ payday, since: '2027-01-01', terms: { amounts: [{ from: '2027-01-01', cents: 90000, dueDay }] }, transfers: [] }, '2027-06-30');
+      return ['2027-02-10', '2027-03-10', '2027-04-10', '2027-05-10'].map((d) => countedIn(p, payday, cycleForDay(payday, d)) / 100);
+    };
+    for (const [payday, dueDay] of [[30, 29], [31, 30], [29, 28], [31, 31], [30, 1], [28, 28]]) expect([payday, dueDay, of(payday, dueDay)]).toEqual([payday, dueDay, [900, 900, 900, 900]]);
   });
 });
 
@@ -96,6 +111,12 @@ describe('what each month is still waiting for', () => {
     const c: Case = { put: [SEP, OCT, NOV], until: '2026-12-09' };
     expect([counts(c), run(c).months.length]).toEqual([[900, 900, 900, 0], 3]);
   });
+  test('no longer joint, and nothing was in for that month (E-3): it counts what is in, for nothing comes any more; what I move to it later is my own money', () => {
+    expect(counts({ put: [SEP, OCT], until: '2026-12-09' })).toEqual([900, 900, 0, 0]);
+    expect(counts({ put: [SEP, OCT, ['2026-11-25', 300]], until: '2026-12-09' })).toEqual([900, 900, 300, 0]);
+    expect(counts({ put: [SEP, OCT, NOV, ['2026-12-25', 900]], until: '2026-12-09' })).toEqual([900, 900, 900, 0]);
+    expect(counts({ put: [OCT, NOV], until: '2026-12-09' })).toEqual([900, 900, 900, 0]); // October was closed with 900 that had not come: it stays as it was seen
+  });
   test('a due day of the 31st is the last day of a shorter month', () => {
     expect(run({ due: 31, put: [['2026-09-30', 900], ['2026-10-30', 900], ['2026-12-01', 900]] }).months.map((m) => [m.due, m.inCents / 100])).toEqual([['2026-09-30', 900], ['2026-10-31', 900], ['2026-11-30', 900], ['2026-12-31', 0]]);
   });
@@ -122,8 +143,14 @@ describe('what has to go back of what was only for me', () => {
 });
 
 describe('the amount was left empty (M-5)', () => {
-  const likely = (put: Put[]) => { const t = likelyTerms(put.map(([day, euros]) => ({ day, cents: euros * 100 }))); return t && { day: t.dueDay, amounts: t.amounts.map((a) => [a.from, a.cents / 100]) }; };
+  const likely = (put: Put[]) => { const t = likelyTerms(put.map(([day, euros]) => ({ day, cents: euros * 100 }))); return t && { day: t.amounts.at(-1)!.dueDay, amounts: t.amounts.map((a) => [a.from, a.cents / 100]) }; };
   const at = (t: ReturnType<typeof likely>, due: string) => t?.amounts.filter(([from]) => from <= due).at(-1)?.[1];
+
+  test('the usual day moves over the payday (E-2): what was counted before that stays', () => {
+    const put: Put[] = [['2026-08-22', 900], ['2026-09-22', 900], ['2026-10-22', 900], ['2026-11-25', 900], ['2026-12-25', 900], ['2027-01-25', 900]];
+    const until = (day: string) => counts({ agreed: null, since: '2026-08-01', put: put.filter(([d]) => d <= day) });
+    expect([until('2026-10-23')[0], until('2026-11-23').slice(0, 2), until('2026-12-23').slice(0, 3), until('2027-01-25')]).toEqual([900, [900, 900], [900, 900, 900], [900, 900, 900, 0]]); // 25 December's was for the 22nd
+  });
 
   test('one transfer says nothing; two months do, from the month after', () => {
     expect(likely([['2026-09-25', 300]])).toBeNull();
@@ -158,7 +185,7 @@ test('whatever is put in, taken out and bought: what counts is what left my acco
     const sums = [900, 900, 900, 450, 450, 60, 100, 100, 200, 960, 1000];
     const put = Array.from({ length: next(9) }, (): Put => [day(next(100)), sums[next(sums.length)] * (next(4) ? 1 : -1)]);
     const own = Array.from({ length: next(3) }, () => { const d = next(80); return { day: day(d), marked: day(d + next(20)), euros: [60, 100, 30][next(3)] }; });
-    const c: Case = { put, own, salaries: next(2) ? ['2026-10-23', '2026-11-21'] : undefined, due: [25, 1, 23][next(3)] };
+    const c: Case = { put, own, salaries: next(2) ? ['2026-10-23', '2026-11-21'] : undefined, due: [25, 1, 23][next(3)], ...(next(3) ? {} : { raise: { from: day(next(90)), due: [20, 25, 5][next(3)], euros: [900, 1000][next(2)] } }) };
     const p = run(c), all = ['2026-10-01', '2026-11-01', '2026-12-01', '2027-01-01'].map((d) => countedIn(p, 24, period(d, c.salaries)));
     const before = p.months.filter((m) => m.due < '2026-09-24').reduce((a, m) => a + m.agreedCents, 0); // the due day of a month whose days had begun can lie in the period before
     const net = put.reduce((a, [, e]) => a + e * 100, 0), missing = p.months.filter((m) => m.due <= '2027-01-23').reduce((a, m) => a + m.missingCents, 0), left = p.open.reduce((a, o) => a + o.cents, 0);

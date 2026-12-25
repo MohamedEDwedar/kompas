@@ -13,7 +13,7 @@ export interface Transfer { id: number; day: string; cents: number }
 /** A payment from the joint account that was only for this person: their own spending, which goes back to it. `marked`: the day that was said. */
 export interface OwnPayment { id: number; day: string; marked: string; cents: number }
 /** What is put in every month, on `dueDay`: `cents` for the due days from `from` on; the first amount also holds before its day. */
-export interface Terms { dueDay: number; amounts: readonly { from: string; cents: number }[] }
+export interface Terms { amounts: readonly { from: string; cents: number; dueDay: number }[] }
 export interface PutInFacts {
   payday: number | null;
   salaryDates?: string[]; // as for cycleForDay
@@ -50,7 +50,7 @@ function walk(f: PutInFacts, terms: Terms | null, to: string): PutIn & { extras:
   const missing = (due: string) => (f.skipped?.includes(due) ? 0 : agreedOn(due) - inFor(due));
   // The first month that counts: the first with its due day from the mark on, or an earlier one that something was put in for (R-3).
   let first = '9999';
-  if (terms) { const due = dueUpTo(terms.dueDay, f.since); first = due < f.since ? dueAfter(terms.dueDay, due) : due; }
+  if (terms) { const due = dueUpTo(terms.amounts[0].dueDay, f.since); first = due < f.since ? dueAfter(terms.amounts[0].dueDay, due) : due; }
   /** Puts as much of it towards a month as fits there; what is left. */
   const fill = (due: string, cents: number): number => {
     const take = Math.min(cents, agreedOn(due) - inFor(due));
@@ -81,7 +81,7 @@ function walk(f: PutInFacts, terms: Terms | null, to: string): PutIn & { extras:
       if (extra >= 0) extras.splice(extra, 1); else outs.push({ day: t.day, cents: -t.cents });
       continue;
     }
-    const due = terms && monthOf(terms.dueDay, t.day);
+    const due = terms && monthOf(terms.amounts[0].dueDay, t.day);
     let left = t.cents;
     if (!due || left !== agreedOn(due) || inFor(due) > 0) { // the month's own transfer is that before anything else, never money that comes back (M-4)
       const out = outs.findIndex((o) => o.cents === left && samePeriod(o.day, t.day));
@@ -92,7 +92,7 @@ function walk(f: PutInFacts, terms: Terms | null, to: string): PutIn & { extras:
       left = fill(due, left);
       // What it has left can be the month before, that was late, or the next one, that comes early (R-1): to the cent, or with what goes back beside it. Anything else is an extra.
       const fits = (other: string) => left > 0 && missing(other) > 0 && [0, openOf(known(t.day))].includes(left - missing(other));
-      const before = dueAfter(terms.dueDay, due, -1), next = dueAfter(terms.dueDay, due);
+      const before = dueAfter(terms.amounts[0].dueDay, due, -1), next = dueAfter(terms.amounts[0].dueDay, due);
       if (before >= first && fits(before)) left = fill(before, left);
       if (t.day >= addDays(billOpens(next, 'monthly'), -EARLY_DAYS) && fits(next)) left = fill(next, left);
     }
@@ -102,9 +102,9 @@ function walk(f: PutInFacts, terms: Terms | null, to: string): PutIn & { extras:
   }
 
   const months: PutMonth[] = [];
-  for (let due = first; terms && (due <= to || inFor(due) > 0) && (f.until == null || due < f.until); due = dueAfter(terms.dueDay, due)) {
+  for (let due = first; terms && (due <= to || inFor(due) > 0) && (f.until == null || due < f.until); due = dueAfter(terms.amounts[0].dueDay, due)) {
     const inCents = inFor(due), missingCents = missing(due);
-    months.push({ due, agreedCents: inCents + missingCents, inCents, missingCents, extraCents: extras.filter((e) => monthOf(terms.dueDay, e.day) === due).reduce((a, e) => a + e.cents, 0) });
+    months.push({ due, agreedCents: inCents + missingCents, inCents, missingCents, extraCents: extras.filter((e) => monthOf(terms.amounts[0].dueDay, e.day) === due).reduce((a, e) => a + e.cents, 0) });
   }
   return { months, entries: [...entries, ...extras, ...outs.map((o) => ({ day: o.day, cents: -o.cents }))], open: own.map((o) => ({ id: o.id, cents: o.open })), extras };
 }
@@ -125,12 +125,12 @@ export function likelyTerms(put: readonly PutEntry[]): Terms | null {
   if (dueDay == null) return null;
   const sums = new Map<string, number>();
   for (const p of put) if (p.cents > 0) sums.set(monthOf(dueDay, p.day), (sums.get(monthOf(dueDay, p.day)) ?? 0) + p.cents);
-  const months = [...sums.keys()].sort(), amounts = [{ from: months[0], cents: 0 }];
+  const months = [...sums.keys()].sort(), amounts = [{ from: months[0], cents: 0, dueDay }];
   for (let due = dueAfter(dueDay, months[0]); due <= dueAfter(dueDay, months[months.length - 1], 4); due = dueAfter(dueDay, due)) {
     const [a, b] = [1, 2, 3].map((n) => sums.get(dueAfter(dueDay, due, -n))).filter((c): c is number => c != null);
-    amounts.push({ from: due, cents: b == null ? 0 : Math.min(a, b) });
+    amounts.push({ from: due, cents: b == null ? 0 : Math.min(a, b), dueDay });
   }
-  return amounts.some((a) => a.cents > 0) ? { dueDay, amounts } : null;
+  return amounts.some((a) => a.cents > 0) ? { amounts } : null;
 }
 
 /** Which money was for which month, up to the due day `to`. Without terms they are likelyTerms, from what is no money that goes back. */

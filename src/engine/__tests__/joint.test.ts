@@ -17,6 +17,7 @@ const ALWAYS = (euros: number, day = '25'): Euros => Object.fromEntries(['06', '
 const rows = (e: Euros) => Object.entries(e).map(([day, euros], id) => ({ id, day, cents: Math.round(euros * 100) }));
 const days = (a: string, b: string): string[] => { const out: string[] = []; for (let d = a; d <= b; d = addDays(d, 1)) out.push(d); return out; };
 const BILLS = ['10', '11', '12'].flatMap((m) => [{ id: 1, label: 'Rent', day: `2026-${m}-01`, cents: 99000 }, { id: 2, label: 'Energy', day: `2026-${m}-05`, cents: 16000 }]);
+const agreed = (dueDay: number) => ({ amounts: [{ from: '2026-01-01', cents: 90000, dueDay }] });
 function facts(o: Month): PotFacts {
   const day = o.day ?? addDays(o.today, -1), from = o.from ?? '2026-06-25';
   const mine = { ...ALWAYS(900), ...(o.mine ?? { '2026-09-25': 900 }) }, hers = { ...ALWAYS(700), ...(o.hers ?? { '2026-09-25': 700 }) };
@@ -27,7 +28,7 @@ function facts(o: Month): PotFacts {
   const cents = 20000 + since24(rows(mine)) + since24(rows(hers)) - since24(spent) - paid.reduce((a, b) => a + b.cents, 0);
   return {
     today: o.today, since: '2026-09-01', from, balance: { cents, day }, bills: BILLS.filter((b) => !paid.includes(b)), yearly: [], incomes: [], spent,
-    people: [{ who: 'me', terms: o.terms === undefined ? { dueDay: 25, amounts: [{ from: '2026-01-01', cents: 90000 }] } : o.terms, transfers: rows(mine) }, { who: 'sara', terms: null, transfers: rows(hers) }],
+    people: [{ who: 'me', terms: o.terms === undefined ? agreed(25) : o.terms, transfers: rows(mine) }, { who: 'sara', terms: null, transfers: rows(hers) }],
     ...o.more,
   };
 }
@@ -88,7 +89,7 @@ describe('what we put in', () => {
   });
   test('marked today and nothing agreed was put in yet: nothing is late (R-3)', () => {
     const o: Month = { today: '2026-10-09', mine: {}, more: { since: '2026-10-09' } };
-    expect(notIn({ ...o, more: { ...o.more, people: [{ who: 'me', terms: { dueDay: 25, amounts: [{ from: '2026-01-01', cents: 90000 }] }, transfers: [] }] } })).toEqual([]);
+    expect(notIn({ ...o, more: { ...o.more, people: [{ who: 'me', terms: agreed(25), transfers: [] }] } })).toEqual([]);
   });
   test('money that comes in on it every month from elsewhere is counted on (Minor 10)', () => {
     const o = { today: '2026-10-09', hers: { '2026-09-25': 500 }, more: { incomes: [{ day: '2026-10-20', cents: 30000 }] } };
@@ -98,8 +99,14 @@ describe('what we put in', () => {
 
 describe('the pot\'s month (M-1)', () => {
   test('from the rows of the bank, not from the day that I typed', () => {
-    const p = of({ today: '2026-10-09', terms: { dueDay: 1, amounts: [{ from: '2026-01-01', cents: 90000 }] } });
+    const p = of({ today: '2026-10-09', terms: agreed(1) });
     expect([p.start, p.until]).toEqual(['2026-09-25', '2026-10-25']);
+  });
+  test('nor is my transfer expected on the day that I typed when it comes on another (E-7): the other phone does not know that day', () => {
+    const bills = [{ id: 1, label: 'Rent', day: '2026-10-28', cents: 99000 }], here = facts({ today: '2026-10-09', terms: agreed(1), more: { bills } });
+    const there = { ...here, people: here.people.map((p) => ({ ...p, terms: null })) };
+    expect([pot(here).short, pot(here).puts.map((p) => p.due)]).toEqual([pot(there).short, pot(there).puts.map((p) => p.due)]);
+    expect(pot(here).short).toBeNull();
   });
   test('Sara puts in on the 1st: her due day of each such month is the one that counts', () => {
     const o: Month = { today: '2026-10-09', hers: {} };
@@ -109,7 +116,7 @@ describe('the pot\'s month (M-1)', () => {
   });
   test('nothing was put in yet: the day that I typed, else the first of the month', () => {
     const none = (terms: PotPerson['terms']) => pot({ ...facts({ today: '2026-10-09' }), people: [{ who: 'me', terms, transfers: [] }] }).until;
-    expect([none({ dueDay: 25, amounts: [{ from: '2026-01-01', cents: 90000 }] }), none(null)]).toEqual(['2026-10-25', '2026-11-01']);
+    expect([none(agreed(25)), none(null)]).toEqual(['2026-10-25', '2026-11-01']);
   });
 });
 
@@ -126,6 +133,17 @@ describe('no false alarm (D-7)', () => {
   test('Thursday with the balance of Wednesday: they are late, and the rent is three days away', () => {
     expect(short({ today: '2026-10-28', ...both })).toBeNull();
     expect(short({ today: '2026-10-29', ...both })).toEqual(['2026-11-01', 910, true]);
+  });
+  test('at Christmas, Easter and New Year nothing is booked (E-5): the transfer of Friday 25 December is there on Monday the 28th', () => {
+    const f = { ...facts({ today: '2026-10-09' }), bills: [{ id: 1, label: 'Rent', day: '2026-12-28', cents: 99000 }], spent: [] };
+    const rings = (today: string, balanceDay: string, bill: string, due: string) => {
+      const day = Number(due.slice(8)), months = [1, 2, 3].map((n) => { const d = new Date(`${due}T00:00:00Z`); d.setUTCMonth(d.getUTCMonth() - n); return d.toISOString().slice(0, 10); });
+      return pot({ ...f, today, from: '2026-01-01', balance: { cents: 20000, day: balanceDay }, bills: [{ ...f.bills[0], day: bill }], people: [{ who: 'me', terms: agreed(day), transfers: months.map((d, id) => ({ id, day: d, cents: 90000 })) }] }).rings;
+    };
+    expect(rings('2026-12-27', '2026-12-26', '2026-12-28', '2026-12-25')).toBe(false);
+    expect(rings('2026-12-30', '2026-12-29', '2027-01-01', '2026-12-25')).toBe(true); // the bank has shown the 29th, and it is not there
+    expect(rings('2027-03-29', '2027-03-28', '2027-03-30', '2027-03-26')).toBe(false); // Good Friday; Tuesday is the first day after it
+    expect(rings('2027-01-03', '2027-01-02', '2027-01-05', '2027-01-01')).toBe(false); // a Friday too: Monday the 4th
   });
   test('the rent on the 26th and the transfers on the 25th: no bell on the 23rd', () => {
     expect(short({ today: '2026-10-23', ...both, more: { bills: [{ id: 1, label: 'Rent', day: '2026-10-26', cents: 99000 }] } })).toBeNull();
@@ -177,6 +195,11 @@ describe('it does not stay silent either (D-8)', () => {
     expect([left(o), of(o).perDayCents, short(o)]).toEqual([[620, null], null, null]);
     expect(short({ ...o, today: '2026-09-28', mine: {} })).toEqual(['2026-10-01', 150, true]); // 840, and nothing known of a day
   });
+  test('in the first month, with nothing usual to go by, the sofa is left out when it is more than half of all (E-6)', () => {
+    const o = { today: '2026-10-09', from: '2026-09-20' };
+    expect([of(o).perDayCents, of({ ...o, spent: { '2026-10-03': 1000 } }).perDayCents]).toEqual([1500, 1500]);
+    expect(of({ ...o, spent: { '2026-10-03': 140 } }).perDayCents).toBe(2500);
+  });
   test('a balance of eight days old, or none: no figure and no bell; a week is still good', () => {
     expect(left({ today: '2026-10-09', day: '2026-10-02' })).toEqual([425, 185]);
     expect([left({ today: '2026-10-09', day: '2026-10-01' }), short({ today: '2026-10-09', day: '2026-10-01' })]).toEqual([[null, null], null]);
@@ -203,6 +226,10 @@ describe('yearly bills are kept back (D-8)', () => {
     expect([left(o), short(o)]).toEqual([[175, -65], ['2026-10-25', 65, false]]);
     const rent = { today: '2026-10-09', more: { since: '2026-10-09', yearly: [yearly({ amountCents: 300000 })], bills: [{ id: 1, label: 'Rent', day: '2026-10-10', cents: 40000 }] } };
     expect(short(rent)).toEqual(['2026-10-10', 240, false]); // 425 − 15 − 400 is really there
+  });
+  test('paid a few days early, before the month of the pot in which it is due: nothing is kept back for it any more (E-8)', () => {
+    const at = (debitDays?: string[]) => pot({ today: '2027-05-23', since: '2026-10-09', from: '2027-01-01', balance: { cents: 65000, day: '2027-05-22' }, bills: [], yearly: [{ ...yearly(), debitDays }], incomes: [], spent: [], people: [{ who: 'me', terms: agreed(25), transfers: [] }] }).keptCents;
+    expect([at(), at(['2027-05-21']), at(['2026-06-01'])]).toEqual([40000, 0, 40000]);
   });
   test('when the bill itself comes, what was kept is there for it', () => {
     const p = pot({
