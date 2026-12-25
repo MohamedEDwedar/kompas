@@ -37,27 +37,31 @@ const cheapestFirst = (a: StoreLine, b: StoreLine) => a.cents - b.cents || Numbe
 
 /**
  * One product as the price of a quantity, counted in the ways a shop is judged by (S-18). `packs`: at the till, in whole packs. `perUnit`: the
- * same for exactly as much as the list asks for; null when nobody knows what is in the pack: it has no size, or a piece is compared with a weight. `shown`: what the list says, as at the till; only goods of
- * 1 kg go by weight, because loose bananas cannot be told from a pack of 1 kg (then `packs` has to agree as well).
+ * same for exactly as much as the list asks for; null when nobody knows what is in the pack: it has no size, or a piece is compared with a weight.
+ * `anyNumber`: then nobody knows either how many of them an item in kilos or litres takes; they are counted as packs of the usual size.
+ * `shown`: what the list says, as at the till; only goods of 1 kg go by weight, because loose bananas cannot be told from a pack of 1 kg (then
+ * `packs` has to agree as well).
  */
-interface Cost { shown: number; packs: number; perUnit: number | null }
+interface Cost { shown: number; packs: number; perUnit: number | null; anyNumber: boolean }
 function costOf(q: Quote, qty: number, unit: Quote['unit'] | undefined, day: string, pack: Pack | null): Cost & { line: Pick<StoreLine, 'offerApplied' | 'packs'> } {
-  const bySize = (unit === 'kg' || unit === 'l') && q.unit === unit && !!q.sizeNorm;
-  const count = Math.max(1, Math.ceil((bySize ? qty / q.sizeNorm! : qty) - 1e-9));
+  const byQuantity = unit === 'kg' || unit === 'l', bySize = byQuantity && q.unit === unit && !!q.sizeNorm;
+  const each = bySize ? q.sizeNorm! : byQuantity && pack?.unit === unit ? pack.sizeNorm! : 1;
+  const count = Math.max(1, Math.ceil(qty / each - 1e-9));
   const till = priceFor(q, count, day);
   const loose = bySize && unit === 'kg' && q.sizeNorm === 1 ? priceFor(q, qty, day, unit) : null;
   const asked = bySize ? qty : pack && q.unit === pack.unit ? qty * pack.sizeNorm! : null;
+  const perUnit = q.sizeNorm && asked != null ? Math.round((till.cents * asked) / (count * q.sizeNorm)) : null;
   return {
-    shown: (loose ?? till).cents, packs: till.cents, perUnit: q.sizeNorm && asked != null ? Math.round((till.cents * asked) / (count * q.sizeNorm)) : null,
+    shown: (loose ?? till).cents, packs: till.cents, perUnit, anyNumber: byQuantity && perUnit == null,
     line: { offerApplied: (loose ?? till).offerApplied, ...(loose ? {} : { packs: count }) },
   };
 }
 /** The three ways; the best shop and a saving have to hold in each, with the guesses made from that way's own prices. */
-type Way = keyof Cost;
+type Way = 'shown' | 'packs' | 'perUnit';
 /** Between which amounts a cost lies. When nobody knows what is in the pack, as much as the list asks for costs between half and twice the price at the till (S-35), because only packs within that range are compared. */
-const range = (c: Cost, way: Way): Limits => { const cents = c[way]; return cents != null ? { low: cents, high: cents } : { low: Math.floor(c.packs / 2), high: c.packs * 2 }; };
+const range = (c: Cost, way: Way): Limits => { const cents = c[way]; return cents != null && !c.anyNumber ? { low: cents, high: cents } : { low: Math.floor(c.packs / 2), high: c.packs * 2 }; };
 /** Whether another product of the shop can be the cheaper one: at the till and for as much (S-36). One that is only a smaller pack would never be the shop's price. */
-const cheaper = (x: Cost, than: Cost): boolean => x.packs < than.packs && range(x, 'perUnit').low < range(than, 'perUnit').high;
+const cheaper = (x: Cost, than: Cost): boolean => (['packs', 'perUnit'] as const).every((way) => range(x, way).low < range(than, way).high);
 /** Whether it surely is, in all three ways. A product of which nobody knows what is in it never is. */
 const costsLess = (x: Cost, than: Cost): boolean => x.shown < than.shown && x.packs < than.packs && x.perUnit != null && than.perUnit != null && x.perUnit < than.perUnit;
 
@@ -74,7 +78,7 @@ export function buildPriceModel(items: { id: number; qty: number; unit?: Quote['
       const live = qs.filter((q) => q.kind !== 'receipt');
       return { store, all: live.length ? live : [qs.reduce((a, b) => (b.fetchedAt > a.fetchedAt ? b : a))] };
     });
-    const basis = whole ? basisOf(want, counted.flatMap((c) => c.all), (q) => costOf({ ...q, offer: undefined }, qty, unit, shoppingDay, null).packs) : null;
+    const basis = whole ? basisOf(want, counted.flatMap((c) => c.all), (q, pack) => costOf({ ...q, offer: undefined }, qty, unit, shoppingDay, pack).packs) : null;
     const compared = (q: Quote): boolean => !basis || basis.counts(q);
     const cost = (q: Quote) => costOf(q, qty, unit, shoppingDay, basis?.pack ?? null);
     const own = ownPack(want, unit === 'kg' || unit === 'l');
@@ -126,7 +130,7 @@ export function buildPriceModel(items: { id: number; qty: number; unit?: Quote['
   const countedAs = (way: Way): { items: PlanItem[]; guesses: Map<number, Map<string, Guess>> } => {
     const known = drafts.map((d) => new Map(d.rows.map(({ store, cost, plain, rest }): [string, RealPrice & { limits?: Limits }] => {
       const own = range(cost, way), low = Math.min(own.low, ...rest.map((r) => range(r, way).low));
-      return [store, { cents: cost[way] ?? cost.packs, normal: plain[way] ?? plain.packs, ...(cost[way] == null ? { unsure: true } : {}), ...(low < own.high ? { limits: { low, high: own.high } } : {}) }];
+      return [store, { cents: cost[way] ?? cost.packs, normal: plain[way] ?? plain.packs, ...(own.low < own.high ? { unsure: true } : {}), ...(low < own.high ? { limits: { low, high: own.high } } : {}) }];
     })));
     const guesses = estimateMissing(drafts.map((d, n) => ({ itemId: d.id, real: known[n], blocked: new Set([...d.alternatives.map((q) => q.store), ...(o.blocked?.get(d.id) ?? [])]) })), stores);
     return {

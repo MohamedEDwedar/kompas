@@ -56,14 +56,14 @@ export interface Basis {
  * as one without a size, when it costs between half and twice what those cost: a loaf "per stuk" is a loaf, one banana is not a kilo of them. And
  * a pack by weight beside single pieces.
  */
-export function basisOf(want: Wanted | undefined, counted: Quote[], till: (q: Quote) => number): Basis {
+export function basisOf(want: Wanted | undefined, counted: Quote[], till: (q: Quote, pack: Pack | null) => number): Basis {
   const asked = want ? wantedSize(want) : null;
   const sized = counted.filter(hasSize);
   const weighed = sized.some((q) => q.unit !== 'pc');
   const at = (pack: Pack | null): Basis => {
     const near = (q: Quote) => q.unit === pack!.unit && q.sizeNorm! >= pack!.sizeNorm! / 2 && q.sizeNorm! <= pack!.sizeNorm! * 2;
-    const price = pack ? middle(sized.filter(near).map(till).sort((a, b) => a - b)) ?? null : null;
-    const loose = (q: Quote) => (isPiece(q) ? pack!.unit !== 'pc' : isPiece(pack!) && q.unit !== 'pc') && price != null && till(q) >= price / 2 && till(q) <= price * 2;
+    const price = pack ? middle(sized.filter(near).map((q) => till(q, pack)).sort((a, b) => a - b)) ?? null : null;
+    const loose = (q: Quote) => (isPiece(q) ? pack!.unit !== 'pc' : isPiece(pack!) && q.unit !== 'pc') && price != null && till(q, pack) >= price / 2 && till(q, pack) <= price * 2;
     return { pack, price, counts: (q) => !pack || !hasSize(q) || near(q) || loose(q) };
   };
   if (asked && !(isPiece(asked) && weighed)) return at(asked);
