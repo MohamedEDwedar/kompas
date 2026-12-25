@@ -180,14 +180,14 @@ export function buildPriceModel(items: { id: number; qty: number; unit?: Quote['
   const ways = [shown.items, countedAs('packs').items, countedAs('perUnit').items];
   const totals = shopTotals(shown.items);
   const sure = o.complete !== false && ways.every((its) => shopTotals(its).find((t) => t.best)?.store === totals[0]?.store);
-  const cheaper = (saving: (its: PlanItem[]) => number | null) => o.complete !== false && ways.every((its) => (saving(its) ?? 0) >= SPLIT_MIN_CENTS);
-  const than = (plan: Plan) => usual !== null && cheaper((its) => savingOn(usual, its, plan.byStore));
+  const saves = (saving: (its: PlanItem[]) => number | null) => o.complete !== false && ways.every((its) => (saving(its) ?? 0) >= SPLIT_MIN_CENTS);
+  const than = (plan: Plan) => usual !== null && saves((its) => savingOn(usual, its, plan.byStore));
   const plain = (plan: Plan): Plan => ({ ...plan, savingCents: null });
   return {
     items: out, usual, pricedAt, thirdStopCents: 0,
     plans: { per_item: plain(p.per_item), one_store: plain(p.one_store), two_stores: plain(p.two_stores) },
     totals: totals.map((t) => ({ ...t, best: t.best && sure })),
-    cheaper: { split: cheaper((its) => sureSaving(its, p.one_store, p.two_stores)), third: cheaper((its) => sureSaving(its, p.two_stores, p.per_item)), plans: { one_store: than(p.one_store), two_stores: than(p.two_stores), per_item: than(p.per_item) } },
+    cheaper: { split: saves((its) => sureSaving(its, p.one_store, p.two_stores)), third: saves((its) => sureSaving(its, p.two_stores, p.per_item)), plans: { one_store: than(p.one_store), two_stores: than(p.two_stores), per_item: than(p.per_item) } },
   };
 }
 
