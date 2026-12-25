@@ -61,9 +61,7 @@ test('the card on top holds Due this period and Today\'s Left to spend, and open
   expect(r.getByText('€309.30')).toBeTruthy();
   await fireEvent.press(r.getByText('Due this period'));
   expect(useOverlay.getState().sheet).toMatchObject({ id: 'explain', props: { kind: 'due' } });
-  const order = JSON.stringify(r.toJSON());
-  expect(order.indexOf('Due this period')).toBeLessThan(order.indexOf('Left to spend'));
-  expect(order.indexOf('Left to spend')).toBeLessThan(order.indexOf('Rent'));
+  expect(r.getAllByText(/^(Due|Due this period|Left to spend|Rent)$/).map((n) => n.children[0])).toEqual(['Due', 'Due this period', 'Left to spend', 'Rent']);
 });
 
 test('without a payday there is no Left to spend, so the card leaves it out', async () => {
