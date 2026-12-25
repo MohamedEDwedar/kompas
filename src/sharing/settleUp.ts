@@ -1,6 +1,6 @@
 import { eq } from 'drizzle-orm';
 import type { Db } from '@/data/db';
-import { deleteCommitment, deleteIncomeSource } from '@/data/repos/planWrite';
+import { deleteCommitment, deleteIncomeSource, linkRecurringTransactions } from '@/data/repos/planWrite';
 import { forgetPayer, keepPlanned, knownPayers, listSettleCredits, paidPairs, paymentsInPlan, receivedPairs, refuseSettleRow, setSettleRow, type PlannedPayment, type SettlePair } from '@/data/repos/settleRows';
 import { endExpiredSplits, followEndedCosts } from '@/data/repos/sharedCosts';
 import { followPayments, insertSettlement } from '@/data/repos/split';
@@ -34,6 +34,7 @@ export interface Settled {
 export const settleStep = (db: Db, now: Date, byItself = RECORDS_BY_ITSELF): Promise<Settled> => withShareLock(async () => {
   const h = await getHousehold(db);
   if (!h) return { linked: 0 };
+  await linkRecurringTransactions(db); // first: the debits that this sync or import brought are not a cost's yet, and one that was paid would look unpaid (I-1)
   const double = await followPayments(db, now); // what the app filed or linked since: counted as waiting, not only found when a file is made
   const costs = await endExpiredSplits(db, now);
   const ended = double + costs.ended, said = costs.said + (await followEndedCosts(db, now));
