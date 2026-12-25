@@ -66,6 +66,15 @@ test.each(['invoice_match_question', 'refund_match_question', 'wish_match_questi
   expect(answered.actions).toEqual([]);
 });
 
+test('a shared cost: Yes and No when it was paid after all, Stop sharing and Keep when nobody saw its end, and nothing to answer when it ended', () => {
+  const now = new Date('2026-10-15T12:00:00');
+  const payloadJson = JSON.stringify({ commitmentId: 1, label: 'Netflix', cadence: 'monthly', day: '2026-10-12', endDate: '2026-08-31', route: '/plan/fixed/1' });
+  const [again, end, ended] = inboxRows((['share_again_question', 'share_end_question', 'share_ended'] as const).map((kind, i) => row({ id: i + 1, kind, payloadJson })), { now, lang: 'en', demo: false });
+  expect(again.actions).toEqual([{ key: 'yes', label: 'Yes', yes: true }, { key: 'no', label: 'No', yes: false }]);
+  expect(end.actions).toEqual([{ key: 'stop-sharing', label: 'Stop sharing', yes: true }, { key: 'keep', label: 'Keep', yes: false }]);
+  expect(ended.actions).toEqual([]);
+});
+
 test('an open missing-payment row has Yes, end it and No, wait; one stored without commitmentId has none', () => {
   const now = new Date('2026-10-15T12:00:00');
   const stored = { label: 'Netflix', amountCents: 1399, expectedDate: '2026-10-10', route: null };

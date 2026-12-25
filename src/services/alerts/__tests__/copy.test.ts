@@ -36,6 +36,9 @@ const P: Record<string, Record<string, string | number | boolean | null>> = {
   payment_method_question: { purchaseId: 4, shop: 'Zalando', cents: 8995, debt: 'klarna', direct: 'card', plan: null },
   refund_match_question: { purchaseId: 4, shop: 'Zalando', purchasedAt: '2026-09-03', cents: 3000, day: '2026-09-18' },
   wish_match_question: { wishId: 2, transactionId: 7, payee: 'Zalando', wish: 'Nike Air Max' },
+  share_ended: { commitmentId: 1, label: 'Netflix', cadence: 'monthly' },
+  share_again_question: { commitmentId: 1, label: 'Netflix', day: '2026-09-12' },
+  share_end_question: { commitmentId: 2, label: 'Ziggo', endDate: '2026-08-31' },
 };
 test('§10 designs in Dutch and English', () => {
   expect(alertCopy('daily_allowance', { perDayEuros: 23, daysLeft: 11, fixedCovered: true }, 'nl')).toEqual({ title: '€ 23 vandaag', body: 'Nog 11 dagen tot salaris. Vaste lasten zijn gedekt.', action: null });
@@ -81,6 +84,21 @@ test('every kind has a title in all three languages, English has no Dutch left, 
       if (lang === 'en') expect(`${kind}: ${x.title} ${x.body}`).not.toMatch(DUTCH);
     }
   }
+});
+
+// Clarity C8, fix round 3 (G-2, H-3), as drawn in inbox-share-ended.
+test('a sharing that ended, the question when it is paid after all, and the one about a cost whose end nobody saw, in nl, en and ar', () => {
+  const of = (kind: 'share_ended' | 'share_again_question' | 'share_end_question', o: object = {}) => (['en', 'nl', 'ar'] as const).map((lang) => { const x = alertCopy(kind, { ...P[kind], ...o }, lang); return [x.title, x.body, x.action]; });
+  expect(of('share_ended')).toEqual([
+    ['Netflix is no longer shared', 'It was not paid for two months.', null], ['Netflix wordt niet meer gedeeld', 'Twee maanden niet betaald.', null], [arText('لم تعد ⁨Netflix⁩ مشتركة'), 'لم تُدفع لمدة شهرين.', null],
+  ]);
+  expect(of('share_ended', { cadence: 'yearly' }).map((x) => x[1])).toEqual(['It was not paid when it was due.', 'Niet betaald toen het moest.', 'لم تُدفع في موعدها.']);
+  expect(of('share_again_question').map((x) => x.slice(0, 2))).toEqual([
+    ['Netflix was paid again on 12 Sep', 'Share it again, from that bill on?'], ['Netflix is op 12 sep weer betaald', 'Weer delen, vanaf die betaling?'], [arText('دُفعت ⁨Netflix⁩ من جديد في ١٢ سبتمبر'), 'هل تشاركها من جديد ابتداءً من تلك الدفعة؟'],
+  ]);
+  expect(of('share_end_question').map((x) => x.slice(0, 2))).toEqual([
+    ['Has Ziggo ended?', 'It is still shared.'], ['Is Ziggo gestopt?', 'Het wordt nog gedeeld.'], ['هل انتهت Ziggo؟', 'ما زالت مشتركة.'],
+  ]);
 });
 
 // Deferred item 3: the period-close message reads the narration in the app's language when there is one.

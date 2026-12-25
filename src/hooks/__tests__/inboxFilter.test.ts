@@ -1,8 +1,9 @@
 import { inboxFilterOf, PAYMENT_KINDS, QUESTION_KINDS } from '../useInbox';
 
-test('questions are the seven question kinds, the missing payment and the price rise among them', () => {
-  for (const k of ['paylater_question', 'payment_method_question', 'invoice_match_question', 'refund_match_question', 'wish_match_question', 'commitment_missing', 'commitment_price_rise']) expect(inboxFilterOf({ kind: k })).toBe('questions');
-  expect(QUESTION_KINDS.size).toBe(7);
+test('questions are the nine question kinds, the missing payment, the price rise and the two about a shared cost among them', () => {
+  for (const k of ['paylater_question', 'payment_method_question', 'invoice_match_question', 'refund_match_question', 'wish_match_question', 'commitment_missing', 'commitment_price_rise', 'share_again_question', 'share_end_question']) expect(inboxFilterOf({ kind: k })).toBe('questions');
+  expect(QUESTION_KINDS.size).toBe(9);
+  expect(inboxFilterOf({ kind: 'share_ended' })).toBe('recorded');
 });
 test('payments are the eight money-due kinds, the outstanding receipt (liability_due) among them', () => {
   for (const k of ['commitment_due', 'commitment_risk', 'liability_due', 'calendar_upcoming', 'contract_expiring', 'income_missing', 'payday_save', 'savings_not_moved']) expect(inboxFilterOf({ kind: k })).toBe('payments');
