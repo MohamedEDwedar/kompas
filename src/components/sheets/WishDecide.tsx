@@ -7,6 +7,7 @@ import { useCategories } from '@/hooks/useCategories';
 import { useBuy, useDecideWish, useUndoBought } from '@/hooks/usePlanWrites';
 import { t } from '@/i18n';
 import { boughtAs, moreDaysUntil, savedAsWishOn, wishTitle } from '@/i18n/compose';
+import { CATEGORY_KEY } from '@/lib/categoryKeys';
 import { amsterdamDay, formatDay } from '@/lib/dates';
 import { log } from '@/lib/log';
 import { useTheme } from '@/lib/theme';
@@ -30,7 +31,7 @@ export function WishDecide({ saving = false, ...given }: WishDecideProps) {
   const decide = useDecideWish(), buy = useBuy(), undo = useUndoBought();
   const { data: categories } = useCategories();
   const frame = demoAsked(saving ? 'saving' : 'wish');
-  const w: WishDecideProps = demo && given.label == null ? { label: frame.name, amountCents: frame.amountCents, goalId: saving ? 90 : null, categoryKey: saving ? null : 'kleding', createdAt: '2026-09-06T08:00:00.000Z' } : given;
+  const w: WishDecideProps = demo && given.label == null ? { label: frame.name, amountCents: frame.amountCents, goalId: saving ? 90 : null, categoryKey: saving ? null : CATEGORY_KEY.clothing, createdAt: '2026-09-06T08:00:00.000Z' } : given;
   const category = categories?.find((c) => c.key === w.categoryKey)?.label;
 
   const state = useAffordView(null, saving ? 'saving' : undefined), { view } = state;

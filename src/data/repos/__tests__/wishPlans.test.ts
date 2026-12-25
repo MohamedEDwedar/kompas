@@ -233,7 +233,7 @@ describe('Undo of bought (C-59)', () => {
     const before = [await wish(h), await goal(h), await lefts(h)];
     const bought = await buyWish(h.db, id, at('2027-01-14'));
     expect(bought).toEqual({ id, wasWish: true, plan: { goalId: 1, deadline: '2027-03-24' } });
-    expect(await wish(h)).toMatchObject({ status: 'bought', savedCents: 100200 }); // October, November and December
+    expect(await wish(h)).toMatchObject({ status: 'bought', savedCents: 66800 }); // October's and November's; the period of 14 January pays the rest
     expect(await lefts(h)).not.toEqual(before[2]);
     await undoBought(h.db, bought, at('2027-01-14'));
     expect([{ ...(await wish(h)), updatedAt: null }, { ...(await goal(h)), updatedAt: null }, await lefts(h)]).toEqual([{ ...(before[0] as object), updatedAt: null }, { ...(before[1] as object), updatedAt: null }, before[2]]);

@@ -254,6 +254,7 @@ describe('yourShare', () => {
   test('the whole amount when it is not shared, when nobody is there to share with, and when you are not in the household', () => {
     expect(yourShare(12000, null, split)).toEqual(agreed(12000));
     expect(yourShare(12000, { mode: 'equal' }, null)).toEqual(agreed(12000));
+    expect(yourShare(12000, { mode: 'custom', yourCents: 4000 }, null)).toEqual(agreed(4000)); // a wish keeps the part it was saved with
     expect(yourShare(12000, { mode: 'income' }, { me: 'me', members: [split.members[0]] })).toEqual(agreed(12000));
     expect(yourShare(12000, { mode: 'equal' }, { ...split, me: 'gone' })).toEqual(agreed(12000));
   });

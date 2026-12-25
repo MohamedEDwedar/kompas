@@ -463,12 +463,12 @@ export type SplitChoice = { mode: 'equal' } | { mode: 'income' } | { mode: 'cust
 export interface AffordSplit { me: string; members: { id: string; splitIncomeCents: number | null }[] }
 
 /**
- * Your part of a shared thing, for the budget (you pay all of it at the till). The whole amount when there is nobody to share with. You are the
- * payer, so you take an odd cent. `fellBack`: by income was asked, an income is missing, and this is half; the answer must say so (C-3).
+ * Your part of a shared thing, for the budget (you pay all of it at the till): what you typed, or a half, or by income; those two are the whole amount when there is
+ * nobody to share with. You are the payer, so you take an odd cent. `fellBack`: by income was asked, an income is missing, and this is half; the answer must say so (C-3).
  */
 export function yourShare(fullCents: number, choice: SplitChoice | null, split: AffordSplit | null): { cents: number; fellBack: boolean } {
+  if (choice?.mode === 'custom') return { cents: Math.min(fullCents, Math.max(0, Math.round(choice.yourCents))), fellBack: false };
   if (!choice || !split || split.members.length < 2 || !split.members.some((m) => m.id === split.me)) return { cents: fullCents, fellBack: false };
-  if (choice.mode === 'custom') return { cents: Math.min(fullCents, Math.max(0, Math.round(choice.yourCents))), fellBack: false };
   const incomes = Object.fromEntries(split.members.map((m) => [m.id, m.splitIncomeCents]));
   const { shares, fellBack } = shareOf(fullCents, { mode: choice.mode }, split.members.map((m) => m.id), incomes, split.me);
   return { cents: shares.get(split.me) ?? fullCents, fellBack };

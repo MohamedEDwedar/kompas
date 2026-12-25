@@ -39,7 +39,7 @@ test('when it was saved, and the answer for today', async () => {
   const r = await renderSheet(<WishDecide {...wish} />);
   expect(r.getByText('Bewaard als wens op 6 sep')).toBeTruthy();
   expect(r.getByText('Ja, dat kan.')).toBeTruthy();
-  expect(r.getByText('Daarna € 20 per dag tot je salaris.')).toBeTruthy();
+  expect(r.getByText('Daarna € 20 per dag tot salaris.')).toBeTruthy();
   expect(r.getByText('Vrij te besteden € 309,30 − dit € 80,00 = € 229,30 voor 11 dagen')).toBeTruthy();
 });
 
