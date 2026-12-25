@@ -1,10 +1,11 @@
 import { CATEGORY_KEY } from '@/lib/categoryKeys';
 import { z } from 'zod';
+import { affordAnswer, affordView, yourShare } from '@/engine/afford';
 import { cycleQuantities, paceStatus } from '@/engine/budget';
 import { compare, dataStart, movers, patterns, ranked, receiptCoverage, spendTree, totalsBy, type AnalyticsInput, type Ranked, type TreeNode } from '@/engine/itemAnalytics';
 import { occurrencesBetween } from '@/engine/occurrence';
 import { proposePlan, simulatePlan } from '@/engine/plan';
-import { purchaseCheck } from '@/engine/purchaseCheck';
+import { loadAffordFacts } from '@/data/repos/afford';
 import { loadAnalyticsInput } from '@/data/repos/analytics';
 import { listBudgetsWithSpend } from '@/data/repos/budgets';
 import { listCommitmentDetails, listEndingCommitments } from '@/data/repos/commitments';
@@ -128,7 +129,7 @@ defineTool({
 
 defineTool({
   name: 'get_upcoming',
-  description: 'What is still due from today for the next `days` days (1–60), soonest first: unpaid fixed costs (yearly and quarterly bills among them) and pay-later or debt instalments. amount_cents is integer cents to pay; a payment whose amount is not known and a contract notice date are left out. balance_after_cents is the current balance minus all of them and minus any bill or instalment that has passed and is not booked yet (null without a known balance).',
+  description: 'What is still due from today for the next `days` days (1–60), soonest first: unpaid fixed costs (yearly and quarterly bills among them) and pay-later or debt instalments. amount_cents is integer cents to pay; a payment whose amount is not known and a contract notice date are left out. balance_after_cents is the current balance minus all of them and minus any bill or instalment that has passed, and any wish marked bought, that is not booked yet (null without a known balance).',
   input: z.object({ days: z.number().int().min(1).max(60).default(14) }).strip(),
   run: async ({ days }, ctx) => {
     // Plan, Due's own list (loadDue), so the answer shows what the screen shows.
@@ -146,19 +147,36 @@ defineTool({
   run: async (_a, ctx) => envelope(ctx, 0, { goals: (await listGoals(ctx.db)).map((g) => ({ label: g.label, target_cents: g.targetCents, saved_cents: g.savedCents, monthly_cents: g.monthlyContributionCents, deadline: g.deadline, is_buffer: g.isBuffer })) }),
 });
 
+const OLDER_WORD = { yes: 'fits', notYet: 'tight', no: 'notNow' } as const;
+
 defineTool({
   name: 'check_purchase',
-  description: 'Would a purchase of amount_cents (integer cents) fit this cycle? Read-only. word is fits|tight|notNow; days_of_allowance is the purchase in days of the daily allowance; per_day_after_cents is the daily allowance after buying; with a category key also that category\'s spend after buying against its limit.',
-  input: z.object({ amount_cents: z.number().int().positive(), category: z.string().optional(), label: z.string().max(80).optional() }).strip(),
+  description: 'Can the owner afford a purchase of amount_cents (integer cents)? Read-only. on is the day of buying (yyyy-MM-dd, today when left out, at most a year ahead). shared is equal or income when the household shares it: the budget takes the owner\'s part, the account pays all of it. answer (yes|notYet|no) holds for the budget and the account together; repeat it as it is. reason: fits; tight (less than half of the usual amount per day would stay); below_zero; short (the accounts would go below zero, first on short.day, by short.cents); income_not_in (the income of this period has not arrived); buffer_low. sum is Left to spend of that period before and after, due_cents is still to pay before payday and already taken off. fits_on is the payday on which a notYet fits; null means no date can be given. plan is a saving plan for a no. balance_known false means that only the budget was looked at: say so, and say from which day the balance is when balance_as_of is older than yesterday. amounts_not_known are bills without a known amount: name them. share_note income_missing_counted_half means that an income is not known and half was taken: say so. ready false means no answer: missing is income (a payday and an income are needed first) or date (only a day within a year). With a category key also that category\'s spend after buying against its limit. word is the same answer in older words. For what if I cancel or cut something use simulate_plan.',
+  input: z.object({ amount_cents: z.number().int().positive(), on: day.optional(), shared: z.enum(['equal', 'income']).optional(), category: z.string().optional(), label: z.string().max(80).optional() }).strip(),
   run: async (a, ctx) => {
+    // The sheet's own facts and function, so the Assistant and the app cannot give two answers. The facts take the payday and the salary dates from the same rows as ctx.
+    const facts = await loadAffordFacts(ctx.db, ctx.now);
+    const v = affordView(facts, a.on ?? null);
+    if (!v.ready) return envelope(ctx, 0, { ready: false, missing: v.missing });
+    const mine = yourShare(a.amount_cents, a.shared ? { mode: a.shared } : null, facts.split);
+    const r = affordAnswer(v, { yourCents: mine.cents, fullCents: a.amount_cents });
+    if (!r) return envelope(ctx, 0, { ready: false, missing: 'amount' }); // your part of a cent or two can be nothing
+    // The budget of the category is this period's, and until a shared purchase can be split it shows the whole amount.
     const c = cycleAt(ctx, 0);
-    const q = cycleQuantities(await loadCycleInputs(ctx.db, c));
-    const b = a.category ? (await listBudgetsWithSpend(ctx.db, c.start, c.end)).find((x) => x.key === a.category) : undefined;
+    const b = a.category && !r.period.isLater ? (await listBudgetsWithSpend(ctx.db, c.start, c.end)).find((x) => x.key === a.category) : undefined;
     if (a.category && !b) await categoryId(ctx, a.category);
-    const r = purchaseCheck({ amountCents: a.amount_cents, safeCents: q.safeCents, perDayCents: q.perDayCents, left: q.daysLeft, category: b && { spentCents: b.spentCents, limitCents: b.limitCents, label: b.label } });
     return envelope(ctx, 0, {
-      word: r.word, amount_cents: a.amount_cents, days_of_allowance: Math.round(r.daysOfAllowance * 10) / 10, safe_after_cents: q.safeCents - a.amount_cents, per_day_after_cents: Math.round(r.perDayAfterCents),
-      ...(b && { category: b.key, category_after_cents: r.categoryAfterCents, category_limit_cents: b.limitCents }),
+      ready: true, answer: r.answer, word: OLDER_WORD[r.answer], reason: r.reason, amount_cents: a.amount_cents, your_share_cents: mine.cents,
+      share_note: a.shared && !facts.split ? 'no_household' : mine.fellBack ? 'income_missing_counted_half' : null,
+      sum: {
+        left_cents: r.sum.leftCents, this_cents: r.sum.thisCents, remaining_cents: r.sum.remainingCents, days: r.sum.days, per_day_after_cents: r.sum.perDayAfterCents,
+        usual_per_day_cents: r.sum.usualPerDayCents, due_cents: r.takenOff.reduce((sum, x) => sum + x.amountCents, 0),
+      },
+      period: { start: r.period.start, end: r.period.end },
+      short: r.short && { day: r.short.day, cents: r.short.cents, not_on_due_cents: r.short.beyondDueCents }, fits_on: r.fitsOn,
+      plan: r.plan && { per_period_cents: r.plan.perPeriodCents, periods: r.plan.periods, last_cents: r.plan.lastCents, starts_on: r.plan.startsOn, ready_on: r.plan.readyOn },
+      balance_known: r.balance === 'known', balance_as_of: r.balanceAsOf, amounts_not_known: r.unknown,
+      ...(b && { category: b.key, category_after_cents: b.spentCents + a.amount_cents, category_limit_cents: b.limitCents }),
     });
   },
 });

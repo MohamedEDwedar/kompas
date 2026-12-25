@@ -97,5 +97,44 @@ export function parseWhen(text: string, today: string): When {
   return day <= monthlyOn(y, m + 12, d) ? { on: day, understood: true } : { understood: false, tooFar: day };
 }
 
-export const mentionsWhen = (_question: string): boolean => { throw new Error('not built yet'); };
-export const mentionsSharing = (_question: string): boolean => { throw new Error('not built yet'); };
+// ---- A question to the Assistant -------------------------------------------------------------------------------------
+// It answers for today before the model has read the question, so a question about another day, or a shared thing, must be seen here. These two only say
+// whether there is something of the kind; too often does no harm (the model then looks it up itself), too seldom starts from the wrong answer.
+
+const NUMBER = /^\d{1,2}(st|nd|rd|th|e|ste|de)?$|^\d{4}$/;
+/** Names and verbs too, so they count only beside a number or after a word of time: "May I", "for Jan". */
+const TWO_WAYS = set('may', 'mar', 'march', 'jan', 'april', 'june', 'august');
+const BEFORE_MONTH = set('in', 'by', 'before', 'until', 'till', 'since', 'end', 'mid', 'early', 'late', 'next', 'this', 'begin', 'eind', 'half', 'tot', 'vanaf', 'volgende', 'komende', 'في');
+const ALWAYS = set('weekend', 'overmorgen', 'غد', 'payday', 'christmas', 'kerst', 'kerstmis', 'summer', 'zomer');
+/** "In three weeks", "na mijn salaris": these up to two words before one of LATER_ON. */
+const FROM_NOW = set('in', 'over', 'within', 'after', 'na', 'binnen', 'بعد', 'خلال');
+const UNITS = set('day', 'days', 'week', 'weeks', 'month', 'months', 'year', 'years', 'dag', 'dagen', 'weken', 'maand', 'maanden', 'jaar', 'jaren',
+  'يومين', 'أيام', 'أسبوع', 'الأسبوع', 'أسبوعين', 'أسابيع', 'شهر', 'الشهر', 'شهرين', 'أشهر', 'سنة', 'السنة', 'سنتين', 'سنوات', 'العام');
+const INCOME = set('salary', 'paycheck', 'salaris', 'loon', 'salarisdag', 'الراتب', 'راتبي');
+const SHARING = set('share', 'shared', 'sharing', 'split', 'splitting', 'half', 'together', 'partner', 'wife', 'husband', 'girlfriend', 'boyfriend', 'roommate', 'both',
+  'delen', 'deel', 'gedeeld', 'gedeelde', 'splitsen', 'helft', 'samen', 'vriendin', 'huisgenoot', 'allebei', 'نصف', 'النصف', 'نتقاسم', 'نتشارك', 'مشترك', 'مشتركة', 'معا', 'شريكي', 'شريكتي', 'زوجتي', 'زوجي');
+
+/** The question folded, without its amounts: "€ 12.12" is no day and "€ 2027" no year. */
+const withoutAmounts = (question: string) => fold(latinDigits(question)).replace(/(?:€|\beuros?\b|\beur\b|يورو)\s*\d[\d.,٫٬]*|\d[\d.,٫٬]*\s*(?:€|euros?\b|eur\b|يورو)/g, ' ').replace(WEEKEND_AR, 'weekend');
+const wordsOf = (text: string) => text.split(/[\s.,;:!?'"()/@&+*_“”‘’،؛؟€-]+/).filter(Boolean);
+
+/** The question is about another day than today, or a while from now. */
+export function mentionsWhen(question: string): boolean {
+  const text = withoutAmounts(question);
+  if (/(?:^|[^\d./-])(?:\d{4}-\d{1,2}-\d{1,2}|(?:0?[1-9]|[12]\d|3[01])[-/](?:0?[1-9]|1[0-2])(?:[-/]\d{2,4})?)(?![\d/-])/.test(text)) return true;
+  const words = wordsOf(text);
+  return words.some((w, i) => {
+    const one = words[i - 1] ?? '', two = words[i - 2] ?? '', after = words[i + 1] ?? '';
+    if (ALWAYS.has(w) || WEEKDAYS.has(w) || /^20\d\d$/.test(w)) return true;
+    if (TOMORROW.has(w)) return !['goede', 'goeie', 'good'].includes(one);
+    if (MONTHS.has(w)) return !TWO_WAYS.has(w) || BEFORE_MONTH.has(one) || NUMBER.test(one) || NUMBER.test(after) || (one === 'of' && NUMBER.test(two));
+    if (UNITS.has(w) && [one, after].some((x) => NEXT.has(x) || COMING.has(x) || NEXT_AR.has(x))) return true;
+    return (UNITS.has(w) || INCOME.has(w)) && (FROM_NOW.has(one) || FROM_NOW.has(two));
+  });
+}
+
+/** Somebody shares the thing: the household, or a part of the price. */
+export const mentionsSharing = (question: string): boolean => {
+  const text = withoutAmounts(question);
+  return /50\s*\/\s*50/.test(text) || wordsOf(text).some((w) => SHARING.has(w));
+};

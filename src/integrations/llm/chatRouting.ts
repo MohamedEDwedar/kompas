@@ -2,6 +2,7 @@ import type { Db } from '@/data/db';
 import { engineFor } from '@/integrations/ai/route';
 import { redact } from '@/integrations/mail/redact';
 import { band, classify, type Answers } from '@/integrations/classifier';
+import { mentionsSharing, mentionsWhen } from '@/engine/affordText';
 import { log } from '@/lib/log';
 import { amountsIn } from './validateNumbers';
 import { CHANGE_QUESTION, CHAT_ROUTING_VERSION, INTENT_QUESTION, INTENT_TOOLS } from './chatQuestions';
@@ -35,6 +36,8 @@ export async function routeChat(db: Db, question: string, opts: { classifierFetc
   if (band(CHAT_ROUTING_TASK, intent.confidence) !== 'act' || band(CHAT_ROUTING_TASK, a.wants_change.yes) === 'act') return [];
   return (INTENT_TOOLS[intent.choice] ?? []).flatMap((name) => {
     if (name !== 'check_purchase') return [{ name, arguments: '{}' }];
+    // Only for today and the whole amount: with another day or somebody to share with, the first answer would be about something else. The model asks then.
+    if (mentionsWhen(question) || mentionsSharing(question)) return [];
     const cents = amountCents(question);
     return cents ? [{ name, arguments: JSON.stringify({ amount_cents: cents }) }] : [];
   });
