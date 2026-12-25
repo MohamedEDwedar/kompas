@@ -623,9 +623,9 @@ describe('three phones together, over random purchases, refunds, changes and set
     const change = async () => {
       const open = buys.filter((b) => b.left > 0);
       if (!open.length) return;
-      const b = r.pick(open);
-      if (!b.share && b.day < PERIODS[period][0]) did.late++;
-      await share(b);
+      const old = open.filter((x) => !x.share && x.day < PERIODS[period][0]), late = old.length > 0 && r.chance(0.7); // first shared after its period closed (D-2)
+      await share(r.pick(late ? old : open));
+      if (late) did.late++;
       did.changes++;
     };
     const stop = async () => {
