@@ -13,7 +13,7 @@ import { listPriceStores, toQuote } from './priceCheck';
 import { itemNorm } from '@/normalise/item';
 
 // What a list's prices are, as numbers: per item, per store, the counted quote (the app's before the file's, two sources
-// within a cent = confirmed), its cost for the quantity on the shopping day (offers that ended are ignored), the products
+// within a cent = confirmed; the owner's receipt only where the store has neither), its cost for the quantity on the shopping day (offers that ended are ignored), the products
 // that were found but are not counted (alternatives), and the three plans over the counted prices. Pure: the quotes and
 // their verdicts come in, so the screen, the sheets and the tests share one reading.
 export interface StoreLine { store: string; cents: number; chosen: Quote; state: CheckState; offerApplied: boolean; quotes: Quote[] }
@@ -60,17 +60,21 @@ export function buildPriceModel(items: { id: number; qty: number; unit?: Quote['
     for (const j of verdicts) if (j.verdict === 'use') byStore.set(j.quote.store, [...(byStore.get(j.quote.store) ?? []), j.quote]);
     const lines: StoreLine[] = [];
     const notPicked: Quote[] = []; // counted products of a store that are not its pick: shown as alternatives
-    for (const [store, all] of byStore) {
+    for (const [store, counted] of byStore) {
+      // What was once paid says nothing beside a shop's own current price; without one, the last thing paid there is the price.
+      const live = counted.filter((q) => q.kind !== 'receipt');
+      const all = live.length ? live : [counted.reduce((a, b) => (b.fetchedAt > a.fetchedAt ? b : a))];
       const quotes = pickPerSource(all, wanted?.get(id));
       notPicked.push(...all.filter((q) => !quotes.includes(q)));
       const c = crossCheck(quotes)!;
       const priced = priceFor(c.chosen, qty, shoppingDay, unit);
       lines.push({ store, cents: priced.cents, chosen: c.chosen, state: c.state, offerApplied: priced.offerApplied, quotes });
     }
+    const spare = (q: Quote) => q.kind === 'receipt' && byStore.has(q.store); // another size of an old receipt, at a shop that has a price
     lines.sort((a, b) => a.cents - b.cents || (a.store < b.store ? -1 : 1));
     const best = lines[0] ?? null;
     if (best && (pricedAt === null || best.chosen.fetchedAt > pricedAt)) pricedAt = best.chosen.fetchedAt;
-    out.set(id, { itemId: id, lines, best, alternatives: [...verdicts.filter((j) => j.verdict === 'alternative').map((j) => j.quote), ...notPicked] });
+    out.set(id, { itemId: id, lines, best, alternatives: [...verdicts.filter((j) => j.verdict === 'alternative' && !spare(j.quote)).map((j) => j.quote), ...notPicked] });
     planItems.push({ itemId: id, perStore: new Map(lines.map((l) => [l.store, l.cents])) });
   }
   return { items: out, plans: plans(planItems, usual), usual, pricedAt };

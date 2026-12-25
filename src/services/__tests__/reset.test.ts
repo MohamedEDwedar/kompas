@@ -210,6 +210,16 @@ describe('mail and receipt orders', () => {
     expect(count(raw, 'liability_purchases', 'where receipt_id is not null')).toBe(0);
     expect(count(raw, 'settings', `where key like 'receipt.dismissed.%'`)).toBe(0);
   });
+  // Clarity C11: a price check keeps the lines it found, up to 30 days. "Delete my receipts" means those too.
+  test.each(['receipts', 'mail'] as const)('resetting %s takes the receipt lines kept as prices; the shops\' own prices stay', async (area) => {
+    const { db, raw } = await seeded();
+    raw.exec(`insert into price_quotes (query_norm, store_key, source_id, kind, title, price_cents, fetched_at) values ('melk', 'lidl', 'receipts', 'receipt', 'HUISMERK MELK', 99, '2026-09-03')`);
+    const others = count(raw, 'price_quotes', `where kind <> 'receipt'`);
+    expect(others).toBeGreaterThan(0);
+    await resetArea(db, area);
+    expect(count(raw, 'price_quotes', `where kind = 'receipt'`)).toBe(0);
+    expect(count(raw, 'price_quotes')).toBe(others);
+  });
   test('resetting transactions works each liability balance out again from its purchases (a payment that went with its bank row is not kept)', async () => {
     const { db, raw } = await seeded();
     raw.exec(`insert into liability_payments (liability_id, transaction_id, amount_cents, date) values (1, (select id from transactions order by id limit 1), 3000, '2026-09-01')`);

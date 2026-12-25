@@ -110,6 +110,9 @@ async function forgetReceiptSources(db: Db) {
   await db.run(sql`delete from receipt_sources`);
 }
 
+// A price check keeps the receipt lines it found for up to 30 days (price_quotes): they go with the receipts. The next check finds what is left.
+const FORGET_PAID_PRICES = sql`delete from price_quotes where kind = 'receipt'`;
+
 // Which refunds were applied or asked is remembered in their rows. Kept without the receipts they were about, a refund mail read again
 // beside its order would count as known, and the order in full.
 const FORGET_REFUNDS = sql`delete from alerts where kind in ('refund_received', 'refund_match_question')`;
@@ -129,6 +132,7 @@ async function resetReceipts(db: Db) {
     sql`delete from transactions where dedupe_hash like 'receipt:%'`,
     sql`delete from receipt_items`,
     sql`delete from receipts`,
+    FORGET_PAID_PRICES,
     FORGET_REFUNDS,
   ]);
   await dropSettings(db, 'receipt.dismissed.%', 'receipt.cancelled.%');
@@ -153,6 +157,7 @@ async function resetMail(db: Db) {
     sql`update transactions set receipt_id = null where receipt_id in (select id from receipts where source = 'mail')`,
     sql`delete from receipt_items where receipt_id in (select id from receipts where source = 'mail')`,
     sql`delete from receipts where source = 'mail'`,
+    FORGET_PAID_PRICES,
     FORGET_REFUNDS,
   ]);
   await dropSettings(db, 'mailTriage%', 'receipt.cancelled.%');

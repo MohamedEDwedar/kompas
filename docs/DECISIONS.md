@@ -1258,3 +1258,26 @@ Migration 0045. Left to spend gives the same number after the update, apart from
 ## 25 Dec 2026: the CI step on migrations asks for an answer
 
 - `drizzle-kit generate` ends well and writes nothing when it could not compare: two snapshots with one parent (two branches that each made a migration), or a renamed column it wants to ask about. The step in `design-drift.yml` is green only when it says "No schema changes". Whoever merges later generates the migration again on the merged tree.
+
+## 25 Dec 2026: Clarity C11, steps 1 to 3: honest prices
+
+Binds `docs/superpowers/plans/2026-10-05-clarity-C11-shopping.md` (its first three tasks). Sources and measurements: `docs/stores.md` (Prices). No migration.
+
+**The public price file**
+- **It was taken for current and is not.** It holds no date. Compared with older versions of itself, the prices of Albert Heijn, Plus, DekaMarkt and Hoogvliet have not changed for over a year and those of Dirk and Vomar for over half a year; Lidl's rows come from a third site and most have no size. The whole file has stood still since 12 December 2026.
+- **Only shops whose prices still change count**: Jumbo, SPAR and Poiesz (`checkjebon.shops` in `config/prices.json`; one word there brings a shop back). No row of another shop is kept on the phone.
+- **A file price carries the day since which its shop has these prices**, not the day of the download. Older than 14 days it is no price. The shop is then not named as failed: it has no price, and the log says why.
+- **No other source for now.** Plus, Dirk, Hoogvliet, DekaMarkt and Vomar have no current prices in Kompas. Another site offers them, but it would get every product word of a list, and its terms are no open licence.
+
+**What the owner paid is a price too**
+- One pack, before the discount, on the day of the receipt, at most 90 days old. It counts only where the shop has no counted price of its own, and always shows the receipt icon and its day.
+- **Not a line Kompas doubts**: a guessed product, a receipt that does not add up, a day still to come, and an order that was cancelled before it was paid. Such a line stays in the product's history and decides nothing.
+- Its size has to fit within 2 %: the usual size, else the one in the words on the list. With neither, what was bought last counts.
+- A receipt line never leaves the phone: the classifier is not asked about it.
+- "Cheapest now" on a product's page follows the same rules, for the last 90 days, and needs two shops to compare. "Price over time" stays what was paid.
+
+**A check**
+- The first question of every product at every shop goes first, within the same 120. Before, a list of 12 used them up on its first three or four products and the rest had no counted price.
+- **What it says at the end.** "No connection" only when no shop's app could be reached. A shop that failed is named when it is left without a price, or when its app failed. A check without any price in which no shop failed says so, for as long as prices are kept (6 hours) and nothing was added to the list. One row per case in `ListDetail.test.tsx`.
+
+**Not done, on purpose:** a plan chosen earlier keeps its amounts until it is chosen again (the rest of C11 shows their day); packs of different sizes are still compared when no usual size is known.

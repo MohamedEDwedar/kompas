@@ -2,13 +2,13 @@ import { and, asc, count, desc, eq, gte, inArray, isNotNull, isNull, like, lt, l
 import { allDescriptors, descriptorOf, isSourceId } from '@/integrations/receipts/descriptors';
 import type { Db } from '../db';
 import { atomic } from '../atomic';
-import { accounts, alerts, liabilities, liabilityPurchases, products, receiptItems, receipts, transactions } from '../schema';
+import { accounts, alerts, liabilities, liabilityPurchases, priceQuotes, products, receiptItems, receipts, transactions } from '../schema';
 import { getClock } from '@/lib/clock';
 import { amsterdamDay } from '@/lib/dates';
 import { debtMethods } from '@/lib/paylater';
 import { addDays, daysBetween } from '@/lib/dateMath';
 import { checkKindOf, parseCheckNote, sumNote, type CheckNote } from '@/match/receiptValidate';
-import { paidItemCents } from './paid';
+import { cancelledOrder, paidItemCents } from './paid';
 import { likeEscape } from './transactions';
 import { SHARED_TX, type Scope } from '@/sharing/scope';
 import { nameNorm } from '@/normalise/item';
@@ -92,7 +92,7 @@ const waitsForDebit = and(isNull(receipts.transactionId), isNull(receipts.refund
 /** When the mail came in that said this order was cancelled. As long as it is there, only that struck the order: no money came back for it. */
 const cancelledKey = (id: number) => `receipt.cancelled.${id}`;
 /** Struck by a cancellation only: a debit, a newer mail or its refund can still be about it. */
-export const struckByCancellation = and(isNotNull(receipts.refundedAt), sql`exists (select 1 from settings where key = 'receipt.cancelled.' || ${receipts.id})`);
+export const struckByCancellation = and(isNotNull(receipts.refundedAt), cancelledOrder(receipts.id));
 
 /**
  * Strikes a mail order that was cancelled before it was charged; `at`: when the mail that says so came in. False, and nothing changes, when
@@ -506,6 +506,7 @@ export async function deleteReceipt(db: Db, id: number): Promise<{ imagePath: st
     await db.update(transactions).set({ receiptId: null }).where(eq(transactions.receiptId, id));
     await db.delete(receiptItems).where(eq(receiptItems.receiptId, id));
     await db.delete(receipts).where(eq(receipts.id, id));
+    await db.delete(priceQuotes).where(eq(priceQuotes.kind, 'receipt')); // the lines a price check kept: the next check reads what is left
     for (const l of new Set(debts.map((d) => d.liabilityId))) await afterLiabilityChange(db, l, getClock()());
   });
   return { imagePath: r.imagePath };

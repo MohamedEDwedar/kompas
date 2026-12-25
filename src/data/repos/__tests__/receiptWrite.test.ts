@@ -2,7 +2,8 @@ import { eq } from 'drizzle-orm';
 import { makeTestDb } from '@/data/__tests__/testDb';
 import { seedTaxonomy } from '@/data/seed';
 import { upsertAccount, insertTransactions } from '../import';
-import { receiptItems, receipts, transactions } from '../../schema';
+import { priceQuotes, receiptItems, receipts, transactions } from '../../schema';
+import { saveQuotes } from '../shopping';
 import { addItem, countSameNameNorm, deleteReceipt, getReceipt, insertManualReceipt, insertReceipt, linkReceipt, listUnlinkedAround, listUnlinkedReceipts, setReceiptStore, updateItem } from '../receipts';
 
 async function setup() {
@@ -54,6 +55,15 @@ test('every receipt is recorded; delete removes the items, the link and returns 
   expect(await db.select().from(receiptItems).where(eq(receiptItems.receiptId, a.id))).toEqual([]);
   expect((await db.select().from(transactions))[0].receiptId).toBeNull();
   expect(await db.select().from(receipts)).toHaveLength(1);
+});
+
+// The review of C11 steps 1 to 3 (S-6): a price check keeps the lines it found for up to 30 days.
+test('deleting a receipt takes the receipt lines kept as prices; the shops\' own prices stay', async () => {
+  const { db, a } = await setup();
+  const row = (kind: 'app' | 'receipt') => ({ queryNorm: 'melk', storeKey: 'ah', sourceId: kind, kind, title: 'melk', sizeNorm: null, unit: null, priceCents: 100, unitPriceCents: null, offerJson: null, url: null, fetchedAt: '2026-09-03' });
+  await saveQuotes(db, [row('app'), row('receipt')]);
+  await deleteReceipt(db, a.id);
+  expect((await db.select().from(priceQuotes)).map((q) => q.kind)).toEqual(['app']);
 });
 
 test('listUnlinkedAround gives unlinked receipts within ±days of a date', async () => {

@@ -12,14 +12,16 @@ import { MoneyText } from './MoneyText';
 import { ListSeparatorContext } from './List';
 import { SharedMarker } from './SharedMarker';
 import type { MarkerView } from '@/sharing/markerView';
+import type { PriceKind } from '@/engine/priceTypes';
 import { useTheme } from '@/lib/theme';
+import { SOURCE } from '@/services/shopping/priceText';
 
 // prototype `.row.two[data-component=ListItemRow]`: a round tickbox in the item's department colour (a ticked row is struck
 // through), the name with its chips (always, quantity), a second line of parts, and the amount. The row's own words come made
 // by the screen once per data change. `amountCents` undefined: no amount column; null: the dash of "no price".
 // A part of the second line: words, an amount, a store's dot and name (prices), the sources' icons, a chip (an offer, "confirmed",
 // "alternative?") or the spinner of a price still being looked up.
-export type SubPart = string | { money: string } | { store: string; label: string } | { sources: { kind: 'app' | 'file'; label: string }[] }
+export type SubPart = string | { money: string } | { store: string; label: string } | { sources: { kind: PriceKind; label: string }[] }
   | { chip: string; icon?: IconName; tone?: 'brand' | 'plain' | 'review' } | { spin: true } | { marker: MarkerView };
 export interface ItemRowView {
   id: number; name: string; color: string | null; checked: boolean; disabled?: boolean;
@@ -31,7 +33,7 @@ function Part({ p }: { p: SubPart }) {
   if (typeof p === 'string') return <Txt style="meta" color={color['ink-2']}>{p}</Txt>;
   if ('money' in p) return <Txt style="meta" numeric color={color['ink-2']}>{p.money}</Txt>;
   if ('store' in p) return <><StoreDot name={p.store} /><DataText style="meta" color={color['ink-2']}>{p.label}</DataText></>;
-  if ('sources' in p) return <View style={{ flexDirection: 'row', gap: 4 }}>{p.sources.map((x) => <View key={x.kind} accessible accessibilityRole="image" accessibilityLabel={x.label}><Icon name={x.kind === 'app' ? 'store' : 'file'} size={14} color={color['ink-3']} /></View>)}</View>;
+  if ('sources' in p) return <View style={{ flexDirection: 'row', gap: 4 }}>{p.sources.map((x) => <View key={x.kind} accessible accessibilityRole="image" accessibilityLabel={x.label}><Icon name={SOURCE[x.kind].icon} size={14} color={color['ink-3']} /></View>)}</View>;
   if ('marker' in p) return <SharedMarker m={p.marker} />;
   if ('spin' in p) return <ActivityIndicator size="small" color={color.brand} style={{ width: 16, height: 16 }} />;
   return <Chip sm ci={!!p.icon} icon={p.icon} brand={p.tone === 'brand'} variant={p.tone === 'review' ? 'review' : 'default'} label={p.chip} />;

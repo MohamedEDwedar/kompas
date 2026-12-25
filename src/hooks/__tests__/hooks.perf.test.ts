@@ -103,6 +103,7 @@ import { recordLocalChange } from '@/sharing/record';
 import { setSplit } from '@/data/repos/split';
 import { addManualTask } from '@/data/repos/tasks';
 import { categoryTotals, explainFigures, moneyTotals } from '@/data/repos/money';
+import { paidLines } from '@/data/repos/products';
 import { listReceiptsPage, listReceiptsToMatch, type ReceiptListFilter } from '@/data/repos/receipts';
 import { shopTotals } from '@/services/stores/shopTotals';
 import { resolvePeriod, THIS_PERIOD, type PeriodSel } from '@/engine/period';
@@ -249,11 +250,11 @@ function weekList(): number {
   const add = raw.prepare(`insert into shopping_items (list_id, text, product_id, origin, sort, updated_at) values (?, ?, ?, 'typed', ?, ?)`);
   ids.forEach(({ p }, i) => add.run(weekListId, `item ${i}`, p, i, at));
   for (let i = 0; i < 10; i++) add.run(weekListId, `eigen ${i}`, null, 30 + i, at);
-  // A checked list: two quotes (one app, one file) per item at each store, so useListPrices runs its whole path (verdicts, usual store, model, plans), not the exit for "nothing cached".
+  // A checked list: two quotes (one app, one file) per item at each store and a receipt's at one, so useListPrices runs its whole path (verdicts, usual store, model, plans), not the exit for "nothing cached".
   const quote = raw.prepare(`insert into price_quotes (query_norm, store_key, source_id, kind, title, size_norm, unit, price_cents, fetched_at, cached_at) values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`);
   const asked = new Date(NOW.getTime() - 3_600_000).toISOString();
   const names = raw.prepare(`select canonical_name n from products where id in (${ids.map(() => '?').join(',')})`).all(...ids.map((x) => x.p)) as { n: string }[];
-  for (const { n } of names) for (const [store, source, kind] of [['ah', 'ah', 'app'], ['ah', 'checkjebon', 'file'], ['lidl', 'lidl', 'app'], ['lidl', 'checkjebon', 'file']] as const) quote.run(itemNorm(n), store, source, kind, n, 1, 'pc', 199, asked, asked);
+  for (const { n } of names) for (const [store, source, kind] of [['ah', 'ah', 'app'], ['ah', 'checkjebon', 'file'], ['lidl', 'lidl', 'app'], ['lidl', 'checkjebon', 'file'], ['lidl', 'receipts', 'receipt']] as const) quote.run(itemNorm(n), store, source, kind, n, 1, 'pc', 199, asked, asked);
   return weekListId;
 }
 
@@ -589,6 +590,23 @@ test('shopTotals, this period and one 14 months back', async () => {
     expect((t.result as unknown[]).length).toBeGreaterThan(0);
     expect(t.stmts).toBeLessThanOrEqual(BUDGET.storesStmts);
     expect(t.cost).toBeLessThanOrEqual(BUDGET.storesMs * SCALE * t.load);
+  }
+});
+
+// Clarity C11: a price check asks this once per product and shop. Its plan is checked with the others below: no scan of receipt_items.
+test('paidLines, by product and by printed name: 90 days of receipts', async () => {
+  const { n } = raw.prepare('select p.canonical_name n from receipt_items ri join products p on p.id = ri.product_id order by ri.id desc limit 1').get() as { n: string };
+  raw.prepare('update receipt_items set name_norm = ? where product_id = (select id from products where canonical_name = ?)').run(nameNorm(n), n);
+  try {
+    for (const [label, by] of [['product', { product: n }], ['printed name', { nameNorm: nameNorm(n) }]] as const) {
+      const t = await within(BUDGET.pageMs, () => timeFn(`paidLines ${label}`, () => paidLines(seed.db, by, { from: addDays(amsterdamDay(NOW), -90), to: amsterdamDay(NOW) })));
+      record(`paidLines by ${label}`, '-', { ...t, rows: rowsOf(t.result) }, BUDGET.pageMs, { budgetStmts: 1 });
+      expect(rowsOf(t.result)).toBeGreaterThan(0);
+      expect(t.stmts).toBe(1);
+      expect(t.cost).toBeLessThanOrEqual(BUDGET.pageMs * SCALE * t.load);
+    }
+  } finally {
+    raw.prepare("update receipt_items set name_norm = '' where name_norm = ?").run(nameNorm(n));
   }
 });
 

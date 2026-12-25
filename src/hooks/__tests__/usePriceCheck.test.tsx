@@ -44,10 +44,10 @@ async function fixture(texts = ['Melk', 'Brood', 'Kaas']) {
   for (const text of [...texts, 'Tahin']) ids.push(await addItem(db, { listId: list, text, productId: null, origin: 'typed' }, NOW));
   return { db, list, ids };
 }
-function mount(list: number, calls: string[] = [], hold?: Promise<void>) {
+function mount(list: number, calls: string[] = [], hold?: Promise<void>, using = sources(calls, hold)) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: 0, gcTime: Infinity }, mutations: { gcTime: Infinity } } });
   const wrapper = ({ children }: { children: ReactNode }) => <QueryClientProvider client={client}>{children}</QueryClientProvider>;
-  const hook = renderHook(() => ({ check: usePriceCheck(String(list), { sources: sources(calls, hold) }), prices: useListPrices(String(list)) }), { wrapper });
+  const hook = renderHook(() => ({ check: usePriceCheck(String(list), { sources: using }), prices: useListPrices(String(list)) }), { wrapper });
   return hook;
 }
 
@@ -61,7 +61,7 @@ test('Check prices shows progress per store, names the failed source, and the pl
   await act(async () => { gate.release(); });
   await waitFor(() => expect(r.result.current.check.running).toBe(false));
   expect(r.result.current.check.progress).toEqual([{ store: 'ah', state: 'ok' }, { store: 'lidl', state: 'ok' }, { store: 'jumbo', state: 'failed' }]);
-  expect(r.result.current.check.failed).toEqual([{ store: 'jumbo', sourceId: 'jumbo-app', kind: null }]);
+  expect(r.result.current.check.failed).toEqual([{ store: 'jumbo', sourceId: 'jumbo-app', reason: 'down', kind: null }]);
   await waitFor(() => expect(r.result.current.prices.model).toBeTruthy());
   const m = r.result.current.prices.model!;
   expect(m.items.get(ids[0])!.best).toMatchObject({ store: 'lidl', cents: 120 }); // melk: Lidl 1,20 against AH 1,50
@@ -134,6 +134,46 @@ test('no connection: the offline frame at once, nothing asked, the old prices st
   await act(async () => { r.result.current.check.start(); });
   await waitFor(() => expect(r.result.current.check.running).toBe(false));
   expect(calls.length).toBe(asked);
+});
+
+// Clarity C11: on mobile data without a stored file the price file fails for every shop. That alone is not "no connection".
+describe('the price file fails for every shop', () => {
+  const file = fakeSource({ id: 'checkjebon', kind: 'file', stores: ['ah', 'lidl', 'jumbo'], search: async () => { throw new PriceSourceUnavailable('no price file yet and not on Wi-Fi'); } });
+  const app = (store: string, up: boolean) => fakeSource({ id: `${store}-app`, stores: [store], search: async (q) => { if (!up) throw new PriceSourceUnavailable('network'); return store === 'ah' ? [fakeQuote(store, q.text, { priceCents: 150, sourceId: 'ah-app' })] : []; } });
+  const checked = async (up: string[]) => {
+    const { list } = await fixture();
+    const r = await mount(list, [], undefined, [...['ah', 'lidl', 'jumbo'].map((s) => app(s, up.includes(s))), file]);
+    await act(async () => { r.result.current.check.start(); });
+    await waitFor(() => expect(r.result.current.check.running).toBe(false));
+    await waitFor(() => expect(r.result.current.prices.check).toBeTruthy());
+    return r.result.current.prices;
+  };
+
+  test('the shop apps answer: not offline, and each shop names the file', async () => {
+    const { check, model } = await checked(['ah', 'lidl', 'jumbo']);
+    expect(check!.failed).toEqual(['ah', 'lidl', 'jumbo'].map((store) => ({ store, sourceId: 'checkjebon', reason: 'no price file yet and not on Wi-Fi', kind: 'file' })));
+    expect(check!.offline).toBe(false);
+    expect(model).toBeTruthy();
+  });
+
+  test('one app answers and the others do not: not offline', async () => {
+    expect((await checked(['ah'])).check!.offline).toBe(false);
+  });
+
+  test('no app answers: offline', async () => {
+    expect((await checked([])).check!.offline).toBe(true);
+  });
+
+  // The review of steps 1 to 3 (S-6): a shop that has only the owner's receipts cannot fail, and says nothing about the connection.
+  test('no app answers on a list that also has a shop without an app: offline', async () => {
+    const { list } = await fixture();
+    const own = fakeSource({ id: 'receipts', kind: 'receipt', stores: ['ah', 'lidl', 'jumbo'], search: async () => [] });
+    const r = await mount(list, [], undefined, [app('ah', false), own]);
+    await act(async () => { r.result.current.check.start(); });
+    await waitFor(() => expect(r.result.current.check.running).toBe(false));
+    await waitFor(() => expect(r.result.current.prices.check).toBeTruthy());
+    expect(r.result.current.prices.check!.offline).toBe(true);
+  });
 });
 
 test('a plan is written in chunks of one UPDATE, not one per item, and every item gets its own values', async () => {

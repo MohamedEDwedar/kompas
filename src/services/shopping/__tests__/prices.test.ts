@@ -47,6 +47,20 @@ describe('buildPriceModel', () => {
     expect(m.items.get(1)!.lines.find((l) => l.store === 'ah')).toMatchObject({ cents: 200, offerApplied: false });
     expect(m.plans.one_store.savingCents).toBe(50);
   });
+  test('a receipt price stands in only where the shop has no current price of its own, and is never compared with one', () => {
+    const paid = (store: string, title: string, priceCents: number) => fakeQuote(store, title, { priceCents, kind: 'receipt', sourceId: 'receipts', fetchedAt: '2026-09-03' });
+    const judged: Judged[] = [...use(fakeQuote('ah', 'melk', { priceCents: 189 }), paid('ah', 'HV MELK', 99), paid('lidl', 'HUISMERK MELK', 120)),
+      { quote: paid('ah', 'HV MELK 0,5L', 60), verdict: 'alternative', yes: null }, { quote: paid('aldi', 'MELK', 70), verdict: 'alternative', yes: null }];
+    const p = buildPriceModel([{ id: 1, qty: 2 }], new Map([[1, judged]]), 'ah', NOW).items.get(1)!;
+    expect(p.lines.map((l) => [l.store, l.cents, l.state, l.quotes.map((q) => q.kind)])).toEqual([['lidl', 240, 'single', ['receipt']], ['ah', 378, 'single', ['app']]]);
+    expect(p.alternatives.map((q) => q.store)).toEqual(['aldi']); // beside Albert Heijn's own price its old receipts say nothing
+  });
+  test('no size is known: the newest of the sizes that were bought is the price, as it was the last thing paid there', () => {
+    const paid = (sizeNorm: number, priceCents: number, fetchedAt: string) => fakeQuote('lidl', 'COLA', { priceCents, sizeNorm, unit: 'l', kind: 'receipt', sourceId: 'receipts', fetchedAt });
+    const p = buildPriceModel([{ id: 1, qty: 1 }], new Map([[1, use(paid(1.5, 189, '2026-08-01'), paid(2, 229, '2026-08-20'), paid(0.5, 79, '2026-09-03'))]]), null, NOW).items.get(1)!;
+    expect(p.lines.map((l) => [l.cents, l.chosen.fetchedAt])).toEqual([[79, '2026-09-03']]);
+    expect(p.alternatives).toEqual([]);
+  });
   test('items without a counted price are in no plan and counted as unpriced', () => {
     const m = buildPriceModel([{ id: 1, qty: 1 }, { id: 2, qty: 1 }], new Map([[1, use(fakeQuote('ah', 'a'))], [2, [{ quote: fakeQuote('ah', 'b'), verdict: 'alternative', yes: 0.6 }]]]), null, NOW);
     expect(m.plans.two_stores).toMatchObject({ priced: 1, unpriced: 1, totalCents: 100, savingCents: null });

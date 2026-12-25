@@ -1,9 +1,11 @@
 import { Directory, File, Paths } from 'expo-file-system';
 
-/** The downloaded price file and when it was fetched (two files: the text, and its ISO time). */
+/** The downloaded price file and when it was last asked for (two files: the text, and its ISO time). */
 export interface FileStore {
   read(): Promise<{ text: string; fetchedAt: string } | null>;
   write(text: string, fetchedAt: string): Promise<void>;
+  /** The same file was asked for again: only the time. */
+  touch(fetchedAt: string): Promise<void>;
 }
 
 export const documentFileStore = (): FileStore => {
@@ -20,5 +22,6 @@ export const documentFileStore = (): FileStore => {
       file().write(text);
       stamp().write(fetchedAt);
     },
+    async touch(fetchedAt) { stamp().write(fetchedAt); },
   };
 };

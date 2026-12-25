@@ -81,6 +81,44 @@ test('a unit with no quantity, or a quantity of 0, gives no broken price', () =>
   expect(perShop(none)).toEqual([['ah', null, 151, '2026-09-05', 2]]);
 });
 
+test('a price older than the limit is shown with its day and does not compete for the cheapest; one of the day itself does', () => {
+  const i = input([buy('2026-07-30', 80, 1, { store: 'lidl' }), buy('2026-09-02', 120, 2)]);
+  expect(productPrices(i, 'Melk', '2026-07-30').cheapest).toBe('lidl');
+  const p = productPrices(i, 'Melk', '2026-07-31');
+  expect(p.cheapest).toBe('ah');
+  expect(p.shops.map((s) => [s.store, s.latestUnitCents, s.latestDate])).toEqual([['ah', 120, '2026-09-02'], ['lidl', 80, '2026-07-30']]);
+  expect(productPrices(i, 'Melk', '2026-09-03').cheapest).toBeNull();
+});
+
+// The review of steps 1 to 3 (S-4): a bonus of last month is no price of today.
+test('the price per shop and the cheapest are before the discount; the history is what was paid', () => {
+  const i = input([buy('2026-09-01', 279, 1, { fullCents: 479 }), buy('2026-09-03', 399, 2, { store: 'lidl', fullCents: 399 })]);
+  const p = productPrices(i, 'Melk');
+  expect(p.cheapest).toBe('lidl');
+  expect(p.shops.map((s) => [s.store, s.latestUnitCents, s.series.map((x) => x.unitCents)])).toEqual([['ah', 479, [279]], ['lidl', 399, [399]]]);
+  // Per litre too, and a last buy that the discount made free still says what the shop asks.
+  const free = input([buy('2026-09-01', 200, 1, { quantityNorm: 2, fullCents: 300 }), buy('2026-09-05', 0, 2, { quantityNorm: 2, fullCents: 320 })]);
+  expect(productPrices(free, 'Melk').shops.map((s) => [s.latestUnitCents, s.latestDate, s.series.map((x) => x.unitCents)])).toEqual([[160, '2026-09-05', [100]]]);
+});
+
+// Ruling S-10: what Kompas doubts stays in the history and decides nothing.
+test('a doubted line is in the history, and has no part in the cheapest, in the figure beside it or in the unit shops are compared by', () => {
+  const doubt = { doubted: true };
+  const alone = input([buy('2026-09-05', 99, 1, { store: 'lidl', ...doubt }), buy('2026-09-01', 399, 2)]);
+  expect(productPrices(alone, 'Melk')).toMatchObject({ cheapest: 'ah', shops: [{ store: 'ah', latestUnitCents: 399, doubted: false }, { store: 'lidl', latestUnitCents: 99, doubted: true, series: [{ unitCents: 99 }] }] });
+  // Beside a sure line of the same shop, the sure one is its price.
+  const both = input([buy('2026-08-05', 380, 1, { store: 'lidl' }), buy('2026-09-05', 99, 2, { store: 'lidl', ...doubt }), buy('2026-09-01', 399, 3)]);
+  const lidl = productPrices(both, 'Melk').shops[0];
+  expect([lidl.store, lidl.latestUnitCents, lidl.latestDate, lidl.doubted, lidl.series.map((x) => x.unitCents)]).toEqual(['lidl', 380, '2026-08-05', false, [380, 99]]);
+  expect(productPrices(both, 'Melk').cheapest).toBe('lidl');
+  // Two guessed lines per piece do not make the piece the unit.
+  const pieces = { store: 'lidl', quantityNorm: 1, unitNorm: 'pc' as const, ...doubt };
+  const units = input([buy('2026-09-01', 120, 1), buy('2026-09-02', 110, 2, { store: 'lidl' }), buy('2026-09-05', 10, 3, pieces), buy('2026-09-06', 10, 4, pieces)]);
+  const p = productPrices(units, 'Melk');
+  expect([p.unit, p.cheapest, p.shops.map((s) => [s.store, s.unit, s.latestUnitCents]).sort()]).toEqual(['l', 'lidl', [['ah', 'l', 120], ['lidl', 'l', 110]]]);
+  expect(productPrices(input([buy('2026-09-05', 99, 1, doubt)]), 'Melk')).toMatchObject({ cheapest: null, shops: [{ store: 'ah', latestUnitCents: 99 }] });
+});
+
 test('a product never bought has no shops', () => {
   expect(productPrices(input([]), 'Melk')).toEqual({ unit: null, shops: [], cheapest: null, buysPerCycle: 0, nameEn: null, nameAr: null });
 });
