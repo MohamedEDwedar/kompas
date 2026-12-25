@@ -22,3 +22,5 @@ for (const lang of ['en', 'ar']) {
   for (const n of ['translation', 'setup', 'tx', 'receipt', 'about']) await shot(`${n}.200`, TALL[n][0], lang, { w: 206, h: Math.round(TALL[n][1] * 1.3), scale: 2 });
 }
 await b.close();
+
+// second look
