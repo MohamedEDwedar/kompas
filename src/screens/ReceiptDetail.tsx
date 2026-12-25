@@ -138,11 +138,11 @@ export function ReceiptDetail({ id }: { id: string }) {
     <View testID={noted ? 'screen-receipt-detail-note' : receipt.payLater ? 'screen-receipt-detail-paylater' : mailLines ? 'screen-receipt-detail-mail' : 'screen-receipt-detail'} style={{ flex: 1, backgroundColor: color.paper }}>
       <ScreenHeader
         back={{ label: t('back', lang), onPress: () => goBack(router, '/money/transactions') }}
-        right={(
-          <>
+        right={( // at a large text size one under the other, not off the page
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'flex-end', columnGap: 12, flexShrink: 1 }}>
             {translated && <OriginalToggle on={original} onPress={() => setOriginal((v) => !v)} />}
             <Button label={t('edit', lang)} variant="text" onPress={() => openSheet('receipt-store', demo ? {} : { receiptId: receipt.id, merchant: receipt.merchant, store: receipt.store })} />
-          </>
+          </View>
         )}
       />
       <ScrollView contentContainerStyle={{ paddingHorizontal: space.screen, paddingBottom: 24 }}>

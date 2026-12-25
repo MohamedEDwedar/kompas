@@ -231,7 +231,7 @@ test('S-35: a model that refuses shows with its number, until it answers', async
   mockKeys.set('deepseek', 'k');
   await setSetting(mockDb, 'ai.default', { providerId: 'deepseek', baseUrl: 'https://x/v1', model: 'wrong' });
   const refuse = (async () => ({ ok: false, status: 404, text: async () => 'No such model: wrong' })) as unknown as typeof fetch;
-  await translateTexts(mockDb, [{ kind: 'agenda_text', raw: 'Tandarts controle', known: [] }], { store: translationStore(mockDb), target: 'en', now: new Date(), fetchImpl: refuse }); // an agenda text goes to the model only
+  await translateTexts(mockDb, [{ kind: 'agenda_text', raw: 'Tandarts controle', known: [] }], { store: translationStore(mockDb), target: 'en', maxBatches: 1, now: new Date(), fetchImpl: refuse }); // an agenda text goes to the model only
   const r = await show();
   expect(r.getByText('Your AI model refused the last translation. Check its name under Answers.')).toBeTruthy();
   expect(r.getByText('404')).toBeTruthy();
