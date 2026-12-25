@@ -660,6 +660,7 @@ button.kv{width:100%;text-align:start}
 .receipt-thumb{width:96px;height:140px;background:var(--color-sheet);border-radius:8px;margin:32px auto 24px;display:flex;flex-direction:column;gap:6px;padding:10px;box-shadow:var(--shadow-card)}
 .receipt-thumb i{display:block;height:4px;background:var(--color-rule);border-radius:2px}
 .howto{margin:0;padding-inline-start:22px;display:flex;flex-direction:column;gap:10px;font:400 16px/24px var(--font-family);color:var(--color-ink)} .howto li::marker{color:var(--color-brand);font-weight:600}
+[data-digits="arab"] .howto{list-style-type:arabic-indic} /* the numbers of the steps in the digits of the language, as the app's HowToSteps */
 /* Incoming text (Clarity §8): the translation, and the received text small under it. The Original button shows only what was received. A text that
    was Dutch already (.dutch, .orig in Dutch) has nothing to add in the Dutch app: no second line, no button, no attribution. */
 .orig{display:block;font:400 14px/20px var(--font-family);color:var(--color-ink-2)}

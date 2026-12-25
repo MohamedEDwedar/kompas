@@ -240,7 +240,7 @@ new MutationObserver(muts => { for (const m of muts){ if (m.type === 'characterD
 function setLang(l){
   lang = l; translateNode(stage);
   for (const k of ['en','nl','ar']) document.getElementById('btn-'+k).setAttribute('aria-pressed', l === k);
-  const ph = document.getElementById('phone'); ph.lang = l; ph.dir = l === 'ar' ? 'rtl' : 'ltr';
+  const ph = document.getElementById('phone'); ph.lang = l; ph.dir = l === 'ar' ? 'rtl' : 'ltr'; ph.dataset.digits = numDigits(l);
   document.querySelectorAll('.comp').forEach(c => { c.lang = l; c.dir = ph.dir; }); try { localStorage.setItem('kompas-lang', l); } catch(e){}
   // Settings → Taal & thema: tick the language in use; its own row needs no second line in the same language.
   document.querySelectorAll('.lang-list[data-component="LanguageList"] .row').forEach(r => {
