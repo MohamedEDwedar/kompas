@@ -4,6 +4,7 @@ import { categories, commitments, incomeSources, shareFields, shareMembers, shar
 import { countedOn } from './countedOn';
 import { getPurchaseByReceipt, getPurchaseByTransaction } from './purchases';
 import { allowSettleRow, confirmPayer, freeSettleCredit, setSettleRow } from './settleRows';
+import { deleteSetting, setSetting } from './settings';
 import { knownMemberIds, validatedSplit, validDay, viewOf } from '@/sharing/adapters/split';
 import { BANK_ROW, SHARED_NOW } from '@/sharing/scope';
 import { CATEGORY_KEY } from '@/lib/categoryKeys';
@@ -283,10 +284,33 @@ export async function endPaymentsOfCosts(db: Db, now: Date): Promise<number> {
   let ended = 0;
   for (const [purchaseId, transactionId, commitmentId, day] of rows) {
     if (!(await paysSharedBill(db, { transactionId: Number(transactionId), commitmentId: Number(commitmentId), day }))) continue;
+    const p = (await loadPurchaseSplit(db, Number(purchaseId)))!;
+    await setSetting(db, `${IN_BILL}${purchaseId}`, { cost: Number(commitmentId), mode: p.mode, percents: p.percents } satisfies InBill);
     await stopPurchase(db, Number(purchaseId), now);
     ended++;
   }
   return ended;
+}
+
+const IN_BILL = 'share.inbill.'; // `share.inbill.<purchase>`: how a payment was divided by itself, until the bill that it pays took it over; of this phone, and gone with the household (`share.%`)
+interface InBill { cost: number; mode: Row['mode']; percents: Record<string, number> | null }
+/**
+ * The payments that a bill of this cost had taken over, and that pay no shared bill any more because the cost's sharing stopped (I-4): each with how it was divided by itself. They are
+ * told once: the caller shares them again. One statement when there is none.
+ */
+export async function takeBackPayments(db: Db, commitmentId: number): Promise<{ transactionId: number; mode: Row['mode']; percents: Record<string, number> | null }[]> {
+  type Marked = [purchaseId: number, value: string, transactionId: number | null, cost: number | null, day: string | null];
+  const marks = (await db.values<Marked>(sql`select m.pid, m.value, t.id, t.commitment_id, t.booking_date from (select cast(substr(key, ${IN_BILL.length + 1}) as integer) as pid, value from settings
+      where key >= ${IN_BILL} and key < ${`${IN_BILL.slice(0, -1)}/`} and json_extract(value, '$.cost') = ${commitmentId}) m left join purchases p on p.id = m.pid left join transactions t on t.id = ${BANK_ROW} order by m.pid`)) as unknown as Marked[];
+  const back: { transactionId: number; mode: Row['mode']; percents: Record<string, number> | null }[] = [];
+  for (const [purchaseId, value, transactionId, cost, day] of marks) {
+    const linked = transactionId != null && Number(cost) === commitmentId; // one that is no payment of this cost any more has its own switch
+    if (linked && (await paysSharedBill(db, { transactionId: Number(transactionId), commitmentId, day: day! }))) continue;
+    await deleteSetting(db, `${IN_BILL}${purchaseId}`);
+    const { mode, percents } = JSON.parse(value) as InBill;
+    if (linked) back.push({ transactionId: Number(transactionId), mode, percents });
+  }
+  return back;
 }
 
 const YEAR_AND_DAYS = 380; // a yearly bill can be paid until the days of the next one begin

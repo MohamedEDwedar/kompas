@@ -2,11 +2,11 @@ import { eq, sql } from 'drizzle-orm';
 import type { Db } from '@/data/db';
 import { getRules } from '@/data/repos/rules';
 import { ensurePurchaseForReceipt, ensurePurchaseForTransaction, getPurchaseByReceipt, getPurchaseByTransaction, payableCents, paymentLabel } from '@/data/repos/purchases';
-import { endPaymentsOfCosts, liveOf, loadPurchaseSplit, removeSplit, setSplitNow } from '@/data/repos/split';
+import { endPaymentsOfCosts, liveOf, loadPurchaseSplit, removeSplit, setSplitNow, takeBackPayments } from '@/data/repos/split';
 import { paysMember } from '@/data/repos/settleRows';
 import { categories, commitments, purchases, receipts, shareMembers, shoppingItems, shoppingLists, transactions } from '@/data/schema';
 import { estimateOf } from '@/engine/fixedContract';
-import { shareOf } from '@/engine/split';
+import { renormalise, shareOf } from '@/engine/split';
 import { CATEGORY_KEY } from '@/lib/categoryKeys';
 import { amsterdamDay } from '@/lib/dateMath';
 import { storeKeyForName } from '@/normalise/merchant';
@@ -137,20 +137,31 @@ export const setShared = (db: Db, t: ShareTarget, on: boolean, o: ShareOptions, 
     return (await endPaymentsOfCosts(db, now)) > 0; // the payment of this bill can have been shared by itself (G-1)
   }
   const p = await purchaseOf(db, t, now);
-  const split = await choose(p.categoryKey);
-  const { shares, fellBack } = shareOf(p.cents, split, ids, Object.fromEntries(who.map((m) => [m.id, m.income])), h.myMemberId);
-  await setSplitNow(db, {
-    kind: 'purchase', attachedId: p.id, label: p.label, amountCents: p.cents, payerId: h.myMemberId, mode: fellBack ? 'equal' : split.mode, percents: split.mode === 'custom' ? split.percents : null,
-    shares: Object.fromEntries(shares), purchaseShareId: randomHex(16), since: p.day, categoryKey: p.categoryKey,
-  }, now);
+  await sharePayment(db, p, await choose(p.categoryKey), h.myMemberId, who, now);
   return false;
 });
+
+type Member = { id: string; income: number | null };
+async function sharePayment(db: Db, p: Awaited<ReturnType<typeof purchaseOf>>, split: DefaultSplit, me: string, who: readonly Member[], now: Date): Promise<void> {
+  const { shares, fellBack } = shareOf(p.cents, split, who.map((m) => m.id), Object.fromEntries(who.map((m) => [m.id, m.income])), me);
+  await setSplitNow(db, {
+    kind: 'purchase', attachedId: p.id, label: p.label, amountCents: p.cents, payerId: me, mode: fellBack ? 'equal' : split.mode, percents: split.mode === 'custom' ? split.percents : null,
+    shares: Object.fromEntries(shares), purchaseShareId: randomHex(16), since: p.day, categoryKey: p.categoryKey,
+  }, now);
+}
 
 async function stop(db: Db, t: ShareTarget, now: Date): Promise<void> {
   if (t.kind === 'list') return setPrivate(db, 'list', t.id, true);
   const p = t.kind === 'commitment' ? null : await anchorOf(db, t);
   const split = t.kind === 'commitment' ? await liveOf(db, t.id) : p && (await loadPurchaseSplit(db, p.id))?.base;
   if (split?.shareId) await removeSplit(db, split.shareId, now);
+  if (t.kind !== 'commitment') return;
+  // A payment that was shared by itself before its bill took it over is so again: else nobody would owe any of it, and it could not be shared either (I-4).
+  const h = await getHousehold(db), who = await members(db), ids = who.map((m) => m.id);
+  for (const x of h && who.length > 1 ? await takeBackPayments(db, t.id) : []) {
+    const again = await purchaseOf(db, { kind: 'transaction', id: x.transactionId }, now);
+    if (again.cents > 0) await sharePayment(db, again, x.mode === 'custom' && x.percents ? { mode: 'custom', percents: renormalise(x.percents, ids) } : { mode: x.mode === 'custom' ? 'equal' : x.mode }, h!.myMemberId, who, now);
+  }
 }
 
 /** Only this list (P-8), whole: what changed while it was not shared has no record of its own, and what went off it has to go there too. */
