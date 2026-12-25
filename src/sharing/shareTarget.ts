@@ -4,6 +4,7 @@ import { getRules } from '@/data/repos/rules';
 import { ensurePurchaseForReceipt, ensurePurchaseForTransaction, getPurchaseByReceipt, getPurchaseByTransaction, payableCents, paymentLabel } from '@/data/repos/purchases';
 import { endPaymentsOfCosts, liveOf, loadPurchaseSplit, removeSplit, setSplitNow, takeBackPayments } from '@/data/repos/split';
 import { paysMember } from '@/data/repos/settleRows';
+import { switchedOnAgain } from '@/data/repos/sharedCosts';
 import { categories, commitments, purchases, receipts, shareMembers, shoppingItems, shoppingLists, transactions } from '@/data/schema';
 import { estimateOf } from '@/engine/fixedContract';
 import { renormalise, shareOf } from '@/engine/split';
@@ -128,12 +129,14 @@ export const setShared = (db: Db, t: ShareTarget, on: boolean, o: ShareOptions, 
   const ids = who.map((m) => m.id);
   const choose = async (categoryKey: string | null): Promise<DefaultSplit> => o.split ?? defaultFor(await getShareDefaults(db), categoryKey, ids) ?? { mode: 'equal' };
   if (t.kind === 'commitment') {
-    const [c] = await db.select({ c: commitments, categoryKey: categories.key }).from(commitments).innerJoin(categories, eq(categories.id, commitments.categoryId)).where(eq(commitments.id, t.id));
-    const split = await choose(c.categoryKey);
-    await setSplitNow(db, {
-      kind: 'commitment', attachedId: t.id, label: c.c.label, amountCents: c.c.amountCents, payerId: h.myMemberId, mode: split.mode, percents: split.mode === 'custom' ? split.percents : null,
-      since: amsterdamDay(now), cadence: c.c.cadence, dueDay: c.c.dueDay, dueMonth: c.c.dueMonth, categoryKey: c.categoryKey,
-    }, now);
+    if (!(await switchedOnAgain(db, t.id, o.split, now))) {
+      const [c] = await db.select({ c: commitments, categoryKey: categories.key }).from(commitments).innerJoin(categories, eq(categories.id, commitments.categoryId)).where(eq(commitments.id, t.id));
+      const split = await choose(c.categoryKey);
+      await setSplitNow(db, {
+        kind: 'commitment', attachedId: t.id, label: c.c.label, amountCents: c.c.amountCents, payerId: h.myMemberId, mode: split.mode, percents: split.mode === 'custom' ? split.percents : null,
+        since: amsterdamDay(now), cadence: c.c.cadence, dueDay: c.c.dueDay, dueMonth: c.c.dueMonth, categoryKey: c.categoryKey,
+      }, now);
+    }
     return (await endPaymentsOfCosts(db, now)) > 0; // the payment of this bill can have been shared by itself (G-1)
   }
   const p = await purchaseOf(db, t, now);

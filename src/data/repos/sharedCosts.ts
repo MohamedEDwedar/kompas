@@ -5,6 +5,7 @@ import { occurrencesBetween } from '@/engine/occurrence';
 import { billOpens, paidWindowDays } from '@/engine/paidWindow';
 import { renormalise } from '@/engine/split';
 import { addDays, amsterdamDay } from '@/lib/dateMath';
+import type { DefaultSplit } from '@/sharing/defaults';
 import { getHousehold } from '@/sharing/repo';
 import { withShareLock } from '@/sharing/sync';
 import { closeAlerts, raiseAlert } from './alerts';
@@ -85,22 +86,39 @@ export async function followEndedCosts(db: Db, now: Date): Promise<number> {
   return changed + over.length;
 }
 
-/** "Yes": shared again from that bill on, divided as it was, among the members of now. Does nothing when it is shared by then, so that a second tap adds nothing. */
-export const shareAgain = (db: Db, costId: number, bill: string, now: Date): Promise<void> => withShareLock(async () => {
+/** Shares a cost that the app ended again, from `bill` on and never before the day it ended. False when the app ended none. For a caller that holds the lock and has seen that it has no live window. */
+async function resume(db: Db, costId: number, o: { bill?: string; split?: DefaultSplit }, now: Date): Promise<boolean> {
   const h = await getHousehold(db);
   const [mark] = (await db.values<[string]>(sql`select value from settings where key = ${`${ENDED}${costId}`}`)) as unknown as [string][];
-  if (!h || !mark || (await liveOf(db, costId))) return;
-  const { until, mode, percents } = JSON.parse(mark[0]) as EndedCost;
+  if (!h || !mark) return false;
+  const was = JSON.parse(mark[0]) as EndedCost;
+  const mode = o.split?.mode ?? was.mode, percents = o.split ? (o.split.mode === 'custom' ? o.split.percents : null) : was.percents;
   const [c] = await db.select({ c: commitments, categoryKey: categories.key }).from(commitments).innerJoin(categories, eq(categories.id, commitments.categoryId)).where(and(eq(commitments.id, costId), eq(commitments.active, 1)));
   const ids = (await db.select({ id: shareMembers.id }).from(shareMembers).where(sql`${shareMembers.removedAt} is null`)).map((m) => m.id);
   if (c && ids.length > 1) {
     await startWindow(db, {
       kind: 'commitment', attachedId: costId, label: c.c.label, amountCents: c.c.amountCents, payerId: h.myMemberId, mode, percents: mode === 'custom' && percents ? renormalise(percents, ids) : null,
-      since: bill > until ? bill : until, cadence: c.c.cadence, dueDay: c.c.dueDay, dueMonth: c.c.dueMonth, categoryKey: c.categoryKey,
+      since: o.bill && o.bill > was.until ? o.bill : was.until, cadence: c.c.cadence, dueDay: c.c.dueDay, dueMonth: c.c.dueMonth, categoryKey: c.categoryKey,
     }, now);
   }
   await deleteSetting(db, `${ENDED}${costId}`);
+  return true;
+}
+
+/** "Yes": shared again from that bill on, divided as it was, among the members of now. Does nothing when it is shared by then, so that a second tap adds nothing. */
+export const shareAgain = (db: Db, costId: number, bill: string, now: Date): Promise<void> => withShareLock(async () => {
+  if (!(await liveOf(db, costId))) await resume(db, costId, { bill }, now);
 });
+/**
+ * The owner's own switch, on a cost that the app ended (I-5): shared again from the day it ended, so that no bill in between is lost, and kept after this last day. The bank cannot
+ * tell a contract that is over from one that is paid from an account Kompas does not know; the owner can. False when the app ended none. For a caller that holds the lock.
+ */
+export async function switchedOnAgain(db: Db, costId: number, split: DefaultSplit | undefined, now: Date): Promise<boolean> {
+  if (!(await resume(db, costId, { split }, now))) return false;
+  const [c] = await db.select({ endDate: commitments.endDate }).from(commitments).where(eq(commitments.id, costId));
+  if (c?.endDate) await keepShared(db, costId, c.endDate);
+  return true;
+}
 /** "No": it stays the payer's, and is not asked about again. */
 export const leaveEnded = (db: Db, costId: number): Promise<void> => deleteSetting(db, `${ENDED}${costId}`);
 
