@@ -183,7 +183,6 @@ export async function scheduledCandidates(db: Db, now: Date): Promise<ScheduledC
 export async function dropPendingAlerts(db: Db, keyPrefix: string, now: Date): Promise<void> {
   await db.delete(alerts).where(and(like(alerts.dedupeKey, `${keyPrefix}%`), isNull(alerts.acknowledgedAt), gte(alerts.scheduledFor, localStamp(now))));
 }
-/** Every open row about a bank connection's consent, shown or still to come (the connection is gone). */
 /** Every reminder of a wish, said or still to come: `day` is the wish's day that it was made for, `at` when it comes. */
 export async function listWishReminders(db: Db): Promise<{ wishId: number; day: string; at: string }[]> {
   const rows = await db.select({ key: alerts.dedupeKey, at: alerts.scheduledFor }).from(alerts).where(eq(alerts.kind, 'wish_decide'));
@@ -196,6 +195,7 @@ export async function dropClosedWishReminders(db: Db, now: Date): Promise<void> 
     sql`not exists (select 1 from wishlist w where w.status = 'parked' and ${alerts.dedupeKey} like 'wish_decide:' || w.id || ':%')`));
 }
 
+/** Every open row about a bank connection's consent, shown or still to come (the connection is gone). */
 export async function dropOpenConsentAlerts(db: Db, connectionId: number): Promise<void> {
   await db.delete(alerts).where(and(gte(alerts.dedupeKey, `bank_session_expiring:${connectionId}:`), lt(alerts.dedupeKey, `bank_session_expiring:${connectionId};`), isNull(alerts.acknowledgedAt)));
 }
