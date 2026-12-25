@@ -16,13 +16,13 @@ export function worthSplitting(m: PriceModel): boolean {
   return m.splitSavingCents != null || real(two) > real(one);
 }
 
-/** What the cheapest shop per product saves on the best two shops, without the products those two have only a guess for. */
+/** What the cheapest shop per product surely saves on the best two shops. A product those two have only a guess for is no saving; that they could have had it for less comes off (S-20). */
 export function thirdStopSaves(m: PriceModel): number {
   const bought = (p: Plan) => Object.entries(p.byStore).flatMap(([store, ids]) => ids.map((id) => ({ id, line: m.items.get(id)?.lines.find((l) => l.store === store) })));
   const two = bought(m.plans.two_stores);
-  const guessed = new Set(two.filter((x) => x.line?.estimated).map((x) => x.id));
-  const cents = (xs: typeof two) => xs.reduce((a, x) => a + (guessed.has(x.id) ? 0 : x.line?.cents ?? 0), 0);
-  return cents(two) - cents(bought(m.plans.per_item));
+  const third = new Map(bought(m.plans.per_item).map((x) => [x.id, x.line?.cents ?? 0]));
+  const kept = two.reduce((a, x) => a + (x.line?.estimated ? Math.min(third.get(x.id) ?? 0, x.line.limits?.low ?? 0) : x.line?.cents ?? 0), 0);
+  return kept - [...third.values()].reduce((a, c) => a + c, 0);
 }
 
 /** The plan the sheet starts on: the chosen one, else the single store when two are the same plan or not worth the stop (known only with the totals per shop), else the best two stores. */

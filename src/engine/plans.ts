@@ -8,11 +8,13 @@ export interface PlanItem {
   estimated?: ReadonlySet<string>;
   /** Where an amount is not certain: between which amounts it lies. A guess has its own limits; a real price can turn out lower when the shop has a product nobody judged yet. */
   limits?: ReadonlyMap<string, Limits>;
+  /** Shops not known to have the item, with a product nobody judged yet: the least that one costs. In no total; it only keeps another shop from being the best. */
+  perhaps?: ReadonlyMap<string, number>;
 }
 export type PlanKind = 'per_item' | 'one_store' | 'two_stores';
 export interface Plan { totalCents: number; priced: number; unpriced: number; savingCents: number | null; byStore: Record<string, number[]>; notHere: number[]; /** items bought on a guess */ estimatedItems: number }
-/** A plan with what it costs at the least and at the most, whatever the guessed prices turn out to be, and `compare`: what plans are compared by. */
-export interface Weighed { key: string; plan: Plan; low: number; high: number; compare: number }
+/** A plan with what it costs at the most, whatever the guessed prices turn out to be, and `compare`: what plans are compared by. */
+export interface Weighed { key: string; plan: Plan; high: number; compare: number }
 
 const isGuess = (it: PlanItem, s: string) => it.estimated?.has(s) === true;
 /** The cheapest price of an item that some shop really asks. */
@@ -24,7 +26,7 @@ const realLow = (it: PlanItem) => Math.min(...[...it.perStore].filter(([s]) => !
 export function buyAt(priced: PlanItem[], unpriced: number, stores: string[], usual: string | null, whole = true): Weighed {
   const byStore: Record<string, number[]> = {};
   const notHere: number[] = [];
-  let total = 0, saving = 0, low = 0, high = 0, gap = 0, estimatedItems = 0;
+  let total = 0, saving = 0, high = 0, gap = 0, estimatedItems = 0;
   const among = (it: PlanItem) => { const has = stores.filter((s) => it.perStore.has(s)), real = has.filter((s) => !isGuess(it, s)); return real.length ? real : has; };
   const wins = new Map(stores.map((s) => [s, 0]));
   for (const it of priced) {
@@ -39,7 +41,6 @@ export function buyAt(priced: PlanItem[], unpriced: number, stores: string[], us
     if (pick === null) { notHere.push(it.itemId); gap += realLow(it); continue; }
     const cents = it.perStore.get(pick)!, limits = it.limits?.get(pick);
     total += cents;
-    low += limits?.low ?? cents;
     high += limits?.high ?? cents;
     (byStore[pick] ??= []).push(it.itemId);
     const base = (usual !== null && !isGuess(it, usual) ? it.perStore.get(usual) : undefined) ?? realLow(it);
@@ -47,7 +48,7 @@ export function buyAt(priced: PlanItem[], unpriced: number, stores: string[], us
   }
   // Two sets of stores are compared with every guess at its dearest, so a guess is no reason to go to a shop, and with what they lack at the
   // cheapest price elsewhere, so a shop is not the cheaper one because it lacks the coffee.
-  return { key: stores.join(','), low, high, compare: whole ? high + gap : total, plan: { totalCents: total, priced: priced.length, unpriced, savingCents: usual === null ? null : saving, byStore, notHere, estimatedItems } };
+  return { key: stores.join(','), high, compare: whole ? high + gap : total, plan: { totalCents: total, priced: priced.length, unpriced, savingCents: usual === null ? null : saving, byStore, notHere, estimatedItems } };
 }
 
 /** The most items first; then the least cost as `compare` has it, the fewest guesses, the lowest total, the fewest stores actually used, the ids. */

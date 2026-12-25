@@ -11,14 +11,16 @@ export interface ShopTotal { store: string; totalCents: number; priced: number; 
 
 /**
  * The shops with the whole list first, the cheapest first, then those that lack something. The first one is the best (ruling P-7) when
- * another shop has the whole list too and costs more, with the guesses of the first at their dearest and those of the other at their
- * cheapest. Of a list whose prices are known for less than MIN_COVERAGE nobody can say which shop is cheapest for all of it.
+ * another shop has the whole list too, and every shop that has it, or may have it, costs more: the first with its guesses at their dearest,
+ * the others at the least they can ask. Of a list whose prices are known for less than MIN_COVERAGE nobody can say which shop is cheapest.
  */
 export function shopTotals(items: PlanItem[]): ShopTotal[] {
   const { priced: known, stores } = pricedIn(items);
   const shops = stores.map((s) => buyAt(known, items.length - known.length, [s], null)).sort(byCost); // the first is the "Best single shop" plan
   const [first, ...others] = shops.filter((s) => !s.plan.notHere.length);
-  const sure = known.length / items.length >= MIN_COVERAGE && others.length > 0 && others.every((o) => first.high < o.low);
+  const least = (s: string) => known.reduce((a, i) => a + (i.perStore.has(s) ? i.limits?.get(s)?.low ?? i.perStore.get(s)! : i.perhaps?.get(s) ?? Infinity), 0);
+  const rivals = new Set([...stores, ...known.flatMap((i) => [...(i.perhaps?.keys() ?? [])])]);
+  const sure = known.length / items.length >= MIN_COVERAGE && others.length > 0 && [...rivals].every((s) => s === first.key || first.high < least(s));
   return shops.map((s) => {
     const { totalCents, estimatedItems, notHere, priced } = s.plan;
     return { store: s.key, totalCents, priced: priced - notHere.length - estimatedItems, estimated: estimatedItems, missing: notHere.length, best: sure && s === first };
