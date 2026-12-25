@@ -76,6 +76,10 @@ describe('the second check and the way back', () => {
     expect(leaks('Kerkstraat 12', [], 'order_line')).toBe(true);
     expect(leaks('Verzending 5461 TE Veghel', [], 'order_line')).toBe(true);
   });
+  test('45: the names and the kind cannot be left out', () => {
+    // @ts-expect-error without them it would see less than the first check did
+    expect(() => leaks('boete 1200')).toThrow();
+  });
   test('47: an answer with a number the text did not have is refused', () => {
     expect(settle('Rent September € 950', 'Huur september')).toBeNull();
     expect(settle('إيجار ٩٥٠', 'Huur september')).toBeNull();
@@ -123,6 +127,7 @@ describe('more on the same weak spots', () => {
     ['huur jo', 'huur ⟦1⟧', ['Jo de Wit']],
     ['cadeau l i s a', 'cadeau ⟦1⟧', ['Lisa']],
     ['cadeau L.I.S.A.', 'cadeau ⟦1⟧.', ['Lisa']],
+    ['cadeau l i s a', 'cadeau ⟦1⟧'],
     ['huur van september', 'huur van september', ['Van Dijk']],
     // Arabic: vowel signs, titles without the article
     ['هدية للسيّد أحمد', 'هدية للسيّد ⟦1⟧'],

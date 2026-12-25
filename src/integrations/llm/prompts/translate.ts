@@ -6,7 +6,7 @@ import { system, user, type ModelMessage } from '@/integrations/model/types';
 export const TRANSLATE_PROMPT = {
   version: 'translate@v1',
   system: `You translate short texts from Dutch bank lines, receipts, order e-mails and agendas into the TARGET language for a money app.
-- Input: ITEMS, each an id, the ORIGINAL text, a MACHINE translation (or null), a KIND, and for a receipt line sometimes the SHOP.
+- Input: ITEMS, each an id, the ORIGINAL text, a MACHINE translation (or null) and a KIND.
 - Return one clear, natural, short text in the TARGET language for each item: a product name, a payment description, an appointment title. Not a word-by-word rendering.
 - A token like ⟦1⟧ stands for a name, a number or a date that is kept private. Keep every token exactly as given, once each, in a sensible place. Never invent or change a token, a number, an amount or a date.
 - Keep brand and product-line names exactly as printed (Coca-Cola, Milka, Lidl, AH, Jumbo, Hak); translate only the generic words.
@@ -19,11 +19,11 @@ export const TranslateSchema = z.array(z.unknown());
 export const TranslateRow = z.object({ id: z.number(), text: z.string().min(1) });
 
 const LANGUAGE = { en: 'English', nl: 'Dutch', ar: 'Modern Standard Arabic' } as const;
-export interface TranslateAsk { id: number; original: string; machine: string | null; kind: string; shop?: string | null }
+export interface TranslateAsk { id: number; original: string; machine: string | null; kind: string }
 
-// Data minimisation: the masked text, its machine translation, the kind and, for a receipt line, the shop. No names of the
+// Data minimisation: the masked text, its machine translation and the kind. No shop, and no names of the
 // household, also not as names to keep: they are behind the placeholders.
 export const buildTranslateMessages = (target: keyof typeof LANGUAGE, items: TranslateAsk[]): ModelMessage[] => [
   system(TRANSLATE_PROMPT.system),
-  user(JSON.stringify({ TARGET: LANGUAGE[target], ITEMS: items.map((i) => ({ id: i.id, ORIGINAL: i.original, MACHINE: i.machine, KIND: i.kind, ...(i.shop ? { SHOP: i.shop } : {}) })), SCHEMA })),
+  user(JSON.stringify({ TARGET: LANGUAGE[target], ITEMS: items.map((i) => ({ id: i.id, ORIGINAL: i.original, MACHINE: i.machine, KIND: i.kind })), SCHEMA })),
 ];

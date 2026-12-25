@@ -27,6 +27,7 @@ export const google: Engine = {
   maxPerRequest: s.maxPerRequest,
   maxCharsPerRequest: s.maxCharsPerRequest,
   async translate(texts, target, key, fetchImpl = fetch) {
+    if (!key) throw new TranslateError('auth');
     if (!texts.length) return [];
     if (texts.length > s.maxPerRequest || texts.reduce((n, t) => n + t.length, 0) > s.maxCharsPerRequest) throw new TranslateError('bad-reply');
     // The timeout covers the reply body too.
@@ -40,18 +41,20 @@ export const google: Engine = {
         headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
         body: JSON.stringify({ q: texts, target, format: 'html' }),
         signal: ctl.signal,
+        redirect: 'error', // another host would get the key and the texts
+        credentials: 'omit',
       });
       body = await res.json().catch(() => undefined);
     } catch {
-      throw new TranslateError('network');
+      throw new TranslateError('network', ctl.signal.aborted); // timed out: it was sent, and Google may have billed it
     } finally {
       clearTimeout(timer);
     }
     if (!res.ok) throw new TranslateError(meaning(res.status, body as Refusal));
     const list = (body as Reply)?.data?.translations;
-    if (!Array.isArray(list) || list.length !== texts.length) throw new TranslateError(ctl.signal.aborted ? 'network' : 'bad-reply');
+    if (!Array.isArray(list) || list.length !== texts.length) throw new TranslateError(ctl.signal.aborted ? 'network' : 'bad-reply', true);
     return list.map((x) => {
-      if (typeof x?.translatedText !== 'string') throw new TranslateError('bad-reply');
+      if (typeof x?.translatedText !== 'string') throw new TranslateError('bad-reply', true);
       return { text: x.translatedText, detected: x.detectedSourceLanguage ?? null };
     });
   },

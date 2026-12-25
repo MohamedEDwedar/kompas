@@ -87,7 +87,6 @@ describe('known misses: a name nothing gives away', () => {
     ['order_line', 'Mok met naam Lisa', 'Mok met naam Lisa'], // a name on a product
     ['tx_text', 'هدية إلى أحمد', 'هدية إلى أحمد'], // a name in Arabic script without a title
     ['tx_text', 'cadeau Mei', 'cadeau Mei'], // a name that is a month and no other word
-    ['tx_text', 'cadeau l i s a', 'cadeau l i s a'], // spelled letter by letter
     ['tx_text', 'mail jan apenstaartje example punt com', 'mail jan apenstaartje example punt com'], // a mail address in words
     ['order_line', 'Kaas 4 voor 5', 'Kaas 4 voor 5'], // a small number nothing labels
     ['order_line', 'Folie AB 12 CD', 'Folie AB 12 CD'], // a plate with spaces nothing labels
@@ -346,6 +345,7 @@ describe('a text built to be slow is still quick', () => {
   // One pattern that starts again at every hyphen costs a hundred times as much here.
   test.each([['a-'], ["'-"], ['a'], ['A'], ['1'], ['a@'], ['A. '], ['de '], ['Aa '], ['1 '], ['klant'], ['a.'], ['naam '], ["o'"]])('%s repeated', (piece) => {
     const spent = ms(piece.repeat(Math.ceil(2000 / piece.length)), 20);
+    console.log('SLOW', JSON.stringify(piece), spent);
     expect(spent).toBeLessThan(1500);
   });
   test('only the first 2,000 characters are looked at', () => {

@@ -1,4 +1,5 @@
 import raw from '../../../config/translate.json';
+import type { TextKind } from './types';
 
 // config/translate.json, typed: the one place the vendor is chosen, its key is named and the cost guard is set.
 export interface TranslateConfig {
@@ -7,6 +8,8 @@ export interface TranslateConfig {
   monthlyFreeChars: number;
   monthlyStopChars: number;
   maxBatchesPerSync: number;
+  /** Kinds of text that go to the owner's own model only. */
+  modelOnlyKinds: TextKind[];
   providers: Record<string, Record<string, unknown>>;
 }
 export const translateConfig = (): TranslateConfig => raw as TranslateConfig;

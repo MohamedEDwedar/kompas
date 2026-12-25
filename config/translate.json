@@ -1,10 +1,11 @@
 {
-  "_note": "Incoming texts in the app language (src/integrations/translate): `provider` picks the adapter in providers/, `keyId` is the name of its key in the OS keystore (llm.key.<keyId>); the key itself is never here. monthlyFreeChars is what Google gives free per calendar month, monthlyStopChars where the app stops asking (Settings shows both). providers.<id> holds what only that adapter reads: for google the address, the most texts and characters (markup included) one request may carry, and the timeout per request.",
+  "_note": "Incoming texts in the app language (src/integrations/translate): `provider` picks the adapter in providers/, `keyId` is the name of its key in the OS keystore (llm.key.<keyId>); the key itself is never here. monthlyFreeChars is what Google gives free per calendar month, monthlyStopChars where the app stops asking (Settings shows both). modelOnlyKinds are the kinds of text that never go to Google or the classifier, only to the owner's own model. providers.<id> holds what only that adapter reads: for google the address, the most texts and characters (markup included) one request may carry, and the timeout per request.",
   "provider": "google",
   "keyId": "google-translate",
   "monthlyFreeChars": 500000,
   "monthlyStopChars": 450000,
   "maxBatchesPerSync": 3,
+  "modelOnlyKinds": ["agenda_text"],
   "providers": {
     "google": {
       "baseUrl": "https://translation.googleapis.com/language/translate/v2",

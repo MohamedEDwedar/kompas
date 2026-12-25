@@ -5,8 +5,8 @@ import { log } from '@/lib/log';
 import { settle } from './mask';
 import type { Target, TextKind } from './types';
 
-/** `source` and `machine` are masked texts; `shop` is the shop's name and goes with a receipt line only. */
-export interface PolishInput { id: number; source: string; machine: string | null; kind: TextKind; shop?: string | null }
+/** `source` and `machine` are masked texts. */
+export interface PolishInput { id: number; source: string; machine: string | null; kind: TextKind }
 
 const BATCH = 50;
 const MAX_CHARS = 600;
@@ -25,7 +25,7 @@ export async function polish(db: Db, target: Target, inputs: PolishInput[], opts
     const part = inputs.slice(i, i + BATCH);
     let rows: unknown[];
     try {
-      const messages = buildTranslateMessages(target, part.map((p) => ({ id: p.id, original: p.source, machine: p.machine, kind: p.kind, shop: p.kind === 'receipt_line' ? p.shop : null })));
+      const messages = buildTranslateMessages(target, part.map((p) => ({ id: p.id, original: p.source, machine: p.machine, kind: p.kind })));
       rows = (await generate(db, { task: 'translate', promptVersion: TRANSLATE_PROMPT.version, messages, output: { json: TranslateSchema }, maxTokens: 80 * part.length + 200 }, { fetchImpl: opts.fetchImpl })).data;
     } catch (e) {
       log.warn('translate.polish failed', e instanceof ModelError ? e.code : 'error'); // the code only

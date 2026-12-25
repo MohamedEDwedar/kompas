@@ -10,14 +10,17 @@ export type Origin = 'machine' | 'ai' | 'user' | 'same' | 'none';
 export type Checked = 'ok' | 'polished' | 'flagged';
 
 export type TranslateErrorCode = 'auth' | 'rate-limit' | 'network' | 'bad-reply';
-/** Every failure of a translation request. The message is the code only: never the key, the address, the vendor's words or a text. */
+/**
+ * Every failure of a translation request. The message is the code only: never the key, the address, the vendor's words or a
+ * text. `billed`: the vendor may have counted its characters all the same (a timeout, an answer that cannot be read).
+ */
 export class TranslateError extends Error {
-  constructor(readonly code: TranslateErrorCode) { super(code); }
+  constructor(readonly code: TranslateErrorCode, readonly billed = false) { super(code); }
 }
 
 export interface MachineResult { text: string; detected: string | null }
 
-/** One translation vendor (providers/); keys.ts and the flow talk to this only. */
+/** One translation vendor (providers/); gate.ts talks to this only. */
 export interface Engine {
   id: string;
   /** Most texts one request may carry. */
