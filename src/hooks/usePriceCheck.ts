@@ -110,8 +110,9 @@ export function usePriceCheck(idParam: string, o: { sources?: PriceSource[] } = 
       const { wanted } = await cachedListQuotes(db, id, now);
       await judgeEquivalence(db, wanted, r.quotes, { fetch: globalThis.fetch }); // the verdicts are kept in price_verdicts
       const failed = r.failed.map((f) => ({ ...f, kind: kindOf(f.sourceId) }));
-      // every store failed on a real source: nothing could be asked, the cached prices stand and the screen says so
-      const offline = latest.length > 0 && latest.every((p) => p.state === 'failed') && failed.some((f) => f.sourceId !== '');
+      // At every store a source that is asked over the net failed: nothing could be asked, the cached prices stand and the screen says so.
+      // The price file does not count: without a copy and off Wi-Fi it fails for every store while the shops' own apps answer.
+      const offline = latest.length > 0 && latest.every((p) => failed.some((f) => f.store === p.store && f.sourceId !== '' && f.kind !== 'file'));
       last.set(id, { failed, skipped: r.skipped, at: now.toISOString(), offline });
       return { ...r, failed };
     },

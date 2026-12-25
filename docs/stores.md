@@ -140,7 +140,8 @@ Price checks for the shopping list. Code: `src/integrations/prices/`; config: `c
   `priceStoreLabel(id)`. A `sources` id with no adapter in `providers/index.ts` throws at load.
 - **Config**: `limits` (`maxRequestsPerCheck`, `quoteTtlHours`, `fileTtlHours`), `sources`, `checkjebon.url`, `chains`.
 - **Failure kinds**: `PriceSourceUnavailable` (down, blocked, timeout, 5xx: the source is named as failed),
-  `PriceNotLoggedIn` (an app source without a session: no quotes, not an error), `PriceRateLimited` (`retryAfterMs`).
+  `PriceNotLoggedIn` (an app source without a session: no quotes, not an error), `PriceTooOld` (`days`: the source's prices for
+  this shop stopped changing too long ago: no quotes, not an error, one log line), `PriceRateLimited` (`retryAfterMs`).
 - **Boundary**: only an `integrations/*/providers/` folder names a store host or id (AGENTS.md §6; enforced by
   `prices/__tests__/boundary.test.ts`).
 
@@ -148,22 +149,48 @@ Per-store notes follow. AH, Lidl and Jumbo were recorded live on 4 Oct 2026 and 
 
 ### Checkjebon (the public daily file)
 
-- **URL** (`config/prices.json` `checkjebon.url`, checked live 2026-10-04, unchanged): the `supermarkt/checkjebon` GitHub
-  repo, `data/supermarkets.json` on raw.githubusercontent.com. About 10 MB, refreshed by the project roughly daily.
+- **URL** (`config/prices.json` `checkjebon.url`): the `supermarkt/checkjebon` GitHub repo, `data/supermarkets.json` on
+  raw.githubusercontent.com. 10 MB, 2.3 MB over the wire. The project updated it roughly daily until 12 Dec 2026; that is the last
+  commit as of 25 Dec 2026, and its issue #26 (23 Dec) asks whether the updates have ended.
+- **Licence**: MIT, "Copyright (c) 2022 supermarkt", checked 25 Dec 2026. The notice is in `docs/licences/checkjebon-MIT.txt`,
+  because `tests/fixtures/prices/checkjebon` holds a slice of the file.
+- **Most of the file is old, and the file does not say so**: it holds no date, for the whole or per shop. Its rows compared with
+  the same rows in five older commits (measured 25 Dec 2026, 107 498 rows):
+
+  | Shop in the file | Rows | Prices changed since 1 Dec 2025 | since 7 Nov 2026 | Counts in Kompas |
+  |---|---|---|---|---|
+  | Albert Heijn, Plus, DekaMarkt, Hoogvliet | 16 173, 16 129, 10 728, 7 410 | none | none | no: frozen for over a year |
+  | Dirk, Vomar | 7 438, 887 | some, none since 1 Jun 2026 | none | no: frozen for over half a year |
+  | Aldi, Ekoplaza | 0 | – | – | no: empty |
+  | Coop, Jan Linders, Picnic | not in the file | – | – | no |
+  | Jumbo, SPAR, Poiesz | 15 443, 7 836, 1 729 | many | 19 %, 48 %, 67 % of the shared rows | **yes**, while they keep changing |
+  | Lidl ("via boodschaapje.nl") | 23 725 | many | 14 % | no: a third site's rows, 77 % without a size, 1 176 names with two or more prices |
+
+- **Which shops count**: `checkjebon.shops` in the config. A shop comes back with one word there, once its rows change again.
+- **How old a price is**: `Quote.fetchedAt` of a file quote is the day since which the shop has these prices, not the day of the
+  download. The stored copy keeps per shop a checksum of its links and prices; a shop whose checksum is the same after a new download
+  keeps its day, any other gets the day of the file's last commit (one small request to `checkjebon.datesUrl` on api.github.com after a
+  real download, 60 an hour without a key; no answer: the moment of the download). More than `limits.fileMaxAgeDays` (14) days ago:
+  `PriceTooOld`, so the shop has no price from the file. The 14th day still counts.
 - **Shape**: `[{ n: chainId, c: label, u: productUrlBase, i: logo, d: [{ n: name, l: link, p: euros, s: sizeText }] }]`.
   `n` is the file's chain id, `c` its label (the adapter maps the label to a store through `priceStoreOf`; chains with
   no known store are dropped). `p` is a decimal in euros. A product link is `u + l`. Some chains (aldi, ekoplaza) have
   an empty `d`; the file has no offers/validity, so quotes carry no `Offer`.
 - **Size text** varies per chain: `1 l`, `0,75 l`, `1.5 liter`, `500 g`, `750 gram`, `330ML`, `6 stuks`, `Per 350 g`,
-  `ca 400 g`, `3 x 200 ml`, `per stuk`, `Per kilo`; empty for most Jumbo and Lidl rows (then `sizeNorm` is null).
-- **Adapter** (`providers/checkjebon/`): on download the raw file is reduced to a compact form (only chains `priceStoreOf`
-  knows, only name, cents, size, unit, link) and that is what is stored in the document directory
-  (`prices/checkjebon.json` plus its fetch time in `checkjebon.at`); the raw text is not kept. Refreshed when older than
-  `limits.fileTtlHours` and only on Wi-Fi (`expo-network`, a native module); off Wi-Fi the old file answers with its own
-  date. The word index is built once per process in chunks that yield to the event loop. Search is whole-word,
-  accent-insensitive, every query word must match.
-- **Failure**: no file and no Wi-Fi, a failed download or a malformed file throws `PriceSourceUnavailable`; a malformed
-  download never replaces a good file.
+  `ca 400 g`, `3 x 200 ml`, `per stuk`, `Per kilo`; empty for most Jumbo rows, whose size stands at the end of the name
+  (`productSize` reads both).
+- **Adapter** (`providers/checkjebon/`): on download the raw file is reduced to a compact form (only the shops that count, only
+  name, cents, size, unit, link, with `v: 2`, the `ETag` and each shop's checksum and day) and that is what is stored in the document
+  directory (`prices/checkjebon.json` plus the time it was last asked for in `checkjebon.at`); the raw text is not kept. A copy
+  without `v: 2` counts as none. Asked for again when older than `limits.fileTtlHours` and only on Wi-Fi (`expo-network`, a native
+  module), with `If-None-Match`: a file that has not changed is answered with 304 and nothing is downloaded. Off Wi-Fi the old copy
+  answers with the days its prices have. Reading the file and building the word index give way every 2 000 rows; the one block that
+  cannot is `JSON.parse` of the whole text, logged as `prices.file parsed` (ms, rows). Search is whole-word, accent-insensitive,
+  every query word must match. Matching near words ("brood" in "Volkorenbrood") was measured and left out while the file stands still.
+- **Failure**: no file and no Wi-Fi, a failed download or a malformed file throws `PriceSourceUnavailable`. A download in which none
+  of the shops that count has a readable row (a changed format) counts as malformed and never replaces a good copy; a single shop
+  without a readable row keeps the rows and the day it had. The file failing alone is not "No connection" (`usePriceCheck.ts`),
+  and a shop is named as failed for it only when it is left without a price.
 
 ### Albert Heijn (prices)
 

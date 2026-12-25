@@ -3,7 +3,7 @@ import type { Db } from '@/data/db';
 import { cachedQuotesFor, getList, listItems, purchaseCounts, pruneQuotes, pruneVerdicts, saveQuotes, type ItemRow, type QuoteRow } from '@/data/repos/shopping';
 import { products } from '@/data/schema';
 import { log } from '@/lib/log';
-import { PriceNotLoggedIn, PriceRateLimited, PriceSourceUnavailable, type PriceSource, type Quote } from '@/integrations/prices/types';
+import { PriceNotLoggedIn, PriceRateLimited, PriceSourceUnavailable, PriceTooOld, type PriceSource, type Quote } from '@/integrations/prices/types';
 import { priceStoreIds, priceStoreOf, sourcesFor } from '@/integrations/prices';
 import { itemNorm } from '@/normalise/item';
 import config from '../../../config/prices.json';
@@ -116,6 +116,7 @@ export async function runPriceCheck(db: Db, listId: number, deps: PriceCheckDeps
         const first = !dead.has(source.id); // several in-flight asks can fail together: name it once
         dead.add(source.id);
         if (e instanceof PriceNotLoggedIn || !first) return; // no session is silent, not an error
+        if (e instanceof PriceTooOld) { log.info('prices.source too old', { source: source.id, store, days: e.days }); return; } // so are prices that stopped changing: the shop has none
         log.warn('prices.source failed', { source: source.id, store, reason: reasonOf(e) }); // never a URL, query word, token or body
         result.failed.push({ store, sourceId: source.id }); // unavailable, rate limited, or anything unexpected: named once
       }

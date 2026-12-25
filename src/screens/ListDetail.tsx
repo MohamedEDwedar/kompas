@@ -37,7 +37,7 @@ import { storeLabel } from '@/services/shopping/storeName';
 import { useListDetail, useListSuggestions } from '@/hooks/useListDetail';
 import { useListPrices, usePriceCheck } from '@/hooks/usePriceCheck';
 import { planStops, type ItemPrice } from '@/services/shopping/prices';
-import { priceStoreOf } from '@/integrations/prices';
+import { priceStoreOf, sourcesFor } from '@/integrations/prices';
 import type { PriceSource } from '@/integrations/prices/types';
 import { agreementChip, offerChip, sourceIcons, whenLabel } from '@/services/shopping/priceText';
 import type { ItemView } from '@/services/shopping/detail';
@@ -265,7 +265,10 @@ export function ListDetail({ id, priceSources }: { id: string; priceSources?: Pr
   const period = periodLabel(list, today, lang);
   const diff = paidCents != null && plannedCents != null ? paidCents - plannedCents : 0;
   const from = receipts.length ? tr(`From ${receipts.length} ${receipts.length === 1 ? 'receipt' : 'receipts'}: ${receipts.map((r) => `${r.store} ${rawDayMonth(r.day)}`).join(lang === 'ar' ? '، ' : ', ')}.`, lang) : undefined;
-  const failedStores = phase === 'prices' ? [...new Set((pr.check?.failed ?? []).filter((f) => f.sourceId !== '').map((f) => f.store))] : [];
+  // A shop whose price file failed is named only when it is left without a price: its app answered for the rest.
+  const missed = (pr.check?.failed ?? []).filter((f) => f.sourceId !== '');
+  const priceless = (store: string) => ![...(model?.items.values() ?? [])].some((x) => x.lines.some((l) => l.store === store));
+  const failedStores = phase === 'prices' ? [...new Set(missed.filter((f) => f.kind !== 'file' || priceless(f.store)).map((f) => f.store))] : [];
   const skipped = phase === 'prices' ? pr.check?.skipped ?? 0 : 0;
   const saves = (c: number | null | undefined) => (c != null && c > 0 ? `${tr('saves', lang)} ${formatCents(c, { lang })}` : undefined);
   // The teaser shows the two-store plan: it is the sheet's preselected plan and the figure the prototype's frames give (cheapest per item needs three stops).
@@ -277,12 +280,14 @@ export function ListDetail({ id, priceSources }: { id: string; priceSources?: Pr
   // "7 of 12": items finished at every store (the demo frame's own figure: the priced ones)
   const checked = demo ? (model ? [...model.items.values()].filter((x) => x.best).length : 0) : check.step.done;
   const file: StepItem = { label: tr('Price file (Checkjebon)', lang), status: demo || check.progress.some((p) => p.state !== 'busy') ? 'done' : 'current' };
-  const steps: StepItem[] = phase !== 'checking' ? [] : [...new Set(list.storeKeys.map((k) => priceStoreOf(k) ?? k))].map((k, n): StepItem => {
+  const shops = [...new Set(list.storeKeys.map((k) => priceStoreOf(k) ?? k))];
+  const inFile = shops.some((k) => (priceSources?.filter((s) => s.stores.includes(k)) ?? sourcesFor(k)).some((s) => s.kind === 'file'));
+  const steps: StepItem[] = phase !== 'checking' ? [] : shops.map((k, n): StepItem => {
     const p = check.progress.find((x) => x.store === k);
     // the demo frame: the first stores done, the next one being asked
     const status: StepItem['status'] = demo ? (n < 2 ? 'done' : 'current') : !p ? 'pending' : p.state === 'busy' ? 'current' : p.state === 'ok' ? 'done' : 'failed';
     return { label: storeLabel(k, m.storeNames), status };
-  }).concat(file);
+  }).concat(inFile ? file : []);
 
   const addField = <AddField label={t('add-an-item', lang)} onPress={() => openSheet('add-item', { listId: list.id })} />;
 

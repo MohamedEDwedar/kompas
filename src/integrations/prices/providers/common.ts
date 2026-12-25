@@ -9,8 +9,8 @@ export const words = (text: string): string[] =>
   [...new Set(text.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().split(/[^a-z0-9]+/).filter(Boolean))];
 
 const UNITS: Record<string, ['kg' | 'l' | 'pc', number]> = {
-  g: ['kg', 0.001], gr: ['kg', 0.001], gram: ['kg', 0.001], kg: ['kg', 1], kilo: ['kg', 1], kilogram: ['kg', 1],
-  ml: ['l', 0.001], milliliter: ['l', 0.001], cl: ['l', 0.01], l: ['l', 1], liter: ['l', 1],
+  g: ['kg', 0.001], gr: ['kg', 0.001], grm: ['kg', 0.001], gram: ['kg', 0.001], kg: ['kg', 1], kilo: ['kg', 1], kilogram: ['kg', 1],
+  ml: ['l', 0.001], milliliter: ['l', 0.001], mililiters: ['l', 0.001], cl: ['l', 0.01], centiliter: ['l', 0.01], l: ['l', 1], liter: ['l', 1], liters: ['l', 1],
   st: ['pc', 1], stuk: ['pc', 1], stuks: ['pc', 1],
 };
 /** "500 g" -> 0.5 kg, "1,5 l", "12 x 0,33 l", "ca. 1006 g", "per stuk", "Per kilo"; anything else (Tros, "24 wasbeurten"): no size. */

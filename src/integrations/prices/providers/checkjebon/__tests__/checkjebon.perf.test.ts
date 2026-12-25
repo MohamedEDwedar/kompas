@@ -10,16 +10,21 @@ jest.mock('expo-network', () => ({ getNetworkStateAsync: jest.fn(), NetworkState
 
 const RAW = fs.readFileSync(path.join(__dirname, '..', '..', '..', '..', '..', '..', 'tests', 'fixtures', 'prices', 'checkjebon', 'supermarkets.slice.json'), 'utf8');
 const NOW = new Date('2026-10-04T20:00:00Z');
+const SHOPS = ['ah', 'dirk', 'jumbo', 'lidl', 'plus']; // the shops of the slice, whichever of them count in the app
+/** The slice `times` over, in the form it is stored in. */
+const stored = async (times: number) => {
+  const raw = JSON.stringify((JSON.parse(RAW) as { d: unknown[] }[]).map((c) => ({ ...c, d: Array.from({ length: times }, () => c.d).flat() })));
+  return JSON.stringify({ v: 2, etag: null, chains: (await parse.compactOf(raw, SHOPS)).map((c) => ({ ...c, changedAt: '2026-10-04T05:00:00.000Z' })) });
+};
 function fakes(o: { file: string; fetchedAt: string }) {
   const stored = { text: o.file, fetchedAt: o.fetchedAt };
   return { fs: { read: async () => stored, write: jest.fn(async () => undefined), touch: jest.fn(async () => undefined) }, network: async () => ({ wifi: true }), fetch: jest.fn() as unknown as typeof fetch };
 }
-const src = (f: ReturnType<typeof fakes>) => createCheckjebonSource({ fs: f.fs, network: f.network });
+const src = (f: ReturnType<typeof fakes>) => createCheckjebonSource({ fs: f.fs, network: f.network, shops: SHOPS });
 const deps = (f: ReturnType<typeof fakes>) => ({ fetch: f.fetch, now: NOW });
 
 test('a search over the slice replicated 100 times stays under 5 ms', async () => {
-  const chains = JSON.parse(RAW) as { d: unknown[] }[];
-  const big = parse.toCompact(JSON.stringify(chains.map((c) => ({ ...c, d: Array.from({ length: 100 }, () => c.d).flat() }))));
+  const big = await stored(100);
   const f = fakes({ file: big, fetchedAt: '2026-10-04T05:00:00Z' });
   const s = src(f);
   await s.search({ text: 'melk' }, 'ah', deps(f)); // loads and parses
@@ -33,8 +38,7 @@ test('a search over the slice replicated 100 times stays under 5 ms', async () =
 // Moved here from checkjebon.test.ts: it builds and indexes the ~70k rows of the live file, a second or more of CPU that
 // timed out (5 s) when 30 workers ran beside it. Alone, in the serial perf run, it is only a logged figure.
 test('first search from the compact file (timing, logged)', async () => {
-  const chains = JSON.parse(RAW) as { d: unknown[] }[];
-  const big = parse.toCompact(JSON.stringify(chains.map((c) => ({ ...c, d: Array.from({ length: 700 }, () => c.d).flat() })))); // ~70k rows, as live
+  const big = await stored(700); // over 100k rows: more than the shops that count have
   const f = fakes({ file: big, fetchedAt: '2026-10-04T05:00:00Z' });
   const t = performance.now();
   await src(f).search({ text: 'melk' }, 'ah', deps(f));
