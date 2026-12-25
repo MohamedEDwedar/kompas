@@ -1,4 +1,5 @@
 import { makeTestDb } from '@/data/__tests__/testDb';
+import { applyMigration } from '@/data/__tests__/migrateTo';
 import { buildPerfSeed, clonePerfDb, NOW, type PerfSeed } from '@/data/__tests__/perfSeed';
 import { setTaskConfig } from '@/integrations/model';
 import { hrMs, loadFactor, timeBest } from '@/test-utils/perfClock';
@@ -83,3 +84,12 @@ test('a first run with much to do gives the screen its turn: never more than 60 
   say('first run', { ms: Math.round(total), longest: Math.round(longest) });
   expect(longest).toBeLessThan(60 * loadFactor());
 }, 120_000);
+test('the update on 20 000 transactions: the column, the table and their indexes in under 100 ms, before the first screen', () => {
+  const { raw } = clonePerfDb(seed.raw);
+  raw.exec('drop index transactions_text_source_idx; alter table transactions drop column text_source; drop table text_translations;');
+  const t0 = hrMs();
+  applyMigration(raw, 47);
+  const ms = hrMs() - t0;
+  say('migration 0047', { transactions: (raw.prepare('select count(*) n from transactions').get() as { n: number }).n, ms: Math.round(ms) });
+  expect(ms).toBeLessThan(100 * loadFactor());
+});
