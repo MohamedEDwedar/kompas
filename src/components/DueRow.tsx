@@ -5,10 +5,10 @@ import { LtrText } from './primitives/LtrText';
 import { DataText } from './primitives/DataText';
 import { Press } from './primitives/Pressable';
 import { Chip } from './Chip';
+import { textEnd } from './Table';
 import { ListSeparatorContext } from './List';
 import { useTheme } from '@/lib/theme';
 import { useSession } from '@/state/session';
-import { textEnd } from '@/lib/bidi';
 import { t } from '@/i18n';
 
 // prototype DueRow (`.row.two`, no tile and no chevron): Plan → Due, and Today's Coming up, whose rows have only the amount at the end.

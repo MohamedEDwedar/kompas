@@ -7,8 +7,9 @@ import { RowChevron } from './Icon';
 import type { IconName } from './icons.gen';
 import { Tile } from './Tile';
 import { Chip } from './Chip';
+import { textEnd } from './Table';
 import { useTheme, statusColor } from '@/lib/theme';
-import { firstStrongDir, textEnd } from '@/lib/bidi';
+import { firstStrongDir } from '@/lib/bidi';
 import { useSession } from '@/state/session';
 
 export function ListRow({ title, titleLtr, titleColor, sub, subLtr, tile, value, valueTone = 'default', valueLtr, chevron, wrap, onPress, right, action, chip, chips, two, after, autoDir, subNode }: {
