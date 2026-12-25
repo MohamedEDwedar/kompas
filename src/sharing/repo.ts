@@ -25,7 +25,7 @@ export async function createHouseholdRow(db: Db, h: { name: string; myMemberId: 
   return (await getHousehold(db))!;
 }
 
-export const addMember = (db: Db, m: Omit<MemberRow, 'lastSeenAt' | 'removedAt' | 'splitIncomeCents'> & { splitIncomeCents?: number | null }): Promise<unknown> =>
+export const addMember = (db: Db, m: Omit<MemberRow, 'lastSeenAt' | 'removedAt' | 'splitIncomeCents' | 'jointJson'> & { splitIncomeCents?: number | null }): Promise<unknown> =>
   db.insert(shareMembers).values(m).onConflictDoUpdate({ target: shareMembers.id, set: { name: m.name, color: m.color, publicKey: m.publicKey, removedAt: null } });
 
 /** Removal is a mark, not a delete: the member's old records still name an author. */

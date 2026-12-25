@@ -17,6 +17,8 @@ export const accounts = sqliteTable('accounts', {
   createdAt: text('created_at').notNull(),
   // Phase 5: the bank connection that feeds this account (null: CAMT-only, or the connection was removed).
   connectionId: integer('connection_id').references((): AnySQLiteColumn => bankConnections.id),
+  // C8: the day the owner marked it as an account of the two partners together; null: an account of their own. What is paid from it is nobody's debt (repos/joint.ts).
+  jointSince: text('joint_since'),
 });
 
 export const categories = sqliteTable('categories', {
@@ -193,6 +195,7 @@ export const incomeSources = sqliteTable('income_sources', {
   // nullable override; a source without one falls back to the general split-on-"·" initials rule
   // (task-5-fix1.md ruling R4).
   initials: text('initials'),
+  onJoint: integer('on_joint').notNull().default(0), // C8: it comes in on a joint account
 });
 
 export const commitments = sqliteTable('commitments', {
@@ -234,6 +237,7 @@ export const commitments = sqliteTable('commitments', {
   reserveCents: integer('reserve_cents'),
   // The day from which that is set aside: when the cost came into the plan, or the day of the update to C6. Null: also before it (a converted provision), or nothing is.
   reserveSince: text('reserve_since'),
+  onJoint: integer('on_joint').notNull().default(0), // C8: a joint account pays it, so it is no cost of the owner alone
 }, (t) => [index('commitments_end_date_idx').on(t.endDate).where(sql`end_date is not null`)]);
 
 export const provisions = sqliteTable('provisions', {
@@ -803,6 +807,7 @@ export const shareMembers = sqliteTable('share_members', {
   lastSeenAt: text('last_seen_at'),
   removedAt: text('removed_at'),
   splitIncomeCents: integer('split_income_cents'),      // the member's shared income for splitting; null = not shared
+  jointJson: text('joint_json'),                        // C8: what tells the other phones that they have the same joint account, never its number; null: none
 });
 
 export const shareLinks = sqliteTable('share_links', {
