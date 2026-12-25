@@ -38,7 +38,7 @@ export type Outgoing =
  * Why nothing went, or why the request failed. `bad-reply`: Google refused the request. `silent`: the owner's model did not
  * answer in time, and is left alone for the rest of the day.
  */
-export type Stop = 'as-received' | 'no-key' | 'quota' | 'silent' | TranslateErrorCode;
+export type Stop = 'as-received' | 'no-key' | 'names' | 'quota' | 'silent' | TranslateErrorCode;
 export interface Sent<T> {
   stop: Stop | null;
   /** One per text, in order; null when it was withheld or has no answer. */
@@ -67,7 +67,7 @@ export async function send(db: Db, to: Receiver, texts: readonly (Outgoing & { m
   const key = await usableKey(db);
   if (!key) return stopped('no-key');
 
-  const names = await privateNames(db);
+  const names = (await privateNames(db)) ?? [];
   const withheld = texts.flatMap((t, i) => (mayGo(to, t, names) ? [] : [i]));
   if (withheld.length) log.warn('translate.withheld', { to, count: withheld.length });
   const go = texts.flatMap((t, i) => (withheld.includes(i) ? [] : [{ ...t, i }]));

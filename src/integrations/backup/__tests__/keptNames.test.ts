@@ -3,7 +3,7 @@ import { eq } from 'drizzle-orm';
 import { makeTestDb } from '@/data/__tests__/testDb';
 import { privateNames } from '@/data/repos/privateNames';
 import { setSetting } from '@/data/repos/settings';
-import { shareMembers } from '@/data/schema';
+import { settings, shareMembers } from '@/data/schema';
 import { prepare } from '@/integrations/translate';
 import { applyMemberFields, renameMe } from '@/sharing/members';
 import { addMember, clearHousehold, createHouseholdRow, getHousehold } from '@/sharing/repo';
@@ -59,7 +59,7 @@ test('renaming, restoring and leaving keep every name', async () => {
   await applyMemberFields(db, C, { name: 'Fatima' }, NOW);
   await addMember(db, member(C, 'Fatoum'));
   const renamed = ['Emir', 'Emre', 'Fatima', 'Fatma', 'Fatoum', 'Karin Bloemen', 'Noor', 'Noor de Wit'];
-  expect((await privateNames(db)).sort()).toEqual(renamed);
+  expect((await privateNames(db))!.sort()).toEqual(renamed);
 
   // a backup of now, put back when more names are known
   const backup = await exportBackup(db, { includeImages: false, now: NOW });
@@ -69,7 +69,7 @@ test('renaming, restoring and leaving keep every name', async () => {
   expect(await getHousehold(db)).toBeNull();
   expect(await db.select().from(shareMembers)).toEqual([]);
   const all = [...renamed, 'Yusuf', 'Zofia'].sort();
-  expect((await privateNames(db)).sort()).toEqual(all);
+  expect((await privateNames(db))!.sort()).toEqual(all);
 
   // a new household, and leaving it
   await createHouseholdRow(db, { name: 'Home', myMemberId: 'me', now: NOW });
@@ -77,7 +77,22 @@ test('renaming, restoring and leaving keep every name', async () => {
   await addMember(db, member('e', 'Lina'));
   await db.update(shareMembers).set({ removedAt: 't' }).where(eq(shareMembers.id, 'e'));
   await clearHousehold(db);
-  expect((await privateNames(db)).sort()).toEqual([...all, 'Lina'].sort());
+  expect((await privateNames(db))!.sort()).toEqual([...all, 'Lina'].sort());
 
-  expect(prepare('order_line', 'mok lina', await privateNames(db)).sendable).toBe(false);
+  expect(prepare('order_line', 'mok lina', (await privateNames(db))!).sendable).toBe(false);
+
+  // S-32: a list nobody can read stops none of these. It stays as it is, so nothing is sent until there is a whole one again.
+  const damaged = '["Noor","Emr';
+  await db.update(settings).set({ value: damaged }).where(eq(settings.key, 'translate.names'));
+  await createHouseholdRow(db, { name: 'Home', myMemberId: 'me', now: NOW });
+  await addMember(db, member('me', 'Noor'));
+  await renameMe(db, 'Noor B', NOW);
+  await clearHousehold(db);
+  expect((await db.select().from(settings).where(eq(settings.key, 'translate.names'))).map((r) => r.value)).toEqual([damaged]);
+  expect(await privateNames(db)).toBeNull();
+  // The list of a backup is a whole one; who is in the household of this phone is added to it.
+  await createHouseholdRow(db, { name: 'Home', myMemberId: 'me', now: NOW });
+  await addMember(db, member('h', 'Zehra'));
+  await restoreBackup(db, backup.uri, 'pw');
+  expect((await privateNames(db))!.sort()).toEqual([...renamed, 'Zehra'].sort());
 });

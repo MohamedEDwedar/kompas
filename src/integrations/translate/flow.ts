@@ -33,22 +33,29 @@ interface Item {
  */
 export type FlowItem = (Item & { kind: 'tx_text'; person: boolean }) | (Item & { kind: Exclude<TextKind, 'tx_text'> });
 
-export interface StoredRow { id: number; kind: TextKind; source: string; text: string; origin: Origin; checked: Checked }
-export interface NewRow { kind: TextKind; source: string; sourceLang: string | null; lang: Target; text: string; origin: Exclude<Origin, 'user'>; checked: Checked }
+/**
+ * `leftBy`: with `left` the model that could not answer, as gate.ts `modelInUse` names it (version of the prompt, provider and
+ * model); otherwise null. Another one gets the text again.
+ */
+export interface StoredRow { id: number; kind: TextKind; source: string; text: string; origin: Origin; checked: Checked; leftBy: string | null }
+export interface NewRow { kind: TextKind; source: string; sourceLang: string | null; lang: Target; text: string; origin: Exclude<Origin, 'user'>; checked: Checked; leftBy: string | null }
 /** Where the translations are kept: one row per kind, masked text and language. The flow knows no table. */
 export interface Store {
   /** The rows of these masked texts, by text. */
-  get(kind: TextKind, sources: string[], lang: Target): Promise<ReadonlyMap<string, Pick<StoredRow, 'id' | 'text' | 'origin' | 'checked'>>>;
-  /** Adds the new ones; a row that is there stays as it is, the owner's edit above all. How many were added. */
+  get(kind: TextKind, sources: string[], lang: Target): Promise<ReadonlyMap<string, Pick<StoredRow, 'id' | 'text' | 'origin' | 'checked' | 'leftBy'>>>;
+  /**
+   * Adds the new ones. A row that is there stays as it is, the owner's edit above all, but for one without a translation that
+   * a model left (`none` and `left`): that one is replaced. How many were added or replaced.
+   */
   add(rows: NewRow[], now: Date): Promise<number>;
-  /** Machine translations that are doubted (`flagged`), the oldest first. */
-  flagged(lang: Target, limit: number): Promise<Pick<StoredRow, 'id' | 'kind' | 'source' | 'text'>[]>;
+  /** Machine translations to offer to `model`, the oldest first: the doubted ones (`flagged`), and what another model `left`. */
+  flagged(lang: Target, limit: number, model: string): Promise<Pick<StoredRow, 'id' | 'kind' | 'source' | 'text'>[]>;
   /** The model's text for such a row; never over an edit of the owner. */
   improve(id: number, text: string, now: Date): Promise<void>;
-  /** These are not doubted any more: `flagged` becomes `ok`. */
+  /** These are not doubted any more: `flagged` and `left` become `ok`. */
   settle(ids: number[], now: Date): Promise<void>;
-  /** The model cannot answer for these: `flagged` becomes `left`, and a later version of its prompt may ask again. */
-  leave(ids: number[], now: Date): Promise<void>;
+  /** `model` cannot answer for these: `flagged` and `left` become `left`, by this model. */
+  leave(ids: number[], model: string, now: Date): Promise<void>;
 }
 
 /** Why a run ended before its last text: the gate's reasons, no model for a text only the model may get, or the time was up. */
@@ -112,7 +119,7 @@ async function run(db: Db, items: readonly FlowItem[], o: FlowOpts): Promise<Flo
   const until = endOf(o);
   const late = () => Date.now() >= until;
   const sending: SendOpts = { target: o.target, now: o.now, fetchImpl: o.fetchImpl };
-  const names = await privateNames(db);
+  const names = (await privateNames(db)) ?? [];
   /** Per item its masked text, or null when it needs no translation or has nothing that may be sent. */
   const texts = items.map((item): Outgoing | null => {
     if (!needsSending(item.kind, item.raw, o.target)) return null;
@@ -124,7 +131,7 @@ async function run(db: Db, items: readonly FlowItem[], o: FlowOpts): Promise<Flo
   const key = (t: { kind: TextKind; source: string }) => keyOf(t.kind, t.source);
 
   /** What is stored for the texts of this run. */
-  const rows = new Map<string, Pick<StoredRow, 'id' | 'text' | 'origin' | 'checked'>>();
+  const rows = new Map<string, Pick<StoredRow, 'id' | 'text' | 'origin' | 'checked' | 'leftBy'>>();
   const read = async (list: readonly { kind: TextKind; source: string }[]) => {
     for (const kind of new Set(list.map((t) => t.kind))) {
       const sources = [...new Set(list.filter((t) => t.kind === kind).map((t) => t.source))];
@@ -137,7 +144,7 @@ async function run(db: Db, items: readonly FlowItem[], o: FlowOpts): Promise<Flo
     stored += await o.store.add(fresh, o.now);
     await read(fresh);
   };
-  const row = (t: Outgoing, sourceLang: string | null, text: string, origin: NewRow['origin'], checked: Checked): NewRow => ({ kind: t.kind, source: t.source, sourceLang, lang: o.target, text, origin, checked });
+  const row = (t: Outgoing, sourceLang: string | null, text: string, origin: NewRow['origin'], checked: Checked): NewRow => ({ kind: t.kind, source: t.source, sourceLang, lang: o.target, text, origin, checked, leftBy: null });
   const none = (t: Outgoing, sourceLang: string | null = null) => row(t, sourceLang, t.source, 'none', 'ok');
 
   // ─── The owner's model alone ───
@@ -248,7 +255,7 @@ async function improve(db: Db, doubted: readonly Doubted[], store: Store, sendin
     const { stop, answers, failed } = await send(db, 'model', part, sending);
     if (stop || failed === 'no-answer') break;
     if (failed) {
-      if (half || part.length === 1) await store.leave(ids(part), sending.now);
+      if (half || part.length === 1) await store.leave(ids(part), '', sending.now);
       else if (split) break;
       else { split = true; queue.unshift(...halvesOf(part).map((p) => ({ part: p, half: true }))); }
       continue;
@@ -270,7 +277,7 @@ export const repolishFlagged = (db: Db, o: Omit<FlowOpts, 'maxBatches'>): Promis
   const until = endOf(o);
   if (!(await modelReady(db, 'translate'))) return 0;
   // Who was paid is not kept with a translation. It does not matter here: a row exists only because its text was sent.
-  const doubted = (await o.store.flagged(o.target, REPOLISH)).map((r): Doubted =>
+  const doubted = (await o.store.flagged(o.target, REPOLISH, '')).map((r): Doubted =>
     r.kind === 'tx_text' ? { id: r.id, kind: r.kind, source: r.source, known: [], person: false, listed: true, machine: r.text } : { id: r.id, kind: r.kind, source: r.source, known: [], machine: r.text });
   return improve(db, doubted, o.store, { target: o.target, now: o.now, fetchImpl: o.fetchImpl }, () => Date.now() >= until, true);
 }).catch(withoutTexts);

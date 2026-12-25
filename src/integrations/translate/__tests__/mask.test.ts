@@ -105,6 +105,12 @@ describe('known misses', () => {
     ['order_line', 'mok lisa', 'mok lisa'], // a name in small letters
     ['order_line', 'Lisa mok', 'Lisa mok'], // the first word in front of an ordinary one
     ['order_line', 'Mok Lisa Groen', 'Mok ⟦1⟧ Groen'], // a surname that is a word of a product
+    ['order_line', 'Mok Zak en Emma', 'Mok Zak en ⟦1⟧'], // first names a product line cannot do without: jas, zak, slim, rok
+    ['order_line', 'Slabbetje Jas roze', 'Slabbetje Jas roze'],
+    ['order_line', 'Mok Slim en Rok', 'Mok Slim en Rok'],
+    ['order_line', 'Mok Mei en Juli', 'Mok Mei en Juli'], // and the same words as in a bank text
+    ['order_line', 'Mok Sep en Door', 'Mok Sep en Door'],
+    ['order_line', 'Mok To en Om', 'Mok To en Om'],
     ['order_line', 'Kussen m. jansen', 'Kussen m. jansen'], // an initial that reads like "z. suiker"
     ['order_line', 'كيك أحمد', 'كيك أحمد'], // a name in Arabic script without a title
     ['order_line', 'Kaas 4 voor 5', 'Kaas 4 voor 5'], // a small number nothing labels

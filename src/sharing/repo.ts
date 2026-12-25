@@ -85,7 +85,7 @@ const tokenKeys = config.carriers.filter((c) => c.id !== 'file' && c.id !== 'wif
  */
 export async function clearHousehold(db: Db, knownKeyGens = 0): Promise<void> {
   const gens = Math.min(Math.max((await getHousehold(db))?.keyGen ?? 1, knownKeyGens, 1), MAX_KEY_GENS);
-  await keepNames(db, await privateNames(db));
+  await keepNames(db, (await privateNames(db)) ?? []);
   for (const t of TABLES) await db.run(sql.raw(`delete from ${t}`));
   await db.run(sql`delete from settings where key like 'share.%'`);
   for (const t of SHARED_TABLES) await db.update(t).set({ shareId: null });

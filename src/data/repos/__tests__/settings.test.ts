@@ -21,3 +21,12 @@ test('a malformed invoice setting is logged without the invoice number', async (
   expect(JSON.stringify(error.mock.calls)).not.toContain('778899');
   error.mockRestore();
 });
+test('S-32: a malformed list of names is logged without a letter of it', async () => {
+  const { db } = makeTestDb();
+  const error = jest.spyOn(log, 'error').mockImplementation(() => {});
+  await db.insert(settings).values({ key: 'translate.names', value: 'Noor de Wit', updatedAt: '2026-09-13T12:00:00Z' });
+  expect(await getSetting(db, 'translate.names')).toBeNull();
+  expect(error).toHaveBeenCalled();
+  expect(JSON.stringify(error.mock.calls)).not.toMatch(/noor|wit/i);
+  error.mockRestore();
+});

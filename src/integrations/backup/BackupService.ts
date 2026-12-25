@@ -185,7 +185,7 @@ export function makeBackupService(deps: BackupDeps | (() => BackupDeps)) {
     const names = await privateNames(db); // the backup may be older than a name on this phone, and the translation key is still here
     await d().db.replace(dbFile.bytes);
     await clearHousehold(db, keyGens); // a backup never holds keys: the phone re-joins by QR
-    await keepNames(db, names);
+    await keepNames(db, names ?? []);
     for (const [k, v] of keep) if (v != null) await setSetting(db, k, v);
     await d().photos.writeAll(files.filter((f) => isReceiptPath(f.path)));
     log.info('backup.restore', { files: files.length });

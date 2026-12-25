@@ -17,7 +17,7 @@ async function keptNames(db: Db): Promise<string[]> {
   return list.filter((n): n is string => typeof n === 'string').map((n) => n.trim()).filter(Boolean);
 }
 
-export async function privateNames(db: Db): Promise<string[]> {
+export async function privateNames(db: Db): Promise<string[] | null> {
   return [...new Set([...(await memberNames(db)).filter((n) => n.trim()), ...(await keptNames(db))])];
 }
 

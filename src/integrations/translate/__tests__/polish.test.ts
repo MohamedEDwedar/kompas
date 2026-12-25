@@ -98,3 +98,16 @@ test('the answer may be as long as the texts need', async () => {
   await polish(db, 'ar', [input({ source: 'Huur', machine: null }), input({ id: 2, source: 'neem een pasje mee '.repeat(25).trim(), machine: null })], { fetchImpl: f });
   expect(asked).toEqual([200 + 80 + 474]);
 });
+
+describe('F6: what a model does with the numbers of the rows', () => {
+  const asked = [input({ source: 'Huur', machine: null }), input({ id: 2, source: 'Melk', machine: null })];
+  const answer = async (rows: unknown[]) => { const p = await polish(await withModel(), 'en', asked, { fetchImpl: translateFetch({ model: () => rows as never }) }); return [[...p.texts], p.missing, p.failed]; };
+  test('a number written as text is the number', async () => {
+    expect(await answer([{ id: '1', text: 'Rent' }, { id: ' 2 ', text: 'Milk' }])).toEqual([[[1, 'Rent'], [2, 'Milk']], [], null]);
+  });
+  test('anything else is no number, and a row without a text says nothing about its text', async () => {
+    for (const id of ['', 'one', '1.5', true, null, [1], undefined]) expect(await answer([{ id, text: 'Rent' }])).toEqual([[], [1, 2], null]);
+    expect(await answer([{ id: 1 }, { id: 2, text: '' }])).toEqual([[], [1, 2], null]);
+    expect(await answer([])).toEqual([[], [1, 2], null]);
+  });
+});

@@ -1,6 +1,6 @@
 import { makeTestDb } from '@/data/__tests__/testDb';
 import { setSetting } from '@/data/repos/settings';
-import { llmCalls, shareMembers } from '@/data/schema';
+import { llmCalls, settings, shareMembers } from '@/data/schema';
 import { fakeClassifierFetch, type FakeRequest } from '@/integrations/classifier/testing';
 import { setTaskConfig } from '@/integrations/model';
 import { log } from '@/lib/log';
@@ -11,7 +11,7 @@ jest.mock('@/integrations/llm/secrets', () => ({
   getApiKey: async (id: string) => mockKeys.get(id) ?? null,
   setApiKey: async (id: string, key: string | null) => { if (key) mockKeys.set(id, key); else mockKeys.delete(id); },
 }));
-import { packed, send, type Outgoing } from '../gate';
+import { packed, send, testKey, type Outgoing } from '../gate';
 import { keyRefused, setKeyRefused } from '../keys';
 import { prepare, toWire } from '../mask';
 import { addChars, charsThisMonth } from '../usage';
@@ -200,7 +200,7 @@ describe('S-14: the names that never leave are read here, not left to the caller
   });
   test('a setting that holds no names stops nothing and breaks nothing', async () => {
     const db = await ready();
-    for (const value of [null, { a: 1 }, [1, null, '']]) {
+    for (const value of [null, '', [], [' ']]) {
       await setSetting(db, 'translate.names', value);
       expect((await sendTo(db, 'google', [text('Huur september')], peers().f)).withheld).toEqual([]);
     }
@@ -262,6 +262,39 @@ test('a model that does not answer in time is left alone for the rest of the day
   expect((await send(db, 'classifier', [text('Huur september')], { target: 'en', now: NOW, fetchImpl: p.f })).stop).toBeNull();
   expect(p.calls.model).toEqual([]);
   expect((await send(db, 'model', [text('Huur september')], { target: 'en', now: new Date('2026-10-11T09:00:00Z'), fetchImpl: p.f })).stop).toBeNull();
+});
+test('F7: another model is asked on the day the first one was silent', async () => {
+  const db = await ready();
+  jest.useFakeTimers();
+  try {
+    const p = send(db, 'model', [text('Huur september')], { target: 'en', now: NOW, fetchImpl: (() => new Promise(() => undefined)) as unknown as typeof fetch });
+    await jest.advanceTimersByTimeAsync(30_000);
+    expect((await p).stop).toBe('silent');
+  } finally {
+    jest.useRealTimers();
+  }
+  const ask = async (model: string) => { await setTaskConfig(db, 'default', { providerId: 'deepseek', baseUrl: 'https://x/v1', model }); return (await send(db, 'model', [text('Huur september')], { target: 'en', now: NOW, fetchImpl: peers().f })).stop; };
+  expect([await ask('m'), await ask('m2')]).toEqual(['silent', null]);
+});
+test('F5: a provider that refuses the text gave an answer; any other error is none, and the log holds numbers and codes only', async () => {
+  const db = await ready();
+  const refuse = (status: number) => (async () => ({ ok: false, status, text: async () => 'Content not allowed: Huur september' })) as unknown as typeof fetch;
+  const T: [number, 'unreadable' | 'no-answer'][] = [[400, 'unreadable'], [413, 'unreadable'], [422, 'unreadable'], [401, 'no-answer'], [402, 'no-answer'], [404, 'no-answer'], [429, 'no-answer'], [500, 'no-answer']];
+  log.clear();
+  for (const [status, failed] of T) expect([status, await send(db, 'model', [text('Huur september')], { target: 'en', now: NOW, fetchImpl: refuse(status) })]).toEqual([status, { stop: null, withheld: [], answers: [null], failed }]);
+  expect(JSON.stringify(log.entries())).not.toMatch(/huur|allowed/i);
+});
+test.each(RECEIVERS)('S-32, to %s: nothing is sent while the list of names cannot be read; the test of the key sends no text and still works', async (to) => {
+  const db = await ready();
+  const p = peers();
+  for (const value of ['["Noor de Wit","Emr', '{"a":"Noor"}', '[1,"Noor"]', '7']) {
+    await db.insert(settings).values({ key: 'translate.names', value, updatedAt: 't' }).onConflictDoUpdate({ target: settings.key, set: { value } });
+    expect(await sendTo(db, to, [text('Huur september')], p.f)).toEqual({ stop: 'names', withheld: [], answers: [null] });
+  }
+  expect(p.requests()).toBe(0);
+  expect(await testKey(db, { fetchImpl: p.f, now: NOW })).toBe('ok');
+  await setSetting(db, 'translate.names', ['Noor de Wit']);
+  expect((await sendTo(db, to, [text('Huur september')], p.f)).stop).toBeNull();
 });
 test('packed: the texts as the requests Google and the model accept', () => {
   const texts = Array.from({ length: 130 }, (_v, i) => text(`Huur ${'september '.repeat(i < 100 ? 1 : 20).trim()}`));
