@@ -299,3 +299,11 @@ describe('pull to refresh (Phase 5)', () => {
     expect(r.getByTestId('tab-scroll').props.refreshControl).toBeUndefined();
   });
 });
+
+// In Arabic on a phone the running text broke between a shop and its amount, and the amount then stood beside the next shop.
+test.each([['en', 'Klarna · Zalando\u00a0€103 · bol.com Plaza\u00a0€309'], ['nl', 'Klarna · Zalando\u00a0€\u00a0103 · bol.com Plaza\u00a0€\u00a0309']] as const)('Outstanding in %s breaks between two shops, never between a shop and its amount', async (lang, text) => {
+  useSession.setState({ state: null, lang });
+  mockUseToday.mockReturnValue({ data: baseModel({ liabilityParts: [{ name: 'Zalando', cents: 10300 }, { name: 'bol.com Plaza', cents: 30900 }] }) });
+  const { getByText } = await render(withQueryClient(<Today />));
+  expect(getByText(text, { normalizer: (x) => x })).toBeTruthy();
+});
