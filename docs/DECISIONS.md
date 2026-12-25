@@ -19,7 +19,7 @@ Questions 1–14 are `kompas-phone-spec.md` §20; 15–19 were raised by the imp
 | 9 | Contracts to seed | **None seeded**; entered in Plan → Contracten. The health-insurance switch window is always shown. | Phase 6a |
 | 10 | Jumbo usage | **Both online and in store.** Phase 9 builds the online-orders client; in-store receipts use the photo path. | Phase 9 (F14 kept) |
 | 11 | Payday notification tap | **Opens the ABN AMRO app** (`abnamro://`, Play Store fallback) from the notification action and the Today banner. | Phase 6b |
-| 12 | Other banks | **ABN AMRO only now**, others later through the generic multi-bank flow. No Enable Banking application exists yet: the owner registers a Restricted Production application at the start of Phase 5 (owner action, ~1 day). No joint accounts. | Phase 5 |
+| 12 | Other banks | **ABN AMRO only now**, others later through the generic multi-bank flow. No Enable Banking application exists yet: the owner registers a Restricted Production application at the start of Phase 5 (owner action, ~1 day). No joint accounts (superseded 25 Dec 2026, see "a joint account"). | Phase 5 |
 | 13 | Mail | **Both Gmail and Outlook/Microsoft 365**, read-only, Gmail first. No senders blocked up front. The owner creates the Google OAuth client (consent screen in production) and the Azure app registration at the start of Phase 6c. | Phase 6c |
 | 14 | Other stores | **bol.com and Amazon** through the mail integration (default proposed senders); **Plus and Aldi** through the photo path only. | Phase 6c (sender defaults), Phase 7 (no extra clients) |
 | 15 | Hero per-day rule | **Safe-to-spend ÷ days left, floored to whole euros** (phone spec §11.2). The prototype's "€ 23 per dag" is corrected to "€ 37 per dag" in Stage 0; references regenerated. No `heroPerDayEuros` shortcut. | Stage 0 Task 8 and Task 14, D1 Task 6, Phase 3 |
@@ -1249,3 +1249,13 @@ Replaces "a shared purchase the owner paid stays fully in the owner's spending" 
 - **A member's payment that is in the plan as income is not counted on** until the owner has said what it is: too low rather than too high.
 - **Mine and Shared**: a correction is in the scope that lists its payment, so the two add up to All.
 - **A wish another member marked as bought** is theirs to pay and no spending here.
+
+## 25 Dec 2026: Clarity C8, a joint account
+
+Replaces "no joint accounts" (decision 12). The main case: two partners with accounts and salaries of their own, who each put an amount for shared costs on one account together. The first part is built: the mark, and no debts. No page can mark an account yet, and Left to spend, the forecast of the account and private payments follow.
+
+- **What is paid from a joint account is nobody's debt.** It has no Shared switch, nor has a fixed cost that the account pays, nor the cost by which one of the two puts money on it: the other would owe half of what both put in.
+- **What goes onto it settles nothing between members**, and is no "payment from Sara" in the plan. It is never offered, recorded or linked as a settle-up; nor is a payment from it.
+- **The mark is a day** (`accounts.joint_since`). What was shared or settled on the account before that stays in the balance until the owner says "take them back", because it may have been paid since; no figure of this phone is corrected for a row of a joint account either way.
+- **A shared cost that the joint account starts to pay** is shared no longer from that bill on, and the Inbox says so. When an account of the owner's own pays it again, the Inbox asks; what the joint account paid in between is never shared.
+- **It counts in Left to spend by itself only when a salary is seen on it and no regular income on another account.** Not knowing an income yet is no reason: too low rather than too high. One switch goes for all joint accounts, but not for a joint savings account.

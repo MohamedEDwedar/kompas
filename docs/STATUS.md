@@ -135,6 +135,10 @@ Shared fixed costs and purchases with split modes (equal, by income, custom), yo
 - Two phones on one Wi-Fi with a new dev build (zeroconf and tcp-socket; Android permissions `ACCESS_WIFI_STATE`, `CHANGE_WIFI_MULTICAST_STATE`, `NEARBY_WIFI_DEVICES`): edit on one, run Sync now nearby, watch the other converge, check a third phone sees nothing; then set `wifi.enabled` to true in `config/sharing.json` (the row stays hidden until then).
 - A local Android build needs `KOMPAS_NDK_PATH` set to a space-free copy of NDK 27.1.12297006 (`patches/react-native-zeroconf+0.17.3.patch`).
 - Two members sharing a fixed cost and a purchase, a settle-up on the creditor's phone, and a bank credit proposal on real data.
+- **A joint account (C8), first part built, no page yet:** an account can be marked (`repos/joint.ts`), and nothing paid from it or put on it makes or settles a debt. Before a page may offer the mark:
+  - Left to spend still counts the payments from it, and the pages still list them under Mine.
+  - One firm that is paid from both kinds of account is one fixed cost, and one income is one source: the newest payment decides which account it is of.
+  - Another phone does not know that the account is marked here; it can still share a payment from it.
 - Known and not built (C8, review of 25 Dec 2026):
   - "Reset everything" in a household ends no shared cost: the partner goes on paying a share. It has to go through Leave household first (with its text in C8's Tasks 10 and 12).
   - A shared cost whose fixed cost an earlier version deleted with "Reset plan" stays shared. No repair: nobody shares yet.
