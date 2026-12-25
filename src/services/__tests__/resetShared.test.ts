@@ -104,28 +104,42 @@ describe('"Reset transactions" and the rows a purchase and a settle-up stand for
     expect(await saraOwes(t.db)).toBe(0); // no second debt, no second settle-up
   });
 
-  test('two payments that look the same: neither is taken, also not when the owner shares one of them again', async () => {
+  test('two payments that look the same, one of them shared: the first of the two has the split again, the other is not shared', async () => {
     const t = await household();
     await t.sync([SHOP, SHOP], []);
     const purchase = await share(t.db, (await ids(t.db, -10000))[0]);
     await resetArea(t.db, 'transactions');
     await t.sync([SHOP, SHOP], []);
     const [one, two] = await ids(t.db, -10000);
-    expect(await rowOf(t.db, purchase)).toBeNull();
-    await share(t.db, one);
-    await t.sync([{ day: '2026-11-12', cents: -700, name: 'Elders' }], []);
-    expect(await rowOf(t.db, purchase)).toBeNull();
+    expect(await rowOf(t.db, purchase)).toBe(one);
+    expect((await loadTxSplit(t.db, one))!.split).not.toBeNull();
     expect((await loadTxSplit(t.db, two))!.split).toBeNull();
+    expect(await saraOwes(t.db)).toBe(5000); // and nobody is led to share it a second time
   });
 
-  test('two shared purchases and one row that fits both: neither takes it', async () => {
+  test('two shared purchases and one row that fits both: the first takes it, the second the row that comes later', async () => {
     const t = await household();
     await t.sync([SHOP, SHOP], []);
-    const both = [];
+    const both: number[] = [];
     for (const id of await ids(t.db, -10000)) both.push(await share(t.db, id));
     await resetArea(t.db, 'transactions');
     await t.sync([SHOP], []);
-    for (const p of both) expect(await rowOf(t.db, p)).toBeNull();
+    const [one] = await ids(t.db, -10000);
+    expect([await rowOf(t.db, both[0]), await rowOf(t.db, both[1])]).toEqual([one, null]);
+    await t.sync([SHOP], []);
+    expect([await rowOf(t.db, both[0]), await rowOf(t.db, both[1])]).toEqual(await ids(t.db, -10000));
+  });
+
+  test('a row that another shared purchase holds is not taken: the equal one beside it is', async () => {
+    const t = await household();
+    await t.sync([SHOP], []);
+    const cut = await share(t.db, (await ids(t.db, -10000))[0]);
+    await resetArea(t.db, 'transactions');
+    await t.bankRows([{ ...SHOP, named: true }, { ...SHOP, named: true }]);
+    const [one, two] = await ids(t.db, -10000);
+    const again = await share(t.db, one); // shared before the import was worked through
+    await t.sync([], []);
+    expect([await rowOf(t.db, again), await rowOf(t.db, cut)]).toEqual([one, two]);
   });
 
   test.each<[string, TestRow]>([
