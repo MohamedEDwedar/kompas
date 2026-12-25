@@ -1,13 +1,14 @@
 import { CATEGORY_KEY } from '@/lib/categoryKeys';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { and, eq, isNull } from 'drizzle-orm';
+import { eq, isNull } from 'drizzle-orm';
 import { getDb, type Db } from '@/data/db';
-import { purchases, shareMembers, shareSplits, transactions } from '@/data/schema';
+import { purchases, shareMembers, transactions } from '@/data/schema';
 import { payeeLabel } from '@/sharing/adapters/split';
 import type { SplitPurchase } from '@/components/sheets/ShareSplit';
 import { getHousehold, randomHex } from '@/sharing/repo';
 import { ratioOf } from '@/sharing/yourShare';
-import { recordSettlement } from '@/data/repos/split';
+import { getPurchaseByTransaction } from '@/data/repos/purchases';
+import { loadPurchaseSplit, recordSettlement } from '@/data/repos/split';
 import { getClock } from '@/lib/clock';
 import { amsterdamDay } from '@/lib/dates';
 import { useSession } from '@/state/session';
@@ -98,27 +99,26 @@ const dayOf = (v: string): string => (v.length > 10 ? amsterdamDay(new Date(v)) 
 export async function loadTxSplit(db: Db, transactionId: number): Promise<TxSplit | null> {
   const t = (await db.select({ day: transactions.bookingDate, cents: transactions.amountCents, name: transactions.displayName, key: transactions.merchantKey }).from(transactions).where(eq(transactions.id, transactionId)))[0];
   if (!t || t.cents >= 0) return null;
-  const p = (await db.select().from(purchases).where(and(eq(purchases.origin, 'own'), eq(purchases.transactionId, transactionId))).limit(1))[0];
+  const anchor = await getPurchaseByTransaction(db, transactionId); // its own, or that of the receipt it is linked to: one payment, one split
+  const p = anchor && (await db.select().from(purchases).where(eq(purchases.id, anchor.id)))[0];
   if (p?.private === 1) return null;
   const h = await getHousehold(db);
   if (!h) return null;
   const members = await db.select().from(shareMembers).where(isNull(shareMembers.removedAt)).orderBy(shareMembers.joinedAt);
   if (members.length < 2) return null;
-  const row = p ? (await db.select().from(shareSplits).where(and(eq(shareSplits.kind, 'purchase'), eq(shareSplits.attachedId, p.id))).limit(1))[0] : undefined;
-  const shares = row?.sharesJson ? (JSON.parse(row.sharesJson) as Record<string, number>) : null;
-  const percents = row?.percentsJson ? (JSON.parse(row.percentsJson) as Record<string, number>) : undefined;
+  const s = p ? await loadPurchaseSplit(db, p.id) : null;
+  const shared = s && s.othersCents > 0 ? s : null; // one that was shared and is no longer is offered like any other
   const purchase: SplitPurchase = {
-    attachedId: p?.id ?? 0, label: payeeLabel(p?.merchant ?? t.name, t.key), amountCents: p?.totalCents ?? -t.cents, day: dayOf(p?.purchasedAt ?? t.day),
-    purchaseShareId: row?.purchaseShareId ?? p?.shareId ?? randomHex(16), ...(p ? {} : { transactionId }), ...(row && { current: { mode: row.mode, percents } }),
+    attachedId: p?.id ?? 0, label: payeeLabel(p?.merchant ?? t.name, t.key), amountCents: s?.amountCents ?? p?.totalCents ?? -t.cents, day: dayOf(p?.purchasedAt ?? t.day),
+    purchaseShareId: s?.base.purchaseShareId ?? p?.shareId ?? randomHex(16), ...(p ? {} : { transactionId }), ...(shared && { current: { mode: shared.mode, percents: shared.percents ?? undefined } }),
   };
-  if (!row || !shares) return { purchase, split: null };
+  if (!shared) return { purchase, split: null };
   const order = [h.myMemberId, ...members.map((m) => m.id).filter((id) => id !== h.myMemberId)];
-  const total = row.amountCents;
   return {
     purchase,
     split: {
-      ratio: ratioOf(shares, order, total), yourShareCents: shares[h.myMemberId] ?? 0,
-      owes: members.filter((m) => m.id !== h.myMemberId).map((m) => ({ name: m.name, cents: shares[m.id] ?? 0 })),
+      ratio: ratioOf(shared.shares, order, shared.amountCents), yourShareCents: shared.shares[h.myMemberId] ?? 0,
+      owes: members.filter((m) => m.id !== h.myMemberId).map((m) => ({ name: m.name, cents: shared.shares[m.id] ?? 0 })),
     },
   };
 }
