@@ -330,6 +330,13 @@
       "when": 1798228832815,
       "tag": "0046_c8_counted_on",
       "breakpoints": true
+    },
+    {
+      "idx": 47,
+      "version": "6",
+      "when": 1798232479668,
+      "tag": "0047_c8_joint_account",
+      "breakpoints": true
     }
   ]
 }

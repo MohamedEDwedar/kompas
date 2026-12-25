@@ -48,6 +48,7 @@ import m0043 from './0043_receipt_owner_edit.sql';
 import m0044 from './0044_task_booking_ref.sql';
 import m0045 from './0045_clarity_c6_reserve.sql';
 import m0046 from './0046_c8_counted_on.sql';
+import m0047 from './0047_c8_joint_account.sql';
 
   export default {
     journal,
@@ -98,7 +99,8 @@ m0042,
 m0043,
 m0044,
 m0045,
-m0046
+m0046,
+m0047
     }
   }
   
