@@ -1,5 +1,5 @@
 import { addDays, daysBetween } from '@/lib/dateMath';
-import { dueDate } from './budget';
+import { dueDates, ownDueDates } from './budget';
 import type { Cycle } from './cycle';
 
 // Clarity C1, decision 7: what is owed, derived from the purchases and the payments, and the instalments that fall due in a cycle. Pure.
@@ -148,8 +148,8 @@ export function instalmentsDue(ls: LiabilityFacts[], cycle: Cycle): DueInstalmen
       continue;
     }
     if (l.instalmentCents == null || l.dueDay == null || (l.balanceKnown && l.balanceCents <= 0)) continue;
-    const date = dueDate({ cadence: 'monthly', dueDay: l.dueDay, dueMonth: null }, cycle); // one of two in a long period, as Left to spend takes a fixed cost (cycleQuantities)
-    if (date) out.push({ liabilityId: l.id, label: l.label, date, amountCents: l.instalmentCents });
+    // Of two in a long period those that Left to spend takes of a fixed cost as well.
+    for (const date of ownDueDates(dueDates({ cadence: 'monthly', dueDay: l.dueDay, dueMonth: null }, cycle), cycle)) out.push({ liabilityId: l.id, label: l.label, date, amountCents: l.instalmentCents });
   }
   return out.sort((a, b) => a.date.localeCompare(b.date) || a.label.localeCompare(b.label));
 }

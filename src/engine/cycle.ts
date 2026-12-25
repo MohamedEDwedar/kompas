@@ -1,8 +1,8 @@
 import { addDays, amsterdamDay, toIso } from '@/lib/dateMath';
 
 // A budget cycle runs from one payday to the day before the next (phone spec §11.1). `source` says whether
-// it follows the payday or, without one, the calendar month.
-export interface Cycle { start: string; end: string; days: number; elapsed: number; left: number; nextPayday: string; source?: 'payday' | 'calendar' }
+// it follows the payday or, without one, the calendar month. `payday`: the payday itself, only when the salary came before it and the cycle starts with the salary.
+export interface Cycle { start: string; end: string; days: number; elapsed: number; left: number; nextPayday: string; source?: 'payday' | 'calendar'; payday?: string }
 
 const DAY = 86_400_000;
 
@@ -51,7 +51,9 @@ export function cycleForDay(payday: number | null, day: string, salaryDates?: st
   // paid in: the salary of 1 November can come on 30 October. The next one may come early too: then this cycle ends the day before it.
   const paydayIn = (n: number) => snap(clampedDate(today.getFullYear(), today.getMonth() + n, payday), salaryDates);
   const k = paydayIn(1) <= today ? 1 : paydayIn(0) <= today ? 0 : -1;
-  return build(paydayIn(k), paydayIn(k + 1), today, 'payday');
+  const cycle = build(paydayIn(k), paydayIn(k + 1), today, 'payday');
+  const nominal = toIso(clampedDate(today.getFullYear(), today.getMonth() + k, payday));
+  return nominal === cycle.start ? cycle : { ...cycle, payday: nominal };
 }
 
 // Transactions' Period chip: the days each choice covers (inclusive ISO); 'all' has none.
