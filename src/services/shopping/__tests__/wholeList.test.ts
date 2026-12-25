@@ -363,6 +363,13 @@ describe('the pack a shop is priced on (S-39)', () => {
     const m = model([[cola('a', 449, 1.98), cola('b', 399, 1.98), cola('b', 99, 0.33)]], { wanted: { 1: { name: 'Cola 6 x 330 ml', unit: null, sizeNorm: null } } });
     expect([best(m), costs(m)]).toEqual(['b', { a: 449, b: 399 }]);
   });
+  test('for an item in kilos a product without a size is as many packs as it takes of the usual one, and that is not known', () => {
+    const crisps = (b: Judged, ...more: Judged[]) => model([[kg('a', 159, 0.2), b, ...more]], { unit: ['kg'], qty: [0.6], usual: 'a', ...usual(0.2) });
+    // three bags: 4,77 at a, 4,47 at b, where it can also be two or six
+    for (const b of [sizeless('b', 149), at('b', 149)]) { const m = crisps(b); expect([costs(m), best(m), m.plans.one_store.savingCents! > 0]).toEqual([{ a: 477, b: 447 }, null, false]); }
+    // b's own bag of 200 g for 1,49, and one for 2,00 that can hold 400 g: then two are enough
+    expect([best(crisps(kg('b', 149, 0.2))), best(crisps(kg('b', 170, 0.2), sizeless('b', 200)))]).toEqual(['b', null]);
+  });
   test('a shop without any price for it may still have it in another size', () => {
     const waits: Judged = { ...kg('b', 350, 0.45), verdict: 'alternative', unjudged: true };
     expect(best(model([[kg('a', 400, 0.5), kg('c', 449, 0.5), waits]], choices[0]))).toBeNull();
