@@ -119,7 +119,7 @@ test('the parts are the fixed costs, the largest first, each with its own page',
   const m = leftModel((await loadToday(db, { now: NOW, lang: 'en', demo: false, state: null })).explain!, 'en');
   expect(named(line(m, 'fixed').parts)).toEqual([['Rent', 100000], ['Odido', 2700]]);
   expect(line(m, 'fixed').parts![0].link).toEqual(route(`/plan/fixed/${rent}`));
-  expect(named(line(m, 'provisions').parts)).toEqual([['Waterschap', 2000]]);
+  expect(named(line(m, 'provisions').parts)).toEqual([['Water board', 2000]]);
 });
 
 test('more than four fixed costs: four are drawn and the rest counted', async () => {
