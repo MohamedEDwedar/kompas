@@ -2,7 +2,7 @@ import { eq } from 'drizzle-orm';
 import { goals, shareLinks, shareOutbox, transactions, wishlist } from '@/data/schema';
 import { cycleQuantities } from '@/engine/budget';
 import { cycleForDay } from '@/engine/cycle';
-import { plannedInCents } from '@/engine/savings';
+import { plannedInCents, type PlannedSaving } from '@/engine/savings';
 import { addDays } from '@/lib/dateMath';
 import { goalAdapter } from '@/sharing/adapters/goal';
 import { wishAdapter } from '@/sharing/adapters/wish';
@@ -253,7 +253,7 @@ test('the readers in SQL take what the pure rule says, for any payday, with plan
     const cycles = [cycleForDay(payday, TODAY)];
     while (cycles.length < 16) cycles.push(cycleForDay(payday, addDays(cycles[cycles.length - 1].end, 1)));
     await h.db.delete(goals);
-    const plans = [];
+    const plans: PlannedSaving[] = [];
     for (let k = 0; k < 6; k++) {
       const first = int(1, 4), periods = int(1, 10), monthlyCents = int(1, 400) * 100, targetCents = monthlyCents * periods - int(0, monthlyCents - 1);
       const plan = { startsOn: cycles[first].start, deadline: cycles[first + periods - 1].start, monthlyCents, targetCents };
