@@ -192,6 +192,8 @@ function claims(w: World, m: PriceModel, judged: Map<number, Judged[]>, against 
     const about = (id: number) => { const it = w.items[id - 1]; return `${w.wanted.get(id)!.name}${it.unit ? ` ${it.qty} ${it.unit}` : ''}`; };
     // the products that cost more than the list says, because the pack holds less than Kompas took it for
     const dearer = pairs.flatMap((p) => { const l = line(p.id, p.to)!; return (l.estimated || l.packs) && p.plan.till > l.cents + 1 ? [`${about(p.id)} at ${p.to} ${(l.cents / 100).toFixed(2)}, really ${euro(p.plan)} (${l.estimated ? 'guess' : `"${l.chosen.title}" ${l.chosen.sizeNorm} ${l.chosen.unit}`})`] : []; });
+    // nothing may be wrong by the rules, so then every product of it is shown
+    const all = pairs.map((p) => { const said = (s: string) => { const l = line(p.id, s); return l ? `${s} ${l.estimated ? 'guess' : `${l.chosen.sizeNorm} ${l.chosen.unit}`} ${(l.cents / 100).toFixed(2)}` : `${s} -`; }; return `[${about(p.id)} x${w.items[p.id - 1].qty}, size ${sizeOf(w, judged, p.id, against)}: ${said(p.to)} is ${euro(p.plan)}, ${said(p.from)} is ${euro(p.base)}]`; });
     // the products of which the other shop has a cheaper pack than the model has for it, and what the model made of that pack
     const why = pairs.flatMap((p) => {
       const l = line(p.id, p.from), has = l ? shown(p.id, p.from) : null, q = p.there?.of;
@@ -200,7 +202,7 @@ function claims(w: World, m: PriceModel, judged: Map<number, Judged[]>, against 
       const state = !j ? 'not among what the search gave' : j.unjudged ? 'not judged' : j.verdict !== 'use' ? `judged "${j.verdict}"` : m.items.get(p.id)!.alternatives.includes(q) ? 'right, and not the price' : 'its price';
       return [`${about(p.id)} at ${p.from} ${l?.estimated ? 'guess ' : ''}${has ? euro(has) : '-'}, really ${euro(p.base)} (${state})`];
     });
-    return { what, short, loss, why: `${what} ${what === 'badge' ? `${rows[0]?.to}, ${rows[0]?.from}` : (cents / 100).toFixed(2)}: ${[...why, ...dearer].join('; ')}` };
+    return { what, short, loss, why: `${what} ${what === 'badge' ? `${rows[0]?.to}, ${rows[0]?.from}` : (cents / 100).toFixed(2)}: ${[...why, ...dearer, ...(against ? [] : all)].join('; ')}` };
   };
   const out: Claim[] = [], bought = (kind: 'one_store' | 'two_stores' | 'per_item') => Object.entries(m.plans[kind].byStore).flatMap(([to, ids]) => ids.map((id) => ({ id, to })));
   const top = best(m), worst = (cs: Claim[]) => cs.sort((a, b) => b.short - a.short)[0];
