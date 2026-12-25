@@ -1,10 +1,9 @@
-import { and, eq, gte, inArray, isNull, notInArray, or, sql } from 'drizzle-orm';
-import { CATEGORY_KEY } from '@/lib/categoryKeys';
+import { and, eq, gte, inArray, isNull, or, sql } from 'drizzle-orm';
 import type { Db } from '../db';
-import { calendarEvents, commitments, provisions, tasks } from '../schema';
+import { calendarEvents, tasks } from '../schema';
 import { pastWhere, type TaskRow } from './tasks';
 import type { AgendaTask } from '@/engine/agenda';
-import type { YearlyInput } from '@/engine/agendaPayments';
+import type { ReminderEvent } from '@/engine/agendaPayments';
 
 // Agenda reads (spec §4). One statement per source; the engine does the dating. Outstanding items come from loadInstalmentFacts (liabilities.ts).
 const day = sql<string | null>`coalesce(substr(${tasks.startsAt}, 1, 10), ${tasks.dueAt})`;
@@ -21,20 +20,10 @@ export async function agendaTasks(db: Db, from: string): Promise<AgendaTask[]> {
   return rows.map(toAgendaTask);
 }
 
-/** The contract end date and notice period of every active, confirmed fixed cost that has an end date. */
-export async function activeCommitmentContracts(db: Db): Promise<Map<number, { endDate: string | null; noticeDays: number | null }>> {
-  const rows = await db.select({ id: commitments.id, endDate: commitments.endDate, noticeDays: commitments.noticeDays }).from(commitments)
-    .where(and(eq(commitments.active, 1), eq(commitments.confirmed, 1), sql`${commitments.endDate} is not null`));
-  return new Map(rows.map((r) => [r.id, { endDate: r.endDate, noticeDays: r.noticeDays }]));
-}
-
-/** Provisions with a next due date (not income potjes) and cost or admin calendar events that no provision covers. */
-export async function yearlyCostRows(db: Db): Promise<YearlyInput> {
-  const p = await db.select({ id: provisions.id, label: provisions.label, nextDue: provisions.nextDue, annualAmountCents: provisions.annualAmountCents }).from(provisions)
-    .where(and(eq(provisions.active, 1), notInArray(provisions.kind, [CATEGORY_KEY.income])));
-  const e = await db.select({ id: calendarEvents.id, label: calendarEvents.label, month: calendarEvents.month, day: calendarEvents.day, typicalAmountCents: calendarEvents.typicalAmountCents }).from(calendarEvents)
+/** Cost and admin calendar events that no provision covers: reminders. */
+export async function calendarReminders(db: Db): Promise<ReminderEvent[]> {
+  return db.select({ id: calendarEvents.id, label: calendarEvents.label, month: calendarEvents.month, day: calendarEvents.day, typicalAmountCents: calendarEvents.typicalAmountCents }).from(calendarEvents)
     .where(and(isNull(calendarEvents.provisionId), inArray(calendarEvents.kind, ['cost', 'admin'])));
-  return { provisions: p, events: e };
 }
 
 /** How many items Past lists (the same predicate as the list: pastWhere in tasks.ts). */

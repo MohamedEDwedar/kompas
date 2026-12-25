@@ -4,21 +4,18 @@ import { withSafeArea } from '@/test-utils/safeArea';
 import { withQueryClient } from '@/test-utils/query';
 import { Sheet } from '../../Sheet';
 import { IncomeEdit } from '../IncomeEdit';
-import { ProvisionEdit } from '../ProvisionEdit';
 import { GoalEdit } from '../GoalEdit';
 import { BudgetEdit } from '../BudgetEdit';
 import { useOverlay } from '@/state/overlay';
 import { useSession } from '@/state/session';
 
 const mockSaveIncome = jest.fn(async (_v: unknown) => 1);
-const mockSaveProvision = jest.fn(async (_v: unknown) => 1);
 const mockSaveGoal = jest.fn(async (_v: unknown) => 1);
 const mockSetLimit = jest.fn(async (_v: unknown) => undefined);
 jest.mock('@/hooks/usePlanWrites', () => ({
   useSetBudgetLimit: () => ({ mutateAsync: mockSetLimit }),
   useSaveIncome: () => ({ mutateAsync: mockSaveIncome }),
   useDeleteIncome: () => ({ mutateAsync: jest.fn() }),
-  useSaveProvision: () => ({ mutateAsync: mockSaveProvision }),
   useSaveGoal: () => ({ mutateAsync: mockSaveGoal }),
 }));
 const mockToday = jest.fn((): unknown => ({ data: undefined }));
@@ -51,14 +48,6 @@ test('IncomeEdit without an amount asks for one and stores nothing', async () =>
   expect(getByText('Enter an amount.')).toBeTruthy();
 });
 
-test('ProvisionEdit saves the yearly amount; the monthly set-aside follows live', async () => {
-  const edit = { id: 5, label: 'APK & onderhoud', annualAmountCents: 40000, nextDue: '2027-04-01' };
-  const { getByText } = await renderSheet(<ProvisionEdit edit={edit} />);
-  expect(getByText('€33.33')).toBeTruthy();
-  await act(async () => { fireEvent.press(getByText('Save')); });
-  expect(mockSaveProvision).toHaveBeenCalledWith({ id: 5, label: 'APK & onderhoud', annualAmountCents: 40000, nextDue: '2027-04-01', kind: 'kosten' });
-});
-
 test('GoalEdit saves target, per month and a "juni 2027" deadline as a date', async () => {
   const edit = { id: 9, label: 'Buffer', targetCents: 155000, monthlyContributionCents: 24500, deadline: null, manualBalanceCents: 0 };
   const { getByText, getByDisplayValue, getByTestId } = await renderSheet(<GoalEdit edit={edit} />);
@@ -75,16 +64,6 @@ test('a new income added when a payday already exists is not the main income unl
   await act(async () => { fireEvent.press(getByText('Save')); });
   expect(mockSaveIncome).toHaveBeenCalledWith(expect.objectContaining({ amountCents: 12000, makePrimary: false }));
   mockToday.mockReturnValue({ data: undefined });
-});
-
-test('ProvisionEdit starts on the potje\'s stored Soort and saves the one chosen', async () => {
-  const edit = { id: 5, label: 'Belastingaangifte', annualAmountCents: 12000, nextDue: '2027-04-01', kind: 'admin' as const };
-  const { getByText } = await renderSheet(<ProvisionEdit edit={edit} />);
-  await act(async () => { fireEvent.press(getByText('Save')); });
-  expect(mockSaveProvision).toHaveBeenLastCalledWith(expect.objectContaining({ id: 5, kind: 'admin' }));
-  await act(async () => { fireEvent.press(getByText(/^income$/i)); });
-  await act(async () => { fireEvent.press(getByText('Save')); });
-  expect(mockSaveProvision).toHaveBeenLastCalledWith(expect.objectContaining({ id: 5, kind: 'inkomen' }));
 });
 
 test('IncomeEdit: a yearly income has a month; other frequencies do not show it', async () => {
@@ -171,7 +150,6 @@ test('IncomeEdit: a failed save keeps the sheet open and says so', async () => {
 
 test.each([
   ['GoalEdit', () => <GoalEdit edit={{ id: 9, label: 'Buffer', targetCents: 155000, monthlyContributionCents: 24500, deadline: null, manualBalanceCents: 0 }} />, mockSaveGoal],
-  ['ProvisionEdit', () => <ProvisionEdit edit={{ id: 5, label: 'APK', annualAmountCents: 40000, nextDue: '2027-04-01' }} />, mockSaveProvision],
 ])('U11: %s stays open when the save fails, and closes once it is stored', async (_n, make, mock) => {
   (mock as jest.Mock).mockRejectedValueOnce(new Error('disk'));
   const { getByText } = await renderSheet(make());

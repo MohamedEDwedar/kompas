@@ -15,6 +15,7 @@ import { useSession, persistDemo } from '@/state/session';
 import { useOverlay } from '@/state/overlay';
 import { copyCycleFigures, exportLogToast, useBackgroundSync, useDiagnostics, useNotificationDiagnostics } from '@/hooks/useDiagnostics';
 import { log } from '@/lib/log';
+import { formatCount } from '@/lib/money';
 import { t } from '@/i18n';
 import { batteryShortcut } from '@/platform/registry';
 
@@ -90,8 +91,8 @@ export function Diagnostics() {
             <SectionHeader title={t('notifications', lang)} />
             <List card>
               <ListRow title={t('permission', lang)} right={<Txt style="meta" color={color['ink-2']}>{notif.permission}</Txt>} />
-              <ListRow title={t('scheduled', lang)} right={<Txt style="meta" color={color['ink-2']}>{String(notif.scheduled)}</Txt>} />
-              {notif.next.map((n, i) => <ListRow key={i} title={n.kind} sub={n.at} />)}
+              <ListRow title={t('scheduled', lang)} right={<Txt style="meta" color={color['ink-2']}>{formatCount(notif.scheduled, { lang })}</Txt>} />
+              {notif.next.map((n, i) => <ListRow key={i} title={n.title} sub={n.at} />)}
             </List>
           </>
         )}

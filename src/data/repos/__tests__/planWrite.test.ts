@@ -1,13 +1,13 @@
 import { eq } from 'drizzle-orm';
 import { makeTestDb } from '@/data/__tests__/testDb';
 import { seedTaxonomy } from '@/data/seed';
-import { accounts, budgets, categories, commitments, goals, incomeSources, provisions, settings, transactions } from '@/data/schema';
+import { accounts, budgets, categories, commitments, goals, incomeSources, settings, transactions } from '@/data/schema';
 import { getSetting } from '../settings';
 import { listRecorded } from '@/test-utils/recorded';
 import type { Candidate } from '@/engine/recurring';
 import {
   upsertCandidates, listDismissedKeys, deleteCommitment,
-  saveIncome, candidateFromTransaction, unlinkFromCommitment, relinkToCommitment, unlinkedCommitment, saveCommitment, deactivateCommitment, saveProvision, saveGoal, setBudgetLimit, linkRecurringTransactions,
+  saveIncome, candidateFromTransaction, unlinkFromCommitment, relinkToCommitment, unlinkedCommitment, saveCommitment, deactivateCommitment, saveGoal, setBudgetLimit, linkRecurringTransactions,
 } from '../planWrite';
 
 const cand = (over: Partial<Candidate> = {}): Candidate => ({
@@ -79,10 +79,8 @@ test('saveCommitment and deactivateCommitment', async () => {
   expect((await db.select().from(commitments))[0]).toEqual(expect.objectContaining({ label: 'Huur', confirmed: 1, active: 0 }));
 });
 
-test('saveProvision derives the monthly set-aside; saveGoal and setBudgetLimit upsert', async () => {
+test('saveGoal and setBudgetLimit upsert', async () => {
   const { db, catId } = await setup();
-  const p = await saveProvision(db, { label: 'APK', annualAmountCents: 40000, nextDue: '2027-04-01', categoryId: await catId('overig') });
-  expect((await db.select().from(provisions).where(eq(provisions.id, p)))[0].monthlySetAsideCents).toBe(3333);
   const g = await saveGoal(db, { label: 'Laptop', targetCents: 140000, monthlyContributionCents: 10000, deadline: '2027-06-01', manualBalanceCents: 20000 });
   await saveGoal(db, { id: g, label: 'Laptop', targetCents: 150000, monthlyContributionCents: 10000, deadline: null, manualBalanceCents: null });
   expect((await db.select().from(goals))[0]).toEqual(expect.objectContaining({ targetCents: 150000, deadline: null, isBuffer: 0 }));
@@ -117,15 +115,6 @@ test('two confirmed fixed costs at one merchant: each debit links to the one nea
   expect(await linkRecurringTransactions(db)).toBe(4);
   const linked = (await db.select({ h: transactions.dedupeHash, c: transactions.commitmentId }).from(transactions)).map((r) => [r.h, r.c]);
   expect(linked).toEqual([['cb-1', car], ['cb-2', home], ['cb-3', car], ['cb-4', home]]);
-});
-
-test('a potje keeps its Soort (kosten / inkomen / admin); a new one is kosten unless told otherwise', async () => {
-  const { db } = await setup();
-  const a = await saveProvision(db, { label: 'APK', annualAmountCents: 40000, nextDue: null });
-  const b = await saveProvision(db, { label: 'Belastingaangifte', annualAmountCents: 0, nextDue: null, kind: 'admin' });
-  await saveProvision(db, { id: a, label: 'APK', annualAmountCents: 40000, nextDue: null, kind: 'inkomen' });
-  const rows = await db.select({ id: provisions.id, kind: provisions.kind }).from(provisions);
-  expect(rows).toEqual([{ id: a, kind: 'inkomen' }, { id: b, kind: 'admin' }]);
 });
 
 // U2: the two text links and the switch on a transaction's detail.

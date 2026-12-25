@@ -40,7 +40,7 @@ export const ListCard = memo(function ListCard({ v, first, onOpen }: { v: ListCa
           </View>
         </View>
         <ProgressBar fraction={v.fraction} color={c} blend={0.6} />
-        <View style={{ marginTop: 6 }}><KvRow k={v.progress} v={<Txt style="meta" color={color['ink-2']}>{v.ticked}</Txt>} /></View>
+        <View style={{ marginTop: 6 }}><KvRow metaLabel k={v.progress} v={<Txt style="meta" color={color['ink-2']}>{v.ticked}</Txt>} /></View>
       </Card>
     </Press>
   );

@@ -2,7 +2,7 @@ import { CATEGORY_KEY } from '@/lib/categoryKeys';
 import { z } from 'zod';
 import { cycleQuantities, paceStatus } from '@/engine/budget';
 import { compare, dataStart, movers, patterns, ranked, receiptCoverage, spendTree, totalsBy, type AnalyticsInput, type Ranked, type TreeNode } from '@/engine/itemAnalytics';
-import { occurrenceFrom } from '@/engine/occurrence';
+import { occurrencesBetween } from '@/engine/occurrence';
 import { proposePlan, simulatePlan } from '@/engine/plan';
 import { purchaseCheck } from '@/engine/purchaseCheck';
 import { loadAnalyticsInput } from '@/data/repos/analytics';
@@ -13,16 +13,18 @@ import { listGoals } from '@/data/repos/goals';
 import { listHealth } from '@/data/repos/health';
 import { cycleLeaks } from '@/data/repos/leaks';
 import { listLiabilities } from '@/data/repos/liabilities';
-import { listCalendarEvents, listProvisions } from '@/data/repos/provisions';
+import { loadDue } from '@/data/repos/payments';
+import { listCalendarEvents } from '@/data/repos/provisions';
 import { itemKindTotals, listReceiptItems } from '@/data/repos/receipts';
 import { listCategories, listTransactions } from '@/data/repos/transactions';
-import { addDays } from '@/lib/dateMath';
+import { addDays, amsterdamYearMonth, monthlyOn } from '@/lib/dateMath';
 import { amsterdamDay } from '@/lib/dates';
 import { findStore, linkKeyFor } from '@/services/stores/find';
 import { maySendName, transferNamedKeys } from '@/services/stores/identity';
 import { NAME_WITHHELD } from '@/services/stores/storeQuestions';
 import { storePurchases } from '@/services/stores/purchases';
 import { payLaterProviders } from '@/lib/paylater';
+import { pathParam } from '@/navigation/pathParam';
 import { cycleAt, defineTool, envelope, type ToolCtx } from '../tools';
 
 // Phase 8 Task 2 (phone spec §13.3, build spec §21/§26.5/§27.7): the read-only tools. Each one maps
@@ -51,15 +53,15 @@ const treeOut = (n: TreeNode, depth: number): object => ({
 
 defineTool({
   name: 'get_cycle_summary',
-  description: 'Budget summary of one pay cycle (cycle_offset 0 = current, -1 = previous). All amounts integer cents. safe_cents is what is left to spend this cycle, per_day_cents that divided by days_left. pace lists each budgeted category with spent vs limit and status fine|tight|over.',
+  description: 'Budget summary of one pay cycle (cycle_offset 0 = current, -1 = previous). All amounts integer cents. safe_cents is what is left to spend this cycle, per_day_cents that divided by days_left. fixed_due_cents is every fixed cost due this cycle in full; safe_cents takes off fixed_monthly_due_cents (the monthly ones, and of a quarterly or yearly one what is not reserved) and set_aside_cents (the part of quarterly and yearly costs reserved each cycle) instead. pace lists each budgeted category with spent vs limit and status fine|tight|over.',
   input: z.object({ cycle_offset: offset }).strip(),
   run: async ({ cycle_offset }, ctx) => {
     const c = cycleAt(ctx, cycle_offset);
     const q = cycleQuantities(await loadCycleInputs(ctx.db, c));
     const budgets = await listBudgetsWithSpend(ctx.db, c.start, c.end);
     return envelope(ctx, cycle_offset, {
-      income_expected_cents: q.incomeExpectedCents, income_received_cents: q.incomeReceivedCents, fixed_due_cents: q.fixedDueCents, instalments_due_cents: q.instalmentsDueCents, fixed_paid_cents: q.fixedPaidCents,
-      fixed_remaining_cents: q.fixedRemainingCents, provisions_cents: q.provisionsMonthlyCents, savings_target_cents: q.savingsTargetCents, variable_spent_cents: q.variableSpentCents,
+      income_expected_cents: q.incomeExpectedCents, income_received_cents: q.incomeReceivedCents, fixed_due_cents: q.fixedDueCents, fixed_monthly_due_cents: q.fixedForLeftCents, instalments_due_cents: q.instalmentsDueCents, fixed_paid_cents: q.fixedPaidCents,
+      fixed_remaining_cents: q.fixedRemainingCents, set_aside_cents: q.setAsideCents, savings_target_cents: q.savingsTargetCents, variable_spent_cents: q.variableSpentCents,
       liabilities_cents: q.liabilitiesCents, safe_cents: q.safeCents, per_day_cents: q.perDayCents, days_left: q.daysLeft,
       pace: budgets.map((b) => ({ category: b.key, spent_cents: b.spentCents, limit_cents: b.limitCents, status: paceStatus(b.spentCents, b.limitCents, c) })),
     });
@@ -126,31 +128,14 @@ defineTool({
 
 defineTool({
   name: 'get_upcoming',
-  description: 'What is still due from today for the next `days` days (1–60), soonest first: unpaid fixed costs, provisions (yearly bills) and financial-calendar costs. amount_cents is integer cents to pay. balance_after_cents is the current balance minus all of them (null without a known balance).',
+  description: 'What is still due from today for the next `days` days (1–60), soonest first: unpaid fixed costs (yearly and quarterly bills among them) and pay-later or debt instalments. amount_cents is integer cents to pay; a payment whose amount is not known and a contract notice date are left out. balance_after_cents is the current balance minus all of them and minus any bill or instalment that has passed and is not booked yet (null without a known balance).',
   input: z.object({ days: z.number().int().min(1).max(60).default(14) }).strip(),
   run: async ({ days }, ctx) => {
-    const today = amsterdamDay(ctx.now);
-    const until = addDays(today, days);
-    const c = cycleAt(ctx, 0);
-    const inputs = await loadCycleInputs(ctx.db, c);
-    const paid = new Set(inputs.paidCommitmentIds);
-    const items: { date: string; label: string; amount_cents: number; kind: 'commitment' | 'provision' | 'calendar' }[] = [];
-    for (const k of inputs.commitments) {
-      for (let d = occurrenceFrom(k, today, 1); d && d <= until; d = occurrenceFrom(k, addDays(d, 1), 1)) {
-        if (!(paid.has(k.id) && d <= c.end)) items.push({ date: d, label: k.label, amount_cents: k.amountCents, kind: 'commitment' });
-      }
-    }
-    for (const p of await listProvisions(ctx.db)) if (p.nextDue && p.nextDue >= today && p.nextDue <= until && p.kind === 'kosten') items.push({ date: p.nextDue, label: p.label, amount_cents: p.annualAmountCents, kind: 'provision' });
-    for (const e of await listCalendarEvents(ctx.db)) {
-      if (e.kind !== 'cost' || e.showInProvisions || !e.typicalAmountCents || e.day == null) continue;
-      for (const y of [Number(today.slice(0, 4)), Number(today.slice(0, 4)) + 1]) {
-        const d = `${y}-${String(e.month).padStart(2, '0')}-${String(e.day).padStart(2, '0')}`;
-        if (d >= today && d <= until) items.push({ date: d, label: e.label, amount_cents: e.typicalAmountCents, kind: 'calendar' });
-      }
-    }
-    items.sort((a, b) => a.date.localeCompare(b.date) || a.label.localeCompare(b.label));
+    // Plan, Due's own list (loadDue), so the answer shows what the screen shows.
+    const due = await loadDue(ctx.db, ctx.now, days);
+    const items = due.items.flatMap((d) => (d.amountCents == null ? [] : [{ date: d.day, label: d.label, amount_cents: d.amountCents, kind: d.source === 'outstanding' ? 'instalment' as const : 'commitment' as const }]));
     const total = items.reduce((s, x) => s + x.amount_cents, 0);
-    return envelope(ctx, 0, { items, balance_after_cents: inputs.balanceNowCents == null ? null : inputs.balanceNowCents - total });
+    return envelope(ctx, 0, { items, balance_after_cents: due.balanceNowCents == null ? null : due.balanceNowCents - due.openCents - total });
   },
 });
 
@@ -216,10 +201,14 @@ defineTool({
   description: 'The financial calendar for the next `months` months (1–12): yearly bills, taxes and extra incomes like vakantiegeld, with typical amounts in integer cents (null when unknown). kind is cost|income|admin.',
   input: z.object({ months: z.number().int().min(1).max(12).default(3) }).strip(),
   run: async ({ months }, ctx) => {
-    const m0 = Number(amsterdamDay(ctx.now).slice(5, 7));
+    const [y, m0] = amsterdamYearMonth(ctx.now);
     const ahead = Array.from({ length: months }, (_, n) => ((m0 - 1 + n) % 12) + 1);
-    const events = (await listCalendarEvents(ctx.db)).filter((e) => ahead.includes(e.month)).sort((a, b) => ahead.indexOf(a.month) - ahead.indexOf(b.month) || (a.day ?? 0) - (b.day ?? 0));
-    return envelope(ctx, 0, { events: events.map((e) => ({ label: e.label, month: e.month, day: e.day, kind: e.kind, amount_cents: e.typicalAmountCents })) });
+    const events = (await listCalendarEvents(ctx.db)).filter((e) => ahead.includes(e.month)).map((e) => ({ label: e.label, month: e.month, day: e.day, kind: e.kind, amount_cents: e.typicalAmountCents }));
+    // Clarity C6: the yearly and quarterly bills are fixed costs, each on every date it falls due in these months.
+    const [from, to] = [monthlyOn(y, m0, 1), addDays(monthlyOn(y, m0 + months, 1), -1)];
+    const costs = (await listCommitmentDetails(ctx.db)).filter((c) => c.confirmed && c.cadence !== 'monthly').flatMap((c) => occurrencesBetween({ ...c, dueMonth: c.dueMonth ?? null }, from, to)
+      .map((d) => ({ label: c.label, month: Number(d.slice(5, 7)), day: Number(d.slice(8)), kind: 'cost' as const, amount_cents: c.amountUnknown ? null : c.amountCents })));
+    return envelope(ctx, 0, { events: [...costs, ...events].sort((a, b) => ahead.indexOf(a.month) - ahead.indexOf(b.month) || (a.day ?? 0) - (b.day ?? 0)) });
   },
 });
 
@@ -312,7 +301,7 @@ defineTool({
     for (const ch of a.changes) if (!i.categories.some((c) => c.key === ch.category)) throw new Error(`unknown budget category ${ch.category}; use a key from get_reference_budgets`);
     const ids = a.commitment_removals.map((label) => {
       const c = i.commitments.find((x) => x.label.toLowerCase() === label.trim().toLowerCase());
-      if (!c) throw new Error(`unknown fixed cost ${label}; use a label from get_commitments that is due this cycle`);
+      if (!c) throw new Error(`unknown fixed cost ${label}; use a label from get_commitments that counts in this cycle`);
       return c.id;
     });
     const before = simulatePlan(i, [], []);
@@ -368,7 +357,7 @@ defineTool({
     const name = maySendName(found.store.key, found.store.name, transferNamed) ? found.store.name : NAME_WITHHELD;
     return envelope(ctx, 0, {
       store: { key, name }, from: range.from, to: range.to,
-      total_cents: ps.reduce((s, p) => s + p.cents, 0), count: ps.filter((p) => p.status !== 'refunded').length, link: key ? `/shopping/shops/${encodeURIComponent(key)}` : null,
+      total_cents: ps.reduce((s, p) => s + p.cents, 0), count: ps.filter((p) => p.status !== 'refunded').length, link: key ? `/shopping/shops/${pathParam(key)}` : null,
     });
   },
 });

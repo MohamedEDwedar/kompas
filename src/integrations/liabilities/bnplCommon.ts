@@ -1,9 +1,10 @@
 import type { Db } from '@/data/db';
-import { liabilityForProvider, recordOrderDebt, type Instalment } from '@/data/repos/liabilities';
+import { debtTypedAt, liabilityForProvider, lowerTypedBalance, recordOrderDebt, type Instalment } from '@/data/repos/liabilities';
 import { and, eq, isNull, or, sql } from 'drizzle-orm';
 import { atomic } from '@/data/atomic';
 import { categoryIdByKey } from '@/data/repos/categories';
-import { afterLiabilityChange } from '@/data/repos/liabilityLedger';
+import { afterLiabilityChange, placedOn } from '@/data/repos/liabilityLedger';
+import { firstMailDays } from '@/data/repos/mail';
 import { bookReceiptSpend, removeReceiptSpend, setReceiptPaymentMethod, stampOwnerEdit } from '@/data/repos/receipts';
 import { getRules } from '@/data/repos/rules';
 import { liabilityPurchases, receipts, transactions } from '@/data/schema';
@@ -36,7 +37,9 @@ export async function applyMailPurchase(db: Db, provider: { id: string; displayN
   const [done] = await db.select({ id: liabilityPurchases.id }).from(liabilityPurchases).where(eq(liabilityPurchases.receiptId, receiptId));
   if (done) return;
   const plan: BnplPlan = e.bnpl?.plan ?? 'pay_later_30';
-  const day = r.purchasedAt.slice(0, 10);
+  // A later mail may have made the receipt, dated by its arrival: the day this one states is the order's.
+  const bought = r.purchasedAt.slice(0, 10);
+  const day = e.purchased_at && e.purchased_at < bought ? e.purchased_at : bought;
   const schedule = e.bnpl?.instalments.length
     ? e.bnpl.instalments.map((i) => ({ due: i.due, amountCents: i.amount_cents }))
     : plan === 'financing' ? [] : instalmentSchedule(r.totalCents, plan, day);
@@ -45,7 +48,7 @@ export async function applyMailPurchase(db: Db, provider: { id: string; displayN
   const key = storeKeyForName(r.merchant);
   const categoryId = (await getRules(db, [key])).get(key)?.categoryId ?? (await categoryIdByKey(db, CATEGORY_KEY.other));
   const transactionId = await bookReceiptSpend(db, receiptId, categoryId, now);
-  await recordOrderDebt(db, { liabilityId, merchant: r.merchant, amountCents: r.totalCents, plan: PLAN_OF[plan], schedule, source: 'mail', categoryId, transactionId, purchasedAt: day, receiptId }, now);
+  await recordOrderDebt(db, { liabilityId, merchant: r.merchant, amountCents: r.totalCents, plan: PLAN_OF[plan], schedule, source: 'mail', categoryId, transactionId, purchasedAt: day, dayStated: e.purchased_at != null, receiptId }, now);
   await setReceiptPaymentMethod(db, receiptId, provider.id);
 }
 
@@ -80,10 +83,19 @@ export function refundedTable(json: string | null, cents: number): Instalment[] 
 }
 export const tableFields = (t: Instalment[] | null) => (t ? { scheduleJson: JSON.stringify(t), firstDue: t[0].due, instalments: t.length } : { scheduleJson: null });
 
-/** A refund of a pay-later order lowers what is owed there (the order shrinks, or goes when refunded in full), and its instalments. */
-export async function refundPayLater(db: Db, receiptId: number, cents: number, now: Date): Promise<void> {
-  for (const p of await db.select().from(liabilityPurchases).where(eq(liabilityPurchases.receiptId, receiptId))) {
+/**
+ * A refund of a pay-later order lowers what is owed there (the order shrinks, or goes when refunded in full), and its instalments. `at`: when
+ * its mail came. An amount the owner typed after that has the refund in it and stays; not when the whole order was refunded, then nothing is owed.
+ */
+export async function refundPayLater(db: Db, receiptId: number, cents: number, now: Date, at = now.toISOString()): Promise<void> {
+  const [r] = await db.select({ day: receipts.purchasedAt, refundedAt: receipts.refundedAt }).from(receipts).where(eq(receipts.id, receiptId));
+  const debts = await db.select().from(liabilityPurchases).where(eq(liabilityPurchases.receiptId, receiptId));
+  const firstMail = debts.length ? (await firstMailDays(db, [receiptId])).get(receiptId) : undefined;
+  for (const p of debts) {
     const cut = Math.min(cents, p.amountCents);
+    await lowerTypedBalance(db, p.liabilityId, { orderedOn: placedOn(r.day, p.firstDue, firstMail), cents: cut, openCents: Math.min(cut, p.remainingCents), refundedAt: at });
+    const typedAt = await debtTypedAt(db, p.id);
+    if (typedAt && !r.refundedAt && Date.parse(at) <= Date.parse(typedAt)) continue;
     if (cut >= p.amountCents) await db.delete(liabilityPurchases).where(eq(liabilityPurchases.id, p.id));
     else await db.update(liabilityPurchases).set({ amountCents: p.amountCents - cut, remainingCents: Math.max(0, p.remainingCents - cut), ...tableFields(refundedTable(p.scheduleJson, cut)) }).where(eq(liabilityPurchases.id, p.id));
     await afterLiabilityChange(db, p.liabilityId, now);

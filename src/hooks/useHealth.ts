@@ -6,6 +6,7 @@ import type { HealthRow } from '@/engine/health';
 import { demoAnalytics } from '@/data/demo/analytics';
 import { tr, trStored } from '@/i18n';
 import { useClock } from '@/lib/clock';
+import { amsterdamDay } from '@/lib/dates';
 import { useSession, type Lang } from '@/state/session';
 import { qk } from './queryKeys';
 import { FORMATTED } from '@/lib/queryMeta';
@@ -48,7 +49,7 @@ export function useHealth() {
   const demo = useSession((s) => s.demo);
   const state = useSession((s) => s.state);
   return useQuery({
-    queryKey: [qk.health, demo, state, lang], meta: FORMATTED,
+    queryKey: [qk.health, demo, state, lang, amsterdamDay(now)], meta: FORMATTED,
     queryFn: async (): Promise<HealthModel> => {
       if (demo && (state === 'nopayday' || state === 'empty')) return { cards: [], empty: state === 'empty' ? 'data' : 'payday' };
       const { cycle } = await currentCycle(getDb(), now, { demo });

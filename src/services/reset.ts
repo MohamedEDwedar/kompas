@@ -128,7 +128,7 @@ async function resetReceipts(db: Db) {
     sql`delete from receipts`,
     FORGET_REFUNDS,
   ]);
-  await dropSettings(db, 'receipt.dismissed.%');
+  await dropSettings(db, 'receipt.dismissed.%', 'receipt.cancelled.%');
   await deleteReceiptPhotos(...photos); // failures (already gone, or web) are logged there
   clearLogFiles();
 }
@@ -152,7 +152,7 @@ async function resetMail(db: Db) {
     sql`delete from receipts where source = 'mail'`,
     FORGET_REFUNDS,
   ]);
-  await dropSettings(db, 'mailTriage%');
+  await dropSettings(db, 'mailTriage%', 'receipt.cancelled.%');
 }
 
 const STEPS: Record<ResetArea, (db: Db) => Promise<void>> = { transactions: resetTransactions, banks: resetBanks, shops: resetShops, plan: resetPlan, receipts: resetReceipts, mail: resetMail };

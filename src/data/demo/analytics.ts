@@ -110,10 +110,10 @@ export const leaksColors = ['koffie', 'bezorgd', 'uiteten', 'kleding', 'vervoer'
 // glyph "↓" (a falling discretionary share is good news, task-5-fix1.md ruling R4). `tone` drives colour,
 // `glyph` drives the printed character; every other card has tone === glyph.
 export const health: { value: string; label: string; meaning: string; tone: 'up' | 'down' | 'flat'; glyph: 'up' | 'down' | 'flat'; series: number[]; colorKey: string }[] = [
-  { value: '6 %', label: 'Savings rate', meaning: 'share of your income that went to savings', tone: 'up', glyph: 'up', series: [2, 3, 3, 4, 5, 4, 5, 6, 5, 6, 6, 6], colorKey: 'inkomen' },
-  { value: '0,4 mo', label: 'Buffer', meaning: 'months of fixed costs your buffer covers', tone: 'up', glyph: 'up', series: [0, 0, 0.1, 0.1, 0.2, 0.2, 0.25, 0.3, 0.3, 0.35, 0.4, 0.4], colorKey: 'sparen' },
-  { value: '75 %', label: 'Fixed costs', meaning: 'share of your income that is fixed', tone: 'flat', glyph: 'flat', series: [72, 72, 73, 74, 74, 75, 75, 75, 76, 75, 75, 75], colorKey: 'wonen' },
-  { value: '18 %', label: 'Discretionary', meaning: 'share of your income spent freely', tone: 'up', glyph: 'down', series: [24, 22, 23, 21, 22, 20, 21, 19, 20, 19, 18, 18], colorKey: 'uiteten' },
+  { value: '8 %', label: 'Savings rate', meaning: 'share of your income that went to savings', tone: 'up', glyph: 'up', series: [2, 3, 3, 4, 5, 4, 5, 6, 5, 6, 6, 8], colorKey: 'inkomen' },
+  { value: '0,4 mo', label: 'Buffer', meaning: 'months of usual costs your buffer covers', tone: 'up', glyph: 'up', series: [0, 0, 0.1, 0.1, 0.2, 0.2, 0.25, 0.3, 0.3, 0.35, 0.4, 0.4], colorKey: 'sparen' },
+  { value: '55 %', label: 'Fixed costs', meaning: 'share of your income that is fixed', tone: 'up', glyph: 'down', series: [72, 72, 73, 74, 74, 75, 75, 75, 76, 75, 75, 55], colorKey: 'wonen' },
+  { value: '9 %', label: 'Discretionary', meaning: 'share of your income spent freely', tone: 'up', glyph: 'down', series: [24, 22, 23, 21, 22, 20, 21, 19, 20, 19, 18, 9], colorKey: 'uiteten' },
 ];
 
 // InsightsGroceries "Mandje vergelijken" (BasketCompare).

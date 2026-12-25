@@ -1,9 +1,11 @@
-// The household frames' made-up data (prototype/parts/4d-shopping-sharing-screens.html Screen/PlanWishlist-Shared, PlanGoals-Shared,
+// The household frames' made-up data (prototype/parts/4d-shopping-sharing-screens.html Screen/PlanWishlist-Shared, PlanSavings-Shared,
 // Todo-Shared; the list's markers are in listDetail.ts): Sara and Mohamed, shown only on the `?state=shared` routes so the plain demo
 // frames stay as they are. The times are strings as the frames show them.
+import type { GoalRow } from '@/data/repos/goals';
 import type { GoalsModel } from '@/hooks/useGoals';
 import type { WishlistModel } from '@/hooks/useWishlist';
 import type { TaskSource } from '@/hooks/useTasks';
+import type { LeftPart } from '@/hooks/useToday';
 import type { MarkerView } from '@/sharing/markerView';
 import type { Marker } from '@/sharing/markers';
 import { t, trStored } from '@/i18n';
@@ -11,6 +13,7 @@ import { afterBufferNote, decideInDays, ofTargetPct, perMonthOnTrack } from '@/i
 import { formatCents } from '@/lib/money';
 import { formatDay } from '@/lib/dates';
 import type { Lang } from '@/state/session';
+import { fixture } from './fixture';
 
 const SARA = { name: 'Sara', hue: 'vers' } as const;
 const MOHAMED = { name: 'Mohamed', hue: 'brand' } as const;
@@ -36,6 +39,12 @@ export function demoSharedGoals(lang: Lang): GoalsModel {
     afterBuffer: [{ id: 2, label: trStored('New laptop', lang), sub: afterBufferNote(eur(140000), lang), valueCents: 0, marker: mv(MOHAMED, 'added', '3 Sep') }],
   };
 }
+
+/** Screen/PlanSavings-Empty: a payday and goals, but no booking yet. The database of that state has no goals: the empty Plan hub reads the same one. */
+export const DEMO_GOALS: GoalRow[] = fixture.goals!.map((g) => ({
+  id: g.id!, label: g.label, targetCents: g.targetCents, monthlyContributionCents: g.monthlyContributionCents, deadline: null, savingsAccountShort: 'spaar',
+  manualBalanceCents: g.manualBalanceCents ?? 0, savedCents: g.manualBalanceCents ?? 0, isBuffer: !!g.isBuffer,
+}));
 
 /** Screen/StoreDetail-Shared: two purchases Sara shared for the demo's Albert Heijn. */
 export function demoStoreHousehold(lang: Lang) {
@@ -66,3 +75,11 @@ export function demoSharedPurchases<T extends { name: string }>(rows: T[]): (T &
 // The demo's Today fixed-cost split (the prototype's € 680 paid, € 1.150 still due, next Huur on 24 Sep). Demo literal: the
 // seeded rows are not tuned to reproduce it, and the real path (engine quantities) is tested on its own rows.
 export const DEMO_FIXED_VIEW = { dueCents: 115000, paidCents: 68000, next: { label: 'Huur', date: '2026-09-24', amountCents: 115000 } };
+
+// What the demo sets aside each period (Today's Yearly fixed costs, 165): the reserves of the fixture's three yearly costs. A literal, as the view above.
+export const DEMO_SET_ASIDE_CENTS = 16500;
+
+const partsOf = (yearly: boolean): LeftPart[] => fixture.commitments!.filter((c) => (c.cadence === 'yearly') === yearly)
+  .map((c) => ({ id: c.id!, label: c.label, cents: yearly ? c.reserveCents! : c.amountCents })).sort((a, b) => b.cents - a.cents);
+/** What the demo's 1.830 and 165 are made of, the largest first (sh-explain). */
+export const DEMO_LEFT_PARTS = { fixedParts: partsOf(false), yearlyParts: partsOf(true) };

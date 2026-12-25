@@ -1,7 +1,7 @@
 import { buildAgenda, type AgendaPayment, type AgendaTask } from '@/engine/agenda';
 import { DEMO_AGENDA, DEMO_AGENDA_DAY } from '@/data/demo/agenda';
 import { amsterdamDay } from '@/lib/dates';
-import { paymentRoute } from '@/screens/agendaRoutes';
+import { paymentRoute } from '@/navigation/paymentRoute';
 import { buildAgendaSections, pastRowOf } from '../agendaRows';
 
 const today = '2026-10-05';
@@ -98,6 +98,7 @@ test('payment rows open their page; a shared (negative id) fixed cost opens Shar
   expect(paymentRoute({ type: 'commitment', id: 4 })).toBe('/plan/fixed/4');
   expect(paymentRoute({ type: 'commitment', id: -7 })).toBe('/plan/shared');
   expect(paymentRoute({ type: 'liability', id: 1 })).toBe('/plan/outstanding');
+  expect(paymentRoute({ type: 'calendar', id: 4 })).toBeNull(); // a calendar reminder's page is gone (P-9)
 });
 
 // The same demo frame in the other two languages: the text the NL and AR frames show (the dictionaries of prototype/parts/10-extra-i18n.html).

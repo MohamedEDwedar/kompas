@@ -1,5 +1,7 @@
 import { makeTestDb } from '@/data/__tests__/testDb';
 import { seedDemo } from '@/data/demo/seed';
+import { seedTaxonomy } from '@/data/seed';
+import { accounts, categories, commitments } from '@/data/schema';
 import { DEMO_NOW } from '@/lib/clock';
 import { registry, runTool, type ToolCtx } from '../tools';
 import '../tools/read';
@@ -14,12 +16,14 @@ const call = async (name: string, args: object = {}) => {
   return JSON.parse(r.json);
 };
 
-// 61896: the demo's Klarna order (receipt 7, pay later) falls due on 5 Oct, in the next cycle, so no instalment is due in this one (Clarity C1 decision 7.3).
-// The figure the real Today shows for this data (useToday's engine path). The demo's own hero (€ 412,30) comes from
+// 58996: the three yearly costs set € 165,00 aside; Brabant Water (€ 29,00 per quarter) sets nothing aside and was paid on 5 Sep, so it counts in full (Clarity C6). The demo's Klarna order (receipt 7, pay later) falls due on 5 Oct, in the next cycle, so no instalment is due in this one (Clarity C1 decision 7.3).
+// The figure the real Today shows for this data (useToday's engine path). The demo's own hero (€ 309,30) comes from
 // the fixture's fixed-cost total, not the engine, so it is not the number to match here.
 test('get_cycle_summary returns the hero figure, the cycle and the pace per category', async () => {
   const j = await call('get_cycle_summary');
-  expect(j).toMatchObject({ safe_cents: 61896, income_expected_cents: 330000, variable_spent_cents: 64270, days_left: 11, cycle: { start: '2026-08-24', end: '2026-09-23' } });
+  expect(j).toMatchObject({ safe_cents: 58996, set_aside_cents: 16500, income_expected_cents: 330000, variable_spent_cents: 64270, days_left: 11, cycle: { start: '2026-08-24', end: '2026-09-23' } });
+  expect(j.safe_cents).toBe(j.income_expected_cents - j.fixed_monthly_due_cents - j.instalments_due_cents - j.set_aside_cents - j.savings_target_cents - j.variable_spent_cents);
+  expect(j).not.toHaveProperty('provisions_cents');
   expect(j.pace.find((p: { category: string }) => p.category === 'boodschappen')).toEqual(expect.objectContaining({ spent_cents: expect.any(Number), limit_cents: expect.any(Number), status: expect.stringMatching(/fine|tight|over/) }));
   expect((await call('get_cycle_summary', { cycle_offset: -1 })).cycle.start).toBe('2026-07-24');
 });
@@ -57,8 +61,19 @@ test('get_upcoming lists what is still due, soonest first, and the balance after
   const j = await call('get_upcoming', { days: 30 });
   const dates = j.items.map((i: { date: string }) => i.date);
   expect(dates).toEqual([...dates].sort());
-  expect(j.items.every((i: { kind: string }) => ['commitment', 'provision', 'calendar'].includes(i.kind))).toBe(true);
+  expect(j.items.every((i: { kind: string }) => ['commitment', 'instalment'].includes(i.kind))).toBe(true);
   expect(typeof j.balance_after_cents).toBe('number');
+});
+
+// T7-g: a bill that has passed and is not booked yet is still in the balance, so the answer takes it off too.
+test('get_upcoming takes a bill that is not booked yet off the balance after', async () => {
+  const own = makeTestDb().db;
+  await seedTaxonomy(own);
+  const [cat] = await own.select().from(categories).limit(1);
+  await own.insert(accounts).values({ provider: 'camt', iban: 'NL00TEST0000000001', name: 'R', balanceCents: 500000, createdAt: 't' });
+  await own.insert(commitments).values({ label: 'Huur', amountCents: 100000, cadence: 'monthly', dueDay: 12, categoryId: cat.id, confirmed: 1, active: 1, merchantKey: 'name:huur' });
+  const r = await runTool('get_upcoming', '{"days":40}', { db: own, now: DEMO_NOW, payday: 24, lang: 'nl' }); // today 13 September, the rent of the 12th not booked
+  expect(r.ok && JSON.parse(r.json)).toMatchObject({ items: [{ date: '2026-10-12' }], balance_after_cents: 500000 - 100000 - 100000 });
 });
 
 test('every read tool answers on the demo data, with as_of and a cycle, and passes minimisation', async () => {
@@ -83,7 +98,11 @@ test('simulate_plan: cancelling Netflix and eating out less frees exactly those 
   expect(gym.free_cents - base.free_cents).toBe(2000 + 1200);
   expect(gym.before).toEqual({ free_cents: base.free_cents, per_day_cents: base.per_day_cents });
   expect(gym.limits.find((l: { category: string }) => l.category === 'uiteten').limit_cents).toBe(base.limits.find((l: { category: string }) => l.category === 'uiteten').limit_cents - 2000);
-  expect(await runTool('simulate_plan', '{"commitment_removals":["Nope"]}', ctx)).toEqual({ ok: false, error: expect.stringContaining('unknown fixed cost Nope') });
+  const water = await call('simulate_plan', { commitment_removals: ['Brabant Water'] });
+  expect(water.free_cents - base.free_cents).toBe(2900); // it sets nothing aside, so its bill of this period comes free
+  const holiday = await call('simulate_plan', { commitment_removals: ['Vakantie'] });
+  expect(holiday.free_cents - base.free_cents).toBe(10000); // a yearly cost frees what it sets aside each period, not its € 1.200
+  expect(await runTool('simulate_plan', '{"commitment_removals":["Nope"]}', ctx)).toEqual({ ok: false, error: expect.stringMatching(/unknown fixed cost Nope; .*that counts in this cycle$/) });
 });
 
 test('get_plan_proposal returns the generator\'s rows and its explanation', async () => {
@@ -145,6 +164,14 @@ describe('store_spend', () => {
     const cool = await run(c, { store: 'coolblue' });
     expect(cool).toMatchObject({ store: { key: null, name: 'Coolblue B.V.' }, total_cents: 24900, link: null });
     expect(JSON.stringify(cool)).not.toMatch(/NL00RABO/);
+  });
+
+  // Clarity C6, Task 12b point 7: a path parameter is decoded twice, so a percent sign in the shop's key is encoded once more (pathParam).
+  test('the link of a shop with a percent sign in its name opens that shop', async () => {
+    const { c, bank, rule } = await setup();
+    await rule('name:100% PURE', '100% Pure', 'kleding');
+    await bank('name:100% PURE', '2026-09-03', -1500);
+    expect(await run(c, { store: '100% Pure' })).toMatchObject({ store: { key: 'name:100% PURE' }, total_cents: 1500, link: '/shopping/shops/name%3A100%2525%20PURE' });
   });
 
   // Stores follow-up 2: a store named by a transfer's "Naam:" line (a possible private person) is not named back.

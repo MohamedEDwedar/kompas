@@ -10,7 +10,7 @@ import { useSession, type Lang } from '@/state/session';
 import { qk } from './queryKeys';
 import { shareView, type Marker } from '@/sharing/markers';
 import { markerView, type MarkerView } from '@/sharing/markerView';
-import { demoSharedGoals } from '@/data/demo/shared';
+import { DEMO_GOALS, demoSharedGoals } from '@/data/demo/shared';
 import { FORMATTED } from '@/lib/queryMeta';
 
 /** Sharing on a goal: who changed it last, and the lock when it stays on this phone. */
@@ -76,6 +76,7 @@ export function useGoals() {
     queryKey: [qk.goals, demo, state, lang], meta: FORMATTED,
     queryFn: async (): Promise<GoalsModel> => {
       if (demo && state === 'shared') return demoSharedGoals(lang);
+      if (demo && state === 'empty') return buildGoals({ now, lang, goals: DEMO_GOALS });
       const db = getDb();
       const goals = await listGoals(db);
       const { marks, others } = await shareView(db, 'goal', goals.map((g) => g.id));

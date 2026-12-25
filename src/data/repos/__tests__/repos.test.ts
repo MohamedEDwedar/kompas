@@ -1,4 +1,4 @@
-import { receipts, transactions } from '../../schema';
+import { commitments as fixedCosts, provisions as provisionsTable, receipts, transactions } from '../../schema';
 import { makeTestDb } from '../../__tests__/testDb';
 import { seedDemo } from '../../demo/seed';
 import { listAccounts } from '../accounts';
@@ -7,13 +7,11 @@ import { listUnlinkedReceipts } from '../receipts';
 import { listBudgetsWithSpend } from '../budgets';
 import { fixedDueAndPaid, fixedFound, getCommitmentPaidThisCycle, listCommitmentDetails, listCommitments } from '../commitments';
 import { listLiabilityPurchases } from '../liabilities';
-import { listCalendarEvents, listProvisions } from '../provisions';
 import { buildFixed } from '@/hooks/useFixed';
 import { buildFixedDetail } from '@/hooks/useFixedDetail';
 import { buildBudgets } from '@/hooks/useBudgets';
 import { buildPlanHub } from '@/hooks/usePlan';
-import { buildProvisions } from '@/hooks/useProvisions';
-import { fixedSummary, perPeriod, perPeriodRange, provisionAnnual } from '@/i18n/compose';
+import { fixedSummary, perPeriod, perPeriodRange } from '@/i18n/compose';
 import { formatCents } from '@/lib/money';
 import { fixtureViews } from '@/hooks/__tests__/views';
 import { fixture } from '../../demo/fixture';
@@ -22,7 +20,7 @@ import { getReceipt } from '../receipts';
 import { countUnreadAlerts, listAlerts } from '../alerts';
 import { getSetting, setSetting } from '../settings';
 import { planTotals } from '../plan';
-import { ne } from 'drizzle-orm';
+import { eq, ne } from 'drizzle-orm';
 import { cycleQuantities } from '@/engine/budget';
 import { loadCycleInputs } from '../engineInputs';
 import { analyticsFor, getCategorySeries, getGroceries, getGroceriesTree, getHealthSeries, getProduct, getProducts } from '../analytics';
@@ -111,11 +109,11 @@ test('listAccounts masks the IBAN and keeps the three demo accounts', async () =
   expect(rows.filter((r) => r.inBudget)).toHaveLength(2);
 });
 
-test('listCommitments returns all 14 fixture rows with their category key', async () => {
+test('listCommitments returns all 17 fixture rows, the three yearly ones too, with their category key', async () => {
   const { db } = makeTestDb();
   await seedDemo(db, null);
   const rows = await listCommitments(db);
-  expect(rows).toHaveLength(14);
+  expect(rows).toHaveLength(17);
   expect(rows.find((r) => r.label === 'Huur')?.categoryKey).toBe('wonen');
 });
 
@@ -145,7 +143,7 @@ test('listAlerts returns raw rows (no i18n, no demo copy)', async () => {
   const { db } = makeTestDb();
   await seedDemo(db, null);
   const rows = await listAlerts(db);
-  expect(rows).toHaveLength(11);
+  expect(rows).toHaveLength(10);
   const detected = rows.find((a) => a.kind === 'new_recurring')!;
   expect(detected.dedupeKey).toBe('new_recurring:commitment:11');
   expect(detected.payloadJson).toContain('Disney+');
@@ -156,7 +154,7 @@ test('listAlerts returns raw rows (no i18n, no demo copy)', async () => {
 // Ordered content (task-11-brief.md controller ruling 5): listAlerts sorts desc(createdAt), and the
 // fixture's own createdAt values (src/data/demo/fixture.ts) were chosen specifically to reproduce the
 // prototype's hand-authored row order (prototype/parts/4-insights-settings.html #s-inbox) — 3 unread
-// "Vandaag" rows newest-first, then the 9 "Eerder" rows, where Ziggo/Bankkoppeling's "10 sep"/"8 sep"
+// "Vandaag" rows newest-first, then the 7 "Eerder" rows, where Ziggo/Bankkoppeling's "10 sep"/"8 sep"
 // labels are a year+ older than they look (formatDay drops the year) and so sort last despite the later
 // day-of-month. A wrong order here is invisible to the pixel gate (same-shaped rows), so it's pinned here.
 test('listAlerts orders alerts to match the prototype\'s exact row sequence', async () => {
@@ -172,7 +170,6 @@ test('listAlerts orders alerts to match the prototype\'s exact row sequence', as
     'daily_allowance:2026-09-12',
     'savings_not_moved:2026-08-24',
     'leak_summary:koffie',
-    'commitment_risk:apk',
     'commitment_due:ziggo-2026-09-10',
     'bank_session_expiring:1',
   ]);
@@ -208,11 +205,15 @@ test('setSetting inserts a new key and updates an existing one', async () => {
   expect(await getSetting(db, 'notifications.quiet')).toEqual({ from: '23:00', to: '06:00' });
 });
 
-test('planTotals sums provisions, savings and liabilities and finds the Buffer goal', async () => {
+test('planTotals sums provisions, savings and liabilities and finds the Buffer goal; what the demo sets aside is the reserve of its yearly costs', async () => {
   const { db } = makeTestDb();
   await seedDemo(db, null);
+  const yearly = await db.select({ cents: fixedCosts.reserveCents }).from(fixedCosts).where(eq(fixedCosts.cadence, 'yearly'));
+  expect(yearly.reduce((a, c) => a + (c.cents ?? 0), 0)).toBe(16500);
+  expect((await planTotals(db)).provisionsMonthlyCents).toBe(0); // the demo has no provisions (Clarity C6)
+  await db.insert(provisionsTable).values({ label: 'Oud', annualAmountCents: 8400, monthlySetAsideCents: 700, categoryId: 7, active: 1 });
   const totals = await planTotals(db);
-  expect(totals.provisionsMonthlyCents).toBe(16500);
+  expect(totals.provisionsMonthlyCents).toBe(700);
   expect(totals.savingsMonthlyCents).toBe(25000);
   expect(totals.liabilitiesOutstandingCents).toBe(41200);
   expect(totals.buffer).toEqual({ targetCents: 300000, savedCents: 96000, monthlyCents: 25000 });
@@ -396,28 +397,13 @@ test('demo: false exercises every non-demo branch end to end (repos through buil
     payday: 24,
     incomeCents: 0,
     incomeSourceCount: 0,
-    commitments, // all 14 active rows (the hub's "14 posten" figure, not the 10-row showInFixed subset — docs/DECISIONS.md's 14-vs-10 ruling)
-    provisionsCents: totals.provisionsMonthlyCents,
+    commitments, // all 14 active rows and the three yearly ones (the hub's "14 posten" figure, not the 10-row showInFixed subset — docs/DECISIONS.md's 14-vs-10 ruling)
     goals: totals.buffer ? [{ targetCents: totals.buffer.targetCents, manualBalanceCents: totals.buffer.savedCents, isBuffer: true }] : [],
     wishlist: [],
     liabilitiesCents: totals.liabilitiesOutstandingCents,
     budgetsTotalCents,
   });
   expect(hub.rows.find((r) => r.key === 'budgets')!.value).toBe(perPeriod(formatCents(budgetsTotalCents, { lang: 'nl', whole: true }), 'nl'));
-
-  // buildProvisions: cost-row meta/amountText are composed from the real row, not the PROVISION_TEXT_IDS
-  // literal; the income row's meta falls back to the generic "<month> · inkomen" shape.
-  const provisions = await listProvisions(db);
-  const calendarEvents = await listCalendarEvents(db);
-  const provisionsCents = provisions.reduce((a, p) => a + p.monthlySetAsideCents, 0);
-  const provisionsModel = buildProvisions({ now: DEMO_NOW, lang: 'nl', demo: false, provisionsCents, provisions, calendarEvents });
-  const vakantie = provisions.find((p) => p.label === 'Vakantie')!;
-  const [, nextMonth] = vakantie.nextDue!.split('-').map(Number);
-  const monthsFull = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
-  expect(provisionsModel.rows[0].meta).toBe(provisionAnnual(monthsFull[nextMonth - 1], formatCents(vakantie.annualAmountCents, { lang: 'nl', whole: true }), 'nl'));
-  // Final review M4: the same blind spot as buildFixed above. A perturbed annual amount must change the meta.
-  const perturbed = provisions.map((p) => (p === vakantie ? { ...p, annualAmountCents: p.annualAmountCents + 10000 } : p));
-  expect(buildProvisions({ now: DEMO_NOW, lang: 'nl', demo: false, provisionsCents, provisions: perturbed, calendarEvents }).rows[0].meta).not.toBe(provisionsModel.rows[0].meta);
 
   // buildFixedDetail (Huur, id 1): demo-only fields (history/contract/seriesCaption) are empty; status
   // still composes from the real paidThisCycle (fix #6).

@@ -1,11 +1,11 @@
 import { makeTestDb, seedTestRules } from '@/data/__tests__/testDb';
 import { seedTaxonomy } from '@/data/seed';
-import { upsertAccount } from '@/data/repos/import';
-import { insertMailReceipt } from '@/data/repos/receipts';
+import { insertTransactions, upsertAccount } from '@/data/repos/import';
+import { insertMailReceipt, linkReceipt } from '@/data/repos/receipts';
 import { applyMailPurchase } from '@/integrations/liabilities/bnplCommon';
 import { getSetting, setSetting } from '@/data/repos/settings';
 import { eq } from 'drizzle-orm';
-import { alerts, liabilityPurchases, llmCalls, receipts } from '@/data/schema';
+import { alerts, liabilities, liabilityPurchases, llmCalls, receipts } from '@/data/schema';
 import { CLASSIFIER_TASKS } from '@/integrations/ai/route';
 import { classifierFetch, type Pick } from '@/test-utils/classifierFetch';
 import { failingClassifierFetch } from '@/integrations/classifier/testing';
@@ -29,7 +29,7 @@ async function setup(opts: { check?: boolean } = {}) {
   await seedTaxonomy(db);
   await seedTestRules(db);
   if (opts.check !== false) await setSetting(db, 'mailTriage', true);
-  const purchase = async (o: { orderId?: string; merchant?: string; totalCents?: number; purchasedAt?: string; items?: { name: string; qty: number; lineTotalCents: number }[] }) => (await insertMailReceipt(db, {
+  const purchase = async (o: { orderId?: string; merchant?: string; totalCents?: number; purchasedAt?: string; paymentMethod?: string; items?: { name: string; qty: number; lineTotalCents: number }[] }) => (await insertMailReceipt(db, {
     merchant: 'Zalando', orderId: null, purchasedAt: '2026-09-03', totalCents: 8995, paymentMethod: 'ideal', messageRef: 'gmail_api:1:m1', rawJson: '{}', items: [{ name: 'Sneakers maat 42', qty: 1, lineTotalCents: 8995 }], ...o,
   }, NOW))!.id;
   const zalando = await purchase({});
@@ -110,6 +110,25 @@ describe('M4: the Inbox question', () => {
     await answerQuestion(db, q.id, true, NOW);
     expect(await get(zalando)).toMatchObject({ refundedAt: null, totalCents: 5995 });
     expect((await db.select().from(alerts)).map((a) => [a.kind, a.acknowledgedAt != null])).toEqual([['refund_match_question', true], ['refund_received', false]]);
+  });
+
+  // Typed at 9:00, the refund mail came at 12:00: the balance the owner read did not have it yet.
+  test('Yes to a refund that came later on the day a balance was typed: the balance falls, once', async () => {
+    const { db, zalando } = await setup();
+    await applyMailPurchase(db, { id: 'klarna', displayName: 'Klarna' }, zalando, { ...refund(), kind: 'purchase', payment_method: 'klarna', purchased_at: '2026-09-03', total_cents: 8995 }, NOW);
+    const [{ id }] = await db.select().from(liabilities);
+    await db.update(liabilities).set({ currentBalanceCents: 20000, balanceSource: 'owner' });
+    await setSetting(db, `liability.${id}.typed`, { at: '2026-09-18T09:00:00.000Z', refunds: [] });
+    const balance = async () => (await db.select().from(liabilities))[0].currentBalanceCents;
+    const mail = { ref: 'gmail:m9', receivedAt: '2026-09-18T12:00:00.000Z' };
+    await applyRefund(db, refund(), NOW, { classifierFetch: classifierFetch(pickPurchase(zalando, 0.6), []), mail });
+    const [q] = await questionsOf(db);
+    await answerQuestion(db, q.id, true, NOW);
+    expect(await balance()).toBe(17000);
+    // After "Reset mail" the same mail finds its order at once.
+    await db.delete(alerts);
+    await applyRefund(db, refund(), NOW, { classifierFetch: classifierFetch(pickPurchase(zalando, 0.9), []), mail });
+    expect(await balance()).toBe(17000);
   });
 
   test('No changes nothing, and the same refund never asks about that purchase again', async () => {
@@ -292,4 +311,40 @@ test('a refund without a number is never of an order placed after its day', asyn
   const sameDay = await purchase({ totalCents: 3000, purchasedAt: '2026-09-18' });
   expect(await applyRefund(db, refund(), NOW)).toBe('changed');
   expect([(await get(later)).refundedAt, (await get(sameDay)).refundedAt]).toEqual([null, '2026-09-18']);
+});
+
+// Two orders of one shop and one amount, and a refund that names no number: each case with both orders stored first.
+describe('a refund without a number and two equal orders', () => {
+  type Order = { orderId: string; paymentMethod?: string; purchasedAt?: string; items?: { name: string; qty: number; lineTotalCents: number }[] };
+  const line = (name: string) => [{ name, qty: 1, lineTotalCents: 3000 }];
+  async function struck(meant: Order, other: Order, e: Partial<Extraction>, before?: (db: Awaited<ReturnType<typeof setup>>['db'], ids: { meant: number; other: number }) => Promise<unknown>) {
+    const out: string[] = [];
+    for (const meantFirst of [true, false]) {
+      const { db, purchase, get } = await setup({ check: false });
+      const add = (o: Order) => purchase({ totalCents: 3000, purchasedAt: '2026-09-10', items: [], ...o });
+      const a = await add(meantFirst ? meant : other), b = await add(meantFirst ? other : meant);
+      const ids = meantFirst ? { meant: a, other: b } : { meant: b, other: a };
+      await before?.(db, ids);
+      await applyRefund(db, refund({ items: [], ...e }), NOW);
+      out.push([(await get(ids.meant)).refundedAt, (await get(ids.other)).refundedAt].join());
+    }
+    return out;
+  }
+  const RIGHT = ['2026-09-18,', '2026-09-18,'];
+  test('the one paid as the refund says', async () => {
+    expect(await struck({ orderId: 'A-1001', paymentMethod: 'klarna' }, { orderId: 'B-1002', purchasedAt: '2026-09-12' }, { payment_method: 'klarna' })).toEqual(RIGHT);
+  });
+  test('else the one with the refunded item', async () => {
+    expect(await struck({ orderId: 'A-1001', items: line('Boek') }, { orderId: 'B-1002', purchasedAt: '2026-09-12', items: line('Pen') }, { items: [{ name: 'boek ', qty: 1, line_total_cents: 3000 }] })).toEqual(RIGHT);
+  });
+  test('else the one that was charged, not the one still waiting for its debit', async () => {
+    expect(await struck({ orderId: 'A-1001' }, { orderId: 'B-1002', purchasedAt: '2026-09-12' }, {}, async (db, ids) => {
+      const accountId = await upsertAccount(db, { iban: 'NL00ABNA0000001234', provider: 'camt', currency: 'EUR' });
+      const { inserted: [tx] } = await insertTransactions(db, [{ accountId, bookingDate: '2026-09-10', amountCents: -3000, currency: 'EUR', descriptionRaw: 'Zalando', merchantKey: 'name:ZALANDO', source: 'camt', dedupeHash: 'z', needsReview: 0, createdAt: 't' }]);
+      await linkReceipt(db, ids.meant, tx, 1);
+    })).toEqual(RIGHT);
+  });
+  test('else the latest', async () => {
+    expect(await struck({ orderId: 'B-1002', purchasedAt: '2026-09-12' }, { orderId: 'A-1001' }, {})).toEqual(RIGHT);
+  });
 });

@@ -1,6 +1,6 @@
 import { eq } from 'drizzle-orm';
 import type { Db } from '@/data/db';
-import { linkReceipt, listReceiptsToMatch, type ReceiptToMatch } from '@/data/repos/receipts';
+import { linkReceipt, listReceiptsToMatch, uncancelOrder, type ReceiptToMatch } from '@/data/repos/receipts';
 import { transactions } from '@/data/schema';
 import { listDebitsAround } from '@/data/repos/transactions';
 import { isIntermediary } from '@/normalise/intermediary';
@@ -34,25 +34,32 @@ export const HORIZON_DAYS = 90 + MATCH_WINDOW_DAYS;
 export async function rematchReceipts(db: Db, now: Date, opts: { full?: boolean; nameless?: boolean } = {}): Promise<{ linked: number }> {
   let linked = 0;
   const from = opts.full ? undefined : addDays(amsterdamDay(now), -HORIZON_DAYS);
-  let open = await listReceiptsToMatch(db, from);
-  // Every receipt says which debit it would take, then each debit goes to one of them; the others look again among what is left.
-  while (open.length) {
-    const tries = [];
-    for (const r of open) {
-      const around = await listDebitsAround(db, r.purchasedAt.slice(0, 10), MATCH_WINDOW_DAYS);
-      const d = debitOf(r, around, now, opts);
-      const tx = around.find((c) => c.id === d.m.transactionId);
-      if (tx) tries.push({ r, tx, ...d, claim: { receiptId: r.id, transactionId: tx.id, named: d.named, gap: Math.abs(daysBetween(r.purchasedAt.slice(0, 10), tx.bookingDate)), placedAt: r.placedAt } });
+  const all = await listReceiptsToMatch(db, from);
+  // An order that was cancelled comes after the others: the same ordered again has the first claim on a debit. It takes one that names its
+  // shop only; the amount alone says too little about an order that was off.
+  const ownRow = (r: ReceiptToMatch, tx: MatchCandidate, named: boolean) => !r.cancelled || named || storeKeyForName(tx.counterpartyName ?? '') === storeKeyForName(r.merchant);
+  for (const cancelled of [false, true]) {
+    let open = all.filter((r) => r.cancelled === cancelled);
+    // Every receipt says which debit it would take, then each debit goes to one of them; the others look again among what is left.
+    while (open.length) {
+      const tries = [];
+      for (const r of open) {
+        const around = await listDebitsAround(db, r.purchasedAt.slice(0, 10), MATCH_WINDOW_DAYS);
+        const d = debitOf(r, around, now, opts);
+        const tx = around.find((c) => c.id === d.m.transactionId);
+        if (tx && ownRow(r, tx, d.named)) tries.push({ r, tx, ...d, claim: { receiptId: r.id, transactionId: tx.id, named: d.named, gap: Math.abs(daysBetween(r.purchasedAt.slice(0, 10), tx.bookingDate)), placedAt: r.placedAt } });
+      }
+      const won = new Set(oneReceiptPerDebit(tries.map((t) => t.claim)));
+      for (const t of tries) if (won.has(t.claim)) await link(db, t.r, t.tx, t.m.confidence, t.totalCents, now);
+      linked += won.size;
+      open = won.size ? tries.filter((t) => !won.has(t.claim)).map((t) => t.r) : [];
     }
-    const won = new Set(oneReceiptPerDebit(tries.map((t) => t.claim)));
-    for (const t of tries) if (won.has(t.claim)) await link(db, t.r, t.tx, t.m.confidence, t.totalCents, now);
-    linked += won.size;
-    open = won.size ? tries.filter((t) => !won.has(t.claim)).map((t) => t.r) : [];
   }
   return { linked };
 }
 
 async function link(db: Db, r: ReceiptToMatch, tx: MatchCandidate, confidence: number, totalCents: number | undefined, now: Date): Promise<void> {
+  if (r.cancelled) await uncancelOrder(db, r.id); // charged after all: first, so that a stop here leaves an order that waits for its debit
   await linkReceipt(db, r.id, tx.id, confidence, totalCents);
   const paidThrough = r.source === 'mail' && isIntermediary(tx.counterpartyName ?? tx.displayName ?? '', tx.descriptionRaw ?? '');
   // A mail receipt linked to a payment service's row (Mollie, Adyen...) renames that row to the shop; its category follows the shop's key at the next categorise pass.

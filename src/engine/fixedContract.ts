@@ -6,6 +6,39 @@ export const FIXED_TYPES = ['energy', 'health_insurance', 'phone', 'internet', '
 export type FixedType = (typeof FIXED_TYPES)[number];
 export const isFixedType = (v: unknown): v is FixedType => typeof v === 'string' && (FIXED_TYPES as readonly string[]).includes(v);
 
+/** Contract dates, or the owner's own or edited row: certain. Read from history or converted: likely. */
+export function certainOf(detectedJson: string | null, c: { startDate?: string | null; endDate?: string | null }): boolean {
+  if (c.startDate || c.endDate) return true;
+  try {
+    const d = JSON.parse(detectedJson ?? 'null') as { edited?: boolean; manual?: boolean } | null;
+    return !d || !!d.edited || !!d.manual;
+  } catch {
+    return true;
+  }
+}
+
+/** The merchant keys of a converted potje and of a seeded calendar cost: no bank payment matches them. */
+export const ESTIMATE_KEY = /^(provision|calendar):/;
+/**
+ * An estimate: a converted potje or a seeded calendar cost, until the bank's debit joins it and gives its own key. The owner's edit does not end it: the
+ * amount may be better, but the bank has still shown no bill. Not a monthly one, nor one for which the owner sets nothing aside: they would count nowhere.
+ */
+export const estimateOf = (c: { merchantKey?: string | null; detectedJson?: string | null; cadence: 'monthly' | 'quarterly' | 'yearly'; reserveCents?: number | null }): boolean =>
+  ESTIMATE_KEY.test(c.merchantKey ?? '') && c.cadence !== 'monthly' && !(c.reserveCents === 0 && !!notesOf(c.detectedJson ?? null).edited);
+
+/**
+ * What the plan itself noted in detected_json, beside the facts of detection. `edited`: the owner saved the cost. `joined`: the day the bank's debit joined
+ * a cost that was in the plan without one. `guessed`: its amount was the calendar's then, and became the bank's.
+ */
+export function notesOf(detectedJson: string | null): { edited?: true; joined?: string; guessed?: true } {
+  try {
+    const d = JSON.parse(detectedJson ?? 'null') as { edited?: unknown; joined?: unknown; guessed?: unknown } | null;
+    return { ...(d?.edited === true && { edited: true as const }), ...(typeof d?.joined === 'string' && { joined: d.joined }), ...(d?.guessed === true && { guessed: true as const }) };
+  } catch {
+    return {};
+  }
+}
+
 /** The recurring-kind fan-out's contract answer (kept in a fixed cost's detected_json). */
 export const CONTRACT_GUESSES = ['energy', 'health_insurance', 'phone', 'internet', 'other_insurance', 'other_contract', 'none'] as const;
 export type ContractGuess = (typeof CONTRACT_GUESSES)[number];

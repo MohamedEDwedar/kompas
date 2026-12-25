@@ -131,3 +131,20 @@ test('Add provider opens the add sheet; a hand-added purchase opens its edit she
   await fireEvent.press(getByText('Coolblue'));
   expect(useOverlay.getState().sheet).toMatchObject({ id: 'purchase-edit' });
 });
+
+test('the total opens its explanation; so does the link under it', async () => {
+  const { getByText } = await renderScreen();
+  for (const text of ['€ 412 bij 1 aanbieder · volgende termijn 5 okt', 'Hoe is dit berekend?']) {
+    useOverlay.setState({ sheet: null });
+    await fireEvent.press(getByText(text));
+    expect(useOverlay.getState().sheet).toMatchObject({ id: 'explain', props: { kind: 'outstanding' } });
+  }
+});
+
+test('with no balance known there is no explanation to open', async () => {
+  useSession.setState({ lang: 'nl', demo: true });
+  const m = model();
+  mockUseLiabilities.mockReturnValue({ data: { ...m, liabilities: m.liabilities.map((l) => ({ ...l, balanceUnknown: true })) } });
+  const { queryByText } = await render(<PlanLiabilities />);
+  expect(queryByText('Hoe is dit berekend?')).toBeNull();
+});

@@ -230,6 +230,10 @@ export const commitments = sqliteTable('commitments', {
   noticeDays: integer('notice_days'), // null: not given (the reminder counts 30)
   notes: text('notes'),
   amountUnknown: integer('amount_unknown').notNull().default(0), // a contract moved here with no amount seen: shows "amount unknown · Edit"
+  // C6: what the owner sets aside a month for a quarterly or yearly cost; 0 = nothing; null = its amount spread over its months (engine/budget.ts reserveOf).
+  reserveCents: integer('reserve_cents'),
+  // The day from which that is set aside: when the cost came into the plan, or the day of the update to C6. Null: also before it (a converted provision), or nothing is.
+  reserveSince: text('reserve_since'),
 }, (t) => [index('commitments_end_date_idx').on(t.endDate).where(sql`end_date is not null`)]);
 
 export const provisions = sqliteTable('provisions', {
@@ -240,12 +244,12 @@ export const provisions = sqliteTable('provisions', {
   nextDue: text('next_due'),
   categoryId: integer('category_id').notNull().references(() => categories.id),
   active: integer('active').notNull().default(1),
-  // "gedekt"/"niet gedekt" (Screen/PlanProvisions) isn't `monthlySetAsideCents * 12 >= annualAmountCents`
+  // "gedekt"/"niet gedekt" (the removed page of the yearly costs) isn't `monthlySetAsideCents * 12 >= annualAmountCents`
   // for the demo data (Eigen risico is short by € 1/year and still "gedekt") — no formula reproduces the
   // prototype's three rows, so this is an explicit column
   // (task-5-fix1.md ruling R4).
   covered: integer('covered').notNull().default(0),
-  // ProvisionEdit's Soort (§5.11): what the potje is for — a cost, an income, or an admin reminder.
+  // Its Soort (§5.11): what the potje is for — a cost, an income, or an admin reminder.
   kind: text('kind', { enum: ['kosten', 'inkomen', 'admin'] }).notNull().default('kosten'),
 });
 
@@ -424,8 +428,7 @@ export const calendarEvents = sqliteTable('calendar_events', {
   provisionId: integer('provision_id').references(() => provisions.id),
   kind: text('kind', { enum: ['cost', 'income', 'admin'] }).notNull(),
   seeded: integer('seeded').notNull().default(0),
-  // PlanProvisions' "Gebeurtenissen" list shows only Vakantiegeld among the two income events (the
-  // prototype's literal 4-row list — task-5-fix1.md ruling R4); 13e maand still drives the MonthStrip dot.
+  // No reader since Clarity C6: the page of the yearly costs listed only one of the two income events by it.
   showInProvisions: integer('show_in_provisions').notNull().default(1),
 });
 
