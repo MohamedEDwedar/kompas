@@ -104,7 +104,7 @@ export interface AffordFacts {
   today: string; payday: number | null; cycle: Cycle; salaryDates: string[]; inputs: CycleInputs; liabilities: LiabilityFacts[]; debitDays: ReadonlyMap<number, readonly string[]>;
   openCents: number; received?: { incomeId: number; until: string }; buffer: { balanceCents: number } | null; balanceAsOf: string | null; split: AffordSplit | null;
   atBank: readonly { commitmentId: number; cents: number }[]; // the shared costs that this member pays: what the bank debits, where `inputs` has their share
-  credits: readonly { incomeId: number; day: string }[]; // the incomes booked in the last EARLY_DAYS
+  credits: readonly { incomeId: number; day: string }[]; // the incomes that came, from EARLY_DAYS before this period on: a credit of at least half its amount. The employer can pay other things too (C-22)
 }
 /** An income booked this many days before its day is that day's: before Christmas a salary comes about a week early. An income of the month before is further away. */
 export const EARLY_DAYS = 10;
@@ -171,7 +171,9 @@ export function affordView(f: AffordFacts, on: string | null): AffordView {
   const partnersPart = (id: number, when: string) => (others.has(id) ? [{ day: when, cents: others.get(id)!, returns: true }] : []);
 
   const main = inputs.incomes.find((i) => i.isPrimary && i.cadence === 'monthly');
-  const missing = main && f.salaryDates.length > 0 && !f.salaryDates.some((s) => s >= addDays(cycle.start, -EARLY_DAYS) && s <= cycle.end) && incomeBetween([main], addDays(today, 1), cycle.end) === 0;
+  // Due counts on a payday that is still to come; one that `received` covers brings nothing, and the credit that started the period can be a small one.
+  const due = main && f.received?.incomeId === main.id && f.received.until > today ? f.received.until : today;
+  const missing = main && f.salaryDates.length > 0 && !f.credits.some((c) => c.incomeId === main.id && c.day >= addDays(cycle.start, -EARLY_DAYS)) && incomeBetween([main], addDays(due, 1), cycle.end) === 0;
 
   return {
     ready: true, today, day, target, later: periods.slice(at + 1, at + 1 + LATER_PERIODS), ahead: periods.slice(1, 1 + PLAN_MAX_PERIODS), periods, payday: f.payday,

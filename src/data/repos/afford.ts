@@ -6,6 +6,9 @@ import type { Db } from '../db';
 import { savedCentsOf } from './goals';
 import { loadPayments, moneyNow } from './payments';
 
+/** The longest period in days: a month, and a salary that is up to 3 days early. */
+const LONGEST_PERIOD = 34;
+
 /**
  * What "Can I afford it?" is worked out from: Due's own read and one statement more. No name and no bank detail of the household is in it.
  * One read serves every day and every amount (affordView, affordAnswer).
@@ -22,8 +25,8 @@ export async function loadAffordFacts(db: Db, now: Date): Promise<AffordFacts> {
       (select json_group_array(json_object('id', id, 'splitIncomeCents', split_income_cents)) from (select id, split_income_cents from share_members where removed_at is null order by joined_at, id)),
       (select json_group_array(json_object('commitmentId', id, 'cents', amount_cents)) from commitments where active = 1
         and id in (select attached_id from share_splits where kind = 'commitment' and payer_id = ${me} and (until is null or until > ${today}))),
-      (select json_group_array(json_object('incomeId', income_source_id, 'day', booking_date)) from transactions
-        where income_source_id in (select id from income_sources where active = 1) and booking_date >= ${addDays(today, -EARLY_DAYS)} and booking_date <= ${today} and amount_cents > 0)`),
+      (select json_group_array(json_object('incomeId', t.income_source_id, 'day', t.booking_date)) from income_sources s join transactions t on t.income_source_id = s.id
+        where s.active = 1 and t.booking_date >= ${addDays(today, -LONGEST_PERIOD - EARLY_DAYS)} and t.booking_date <= ${today} and t.amount_cents > 0 and t.amount_cents * 2 >= s.amount_cents)`),
   ]);
   const [buffer, asOf, myId, members, atBank, credits] = row as unknown as (string | null)[];
   const list = <T,>(json: string | null): T[] => (json ? (JSON.parse(json) as T[]) : []);
