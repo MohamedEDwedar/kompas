@@ -27,9 +27,9 @@ export function ExplainSheet({ model, onLink, onClose }: { model: ExplainModel |
 
   const line = (l: ExplainLine, i: number) => {
     const { shown, more } = visibleParts(l);
-    // `.list > * + *`: a plain line is itself the list's child, so its rule is inside its 48; a line with parts sits in
+    // `.list > * + *`: a plain line is itself the list's child, so its rule is inside its 48; a line with parts or a quiet line sits in
     // a box of its own that carries the rule.
-    const plain = !l.parts;
+    const plain = !l.parts?.length && !l.details?.length;
     return (
       <View key={l.id} style={i > 0 && !plain && rule}>
         {row('line', l.link, { ...kv, minHeight: 48, ...(i > 0 && plain && rule) }, (
@@ -39,7 +39,7 @@ export function ExplainSheet({ model, onLink, onClose }: { model: ExplainModel |
                 <Txt>{l.sign}</Txt>
                 <Txt textStyle={{ flexShrink: 1 }}>{l.label}</Txt>
               </View>
-            ) : <Txt>{l.label}</Txt>}
+            ) : <Txt textStyle={{ flexShrink: 1 }}>{l.label}</Txt>}
             <MoneyText cents={l.cents} size="m" color={color.ink} />
           </>
         ))}
@@ -50,7 +50,7 @@ export function ExplainSheet({ model, onLink, onClose }: { model: ExplainModel |
           </>
         )))}
         {more > 0 && row('more', l.link, { minHeight: 48, paddingStart: 16, justifyContent: 'center' }, <Txt style="meta" weight="500" color={color.brand}>{nMore(more, lang)}</Txt>)}
-        {l.details ? <View style={{ paddingBottom: 12 }}>{l.details.map((d, n) => <Txt key={n} style="meta" color={color['ink-2']}>{d}</Txt>)}</View> : null}
+        {l.details?.length ? <View style={{ paddingBottom: 12 }}>{l.details.map((d, n) => <Txt key={n} style="meta" color={color['ink-2']}>{d}</Txt>)}</View> : null}
       </View>
     );
   };

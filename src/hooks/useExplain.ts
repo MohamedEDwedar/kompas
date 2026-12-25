@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { getDb } from '@/data/db';
-import { DEMO_DUE, DEMO_HEALTH } from '@/data/demo/explain';
+import { demoDueItems } from '@/data/demo/due';
+import { DEMO_HEALTH } from '@/data/demo/explain';
 import { demoFigures, demoParts } from '@/data/demo/money';
 import { currentHealth } from '@/data/repos/analytics';
 import { currentCycle } from '@/data/repos/engineInputs';
@@ -71,7 +72,7 @@ function dueModel(items: Pick<DueItem, 'source' | 'label' | 'day' | 'amountCents
 }
 
 const due: ExplainBuilder = async ({ now, lang, demo }) => {
-  if (demo) return dueModel(DEMO_DUE, demoWindow(now), lang);
+  if (demo) return dueModel(demoDueItems(null), demoWindow(now), lang); // the Due page's own rows
   const { items, cycle } = await loadDue(getDb(), now);
   return dueModel(items, cycle, lang);
 };

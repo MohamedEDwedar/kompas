@@ -1,4 +1,4 @@
-// The data behind every "how is this calculated" sheet (Left to spend, Spent, In, Out, Kept; later Due, Outstanding, Health).
+// The data behind every "how is this calculated" sheet (Left to spend, Spent, In, Out, Kept, Due, Outstanding, Health).
 // A builder fills it; ExplainSheet only draws it. Labels arrive translated; amounts stay cents.
 import type { Scope } from '@/sharing/scope';
 import type { PeriodSel } from './period';

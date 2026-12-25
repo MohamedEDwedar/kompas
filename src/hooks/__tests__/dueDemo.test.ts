@@ -1,7 +1,6 @@
 import { renderHook, waitFor } from '@testing-library/react-native';
 import type { ReactNode } from 'react';
 import { DEMO_DUE_END, demoDueItems } from '@/data/demo/due';
-import { DEMO_DUE } from '@/data/demo/explain';
 import { fixture } from '@/data/demo/fixture';
 import { commitmentOf } from '@/data/repos/engineInputs';
 import { commitmentPayments } from '@/engine/agendaPayments';
@@ -65,5 +64,7 @@ test('the fixed costs are the demo\'s own up to 6 October, and its explanation a
   const pick = (l: { key: string; label: string; day: string; amountCents: number | null; certain?: boolean }[]) => l.map((p) => [p.key, p.label, p.day, p.amountCents, p.certain]).sort();
   const items = demoDueItems(null);
   expect(pick(items.filter((p) => p.source === 'fixed_cost'))).toEqual(pick(own));
-  expect(items.filter((p) => p.day <= DEMO_DUE_END).map(({ source, label, day, amountCents, target }) => ({ source, label, day, amountCents, target }))).toEqual(DEMO_DUE);
+  // The explanation reads these same rows (useExplain): up to the period's end that is Odido alone.
+  expect(items.filter((p) => p.day <= DEMO_DUE_END).map(({ source, label, day, amountCents, target }) => ({ source, label, day, amountCents, target })))
+    .toEqual([{ source: 'fixed_cost', label: 'Odido', day: '2026-09-15', amountCents: 2700, target: { type: 'commitment', id: 3 } }]);
 });

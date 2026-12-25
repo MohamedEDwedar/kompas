@@ -53,7 +53,7 @@ export const QUERY_READS = {
   income: ['plan', 'transactions', 'settings'],
   provisions: ['plan'],
   goals: ['plan', 'accounts', 'sharing'],
-  liabilities: ['plan', 'transactions', 'sharing', 'settings'],
+  liabilities: ['plan', 'transactions', 'sharing', 'settings', 'mail'], // 'mail': an order mail alone brings a pay-later debt
   contracts: ['plan', 'alerts'],
   proposedSenders: ['mail'],
   wishlist: ['plan', 'sharing'],
@@ -61,7 +61,7 @@ export const QUERY_READS = {
   proposalProse: [],
   analytics: ['transactions', 'receipts', 'settings', 'plan', 'mail'], // 'mail': a sync that only brought an order mail
   groceries: ['transactions', 'receipts', 'settings', 'mail'],
-  health: ['cycles', 'transactions', 'settings'], // the empty states follow the payday and the first booking
+  health: ['cycles', 'transactions', 'settings', 'plan', 'accounts', 'sharing'], // what currentHealth reads; the empty states follow the payday and the first booking
   category: ['transactions', 'receipts', 'settings', 'plan', 'accounts', 'categories'],
   subcategory: ['transactions', 'receipts', 'settings', 'mail'],
   product: ['receipts', 'mail'],

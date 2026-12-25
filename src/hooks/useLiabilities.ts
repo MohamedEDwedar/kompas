@@ -4,7 +4,7 @@ import { listLiabilities, listLiabilityPurchases, type LiabilityPurchaseRow, typ
 import { t, tr, trStored } from '@/i18n';
 import { balanceUnknownNext, klarnaPlan, outstandingAtProvider } from '@/i18n/compose';
 import { formatCents } from '@/lib/money';
-import { formatDay } from '@/lib/dates';
+import { amsterdamDay, formatDay } from '@/lib/dates';
 import { nextMonthlyOccurrence } from '@/lib/dateMath';
 import { useClock } from '@/lib/clock';
 import { useSession, type Lang } from '@/state/session';
@@ -138,7 +138,7 @@ export function useLiabilities() {
   const demo = useSession((s) => s.demo);
   const state = useSession((s) => s.state);
   return useQuery({
-    queryKey: [qk.liabilities, demo, state, lang], meta: FORMATTED,
+    queryKey: [qk.liabilities, demo, state, lang, amsterdamDay(now)], meta: FORMATTED,
     queryFn: async (): Promise<LiabilitiesModel> => {
       const db = getDb();
       const [liabilities, purchases] = await Promise.all([listLiabilities(db), listLiabilityPurchases(db, demo)]);
