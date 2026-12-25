@@ -134,6 +134,9 @@ Known and left as it is (C11):
 - Receipts and the words on a list do not know the sizes in rolls, washes, tablets and slices ("TOILETPAPIER 8 ROLLEN" has no size): the
   reading of a name also makes the key under which it is remembered. For the same reason "COLA 6X330ML" on a receipt is one can: beside
   "Cola 6 x 330 ml" on the list, which is six, it is not compared.
+- A product without a readable size is taken to hold between half and twice the usual size. For an item in kilos or litres any size is compared, so
+  there it can be further off: then no shop is called the cheapest for that item, but the total of the whole list still counts on it.
+- A question about such a product at a shop that has a pack with a size stays open until the shop gives the size: the owner can only say "Not this".
 
 ## Household sharing S1 (merged, #46)
 Serverless, end-to-end encrypted sharing of lists, wishes, purchases, goals and owner-typed to-dos: household, pairing by QR and
