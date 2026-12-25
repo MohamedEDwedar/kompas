@@ -207,5 +207,5 @@ test('how often an ordinary list of 12 products at three shops gets a best shop,
   `S-38 ${rest.two} of them have two shops with the whole list: a best by the till alone ${rest.till}, for as much too (S-18) ${rest.unit}, with the shops' other packs that are cheaper both ways (S-27) ${rest.packs}, with sizes that are not known (S-35) 0`,
   ...STORES.map((s) => `S-38 products of twelve that ${s} is said not to have: ${CAUSES.filter((x) => lacks[s][x]).map((x) => `${UNKNOWN[x]} ${(lacks[s][x] / LISTS).toFixed(2)}`).join('; ')}`)].join('\n'));
   // a floor under what was measured (S-38): a change that takes the best shop away from ordinary lists has to be noticed
-  expect(count.map((c, n) => c.badge / LISTS >= [0.025, 0.09, 0.09][n])).toEqual([true, true, true]);
+  expect(count.map((c, n) => c.badge / LISTS >= [0.03, 0.13, 0.13][n])).toEqual([true, true, true]);
 }, 180_000);
