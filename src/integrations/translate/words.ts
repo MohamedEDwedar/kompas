@@ -51,6 +51,8 @@ export const EVERYDAY = set(
   'boodschappen eten lunch diner borrel etentje ontbijt koffie pizza cadeau cadeautje cadeaubon cadeaukaart waardebon kraamcadeau verjaardag verjaardagscadeau verjaardagsfeest kinderfeestje feest feestje kerst kerstcadeau sinterklaas pasen bruiloft uitje vakantie weekend hotel ticket tickets kaartje kaartjes concert bioscoop benzine parkeren parkeerkosten parkeerbon kenteken kentekenplaat nummerbord taxi trein lessen zwemles rijles muziekles school schoolgeld schoolreis opvang kinderopvang sport sportschool voetbal bestelling bestellingen order levering geleverd leveren bezorging bezorgen bezorgd bezorgkosten verzending verzonden verzendkosten retour aankoop verkoop kleding schoenen fiets auto onderhoud reparatie schoonmaak schilderwerk verhuizing afval boeken speelgoed meubels huis woning tuin bloemen',
   // appointments and to-dos
   'afspraak gesprek oudergesprek tienminutengesprek informatieavond ouderavond vergadering bezoek bezichtiging controle behandeling consult recept intake fysio fysiotherapie knippen ziekenhuis garage keuring apk paspoort rijbewijs formulier uitnodiging herinnering aanvraag inschrijving bevestiging afhalen ophalen brengen inleveren terugsturen verlengen betalen bellen terugbellen mailen regelen kopen verschuldigd',
+  // labels
+  'naam adres omschrijving mededeling betreft onderwerp reden',
   // who is paid, in general
   'gemeente stichting vereniging woningstichting bank waterschap provincie',
   // small words and the start of a sentence
