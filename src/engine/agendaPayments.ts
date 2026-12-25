@@ -36,10 +36,10 @@ export function commitmentPayments(i: {
   return out;
 }
 
-interface OpenBill { id: number; amountCents: number }
+interface OpenBill { id: number; amountCents: number; due: string }
 // The days of a cost from `since` to yesterday that no linked debit pays.
 const openSince = (c: CommitmentRow, debitDays: ReadonlyMap<number, readonly string[]>, since: string, today: string): OpenBill[] =>
-  occurrencesBetween(c, since, addDays(today, -1)).filter((due) => !debitDays.get(c.id)?.some((d) => debitPays(d, due, c.cadence))).map(() => ({ id: c.id, amountCents: c.amountCents }));
+  occurrencesBetween(c, since, addDays(today, -1)).filter((due) => !debitDays.get(c.id)?.some((d) => debitPays(d, due, c.cadence))).map((due) => ({ id: c.id, amountCents: c.amountCents, due }));
 
 /**
  * Bills just past with no debit yet, of the costs the bank can match: they are still in the balance. Past their window the app asks about them
@@ -50,10 +50,21 @@ export const unbookedBills = (commitments: readonly CommitmentRow[], debitDays: 
 
 /**
  * The same of the costs that the bank cannot match, typed by hand: nobody can say that they are paid. Due leaves them out, "Can I afford it?" is stricter
- * and takes them off from `since` on (C-12). An estimate is no bill, and a partner's line is paid by a settle-up.
+ * and takes them off from `since` on (C-12). An estimate is no bill, and a partner's line is paid by a settle-up. Nothing ties a debit to such a cost, so one
+ * of `loose`, the debits that belong to no cost, pays it when it is about the amount (2 %, as the detector) and near the day; each pays one (C-34). `othersOf`:
+ * what of a shared cost is not in its row, for the bank took it whole.
  */
-export const unseenBills = (commitments: readonly CommitmentRow[], debitDays: ReadonlyMap<number, readonly string[]>, since: string, today: string): OpenBill[] =>
-  commitments.flatMap((c) => (c.id > 0 && !c.matchable && !c.estimate && c.amountCents > 0 ? openSince(c, debitDays, since, today) : []));
+export function unseenBills(commitments: readonly CommitmentRow[], debitDays: ReadonlyMap<number, readonly string[]>, loose: readonly LooseDebit[], since: string, today: string, othersOf: (id: number) => number): OpenBill[] {
+  const free = [...loose];
+  return commitments.flatMap((c) => (c.id > 0 && !c.matchable && !c.estimate && c.amountCents > 0 ? openSince(c, debitDays, since, today) : []).filter((b) => {
+    const whole = c.amountCents + othersOf(c.id);
+    const i = free.findIndex((d) => debitPays(d.day, b.due, c.cadence) && Math.abs(d.cents - whole) * 50 <= whole);
+    if (i >= 0) free.splice(i, 1);
+    return i < 0;
+  }));
+}
+/** A debit that is tied to no fixed cost. */
+export interface LooseDebit { day: string; cents: number }
 
 const WINDOW_DAYS = 28; // shorter than any month, so a due day falls once per window
 

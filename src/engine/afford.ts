@@ -1,5 +1,5 @@
 import { addDays, daysBetween, monthlyOn } from '@/lib/dateMath';
-import { commitmentPayments, liabilityPayments, unbookedBills, unseenBills } from './agendaPayments';
+import { commitmentPayments, liabilityPayments, unbookedBills, unseenBills, type LooseDebit } from './agendaPayments';
 import { cycleQuantities, inContract, incomeBetween, monthlyFixedCents, type CommitmentRow, type CycleInputs, type CycleQuantities } from './budget';
 import { cycleContaining, type Cycle } from './cycle';
 import type { AgendaPayment } from './agenda';
@@ -116,6 +116,7 @@ export interface AffordFacts {
   today: string; payday: number | null; cycle: Cycle; salaryDates: string[]; inputs: CycleInputs; liabilities: LiabilityFacts[]; debitDays: ReadonlyMap<number, readonly string[]>;
   openCents: number; received?: { incomeId: number; until: string }; buffer: { balanceCents: number } | null; split: AffordSplit | null;
   accounts: readonly AffordAccount[]; // those that count
+  looseDebits: readonly LooseDebit[]; // of the last weeks, those of about the amount of a fixed cost
   sharedIn: ((cycle: Cycle) => SharedCosts) | null; // null: no fixed cost is shared
   credits: readonly { incomeId: number; day: string }[]; // the incomes that came, from EARLY_DAYS before this period on: a credit of at least half its amount. The employer can pay other things too (C-22)
 }
@@ -254,7 +255,7 @@ export function affordView(f: AffordFacts, on: string | null): AffordView {
     }),
     beyondDue: [
       ...unbookedBills(inputs.commitments, f.debitDays, today).flatMap((b) => partnersPart(b.id, today)),
-      ...unseenBills(inputs.commitments, f.debitDays, unseenSince, today).flatMap((b) => [{ day: today, cents: b.amountCents, returns: false }, ...partnersPart(b.id, today)]),
+      ...unseenBills(inputs.commitments, f.debitDays, f.looseDebits, unseenSince, today, (id) => shares[0]?.others.get(id) ?? 0).flatMap((b) => [{ day: today, cents: b.amountCents, returns: false }, ...partnersPart(b.id, today)]),
       ...(since ? [{ day: today, cents: since.cents, returns: false }] : []),
       ...sharedBills,
       ...earlyIncomes(f),

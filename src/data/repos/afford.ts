@@ -1,7 +1,8 @@
 import { sql } from 'drizzle-orm';
-import { EARLY_DAYS, type AffordFacts, type AffordSplit } from '@/engine/afford';
+import { BALANCE_MAX_DAYS, EARLY_DAYS, type AffordFacts, type AffordSplit } from '@/engine/afford';
 import type { CommitmentRow } from '@/engine/budget';
 import { incomeMonthlyCents } from '@/engine/income';
+import { paidWindowDays } from '@/engine/paidWindow';
 import { addDays, amsterdamDay } from '@/lib/dateMath';
 import type { Db } from '../db';
 import { applyShares, parseSplitData, SPLIT_JSON, type SplitData } from '@/sharing/yourShare';
@@ -10,6 +11,8 @@ import { loadPayments, moneyNow } from './payments';
 
 /** The longest period in days: a month, and a salary that is up to 3 days early. */
 const LONGEST_PERIOD = 34;
+/** How far back a debit can pay a cost typed by hand whose day is looked for since the balance (engine/afford.ts): a week for that, and the window of a yearly one. */
+const LOOSE_DAYS = BALANCE_MAX_DAYS + paidWindowDays('yearly');
 
 type WholeCost = Pick<CommitmentRow, 'id' | 'amountCents' | 'cadence' | 'dueDay' | 'dueMonth' | 'reserveCents'>;
 /** The household's shares for any period. `rows` have those of this one, `whole` the shared costs of this phone without them. */
@@ -44,12 +47,14 @@ export async function loadAffordFacts(db: Db, now: Date): Promise<AffordFacts> {
       ${me},
       (select json_group_array(json_object('id', id, 'splitIncomeCents', split_income_cents)) from (select id, split_income_cents from share_members where removed_at is null order by joined_at, id)),
       ${SPLIT_JSON},
+      (select json_group_array(json_object('day', t.booking_date, 'cents', -t.amount_cents)) from transactions t where t.booking_date >= ${addDays(today, -LOOSE_DAYS)} and t.booking_date <= ${today} and t.commitment_id is null and t.amount_cents < 0
+        and exists (select 1 from commitments c where c.active = 1 and abs(-t.amount_cents - c.amount_cents) * 50 <= c.amount_cents)),
       (select json_group_array(json_object('id', id, 'amountCents', amount_cents, 'cadence', cadence, 'dueDay', due_day, 'dueMonth', due_month, 'reserveCents', reserve_cents)) from commitments
         where active = 1 and id in (select attached_id from share_splits where kind = 'commitment')),
       (select json_group_array(json_object('incomeId', t.income_source_id, 'day', t.booking_date)) from income_sources s join transactions t on t.income_source_id = s.id
         where s.active = 1 and t.booking_date >= ${addDays(today, -LONGEST_PERIOD - EARLY_DAYS)} and t.booking_date <= ${today} and t.amount_cents > 0 and t.amount_cents * 2 >= s.amount_cents)`),
   ]);
-  const [buffer, accounts, myId, members, splits, whole, credits] = row as unknown as (string | null)[];
+  const [buffer, accounts, myId, members, splits, loose, whole, credits] = row as unknown as (string | null)[];
   const list = <T,>(json: string | null): T[] => (json ? (JSON.parse(json) as T[]) : []);
   const { cycle, payday, salaryDates, inputs, debitDays, facts } = loaded;
 
@@ -64,6 +69,6 @@ export async function loadAffordFacts(db: Db, now: Date): Promise<AffordFacts> {
     accounts: list<{ name: string; connected: number; hasBalance: number; balanceDay: string | null; lastRow: string | null }>(accounts)
       .map((a) => ({ ...a, connected: !!a.connected, hasBalance: !!a.hasBalance, balanceDay: a.balanceDay == null || a.balanceDay.length === 10 ? a.balanceDay : amsterdamDay(new Date(a.balanceDay)) })), // a statement has a day, a bank an instant
     split: myId && here.length > 1 ? { me: myId, members: here } : null,
-    sharedIn: sharedCosts(inputs.commitments, list(whole), parseSplitData(splits)), credits: list(credits),
+    looseDebits: list(loose), sharedIn: sharedCosts(inputs.commitments, list(whole), parseSplitData(splits)), credits: list(credits),
   };
 }
