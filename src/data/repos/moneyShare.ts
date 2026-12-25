@@ -8,6 +8,7 @@ import { getClock } from '@/lib/clock';
 import { addDays, amsterdamDay } from '@/lib/dateMath';
 import { occurrencesOf, parseSplitData, SPLIT_JSON, type SplitLine } from '@/sharing/yourShare';
 import type { Scope } from '@/sharing/scope';
+import type { Db } from '../db';
 import { arr, parseShareDeltas, parseSharedOrders, SHARED_ORDERS, shareDeltasJson, within } from './myShare';
 
 // Money at your share (C8, ruling P-3): the bank's rows count in full, as before, and these corrections come on top, in the same category, so By category
@@ -73,6 +74,18 @@ export function parseMoneyShares(json: unknown, today: string = amsterdamDay(get
     return parts.flatMap((p, i): MoneyShare[] => (p.amountCents !== p.bankCents && p.due <= today && open[i].amountCents === 0 ? [{ day: p.due, categoryKey: CATEGORY_KEY.outstanding, part, cents: p.amountCents - p.bankCents, scope: 'shared' }] : []));
   });
   return { list: within([...purchases, ...orders, ...ofCosts(d, today)], { start: d.from, end: d.to }), categories };
+}
+
+/**
+ * What to add to the totals of the categories in the Assistant's analytics input (repos/analytics.ts), where every row counts in its own category and an order paid
+ * later in full on the day it was bought: your share of the shared payments, of those orders and of the shared fixed costs. Below a category nothing is divided:
+ * what a product costs is what it costs.
+ */
+export async function categoryShares(db: Db, from: string, to: string, today: string): Promise<{ day: string; categoryKey: string; cents: number }[]> {
+  const [r] = (await db.values<[unknown]>(sql`select ${moneySharesJson(from, to)}`)) as unknown as [unknown][];
+  if (typeof r?.[0] !== 'string') return [];
+  const d = JSON.parse(r[0]) as Raw, spending = new Set(arr(d.categories).filter((c) => (c.kind === 'variable' || c.kind === 'fixed') && c.key !== CATEGORY_KEY.outstanding).map((c) => c.key));
+  return within([...parseShareDeltas(textOf(d.purchases), today), ...ofCosts(d, today)], { start: from, end: to }).filter((x) => spending.has(x.categoryKey));
 }
 
 /** The corrections a page of this scope takes. */

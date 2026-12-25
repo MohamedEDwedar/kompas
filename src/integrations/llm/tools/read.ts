@@ -7,6 +7,9 @@ import { proposePlan, simulatePlan } from '@/engine/plan';
 import { purchaseCheck } from '@/engine/purchaseCheck';
 import { loadAnalyticsInput } from '@/data/repos/analytics';
 import { listBudgetsWithSpend } from '@/data/repos/budgets';
+import { categorySpendMany } from '@/data/repos/cycleBatch';
+import { categoryOutMany } from '@/data/repos/money';
+import { categoryShares } from '@/data/repos/moneyShare';
 import { listCommitmentDetails, listEndingCommitments } from '@/data/repos/commitments';
 import { loadCycleInputs, loadPlanInputs } from '@/data/repos/engineInputs';
 import { listGoals } from '@/data/repos/goals';
@@ -44,6 +47,25 @@ async function categoryId(ctx: ToolCtx, key: string): Promise<number> {
 async function analytics(ctx: ToolCtx): Promise<AnalyticsInput> {
   return loadAnalyticsInput(ctx.db, cycleAt(ctx, 0));
 }
+/**
+ * The same at your share, for the totals of a category (G-3): What changed and By category show those so. What is shared comes off, or on, the category's total of its
+ * period; `count` stays that of the bank's rows.
+ */
+async function atYourShare(ctx: ToolCtx, i: AnalyticsInput): Promise<AnalyticsInput> {
+  const shares = await categoryShares(ctx.db, i.cycles[0].start, i.cycles[i.cycles.length - 1].end, amsterdamDay(ctx.now));
+  if (!shares.length) return i;
+  const transactions = [...i.transactions];
+  for (const x of shares) {
+    const cycleIdx = i.cycles.find((c) => x.day >= c.start && x.day <= c.end)?.idx;
+    if (cycleIdx == null) continue;
+    const at = transactions.findIndex((t) => t.cycleIdx === cycleIdx && t.categoryKey === x.categoryKey);
+    if (at >= 0) transactions[at] = { ...transactions[at], amountCents: transactions[at].amountCents - x.cents };
+    else transactions.push({ cycleIdx, date: x.day, categoryKey: x.categoryKey, subcategoryId: null, amountCents: -x.cents, receiptId: null });
+  }
+  return { ...i, transactions };
+}
+/** The analytics for this level: a category's totals at your share, everything below it whole. */
+const ofLevel = async (ctx: ToolCtx, level: (typeof LEVELS)[number]): Promise<AnalyticsInput> => { const i = await analytics(ctx); return level === 'category' ? atYourShare(ctx, i) : i; };
 const planInputs = (ctx: ToolCtx) => loadPlanInputs(ctx.db, cycleAt(ctx, 0), cycleAt(ctx, -1));
 const rankedOut = (r: Ranked) => ({ key: r.key, label: r.label, category: r.categoryKey, total_cents: r.totalCents, count: r.count, avg_unit_price_cents: r.avgUnitPriceCents, unit: r.unit, prev_total_cents: r.prevTotalCents, median6_cents: r.median6Cents, delta_prev_cents: r.deltaPrevCents, trend: r.trend });
 const treeOut = (n: TreeNode, depth: number): object => ({
@@ -70,7 +92,7 @@ defineTool({
 
 defineTool({
   name: 'query_transactions',
-  description: 'Bank transactions in a date range (from/to yyyy-MM-dd, inclusive), newest first, optionally one category key or a merchant name. amount_cents is integer cents, negative = spent. min_cents/max_cents filter on the size of the amount. Max 50 rows; narrow the range or category for more detail.',
+  description: 'Bank transactions in a date range (from/to yyyy-MM-dd, inclusive), newest first, optionally one category key or a merchant name. amount_cents is integer cents, negative = spent. min_cents/max_cents filter on the size of the amount. Max 50 rows; narrow the range or category for more detail. Whole amounts, also of what is shared with the household.',
   input: z.object({ from: day, to: day, category: z.string().optional(), merchant: z.string().max(60).optional(), min_cents: z.number().int().min(0).optional(), max_cents: z.number().int().min(0).optional(), limit: z.number().int().min(1).max(50).default(50) }).strip(),
   run: async (a, ctx) => {
     const rows = await listTransactions(ctx.db, { cycleStart: a.from, cycleEnd: a.to, categoryId: a.category ? await categoryId(ctx, a.category) : undefined, nameSearch: a.merchant, minAbsCents: a.min_cents, maxAbsCents: a.max_cents, limit: a.limit });
@@ -80,19 +102,21 @@ defineTool({
 
 defineTool({
   name: 'get_category_history',
-  description: 'Spend in one category key per pay cycle, oldest first, for the last `cycles` cycles (1–12, the current one included). Integer cents, positive = spent.',
+  description: 'Spend in one category key per pay cycle, oldest first, for the last `cycles` cycles (1–12, the current one included). Integer cents, positive = spent, at your share of what is shared with the household.',
   input: z.object({ category: z.string(), cycles: z.number().int().min(1).max(12).default(6) }).strip(),
   run: async ({ category, cycles }, ctx) => {
     await categoryId(ctx, category);
-    const i = await analytics(ctx);
-    const idxs = i.cycles.filter((c) => c.idx > i.current - cycles);
-    return envelope(ctx, 0, { category, series: idxs.map((c) => ({ cycle_start: c.start, total_cents: totalsBy(i, 'category', null, c.idx)[category] ?? 0 })) });
+    // The bars of the category's page: its budget's spend, or without a budget its row of Money.
+    const now = cycleAt(ctx, 0), list = Array.from({ length: cycles }, (_, n) => cycleAt(ctx, n + 1 - cycles));
+    const budgeted = (await listBudgetsWithSpend(ctx.db, now.start, now.end)).some((b) => b.key === category);
+    const spent = await (budgeted ? categorySpendMany : categoryOutMany)(ctx.db, list, category);
+    return envelope(ctx, 0, { category, series: list.map((c, n) => ({ cycle_start: c.start, total_cents: spent[n] })) });
   },
 });
 
 defineTool({
   name: 'get_receipt_items',
-  description: 'Lines on receipts in a date range (yyyy-MM-dd, inclusive), newest first, optionally one shop name or item kind (staple, fresh, snack, drink, alcohol, ready_meal, household, personal_care, nonfood, other). price_cents is the line total in integer cents. Max 100 rows.',
+  description: 'Lines on receipts in a date range (yyyy-MM-dd, inclusive), newest first, optionally one shop name or item kind (staple, fresh, snack, drink, alcohol, ready_meal, household, personal_care, nonfood, other). price_cents is the line total in integer cents. Max 100 rows. Whole amounts, also of what is shared with the household.',
   input: z.object({ from: day, to: day, merchant: z.string().max(60).optional(), item_kind: z.enum(KINDS).optional(), limit: z.number().int().min(1).max(100).default(100) }).strip(),
   run: async (a, ctx) => {
     const items = await listReceiptItems(ctx.db, { from: a.from, to: a.to, merchant: a.merchant, kind: a.item_kind, limit: a.limit });
@@ -102,7 +126,7 @@ defineTool({
 
 defineTool({
   name: 'get_grocery_breakdown',
-  description: 'Receipt totals by item kind (staple, fresh, snack, drink, alcohol, ready_meal, household, …) per pay cycle, newest first, for the last `cycles` cycles (1–6). Integer cents. with_receipt_pct is the share of grocery spend that has a receipt, 0–100.',
+  description: 'Receipt totals by item kind (staple, fresh, snack, drink, alcohol, ready_meal, household, …) per pay cycle, newest first, for the last `cycles` cycles (1–6). Integer cents. with_receipt_pct is the share of grocery spend that has a receipt, 0–100. Whole amounts, also of what is shared with the household.',
   input: z.object({ cycles: z.number().int().min(1).max(6).default(3) }).strip(),
   run: async ({ cycles }, ctx) => {
     const i = await analytics(ctx);
@@ -118,11 +142,11 @@ defineTool({
 
 defineTool({
   name: 'get_commitments',
-  description: 'The fixed costs in the plan: label, amount (integer cents), frequency monthly|quarterly|yearly, due day of the month, category key.',
+  description: 'The fixed costs in the plan: label, whole amount (integer cents), frequency monthly|quarterly|yearly, due day of the month, category key; your_share_cents of one that is shared with the household.',
   input: z.object({}).strip(),
   run: async (_a, ctx) => {
     const rows = (await listCommitmentDetails(ctx.db)).filter((c) => c.confirmed);
-    return envelope(ctx, 0, { commitments: rows.map((c) => ({ label: c.label, amount_cents: c.amountCents, frequency: c.cadence, due_day: c.dueDay, category: c.categoryKey })) });
+    return envelope(ctx, 0, { commitments: rows.map((c) => ({ label: c.label, amount_cents: c.amountCents, frequency: c.cadence, due_day: c.dueDay, category: c.categoryKey, ...(c.share && { your_share_cents: c.share.yourShareCents }) })) });
   },
 });
 
@@ -175,7 +199,7 @@ defineTool({
 
 defineTool({
   name: 'get_leaks',
-  description: 'The biggest small, frequent spends of a pay cycle (cycle_offset 0 = current): frequent small merchants, habit categories, and snacks & drinks on receipts. Top 5 by total, integer cents.',
+  description: 'The biggest small, frequent spends of a pay cycle (cycle_offset 0 = current): frequent small merchants, habit categories, and snacks & drinks on receipts. Top 5 by total, integer cents. Whole amounts, also of what is shared with the household.',
   input: z.object({ cycle_offset: offset }).strip(),
   run: async ({ cycle_offset }, ctx) => envelope(ctx, cycle_offset, {
     leaks: (await cycleLeaks(ctx.db, cycleAt(ctx, cycle_offset))).map((l) => ({ label: l.label, kind: l.kind, total_cents: l.totalCents, ...('count' in l.meta ? { count: l.meta.count, median_cents: l.meta.medianCents } : { receipts: l.meta.receipts, share_of_groceries_pct: l.meta.shareOfGroceriesBps / 100 }) })),
@@ -214,7 +238,7 @@ defineTool({
 
 defineTool({
   name: 'get_spend_tree',
-  description: 'Where the money went in a pay cycle (cycle_offset 0 = current): category → subcategory → product, with totals in integer cents and share_of_parent 0–1. depth 1–3 limits the levels. Categories sum to the bank total; "zonder bon" is spend without a receipt.',
+  description: 'Where the money went in a pay cycle (cycle_offset 0 = current): category → subcategory → product, with totals in integer cents and share_of_parent 0–1. depth 1–3 limits the levels. Categories sum to the bank total; "zonder bon" is spend without a receipt. Whole amounts, also of what is shared with the household.',
   input: z.object({ cycle_offset: offset, depth: z.number().int().min(1).max(3).default(2) }).strip(),
   run: async ({ cycle_offset, depth }, ctx) => {
     const i = await analytics(ctx);
@@ -224,20 +248,20 @@ defineTool({
 
 defineTool({
   name: 'get_ranked',
-  description: 'The biggest spends at one level (category, subcategory or product; parent narrows to one category or subcategory key) in a pay cycle, largest first, with the previous cycle, six-cycle median and trend. Integer cents. Max 50 rows.',
+  description: 'The biggest spends at one level (category, subcategory or product; parent narrows to one category or subcategory key) in a pay cycle, largest first, with the previous cycle, six-cycle median and trend. Integer cents. Max 50 rows. A category at your share of what is shared with the household; below it whole amounts, also of what is shared.',
   input: z.object({ level: z.enum(LEVELS).default('category'), parent: z.string().optional(), cycle_offset: offset, limit: z.number().int().min(1).max(50).default(10) }).strip(),
   run: async (a, ctx) => {
-    const i = await analytics(ctx);
+    const i = await ofLevel(ctx, a.level);
     return envelope(ctx, a.cycle_offset, { rows: ranked(i, a.level, a.parent ?? null, i.current + a.cycle_offset, a.limit).map(rankedOut) });
   },
 });
 
 defineTool({
   name: 'compare_cycles',
-  description: 'Spend per key in two pay cycles side by side (offset_a, offset_b; 0 = current, -1 = previous) at one level (category, subcategory or product; parent narrows it). delta_cents = a − b, integer cents.',
+  description: 'Spend per key in two pay cycles side by side (offset_a, offset_b; 0 = current, -1 = previous) at one level (category, subcategory or product; parent narrows it). delta_cents = a − b, integer cents. A category at your share of what is shared with the household; below it whole amounts, also of what is shared.',
   input: z.object({ offset_a: offset, offset_b: z.number().int().min(-12).max(0).default(-1), level: z.enum(LEVELS).default('category'), parent: z.string().optional() }).strip(),
   run: async (a, ctx) => {
-    const i = await analytics(ctx);
+    const i = await ofLevel(ctx, a.level);
     const a0 = cycleAt(ctx, a.offset_a);
     const b0 = cycleAt(ctx, a.offset_b);
     return envelope(ctx, a.offset_a, {
@@ -249,7 +273,7 @@ defineTool({
 
 defineTool({
   name: 'get_movers',
-  description: 'Subcategories and products whose spend rose or fell most against the previous pay cycle (cycle_offset 0 = current), ten each way. Integer cents.',
+  description: 'Subcategories and products whose spend rose or fell most against the previous pay cycle (cycle_offset 0 = current), ten each way. Integer cents. Whole amounts, also of what is shared with the household.',
   input: z.object({ cycle_offset: offset }).strip(),
   run: async ({ cycle_offset }, ctx) => {
     const i = await analytics(ctx);
@@ -260,7 +284,7 @@ defineTool({
 
 defineTool({
   name: 'get_patterns',
-  description: 'How one product or subcategory (key from get_ranked) is bought over the last six pay cycles: buys per cycle, typical weekday (0 = Sunday), median per buy, unit price now and six cycles ago (integer cents), and the split per shop.',
+  description: 'How one product or subcategory (key from get_ranked) is bought over the last six pay cycles: buys per cycle, typical weekday (0 = Sunday), median per buy, unit price now and six cycles ago (integer cents), and the split per shop. Whole amounts, also of what is shared with the household.',
   input: z.object({ level: z.enum(['product', 'subcategory']).default('subcategory'), key: z.string() }).strip(),
   run: async ({ level, key }, ctx) => {
     const i = await analytics(ctx);
@@ -275,7 +299,7 @@ defineTool({
 
 defineTool({
   name: 'get_receipt_coverage',
-  description: 'How much of a pay cycle\'s spend per category (cycle_offset 0 = current) has a receipt: covered and total in integer cents, share 0–1. Item-level answers are only as complete as this coverage.',
+  description: 'How much of a pay cycle\'s spend per category (cycle_offset 0 = current) has a receipt: covered and total in integer cents, share 0–1. Item-level answers are only as complete as this coverage. Whole amounts, also of what is shared with the household.',
   input: z.object({ cycle_offset: offset }).strip(),
   run: async ({ cycle_offset }, ctx) => {
     const i = await analytics(ctx);
@@ -343,7 +367,7 @@ defineTool({
 // name (a transfer payee's without a legal form) in the name, key or link.
 defineTool({
   name: 'store_spend',
-  description: 'Spend at one shop or service, named as the owner says it (e.g. "ah", "bol.com", "Kruidvat"), between from and to (yyyy-MM-dd, inclusive; default the current pay cycle). total_cents is integer cents spent there with refunds subtracted, each purchase counted once across the bank, receipts, order e-mails and pay-later; count is the number of purchases. link opens the store in the app (null when there is none). An unknown store gives error not_found with up to 3 suggestions.',
+  description: 'Spend at one shop or service, named as the owner says it (e.g. "ah", "bol.com", "Kruidvat"), between from and to (yyyy-MM-dd, inclusive; default the current pay cycle). total_cents is integer cents spent there with refunds subtracted, each purchase counted once across the bank, receipts, order e-mails and pay-later; count is the number of purchases. link opens the store in the app (null when there is none). An unknown store gives error not_found with up to 3 suggestions. Whole amounts, also of what is shared with the household.',
   input: z.object({ store: z.string().min(1).max(60), from: day.optional(), to: day.optional() }).strip(),
   run: async (a, ctx) => {
     const c = cycleAt(ctx, 0);
