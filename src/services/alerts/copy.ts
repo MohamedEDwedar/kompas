@@ -1,4 +1,4 @@
-import { t, trStored } from '@/i18n';
+import { t, tr, trStored } from '@/i18n';
 import * as c from '@/i18n/compose';
 import { formatCents } from '@/lib/money';
 import { formatDay, rawDayMonth } from '@/lib/dates';
