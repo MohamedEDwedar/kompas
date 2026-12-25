@@ -15,9 +15,9 @@ export function lineSize(w: Wanted): Pack | null {
 }
 /** The size of the pack the list asks for: the one usually bought, else the one in the words on the list ("Cola 1,5 L", "Cola 6 x 330 ml": 1,98 l); null when neither is known. */
 export function wantedSize(w: Wanted): Pack | null {
-  const one = lineSize(w);
-  const times = w.sizeNorm == null ? /(\d+)\s*x\s*\d+(?:[.,]\d+)?\s*[a-z]/i.exec(w.name) : null;
-  return one && times ? { ...one, sizeNorm: Math.round(one.sizeNorm! * Number(times[1]) * 1e6) / 1e6 } : one;
+  const several = w.sizeNorm == null ? /(\d+)\s*x\s*(\d+(?:[.,]\d+)?\s*[a-z]+)/i.exec(w.name) : null;
+  const one = several && extractQuantity(several[2]);
+  return one ? { unit: one.unit, sizeNorm: Math.round(one.quantity * Number(several![1]) * 1e6) / 1e6 } : lineSize(w);
 }
 /** Whether a product is a pack of this size: within 5 %, because "ca. 498 g" and "ca. 490 g" are one size to a buyer. Null: nobody knows what is in it. */
 export function sameSize(q: Pack, pack: Pack): boolean | null {

@@ -13,6 +13,7 @@ import { itemNorm } from '@/normalise/item';
 import { loadListDetail } from '../detail';
 import type { Judged, Wanted } from '../equivalence';
 import { EQUIVALENCE_VERSION } from '../shoppingQuestions';
+import { wantedSize } from '../packs';
 import { defaultPlan, worthSplitting } from '../planChoice';
 import { offerChip } from '../priceText';
 import { buildPriceModel, cachedListQuotes, choosePlan, clearPlan, listPriceModel, type PriceModel } from '../prices';
@@ -362,6 +363,8 @@ describe('the pack a shop is priced on (S-39)', () => {
     const cola = (store: string, cents: number, size: number) => at(store, cents, { sizeNorm: size, unit: 'l' });
     const m = model([[cola('a', 449, 1.98), cola('b', 399, 1.98), cola('b', 99, 0.33)]], { wanted: { 1: { name: 'Cola 6 x 330 ml', unit: null, sizeNorm: null } } });
     expect([best(m), costs(m)]).toEqual(['b', { a: 449, b: 399 }]);
+    const size = (name: string) => wantedSize({ name, unit: null, sizeNorm: null });
+    expect([size('Bier 24x0,3 L'), size('Fotolijst 10 x 15 cm 200 g'), size('2 x kaas 500 g'), size('cola')]).toEqual([{ unit: 'l', sizeNorm: 7.2 }, { unit: 'kg', sizeNorm: 0.2 }, { unit: 'kg', sizeNorm: 0.5 }, null]);
   });
   test('for an item in kilos a product without a size is as many packs as it takes of the usual one, and that is not known', () => {
     const crisps = (b: Judged, ...more: Judged[]) => model([[kg('a', 159, 0.2), b, ...more]], { unit: ['kg'], qty: [0.6], usual: 'a', ...usual(0.2) });
