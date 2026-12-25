@@ -323,6 +323,13 @@
       "when": 1798148306025,
       "tag": "0045_clarity_c6_reserve",
       "breakpoints": true
+    },
+    {
+      "idx": 47,
+      "version": "6",
+      "when": 1798218803751,
+      "tag": "0047_incoming_text_translation",
+      "breakpoints": true
     }
   ]
 }

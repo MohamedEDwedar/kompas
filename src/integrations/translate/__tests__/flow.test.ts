@@ -6,7 +6,7 @@ import { TRANSLATE_PROMPT } from '@/integrations/llm/prompts/translate';
 import { setTaskConfig } from '@/integrations/model';
 import { log } from '@/lib/log';
 import { newCalls, translateFetch, type Fakes } from '@/test-utils/translateFetch';
-import { memoryStore, type MemoryStore } from '@/test-utils/translationStore';
+import { mirroredStore, type MemoryStore } from '@/test-utils/translationStore';
 
 const mockKeys = new Map<string, string>();
 jest.mock('@/integrations/llm/secrets', () => ({
@@ -43,7 +43,7 @@ async function setup(has: { google?: boolean; jev?: boolean; model?: boolean } =
   if (has.google !== false) mockKeys.set('google-translate', 'G-KEY');
   if (has.jev) mockKeys.set('typesafe', 'T-KEY');
   if (has.model) { mockKeys.set('deepseek', 'M-KEY'); await setTaskConfig(db, 'default', { providerId: 'deepseek', baseUrl: 'https://x/v1', model: 'm' }); }
-  return { db, store: memoryStore() };
+  return { db, store: mirroredStore(db) };
 }
 const opts = (store: MemoryStore, f: typeof fetch, over: Partial<FlowOpts> = {}): FlowOpts => ({ store, target: 'en', maxBatches: 3, now: NOW, fetchImpl: f, ...over });
 const bank = (raw: string, over: { known?: string[]; person?: boolean } = {}): FlowItem => ({ kind: 'tx_text', raw, known: [], person: false, ...over });
@@ -465,7 +465,7 @@ describe('F4 and errors', () => {
     const key = keyOf('tx_text', 'Huur september');
     const early = peers({ google: { translate: (h) => { store.edit('tx_text', 'Huur september', 'en', 'My rent'); return english(h); } } });
     expect((await translateTexts(db, [bank('Huur september')], opts(store, early.f))).results.get(key)).toEqual({ text: 'My rent', origin: 'user' });
-    const other = memoryStore();
+    const other = mirroredStore(makeTestDb().db);
     const late = peers({ model: (items) => { other.edit('tx_text', 'Huur september', 'en', 'My rent'); return better(items); } }, 'food');
     expect((await translateTexts(db, [bank('Huur september')], opts(other, late.f))).results.get(key)).toEqual({ text: 'My rent', origin: 'user' });
   });

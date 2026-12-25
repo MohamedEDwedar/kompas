@@ -37,12 +37,14 @@ export type FlowItem = (Item & { kind: 'tx_text'; person: boolean }) | (Item & {
  * `leftBy`: with `left` the model that could not answer, as gate.ts `modelInUse` names it (version of the prompt, provider and
  * model); otherwise null. Another one gets the text again.
  */
-export interface StoredRow { id: number; kind: TextKind; source: string; text: string; origin: Origin; checked: Checked; leftBy: string | null }
+export interface StoredRow { id: number; kind: TextKind; source: string; text: string; origin: Origin; checked: Checked; leftBy: string | null; updatedAt: string }
 export interface NewRow { kind: TextKind; source: string; sourceLang: string | null; lang: Target; text: string; origin: Exclude<Origin, 'user'>; checked: Checked; leftBy: string | null }
-/** Where the translations are kept: one row per kind, masked text and language. The flow knows no table. */
+/** What the flow asks of a stored text. */
+type Found = Pick<StoredRow, 'id' | 'text' | 'origin' | 'checked' | 'leftBy' | 'updatedAt'>;
+/** Where the translations are kept: one row per kind, masked text and language. The flow knows no table (repos/textTranslations.ts has it). */
 export interface Store {
   /** The rows of these masked texts, by text. */
-  get(kind: TextKind, sources: string[], lang: Target): Promise<ReadonlyMap<string, Pick<StoredRow, 'id' | 'text' | 'origin' | 'checked' | 'leftBy'>>>;
+  get(kind: TextKind, sources: string[], lang: Target): Promise<ReadonlyMap<string, Found>>;
   /**
    * Adds the new ones. A row that is there stays as it is, the owner's edit above all, but for one without a translation that
    * a model left (`none` and `left`): that one is replaced. How many were added or replaced.
@@ -133,7 +135,7 @@ async function run(db: Db, items: readonly FlowItem[], o: FlowOpts): Promise<Flo
   const key = (t: { kind: TextKind; source: string }) => keyOf(t.kind, t.source);
 
   /** What is stored for the texts of this run, but for what another model left without a translation: that is asked again. */
-  const rows = new Map<string, Pick<StoredRow, 'id' | 'text' | 'origin' | 'checked' | 'leftBy'>>();
+  const rows = new Map<string, Found>();
   const read = async (list: readonly { kind: TextKind; source: string }[]) => {
     for (const kind of new Set(list.map((t) => t.kind))) {
       const sources = [...new Set(list.filter((t) => t.kind === kind).map((t) => t.source))];

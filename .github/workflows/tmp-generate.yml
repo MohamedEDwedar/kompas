@@ -1,10 +1,10 @@
-name: TEMPORARY generate the migration
-# Not to stay: the migration of text_translations, written by the generator itself.
+name: TEMPORARY check the migration
+# Not to stay: the generator finds nothing left to write, so the snapshot is what it would write itself.
 on:
   push:
     branches: [incoming-text]
 jobs:
-  generate:
+  check:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -13,10 +13,6 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci --ignore-scripts
-      - run: npx drizzle-kit generate --name incoming_text_translation
-      - run: git status --short && git diff && cat src/data/migrations/*incoming_text_translation.sql
+      - run: npx drizzle-kit generate --name left_over | tee out.txt
+      - run: grep -q "No schema changes" out.txt && rm out.txt && test -z "$(git status --porcelain)"
       - run: npx drizzle-kit check
-      - uses: actions/upload-artifact@v4
-        with:
-          name: migrations
-          path: src/data/migrations
