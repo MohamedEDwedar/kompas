@@ -364,6 +364,32 @@ describe('a shared cost that the joint account pays from now on', () => {
     expect([await windows(t.b), await owed(t, '2027-01-03')]).toEqual([[['2026-09-24', '2026-11-01'], ['2027-01-01', null]], [2 * HALF, -2 * HALF]]);
   });
 
+  test('found by the bank\'s own rows (J-3): the rent moves with the first bill that the joint account pays', async () => {
+    const t = await home('2026-10-09');
+    const LANDLORD = account('NL00TEST0000000042', 'Example Homes B.V.');
+    const id = await cost(t.a, { merchantKey: LANDLORD.merchantKey });
+    await share(t.a, bill(id), '2026-09-24');
+    await row(t.a, '2026-10-01', -RENT, { category: housing, ...LANDLORD });
+    expect(await step(t.a, '2026-10-20')).toEqual({ linked: 0 });
+    await row(t.a, '2026-10-30', -RENT, { category: housing, ...LANDLORD, accountId: t.ja });
+    expect(await step(t.a, '2026-10-30')).toEqual({ linked: 0, ended: 1, said: 1 });
+    expect([await windows(t.a), (await t.a.db.select().from(commitments))[0].onJoint]).toEqual([[['2026-09-24', '2026-11-01']], 1]);
+    expect(await on(t.a, () => beforeJoint(t.a.db, at('2026-10-30')))).toEqual({ payments: 0, settled: 0 }); // October's was mine
+  });
+
+  test('one firm, 20 from me and 45 from the joint account: mine stays shared, and can be', async () => {
+    const t = await home('2026-10-01');
+    const FIRM = account('NL00TEST0000000043', 'Example Firm B.V.');
+    const id = await cost(t.a, { label: 'Phone', amountCents: 2000, dueDay: 5, merchantKey: FIRM.merchantKey });
+    await share(t.a, bill(id), '2026-09-24');
+    await row(t.a, '2026-10-05', -2000, { category: housing, ...FIRM });
+    const ours = await row(t.a, '2026-10-28', -4500, { category: housing, ...FIRM, accountId: t.ja });
+    expect(await step(t.a, '2026-10-29')).toEqual({ linked: 0 });
+    expect([await windows(t.a), (await t.a.db.select().from(transactions).where(eq(transactions.id, ours)))[0].commitmentId]).toEqual([[['2026-09-24', null]], null]);
+    await share(t.a, bill(id), '2026-10-29', false);
+    expect([await may(t.a, bill(id)), await may(t.a, tx(ours))]).toEqual([true, 'joint']);
+  });
+
   test('the same by the owner\'s own switch: what the joint account paid stays out', async () => {
     const t = await moved();
     await pays(t, '2026-12-01', t.ja);

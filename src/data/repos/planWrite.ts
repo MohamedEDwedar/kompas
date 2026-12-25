@@ -238,6 +238,7 @@ export interface IncomeInput {
   dayOfMonth: number | null;
   month: number | null;
   makePrimary?: boolean;
+  onJoint?: boolean; // C8: it comes in on a joint account; omitted = leave as is
 }
 
 // The main income sets the payday (phone spec §15.2); only one source is primary. The Buffer goal (F21)
@@ -292,6 +293,7 @@ export interface CommitmentInput {
   dueMonth: number | null;
   categoryId: number;
   type?: FixedType | null; provider?: string | null; startDate?: string | null; endDate?: string | null; noticeDays?: number | null; notes?: string | null; reserveCents?: number | null; // omitted = leave as is; null = clear
+  onJoint?: boolean; // C8: "Paid from the joint account"; omitted = leave as is
 }
 // The owner changed a detected row: detection never withdraws it afterwards (detected_json.edited).
 async function markEdited(db: Db, id: number): Promise<void> {

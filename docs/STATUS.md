@@ -140,6 +140,7 @@ Shared fixed costs and purchases with split modes (equal, by income, custom), yo
   - One firm that is paid from both kinds of account is one fixed cost, and one income is one source: the newest payment decides which account it is of.
   - Another phone does not know that the account is marked here; it can still share a payment from it.
   - The page has to ask whether there is one (`askJoint`, `noJoint`), and after each sync, import and opened file what `beforeJoint` finds, not only once: `takeBackBefore` or `leaveBefore` answers it (`sharing/joint.ts`). When the mark goes off on a later day than it was set: "Was it never a joint account?" (`setJoint`, `never`).
+- Known and accepted (C8, a joint account), both too low and never too high: a small first amount to try the account makes the whole agreed amount count in that month; an agreed amount put in as two halves that both come more than seven days before their due day counts on those days and again in the month it is for.
 - Known and not built (C8, review of 25 Dec 2026):
   - "Reset everything" in a household ends no shared cost: the partner goes on paying a share. It has to go through Leave household first (with its text in C8's Tasks 10 and 12).
   - A shared cost whose fixed cost an earlier version deleted with "Reset plan" stays shared. No repair: nobody shares yet.
