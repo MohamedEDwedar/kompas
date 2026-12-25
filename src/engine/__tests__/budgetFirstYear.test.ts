@@ -58,6 +58,22 @@ test('what the owner typed counts as set aside: less leaves more to count, more 
   expect(taken(cost({ reserveCents: 0 }), 1)).toEqual([60000, 0]); // sets nothing aside: in full, as it was
 });
 
+// Ruling W-3: who sets aside less than a share is short every year, not only in the first one.
+test('a typed amount below a twelfth or a third is made up for in the bill\'s own period, every year', () => {
+  const low = (dueMonth: number) => cost({ dueMonth, reserveCents: 2500 });
+  expect(taken(low(5), 5)).toEqual([47500, 2500]);
+  for (const n of [12, 24, 36]) expect(taken(low(12), n)).toEqual([30000, 2500]); // 600 less twelve times 25
+  expect(taken(low(12), 13)).toEqual([0, 2500]);
+  const water = cost({ cadence: 'quarterly', amountCents: 9000, dueMonth: 3, reserveCents: 2000 });
+  expect([1, 2, 3, 4, 5, 6, 9, 12].map((n) => taken(water, n)[0])).toEqual([0, 0, 3000, 0, 0, 3000, 3000, 3000]);
+  // Also for a cost that was set aside for before the update.
+  expect(taken(cost({ amountCents: 38500, reserveCents: 3000, reserveSince: null }), 1)).toEqual([2500, 3000]);
+});
+
+test('a typed amount that is the share itself, or more, leaves nothing after a whole interval, whatever the rounding', () => {
+  for (const reserveCents of [null, 3208, 3300]) for (const reserveSince of ['2026-12-25', null]) expect(taken(cost({ amountCents: 38500, dueMonth: 12, reserveCents, reserveSince }), 12)[0]).toBe(0);
+});
+
 test('counted from the day the cost came into the plan, and from the start of its contract', () => {
   expect(taken(cost({ dueMonth: 5, reserveSince: '2027-03-25' }), 5)).toEqual([50000, 5000]); // in the plan since the fourth period
   expect(taken(cost({ dueMonth: 5, startDate: '2027-03-25' }), 5)).toEqual([50000, 5000]);

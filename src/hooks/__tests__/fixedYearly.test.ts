@@ -3,6 +3,7 @@ import { renderHook, waitFor } from '@testing-library/react-native';
 import { makeTestDb } from '@/data/__tests__/testDb';
 import type { Db } from '@/data/db';
 import { fixture } from '@/data/demo/fixture';
+import { seedDemo } from '@/data/demo/seed';
 import { currentCycle, loadCycleInputs } from '@/data/repos/engineInputs';
 import { upsertAccount } from '@/data/repos/import';
 import { setSetting } from '@/data/repos/settings';
@@ -159,6 +160,33 @@ describe('real data', () => {
     expect((await read(() => useFixedDetail(back)))!.status).toEqual({ text: 'paid 4 Sep', tone: 'fine' });
     // It is still set aside for: only the owner knows whether it is over.
     expect(m.yearlySummary).toBe('€176 per month set aside');
+  });
+
+  // Ruling W-1: the detector notes a day only for a series it recognises, so a cost marked by hand keeps the day of that one payment. Who reads "not seen" may delete a bill that is still paid.
+  test('a bill whose debits are linked is seen on the newest of them, also when the detector does not find it', async () => {
+    const { cost, paid } = await world();
+    const marked = (label: string, lastSeen: string, o: Partial<typeof commitments.$inferInsert> = {}) =>
+      cost(label, 8700, { cadence: 'quarterly', dueDay: 28, dueMonth: 3, merchantKey: `name:${label}`, detectedJson: JSON.stringify({ seen: 1, lastSeen, sure: false, manual: true, edited: true }), ...o });
+    const byUse = await marked('Water by use', '2026-03-10');
+    await paid(byUse, '2026-03-10', 7100);
+    await paid(byUse, '2026-06-08', 10200); // 97 days ago
+    const yearly = await marked('Keuring', '2025-03-01', { cadence: 'yearly', amountCents: 24000 });
+    await paid(yearly, '2026-03-02', 24000);
+    const stopped = await marked('Oud water', '2025-01-10');
+    await paid(stopped, '2025-04-10', 8700);
+    await paid(stopped, '2026-08-20', -8700); // money back is no payment
+    const m = await read(useFixed);
+    expect(Object.fromEntries(m.yearly.map((r) => [r.label, r.status.text]))).toEqual({ 'Water by use': '€29 per month set aside', Keuring: '€20 per month set aside', 'Oud water': 'not seen for 17 periods' });
+    expect((await read(() => useFixedDetail(byUse)))!.status.text).toBe('');
+    expect((await read(() => useFixedDetail(yearly)))!.status.text).toBe('');
+    expect((await read(() => useFixedDetail(stopped)))!.status.text).toBe('not seen for 17 periods');
+  });
+
+  test('the demo, read from its database, keeps the days of the frame', async () => {
+    mockDb = makeTestDb().db;
+    await seedDemo(mockDb, null);
+    useSession.setState({ demo: true });
+    expect((await read(useFixed)).yearly.map((r) => r.status.text)).toEqual(['€32 per month set aside', '€33 per month set aside', '€100 per month set aside', 'not seen for 2 periods', 'paid 5 Sep']);
   });
 
   test('a cost whose amount is unknown says so', async () => {

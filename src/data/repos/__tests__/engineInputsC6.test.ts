@@ -173,8 +173,9 @@ test('every kind of fixed cost: each is in one term of Left to spend, once', asy
   expect(q.fixedDueCents).toBe(167600);
   expect(q.remaining.map((r) => [r.label, r.amountCents])).toEqual([['Internet', 4000], ['Gemeente', 6000], ['Contributie', 5000]]);
 
+  // March holds the bill of Opstal: 20 a month of its 360 a year leaves 120 to pay then, half of it yours (ruling W-3).
   const m = cycleQuantities(await loadCycleInputs(db, MAR));
-  expect([m.fixedForLeftCents, m.setAsideCents, m.instalmentsDueCents, m.safeCents]).toEqual([114000, 22300, 0, 168700]);
+  expect([m.fixedForLeftCents, m.setAsideCents, m.instalmentsDueCents, m.safeCents]).toEqual([120000, 22300, 0, 162700]);
 });
 
 test('the reader of one period and the reader of many give the same quantities, and the parts add up to Left to spend in each', async () => {

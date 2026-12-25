@@ -285,6 +285,33 @@ test('0045 moves a yearly cost of the detector whose month is that of a booking 
   expect(costs(raw).map((c) => [c.due_day, c.amount_cents])).toEqual(rows.map(([, r]) => [r.due_day, 60000]));
 });
 
+// Ruling W-2: a bill of 1 January, booked on 31 December, stood in December. Yes on "Cancelled?" about 1 December would take a living bill out of the plan.
+test('0045 closes what was said about the old month of a cost it moves, and nothing of another cost', () => {
+  const raw = old();
+  const found = { due_day: 1, due_month: 12, last_seen: '2025-12-31', amount_cents: 60000, detected_json: '{"seen":3,"dates":["2025-12-31"]}' };
+  cost(raw, { id: 1, label: 'Moved', ...found, merchant_key: 'name:MOVED' });
+  cost(raw, { id: 2, label: 'Stays', ...found, merchant_key: 'name:STAYS', last_seen: '2025-12-01' });
+  cost(raw, { id: 11, label: 'Another', ...found, merchant_key: 'name:ANOTHER', last_seen: '2025-12-01' });
+  const row = (key: string, at: string | null = null, seen: string | null = null) => raw.prepare(`insert into alerts (kind, dedupe_key, payload_json, severity, created_at, scheduled_for, acknowledged_at) values (?, ?, '{}', 'info', 'now', ?, ?)`).run(key.split(':')[0], key, at, seen);
+  row('commitment_missing:1:2024-12-01', null, 'read');
+  for (const id of [1, 2, 11]) {
+    row(`commitment_missing:${id}:2026-12-01`);
+    row(`commitment_due:${id}:2099-12-01`, '2099-11-29T19:00:00');
+    row(`commitment_due:${id}:2020-12-01`, '2020-11-29T19:00:00'); // shown
+  }
+  row('commitment_price_rise:1:61000');
+  applyMigration(raw, ID);
+  expect(costs(raw).map((c) => c.due_month)).toEqual([1, 12, 12]);
+  const rows = q(raw, 'select dedupe_key k, acknowledged_at a from alerts');
+  expect(rows.filter((r) => r.a == null).map((r) => r.k).sort()).toEqual([
+    'commitment_due:11:2020-12-01', 'commitment_due:11:2099-12-01', 'commitment_due:1:2020-12-01', 'commitment_due:2:2020-12-01', 'commitment_due:2:2099-12-01',
+    'commitment_missing:11:2026-12-01', 'commitment_missing:2:2026-12-01', 'commitment_price_rise:1:61000',
+  ]);
+  const closed = Object.fromEntries(rows.filter((r) => r.a != null).map((r) => [r.k, r.a]));
+  expect(closed).toEqual({ 'commitment_missing:1:2024-12-01': 'read', 'commitment_missing:1:2026-12-01': expect.stringMatching(/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}Z$/) });
+  sound(raw);
+});
+
 // The amount of the seven coming mornings was worked out before the update.
 test('0045 takes the morning notices that are still to come away; those that were shown, and every other alert, stay', () => {
   const raw = old();
