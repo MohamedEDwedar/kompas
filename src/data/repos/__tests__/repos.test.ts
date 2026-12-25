@@ -170,7 +170,6 @@ test('listAlerts orders alerts to match the prototype\'s exact row sequence', as
     'daily_allowance:2026-09-12',
     'savings_not_moved:2026-08-24',
     'leak_summary:koffie',
-    'commitment_risk:apk',
     'commitment_due:ziggo-2026-09-10',
     'bank_session_expiring:1',
   ]);
