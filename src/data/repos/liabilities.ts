@@ -301,8 +301,9 @@ export async function deletePurchase(db: Db, id: number): Promise<void> {
 /** What the engine needs per liability to count the instalments due in a cycle: a shared order's at your part of them, and what the bank takes beside it. */
 export async function loadInstalmentFacts(db: Db): Promise<LiabilityFacts[]> {
   // One statement (it runs inside every cycle read): the active liabilities with their purchases, and what was shared of those.
-  const rows = await db.select({ l: liabilities, p: liabilityPurchases, shared: sql<string | null>`${SHARED_ORDERS}` }).from(liabilities).leftJoin(liabilityPurchases, eq(liabilityPurchases.liabilityId, liabilities.id)).where(eq(liabilities.active, 1)).orderBy(liabilities.id);
-  const shared = new Map(parseSharedOrders(rows[0]?.shared).map((o) => [o.id, o.changes]));
+  const first = sql`(select min(o.id) from liability_purchases o join liabilities a on a.id = o.liability_id where a.active = 1)`; // that value rides on one row
+  const rows = await db.select({ l: liabilities, p: liabilityPurchases, shared: sql<string | null>`case when ${liabilityPurchases.id} = ${first} then ${SHARED_ORDERS} end` }).from(liabilities).leftJoin(liabilityPurchases, eq(liabilityPurchases.liabilityId, liabilities.id)).where(eq(liabilities.active, 1)).orderBy(liabilities.id);
+  const shared = new Map(parseSharedOrders(rows.find((r) => r.shared != null)?.shared).map((o) => [o.id, o.changes]));
   const byId = new Map<number, LiabilityFacts>();
   for (const { l, p } of rows) {
     let f = byId.get(l.id);
