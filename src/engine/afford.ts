@@ -124,10 +124,10 @@ export interface AffordFacts {
   credits: readonly { incomeId: number; day: string }[]; // the incomes that came, from EARLY_DAYS before this period on: a credit of at least half its amount. The employer can pay other things too (C-22)
 }
 /**
- * `name`: the bank's, when it is `connected`, for that is what is connected again. `balanceDay`: the day of its balance, or up to which a statement without one ran.
+ * `name`: the bank's, of an account that it brings in, for that is what is updated or connected again. `balanceDay`: the day of its balance, or up to which a statement without one ran.
  * `lastRow`: the day of the newest row of the bank. Both null: the app knows nothing of it (P-4). `rows`: what the bank's rows of the last BALANCE_MAX_DAYS come to, per day.
  */
-export interface AffordAccount { name: string; connected: boolean; hasBalance: boolean; balanceDay: string | null; lastRow: string | null; rows: readonly { day: string; cents: number }[] }
+export interface AffordAccount { name: string; bank: BankLink; hasBalance: boolean; balanceDay: string | null; lastRow: string | null; rows: readonly { day: string; cents: number }[] }
 /** The fixed costs of one period, with the shares that hold in it. `others`, by the id of a cost that this member pays: the part of it that is not theirs. */
 export interface SharedCosts { commitments: CommitmentRow[]; others: ReadonlyMap<number, number> }
 /** An income booked this many days before its day is that day's: before Christmas a salary comes about a week early. An income of the month before is further away. */
@@ -191,11 +191,12 @@ export function affordView(f: AffordFacts, on: string | null): AffordView {
   // Due counts on a payday that is still to come; one that `received` covers brings nothing, and the credit that started the period can be a small one.
   const due = main && f.received?.incomeId === main.id && f.received.until > today ? f.received.until : today;
   const missing = main && f.salaryDates.length > 0 && !f.credits.some((c) => c.incomeId === main.id && c.day >= addDays(cycle.start, -EARLY_DAYS)) && incomeBetween([main], addDays(due, 1), cycle.end) === 0;
-  // An income that does not show on a bank that is known up to before its day may well be in.
+  // An income that was due before today may well be in when it does not show on a statement that ends before its day. On payday itself nobody has a newer
+  // statement, and a bank that is read brings it in by itself (C-44).
   let payday = missing ? today : null;
   while (payday != null && payday > cycle.start && incomeBetween([main!], payday, payday) === 0) payday = addDays(payday, -1);
-  const tooOld = known.filter((a) => a.day < (later(payday, addDays(today, -BALANCE_MAX_DAYS)) ?? today));
-  if (tooOld.length) return { ready: false, missing: 'balance', balanceAsOf: tooOld[0].day, account: tooOld[0].name, bank: 'none', old: tooOld.length, total: f.accounts.length };
+  const tooOld = known.filter((a) => a.day < addDays(today, -BALANCE_MAX_DAYS) || (a.bank !== 'live' && payday != null && payday < today && a.day < payday));
+  if (tooOld.length) return { ready: false, missing: 'balance', balanceAsOf: tooOld[0].day, account: tooOld[0].name, bank: tooOld[0].bank, old: tooOld.length, total: f.accounts.length };
   const oldest = known.find((a) => a.hasBalance)?.day ?? null; // of the balances
 
   // This period, those up to the one that holds the day, LATER_PERIODS more, and at least what a saving plan may run through (C-1).
@@ -221,10 +222,10 @@ export function affordView(f: AffordFacts, on: string | null): AffordView {
     return cents == null ? [] : [{ label: p.label, amountCents: cents }];
   });
   // What was spent after the last day the app knows of the bank, up to yesterday, is in neither half: it is counted at the usual pace (C-32).
-  const [seen] = byDay(accounts.flatMap((a) => (a.upTo == null ? [] : [{ day: a.upTo, connected: a.connected }])));
+  const [seen] = byDay(accounts.flatMap((a) => (a.upTo == null ? [] : [{ day: a.upTo, account: a.name, connected: a.bank !== 'none' }])));
   const normal = usually(q, inputs.commitments), sinceCents = (days: number) => Math.round((Math.max(0, normal.safeCents + normal.variableSpentCents) * Math.max(0, days)) / cycle.days);
   const missed = seen ? daysBetween(seen.day, today) - 1 : 0;
-  const since = sinceCents(missed) > 0 ? { ...seen, account: '', cents: sinceCents(missed) } : null;
+  const since = sinceCents(missed) > 0 ? { ...seen, cents: sinceCents(missed) } : null;
 
   // Rows that are newer than the balance of their account are not in it (C-40). Due does not know that yet.
   const newerCents = f.accounts.reduce((sum, a) => sum + (a.hasBalance && a.balanceDay != null ? a.rows.reduce((s, r) => (r.day > a.balanceDay! ? s + r.cents : s), 0) : 0), 0);

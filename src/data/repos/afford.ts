@@ -6,6 +6,7 @@ import { paidWindowDays } from '@/engine/paidWindow';
 import { addDays, amsterdamDay } from '@/lib/dateMath';
 import type { Db } from '../db';
 import { applyShares, parseSplitData, SPLIT_JSON, type SplitData } from '@/sharing/yourShare';
+import { deriveStatus } from './bankConnections';
 import { savedCentsOf } from './goals';
 import { loadPayments, moneyNow } from './payments';
 
@@ -41,7 +42,7 @@ export async function loadAffordFacts(db: Db, now: Date): Promise<AffordFacts> {
     loadPayments(db, now, 0),
     db.values<(string | null)[]>(sql`select
       (select json_object('manualBalanceCents', g.manual_balance_cents, 'accountConnectionId', a.connection_id, 'accountBalanceCents', a.balance_cents) from goals g left join accounts a on a.id = g.savings_account_id where g.is_buffer = 1 and g.active = 1 limit 1),
-      (select json_group_array(json_object('name', coalesce(b.aspsp_name, a.name), 'connected', a.connection_id is not null, 'hasBalance', a.balance_cents is not null, 'balanceDay', a.balance_as_of,
+      (select json_group_array(json_object('name', coalesce(b.aspsp_name, a.name), 'status', b.status, 'validUntil', b.valid_until, 'hasBalance', a.balance_cents is not null, 'balanceDay', a.balance_as_of,
           'lastRow', (select t.booking_date from transactions t where t.account_id = a.id and t.booking_date <= ${today} and t.source <> 'manual' order by t.booking_date desc limit 1),
           'rows', json((select json_group_array(json_object('day', day, 'cents', cents)) from (select t.booking_date as day, sum(t.amount_cents) as cents from transactions t
             where t.account_id = a.id and t.booking_date > ${addDays(today, -BALANCE_MAX_DAYS)} and t.booking_date <= ${today} and t.source <> 'manual' group by t.booking_date)))))
@@ -68,8 +69,8 @@ export async function loadAffordFacts(db: Db, now: Date): Promise<AffordFacts> {
   return {
     today, payday, cycle, salaryDates, inputs, liabilities: facts, debitDays, ...moneyNow(loaded),
     buffer: buffer ? { balanceCents: savedCentsOf({ isBuffer: 1, ...(JSON.parse(buffer) as { manualBalanceCents: number | null; accountConnectionId: number | null; accountBalanceCents: number | null }) }) } : null,
-    accounts: list<Omit<AffordAccount, 'connected' | 'hasBalance'> & { connected: number; hasBalance: number }>(accounts)
-      .map((a) => ({ ...a, connected: !!a.connected, hasBalance: !!a.hasBalance, balanceDay: a.balanceDay == null || a.balanceDay.length === 10 ? a.balanceDay : amsterdamDay(new Date(a.balanceDay)) })), // a statement has a day, a bank an instant
+    accounts: list<Omit<AffordAccount, 'bank' | 'hasBalance'> & { status: string | null; validUntil: string; hasBalance: number }>(accounts)
+      .map(({ status, validUntil, ...a }) => ({ ...a, bank: status == null ? 'none' : ['expired', 'revoked'].includes(deriveStatus({ status, validUntil }, now)) ? 'ended' : 'live', hasBalance: !!a.hasBalance, balanceDay: a.balanceDay == null || a.balanceDay.length === 10 ? a.balanceDay : amsterdamDay(new Date(a.balanceDay)) })), // a statement has a day, a bank an instant
     split: myId && here.length > 1 ? { me: myId, members: here } : null,
     looseDebits: list(loose), sharedIn: sharedCosts(inputs.commitments, list(whole), parseSplitData(splits)), credits: list(credits),
   };
