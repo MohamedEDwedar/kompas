@@ -158,8 +158,8 @@ test('Today: the rows of the sheet as data, with their links, and the instalment
   expect(m.lines.map((l) => [l.label, l.sign, l.cents, l.link])).toEqual([
     ['Income this period', '', 330000, { sheet: 'income' }],
     ['− Fixed costs', '', 183000, { route: '/plan/fixed' }],
-    ['− Yearly fixed costs', '', 16500, { route: '/plan/provisions' }],
-    ['− Savings (Buffer)', '', 25000, { route: '/plan/goals' }],
+    ['− Yearly fixed costs', '', 16500, { route: '/plan/fixed?filter=yearly' }],
+    ['− Savings (Buffer)', '', 25000, { route: '/plan/savings' }],
     ['− Instalments due', '', 10300, { route: '/plan/outstanding' }],
     ['− Variable spent', '', 64270, { route: '/money/transactions' }],
   ]);
@@ -169,4 +169,10 @@ test('Today: the rows of the sheet as data, with their links, and the instalment
   expect(m.period).toBeUndefined();
   expect(leftModel({ ...terms, instalmentsCents: 0, instalments: [] }, 'en').lines.map((l) => l.id)).not.toContain('instalments');
   expect(leftModel(terms, 'ar').foot?.label).toBe(arText('في اليوم، ١١ يومًا'));
+});
+
+test("Today: the costs behind its two fixed terms are parts, each with its page; another member's opens Shared costs", () => {
+  const m = leftModel({ ...terms, fixedParts: [{ id: 4, label: 'Huur', cents: 182000 }, { id: -1, label: 'Alarm', cents: 1000 }], yearlyParts: [] }, 'en');
+  expect(byId(m, 'fixed').parts).toEqual([{ label: 'Huur', cents: 182000, link: { route: '/plan/fixed/4' } }, { label: 'Alarm', cents: 1000, link: { route: '/plan/shared' } }]);
+  expect(byId(m, 'provisions').parts).toBeUndefined();
 });

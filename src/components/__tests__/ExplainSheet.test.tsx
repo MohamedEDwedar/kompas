@@ -62,12 +62,19 @@ test('in Arabic the rest of the parts is counted in Arabic', async () => {
   expect(getByText(arText('١ أخرى'))).toBeTruthy();
 });
 
-// The rules of the frames (`.list > * + *`): Today's rows are 48 high with the rule inside, and its instalment note has one too.
-test("Today's rows carry their own rule, the first none, and so does the note under a row", async () => {
-  const { getByText } = await show({ ...model, baseline: true, lines: [{ id: 'income', label: 'Income', cents: 330000, sign: '' }, { id: 'instalments', label: 'Instalments due', cents: 10300, sign: '', details: ['Klarna note'] }] });
+// The rules of the frames (`.list > * + *`): a plain row carries its rule inside its 48; a quiet line has none, it belongs to the row above.
+test('a plain row carries its own rule, the first none; the quiet line under a row has none', async () => {
+  const { getByText } = await show({ ...model, lines: [{ id: 'income', label: 'Income', cents: 330000, sign: '' }, { id: 'instalments', label: 'Instalments due', cents: 10300, sign: '', details: ['Klarna note'] }] });
   const box = (text: string) => { let n = getByText(text).parent; while (n && !StyleSheet.flatten(n.props.style)?.minHeight && !StyleSheet.flatten(n.props.style)?.paddingBottom) n = n.parent; return StyleSheet.flatten(n!.props.style); };
   expect(box('Income')).toMatchObject({ minHeight: 48 });
   expect(box('Income').borderTopWidth).toBeUndefined();
   expect(box('Instalments due')).toMatchObject({ minHeight: 48, borderTopWidth: 1 });
-  expect(box('Klarna note')).toMatchObject({ borderTopWidth: 1, paddingBottom: 8 });
+  expect(box('Klarna note')).toMatchObject({ paddingBottom: 12 });
+  expect(box('Klarna note').borderTopWidth).toBeUndefined();
+});
+
+test('a model without a total shows its lines and no total row', async () => {
+  const { getByText, queryByText } = await show({ title: 'How is this calculated?', lines: [{ id: 'a', label: 'Income received', cents: 100000, sign: '' }] });
+  expect(getByText('Income received')).toBeTruthy();
+  expect(queryByText('Kept')).toBeNull();
 });
