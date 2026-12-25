@@ -109,7 +109,7 @@ function titleAt(t: string, to: number, low: string): boolean {
 
 const START = '(^|[^A-Za-z])';
 /** For words with hyphens in them: it does not start again at every hyphen. */
-const START_WORD = START;
+const START_WORD = "(^|[^A-Za-z'-])";
 const END = '(?![A-Za-z])';
 const MONTH = 'jan(?:uari|uary)?|feb(?:ruari|ruary)?|maart|march|mrt|mar|apr(?:il)?|mei|may|jun[ei]?|jul[iy]?|aug(?:ustus|ust)?|sept?(?:ember)?|o[kc]t(?:ober)?|nov(?:ember)?|dec(?:ember)?';
 
