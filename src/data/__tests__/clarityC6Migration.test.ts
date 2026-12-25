@@ -223,17 +223,36 @@ test('0045 gives a quarterly or yearly cost without a month the month of its las
 });
 
 test('0045 counts a last payment on the other side of the month\'s end for the month it was due in', () => {
-  const rows: [number | null, string, number][] = [
+  const rows: [number | null, string, number | null][] = [
     [30, '2026-12-01', 11], [1, '2026-11-30', 12], [31, '2027-01-02', 12], [1, '2026-12-31', 1],
     [29, '2027-03-01', 2], [30, '2027-03-01', 2], [31, '2027-02-28', 2], [31, '2026-11-30', 11], [null, '2026-11-30', 11],
-    // 15 days apart is the same month, 16 is the month next to it
-    [30, '2026-12-15', 12], [16, '2026-12-01', 12], [15, '2026-12-30', 12], [1, '2026-12-16', 12], [31, '2026-12-15', 11], [15, '2026-12-31', 1],
+    // 15 or 16 days apart: the day and the payment are not of one bill
+    [30, '2026-12-15', null], [16, '2026-12-01', null], [15, '2026-12-30', null], [1, '2026-12-16', null], [31, '2026-12-15', null], [15, '2026-12-31', null],
   ];
   for (const cadence of ['quarterly', 'yearly']) {
     const raw = old();
     rows.forEach(([due_day, last_seen], i) => cost(raw, { id: i + 1, label: `Cost ${i}`, amount_cents: 2900, cadence, due_day, last_seen }));
     applyMigration(raw, ID);
     expect(costs(raw).map((c, i) => [c.due_day, rows[i][1], c.due_month])).toEqual(rows);
+  }
+});
+
+// The stored day is a median: a bill booked on 2 Mar, 1 Jun, 31 Aug and 30 Nov has day 16. A month from that would ask "did not come through" about a bill on time.
+test('0045 gives no month when the day of the cost and its last payment are 8 to 22 days apart; the cost still sets money aside', () => {
+  const rows: [number, string, number | null][] = [
+    [16, '2026-11-30', null], [30, '2027-02-14', null], [31, '2027-02-15', null],
+    [30, '2026-12-23', 12], [1, '2026-12-08', 12], // 7 days
+    [30, '2026-12-22', null], [1, '2026-12-09', null], // 8
+    [30, '2026-12-08', null], [1, '2026-12-23', null], // 22
+    [30, '2026-12-07', 11], [1, '2026-12-24', 1], // 23
+    [31, '2026-12-01', 11], [1, '2026-12-31', 1], // 30
+  ];
+  for (const [cadence, reserve] of [['quarterly', 967], ['yearly', 242]] as const) {
+    const raw = old();
+    rows.forEach(([due_day, last_seen], i) => cost(raw, { id: i + 1, label: `Cost ${i}`, amount_cents: 2900, cadence, due_day, last_seen }));
+    applyMigration(raw, ID);
+    expect(costs(raw).map((c, i) => [c.due_day, rows[i][1], c.due_month])).toEqual(rows);
+    expect(costs(raw).map((c) => reserveOf(asEngine(c)))).toEqual(rows.map(() => reserve));
   }
 });
 
