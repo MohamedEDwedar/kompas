@@ -104,8 +104,10 @@ export function applyShares(
     try { r = shareOf(line.amountCents, { mode: line.mode, percents: line.percents && renormalise(line.percents, ids) }, ids, incomes, line.payerId); } catch { log.warn('share: split skipped', { reason: 'invalid split' }); continue; }
     const mine = r.shares.get(me) ?? 0;
     if (!spread) labelled.push({ shareId: line.shareId, commitmentId: row.id, yourShareCents: mine, fullCents: line.amountCents, fellBack: r.fellBack, shares: Object.fromEntries(r.shares), due: due || null });
-    // The owner's own reserve is for the whole cost: your part of it is your part of the amount.
-    if (source) out.set(source.id, { ...source, amountCents: mine, ...(source.reserveCents != null && line.amountCents > 0 && { reserveCents: Math.round((source.reserveCents * mine) / line.amountCents) }) });
+    // The window's amount is per its own frequency, so a window from before a change of frequency keeps that and its date. Only then: a split's month can be
+    // empty where the cost has one. The owner's own reserve is what the whole cost sets aside each period: your part of it is your part of the amount.
+    const { cadence, dueDay, dueMonth } = standIn(line);
+    if (source) out.set(source.id, { ...source, amountCents: mine, ...(cadence !== source.cadence && { cadence, dueDay, dueMonth }), ...(source.reserveCents != null && line.amountCents > 0 && { reserveCents: Math.round((source.reserveCents * mine) / line.amountCents) }) });
     else if (spread) spreadRows.push({ ...row, amountCents: mine });
     else synthetic.push({ row: { ...row, amountCents: mine }, due: due ?? '', payerId: line.payerId });
   }

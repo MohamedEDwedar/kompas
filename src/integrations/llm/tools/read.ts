@@ -312,7 +312,7 @@ defineTool({
     for (const ch of a.changes) if (!i.categories.some((c) => c.key === ch.category)) throw new Error(`unknown budget category ${ch.category}; use a key from get_reference_budgets`);
     const ids = a.commitment_removals.map((label) => {
       const c = i.commitments.find((x) => x.label.toLowerCase() === label.trim().toLowerCase());
-      if (!c) throw new Error(`unknown fixed cost ${label}; use a label from get_commitments that is due this cycle`);
+      if (!c) throw new Error(`unknown fixed cost ${label}; use a label from get_commitments that counts in this cycle`);
       return c.id;
     });
     const before = simulatePlan(i, [], []);

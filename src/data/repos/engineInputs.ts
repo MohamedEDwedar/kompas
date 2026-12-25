@@ -124,10 +124,11 @@ export async function savingsMoved(db: Db, cycle: Cycle): Promise<number> {
 }
 
 /**
- * Phase 8 (§11.7/§11.9): the plan generator's inputs for a cycle — the terms of Left to spend, the fixed costs behind
- * them (each at what it takes off this cycle: in full, or the reserve of a quarterly or yearly one), and per budget its
- * limit, six-cycle median and Nibud reference. Groceries carry the snack share (snacks, drinks, alcohol, ready meals)
- * from the previous, complete cycle's receipts.
+ * Phase 8 (§11.7/§11.9): the plan generator's inputs for a cycle — the fixed terms of Left to spend, the fixed costs
+ * behind them (each at what it takes off this cycle: in full, or the reserve of a quarterly or yearly one), and per budget
+ * its limit, six-cycle median and Nibud reference. The instalments stay out: a budget's limit and median hold a pay-later
+ * order in full on the day it was bought, so its instalments would count it twice. Groceries carry the snack share
+ * (snacks, drinks, alcohol, ready meals) from the previous, complete cycle's receipts.
  */
 export async function loadPlanInputs(db: Db, cycle: Cycle, previous: Cycle): Promise<PlanInputs> {
   const inputs = await loadCycleInputs(db, cycle);
@@ -135,7 +136,7 @@ export async function loadPlanInputs(db: Db, cycle: Cycle, previous: Cycle): Pro
   const budgets = await listBudgetsWithSpend(db, cycle.start, cycle.end);
   const snackShareCents = (await receiptKindTotals(db, previous)).reduce((a, k) => a + k.totalCents, 0);
   return {
-    incomeCents: q.incomeExpectedCents, fixedDueCents: q.fixedForLeftCents + q.instalmentsDueCents, provisionsCents: q.setAsideCents, savingsTargetCents: q.savingsTargetCents, days: cycle.days,
+    incomeCents: q.incomeExpectedCents, fixedDueCents: q.fixedForLeftCents, provisionsCents: q.setAsideCents, savingsTargetCents: q.savingsTargetCents, days: cycle.days,
     commitments: [...q.fixedForLeft, ...inputs.commitments.map((c) => ({ id: c.id, label: c.label, amountCents: reserveOf(c, cycle) })).filter((c) => c.amountCents > 0)],
     categories: budgets.map((b) => ({ key: b.key, limitCents: b.limitCents, medianCents: b.medianCents, referenceCents: b.referenceCents, ...(b.key === CATEGORY_KEY.groceries && snackShareCents > 0 && { snackShareCents }) })),
   };
