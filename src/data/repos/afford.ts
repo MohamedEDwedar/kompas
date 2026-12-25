@@ -1,4 +1,44 @@
-import type { AffordFacts } from '@/engine/afford';
+import { sql } from 'drizzle-orm';
+import { EARLY_DAYS, type AffordFacts, type AffordSplit } from '@/engine/afford';
+import { incomeMonthlyCents } from '@/engine/income';
+import { addDays, amsterdamDay } from '@/lib/dateMath';
 import type { Db } from '../db';
+import { savedCentsOf } from './goals';
+import { loadPayments, moneyNow } from './payments';
 
-export const loadAffordFacts = async (_db: Db, _now: Date): Promise<AffordFacts> => { throw new Error('not built yet'); };
+/**
+ * What "Can I afford it?" is worked out from: Due's own read and one statement more. No name and no bank detail of the household is in it.
+ * One read serves every day and every amount (affordView, affordAnswer).
+ */
+export async function loadAffordFacts(db: Db, now: Date): Promise<AffordFacts> {
+  const today = amsterdamDay(now);
+  const me = sql`(select my_member_id from share_household limit 1)`;
+  const [loaded, [row]] = await Promise.all([
+    loadPayments(db, now, 0),
+    db.values<(string | null)[]>(sql`select
+      (select json_object('manualBalanceCents', g.manual_balance_cents, 'accountConnectionId', a.connection_id, 'accountBalanceCents', a.balance_cents) from goals g left join accounts a on a.id = g.savings_account_id where g.is_buffer = 1 and g.active = 1 limit 1),
+      (select json_group_array(balance_as_of) from accounts where in_budget = 1 and balance_cents is not null and balance_as_of is not null),
+      ${me},
+      (select json_group_array(json_object('id', id, 'splitIncomeCents', split_income_cents)) from (select id, split_income_cents from share_members where removed_at is null order by joined_at, id)),
+      (select json_group_array(json_object('commitmentId', id, 'cents', amount_cents)) from commitments where active = 1
+        and id in (select attached_id from share_splits where kind = 'commitment' and payer_id = ${me} and (until is null or until > ${today}))),
+      (select json_group_array(json_object('incomeId', income_source_id, 'day', booking_date)) from transactions
+        where income_source_id in (select id from income_sources where active = 1) and booking_date >= ${addDays(today, -EARLY_DAYS)} and booking_date <= ${today} and amount_cents > 0)`),
+  ]);
+  const [buffer, asOf, myId, members, atBank, credits] = row as unknown as (string | null)[];
+  const list = <T,>(json: string | null): T[] => (json ? (JSON.parse(json) as T[]) : []);
+  const { cycle, payday, salaryDates, inputs, debitDays, facts } = loaded;
+
+  // Splitting by income starts from the owner's own figure, else from the main income, as the split sheet does.
+  const main = inputs.incomes.find((i) => i.isPrimary);
+  const mine = main ? incomeMonthlyCents(main.cadence, main.amountCents) || null : null;
+  const here = list<AffordSplit['members'][number]>(members).map((m) => (m.id === myId ? { ...m, splitIncomeCents: m.splitIncomeCents ?? mine } : m));
+
+  return {
+    today, payday, cycle, salaryDates, inputs, liabilities: facts, debitDays, ...moneyNow(loaded),
+    buffer: buffer ? { balanceCents: savedCentsOf({ isBuffer: 1, ...(JSON.parse(buffer) as { manualBalanceCents: number | null; accountConnectionId: number | null; accountBalanceCents: number | null }) }) } : null,
+    balanceAsOf: list<string>(asOf).map((d) => (d.length === 10 ? d : amsterdamDay(new Date(d)))).sort()[0] ?? null, // a statement has a day, a bank an instant
+    split: myId && here.length > 1 ? { me: myId, members: here } : null,
+    atBank: list(atBank), credits: list(credits),
+  };
+}

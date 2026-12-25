@@ -19,6 +19,10 @@ export function onlyThisPeriodCents(incomes: readonly IncomeRow[], period: { sta
   }, 0);
 }
 
+/** The amount per day Due takes for the days after `period`: its ordinary amount, without what only this period's income holds. */
+export const laterPerDayCents = (q: { safeCents: number; variableSpentCents: number }, incomes: readonly IncomeRow[], period: { start: string; end: string; days: number }): number =>
+  ordinaryPerDayCents({ safeCents: q.safeCents - onlyThisPeriodCents(incomes, period), variableSpentCents: q.variableSpentCents }, period.days);
+
 /**
  * The money of the coming days as Plan → Due counts it, the one base of Due and of "Can I afford it?". `allowance`: the amount per day for
  * daily life up to and including `until`, ascending; the last one also holds after its day.

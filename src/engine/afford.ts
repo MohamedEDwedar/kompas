@@ -1,9 +1,10 @@
 import { addDays, daysBetween, monthlyOn } from '@/lib/dateMath';
-import { leftAfterOn, perDayOn, type MoneyAhead } from './due';
+import { commitmentPayments, liabilityPayments, unbookedBills } from './agendaPayments';
+import { cycleQuantities, inContract, incomeBetween, monthlyFixedCents, type CycleInputs, type CycleQuantities } from './budget';
+import { cycleContaining, type Cycle } from './cycle';
+import { laterPerDayCents, leftAfterOn, moneyAhead, ordinaryPerDayCents, perDayOn, type MoneyAhead } from './due';
+import { instalmentsDue, type LiabilityFacts } from './outstanding';
 import { shareOf } from './split';
-import type { CycleInputs } from './budget';
-import type { Cycle } from './cycle';
-import type { LiabilityFacts } from './outstanding';
 
 // Can I afford it? (Clarity C7, spec section 6). Pure, integer cents. Yes needs both halves: the budget (what is left to spend) and the money (what
 // is on the accounts, as Plan → Due counts it). A wrong yes is the worst answer there is, so in doubt it is not yes.
@@ -90,12 +91,100 @@ export interface AffordResult {
   fitsOn: string | null; plan: SavingPlan | null; balance: 'known' | 'unknown'; balanceAsOf: string | null; unknown: string[];
 }
 
+/** Everything the answer needs, read once (data/repos/afford.ts). Any day and any amount is then worked out in memory. */
 export interface AffordFacts {
   today: string; payday: number | null; cycle: Cycle; salaryDates: string[]; inputs: CycleInputs; liabilities: LiabilityFacts[]; debitDays: ReadonlyMap<number, readonly string[]>;
   openCents: number; received?: { incomeId: number; until: string }; buffer: { balanceCents: number } | null; balanceAsOf: string | null; split: AffordSplit | null;
-  atBank: readonly { commitmentId: number; cents: number }[]; credits: readonly { incomeId: number; day: string }[];
+  atBank: readonly { commitmentId: number; cents: number }[]; // the shared costs that this member pays: what the bank debits, where `inputs` has their share
+  credits: readonly { incomeId: number; day: string }[]; // the incomes booked in the last EARLY_DAYS
 }
-export const affordView = (_f: AffordFacts, _on: string | null): AffordView => { throw new Error('not built yet'); };
+/** How early an income may come and still be the one of its day (engine/cycle.ts takes an early salary the same way). */
+export const EARLY_DAYS = 3;
+
+/** A period as the budget sees it, from the terms of Left to spend. A later one has all its days left. */
+const periodOf = (c: Cycle, q: CycleQuantities, takenOff: AffordPeriod['takenOff'] = []): AffordPeriod =>
+  ({ start: c.start, end: c.end, days: c.left, leftCents: q.safeCents, ordinaryPerDayCents: ordinaryPerDayCents(q, c.days), takenOff });
+
+/** A later period: the same incomes, fixed costs and savings, its own instalments, contracts and yearly amounts; nothing spent or paid yet. */
+const projected = (f: AffordFacts, cycle: Cycle): CycleInputs =>
+  ({ ...f.inputs, cycle, paidCommitmentIds: [], receivedIncomeCents: 0, variableSpentCents: 0, cashCents: 0, pendingWishesCents: 0, instalments: instalmentsDue(f.liabilities, cycle) });
+
+/** Incomes that came up to EARLY_DAYS before their day: they are in the balance, and Due counts their day again (of the main salary it knows). */
+function earlyIncomes(f: AffordFacts): AffordReady['beyondDue'] {
+  const tomorrow = addDays(f.today, 1);
+  const out = new Map<string, AffordReady['beyondDue'][number]>();
+  for (const c of f.credits) {
+    const income = f.inputs.incomes.find((i) => i.id === c.incomeId);
+    if (!income) continue;
+    const known = f.received?.incomeId === income.id && f.received.until >= tomorrow;
+    for (let day = known ? addDays(f.received!.until, 1) : tomorrow; day <= addDays(c.day, EARLY_DAYS); day = addDays(day, 1)) {
+      const cents = incomeBetween([income], day, day);
+      if (cents > 0) out.set(`${income.id}:${day}`, { day, cents, returns: false });
+    }
+  }
+  return [...out.values()];
+}
+
+/**
+ * The facts for a thing bought on `on` (null, today or a day that has passed: today). The money is Due's own; the periods are projected from this
+ * one's inputs, each with its own terms (C-2).
+ */
+export function affordView(f: AffordFacts, on: string | null): AffordView {
+  const { today, cycle, inputs } = f;
+  const q = cycleQuantities(inputs);
+  if (f.payday == null || q.incomeExpectedCents <= 0) return { ready: false, missing: 'income' };
+  const [y, m, d] = today.split('-').map(Number);
+  if (on != null && on > monthlyOn(y, m + 12, d)) return { ready: false, missing: 'date' };
+  const day = on != null && on > today ? on : today;
+
+  // This period, those up to the one that holds the day, LATER_PERIODS more, and at least what a saving plan may run through (C-1).
+  const cycles = [cycle];
+  let at = cycle.end >= day ? 0 : -1;
+  while (at < 0 || cycles.length <= Math.max(PLAN_MAX_PERIODS, at + LATER_PERIODS)) {
+    cycles.push(cycleContaining(f.payday, addDays(cycles[cycles.length - 1].end, 1)));
+    if (at < 0 && cycles[cycles.length - 1].end >= day) at = cycles.length - 1;
+  }
+  const to = cycles[cycles.length - 1].end;
+  const payments = [
+    ...commitmentPayments({ commitments: inputs.commitments, paidIds: new Set(inputs.paidCommitmentIds), debitDays: f.debitDays, cycle, today, to }),
+    ...liabilityPayments(f.liabilities, today, to),
+  ].sort((a, b) => (a.day < b.day ? -1 : a.day > b.day ? 1 : 0));
+
+  const inFull = new Set(q.fixedForLeft.map((x) => x.id)); // a cost with a reserve is not: Left to spend holds only its part of this period
+  const takenOff = payments.flatMap((p) => (p.day <= cycle.end && p.amountCents != null && (p.source === 'outstanding' || (p.source === 'fixed_cost' && inFull.has(p.target.id))) ? [{ label: p.label, amountCents: p.amountCents }] : []));
+  const periods = cycles.map((c, i) => (i === 0 ? periodOf(c, q, takenOff) : periodOf(c, cycleQuantities(projected(f, c)))));
+  const target = periods[at];
+
+  // The bank takes a shared bill whole from the one who pays it; Due and `inputs` have this member's part. The rest is missing until it is settled.
+  const others = new Map(inputs.commitments.flatMap((c) => {
+    const cents = (f.atBank.find((x) => x.commitmentId === c.id)?.cents ?? c.amountCents) - c.amountCents;
+    return cents > 0 ? [[c.id, cents] as const] : [];
+  }));
+  const partnersPart = (id: number, when: string) => (others.has(id) ? [{ day: when, cents: others.get(id)!, returns: true }] : []);
+
+  const main = inputs.incomes.find((i) => i.isPrimary && i.cadence === 'monthly');
+  const missing = main && f.salaryDates.length > 0 && !f.salaryDates.some((s) => s >= cycle.start && s <= cycle.end) && incomeBetween([main], addDays(today, 1), cycle.end) === 0;
+
+  return {
+    ready: true, today, day, target, later: periods.slice(at + 1, at + 1 + LATER_PERIODS), ahead: periods.slice(1, 1 + PLAN_MAX_PERIODS), payday: f.payday,
+    money: inputs.balanceNowCents == null ? null : moneyAhead({
+      payments, today, incomes: inputs.incomes, balanceNowCents: inputs.balanceNowCents, perDayCents: q.perDayCents, openCents: f.openCents, received: f.received,
+      periodEnd: cycle.end, nextPerDayCents: laterPerDayCents(q, inputs.incomes, cycle),
+    }),
+    beyondDue: [
+      ...unbookedBills(inputs.commitments, f.debitDays, today).flatMap((b) => partnersPart(b.id, today)),
+      ...payments.flatMap((p) => (p.source === 'fixed_cost' ? partnersPart(p.target.id, p.day) : [])),
+      ...earlyIncomes(f),
+    ],
+    incomePendingCents: missing ? main.amountCents : 0,
+    buffer: f.buffer && { balanceCents: f.buffer.balanceCents, monthlyFixedCents: monthlyFixedCents(inputs.commitments.filter((c) => inContract(c, today))) },
+    balanceAsOf: f.balanceAsOf,
+    unknown: [...new Set([
+      ...payments.filter((p) => p.source === 'fixed_cost' && p.amountCents == null && p.day <= target.end).map((p) => p.label),
+      ...f.liabilities.filter((l) => !l.balanceKnown && l.instalmentCents == null && !l.schedule.length).map((l) => l.label),
+    ])],
+  };
+}
 
 /** An amount that a period pays from its own amount per day. */
 interface Spend { period: AffordPeriod; cents: number }

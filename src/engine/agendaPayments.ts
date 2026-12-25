@@ -5,7 +5,7 @@ import type { Cycle } from './cycle';
 import { DEFAULT_NOTICE_DAYS, noticeDeadline } from './fixedContract';
 import { occurrencesBetween } from './occurrence';
 import { instalmentsDue, type LiabilityFacts } from './outstanding';
-import { debitPays } from './paidWindow';
+import { debitPays, paidWindowDays } from './paidWindow';
 
 // The payment-shaped Agenda rows (spec §4): fixed costs due, contract notice dates, outstanding instalments, calendar
 // reminders. Pure. Plan → Due lists the same rows (due.ts).
@@ -34,6 +34,16 @@ export function commitmentPayments(i: {
     }
   }
   return out;
+}
+
+/**
+ * Bills just past with no debit yet, of the costs the bank can match: they are still in the balance. Past their window the app asks about them
+ * instead (the alerts go by the same days).
+ */
+export function unbookedBills(commitments: readonly CommitmentRow[], debitDays: ReadonlyMap<number, readonly string[]>, today: string): { id: number; amountCents: number }[] {
+  return commitments.filter((c) => c.matchable).flatMap((c) => occurrencesBetween(c, addDays(today, -paidWindowDays(c.cadence)), addDays(today, -1))
+    .filter((due) => !debitDays.get(c.id)?.some((d) => debitPays(d, due, c.cadence)))
+    .map(() => ({ id: c.id, amountCents: c.amountCents })));
 }
 
 const WINDOW_DAYS = 28; // shorter than any month, so a due day falls once per window
