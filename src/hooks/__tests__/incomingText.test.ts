@@ -59,7 +59,7 @@ describe('the transaction page', () => {
     expect([m.description, m.missing]).toEqual([null, undefined]);
     const plain = await count(() => loadTransactionDetail(db, card, NOW, 'en'));
     const id = await tx();
-    expect(await count(() => loadTransactionDetail(db, id, NOW, 'en'))).toBe(plain + 3);
+    expect(await count(() => loadTransactionDetail(db, id, NOW, 'en'))).toBe(plain + 2); // the setting with the names, and the translations
   });
 });
 

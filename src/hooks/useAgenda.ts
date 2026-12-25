@@ -7,6 +7,7 @@ import { addManualTask, deleteTask, editTask, getTask, listDoneTasks, setTaskSta
 import { buildAgenda, nextItems, type AgendaFilter, type AgendaTask } from '@/engine/agenda';
 import { getClock, useClock } from '@/lib/clock';
 import { amsterdamDay, amsterdamStamp } from '@/lib/dates';
+import { FORMATTED } from '@/lib/queryMeta';
 import { loadAgenda } from '@/services/agenda/load';
 import { alertsForTask, dropTaskAlerts } from '@/services/alerts/tasks';
 import { requestReschedule } from '@/services/notifications/Scheduler';
@@ -33,7 +34,7 @@ async function inLanguage(db: Db, tasks: StoredTask[], lang: Lang): Promise<{ ta
 /** The Agenda's one read. Today's Coming up is made from it too, so there is one cached list and the two cannot differ. */
 const agendaQuery = (demo: boolean, day: string, lang: Lang) => ({
   // No filter in the key: the filter is applied over the one loaded list, so switching it refetches nothing.
-  queryKey: [qk.agenda, demo, day, lang],
+  queryKey: [qk.agenda, demo, lang, day], meta: FORMATTED,
   enabled: !demo,
   queryFn: async () => {
     const db = getDb();
@@ -88,7 +89,7 @@ export function useAgendaPast(enabled: boolean): { data: AgendaRow[] | undefined
   const lang = useSession((s) => s.lang);
   const digits = useSession((s) => s.digits);
   const q = useInfiniteQuery({
-    queryKey: [qk.agendaPast, demo, lang],
+    queryKey: [qk.agendaPast, demo, lang], meta: FORMATTED,
     enabled: enabled && !demo,
     initialPageParam: null as DoneCursor | null,
     queryFn: async ({ pageParam }) => {
@@ -160,7 +161,7 @@ export function useAgendaItem(id: number | undefined): AgendaItemModel | null | 
   const demo = useSession((s) => s.demo);
   const lang = useSession((s) => s.lang);
   const q = useQuery({
-    queryKey: [qk.agenda, 'item', id, lang], enabled: id != null && !demo,
+    queryKey: [qk.agenda, 'item', id, lang], meta: FORMATTED, enabled: id != null && !demo,
     queryFn: async (): Promise<AgendaItemModel | null> => {
       const db = getDb();
       const r = await getTask(db, id!);

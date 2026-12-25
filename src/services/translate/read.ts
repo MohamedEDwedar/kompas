@@ -43,6 +43,28 @@ const words = (s: string) => plain(s).replace(/(\d)[.,](?=\d)/g, '$1.');
 
 /** How many texts are masked before the screen gets its turn. */
 const PIECE = 20;
+/** What masking gave, with these names: a list is read again at every change, and most of its texts are the same. */
+const kept = new Map<string, Prepared>();
+let keptFor = '';
+const MAX_KEPT = 2000;
+async function maskAll(items: readonly (FlowItem | null)[], names: readonly string[]): Promise<(Prepared | null)[]> {
+  const who = names.join('\n');
+  if (who !== keptFor || kept.size > MAX_KEPT) { kept.clear(); keptFor = who; }
+  const out: (Prepared | null)[] = [];
+  let fresh = 0;
+  for (const item of items) {
+    const key = item && [item.kind, ...item.known, item.raw].join('\n');
+    let p = key === null ? null : kept.get(key) ?? null;
+    if (item && !p) {
+      if (fresh && fresh % PIECE === 0) await new Promise<void>((r) => setTimeout(r, 0));
+      fresh++;
+      p = prepare(item.kind, item.raw, [...names, ...item.known]);
+      if (who === keptFor) kept.set(key!, p); // another reader can have come with other names in between
+    }
+    out.push(p);
+  }
+  return out;
+}
 
 export async function readShown(db: Db, items: readonly ReadItem[], lang: Target): Promise<Read> {
   const out: Read = { shown: {}, missing: [], asReceived: false };
@@ -50,18 +72,14 @@ export async function readShown(db: Db, items: readonly ReadItem[], lang: Target
   const { mode, names } = await textContext(db);
   if (mode === 'original') return { ...out, shown: Object.fromEntries(items.map((i) => [i.key, received(i.raw)])), asReceived: true };
 
-  const masked: (Prepared | null)[] = [];
-  for (const { item } of items) {
-    if (masked.length && masked.length % PIECE === 0) await new Promise<void>((r) => setTimeout(r, 0));
-    masked.push(item && prepare(item.kind, item.raw, [...(names ?? []), ...item.known]));
-  }
+  const masks = await maskAll(items.map((i) => i.item), names ?? []);
   const sources = new Map<TranslationKind, string[]>();
-  items.forEach(({ item }, i) => { if (item) sources.set(item.kind, [...(sources.get(item.kind) ?? []), masked[i]!.source]); });
+  for (const [i, { item }] of items.entries()) if (item) { const of = sources.get(item.kind); if (of) of.push(masks[i]!.source); else sources.set(item.kind, [masks[i]!.source]); }
   const store = translationStore(db);
   const rows = new Map((await Promise.all([...sources].map(async ([kind, of]) => [...await store.get(kind, of, lang)].map(([source, r]) => [keyOf(kind, source), r] as const)))).flat());
 
   items.forEach((it, i) => {
-    const p = masked[i];
+    const p = masks[i];
     const row = it.item && p ? rows.get(keyOf(it.item.kind, p.source)) : undefined;
     if (row) out.shown[it.key] = row.origin === 'same' || row.origin === 'none' ? received(it.raw) : beside(it.raw, restore(row.text, p!.tokens, lang), row.origin === 'user' ? 'owner' : row.origin === 'ai' && row.sourceLang === null ? 'model' : 'google');
     else {
