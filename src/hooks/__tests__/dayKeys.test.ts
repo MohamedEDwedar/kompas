@@ -8,7 +8,8 @@ import { useToday } from '../useToday';
 jest.mock('@/data/db', () => ({ getDb: () => require('@/data/__tests__/testDb').makeTestDb().db }));
 
 // T7-g: what counts from today is keyed by the Amsterdam day, so it is not yesterday's after midnight (Due does the same).
-test.each([['Today', () => useToday(), 'today'], ['the Agenda', () => useAgenda('all'), 'agenda'], ['Coming up', () => useComingUp(), 'agenda']] as const)('%s is keyed by the day', async (_name, hook, root) => {
+const HOOKS: [string, () => unknown, string][] = [['Today', () => useToday(), 'today'], ['the Agenda', () => useAgenda('all'), 'agenda'], ['Coming up', () => useComingUp(), 'agenda']];
+test.each(HOOKS)('%s is keyed by the day', async (_name, hook, root) => {
   useSession.setState({ demo: true, state: null, lang: 'en' });
   const client = testQueryClient();
   const { unmount } = await renderHook(hook, { wrapper: ({ children }: { children: ReactNode }) => withQueryClient(children, client) });
