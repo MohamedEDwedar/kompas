@@ -210,8 +210,8 @@ describe('the saving plan and the money', () => {
     expect(ask(200000, {}, { fullCents: 6000000 })).toMatchObject({ answer: 'no', plan: null });
   });
   test('what was put aside for it comes off the budget, not off the till', () => {
-    const saving = { startsOn: '2026-09-24', deadline: '2027-02-24', monthlyCents: 33400, targetCents: 200000 };
-    const o = { today: '2027-02-24', day: '2027-02-24', target: P('2027-02-24', '2027-03-23', 28, 72500, 3768), later: REST.slice(3, 6), ahead: REST.slice(3), payments: [], beyondDue: [{ day: '2027-02-24', cents: 200000, returns: false, kind: 'plan' }] }; // held back for it, and there when it is bought
+    const saving = { id: 1, startsOn: '2026-09-24', deadline: '2027-02-24', monthlyCents: 33400, targetCents: 200000 };
+    const o = { today: '2027-02-24', day: '2027-02-24', target: P('2027-02-24', '2027-03-23', 28, 72500, 3768), later: REST.slice(3, 6), ahead: REST.slice(3), payments: [], beyondDue: [{ day: '2027-02-24', cents: 200000, returns: false, kind: 'plan' as const }] }; // held back for it, and there when it is bought
     expect(ask(200000, { ...o, balance: 280000 }, { saving })).toMatchObject({ answer: 'yes', sum: { thisCents: 0, remainingCents: 72500 }, fullCents: 200000, savedCents: 200000 }); // 2.800 - 2.000 - 725 = 75
     expect(ask(200000, { ...o, balance: 150000 }, { saving })).toMatchObject({ reason: 'short', short: { day: '2027-02-24', cents: 50000 }, plan: null });
     expect(ask(200000, { ...o, balance: 280000 }, { saving: { ...saving, targetCents: 167000 } }).sum).toMatchObject({ thisCents: 33000, remainingCents: 39500 });
