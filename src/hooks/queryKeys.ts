@@ -107,6 +107,10 @@ export const QUERY_READS = {
   sharing: ['sharing', 'settings', 'outbox'],
   // Plan > Shared costs and the balance: the splits, settle-ups and incomes, and the bank credits that settle them. Not on the pages that show your share (a split and a settle-up are 'plan').
   sharingSplit: ['sharing', 'plan', 'transactions'],
+  // The Shared switch of one payment, receipt, fixed cost or list: whether it is there, on, and how it is divided.
+  sharedSwitch: ['sharing', 'plan', 'transactions', 'receipts', 'lists'],
+  // Settings → Household → Default share.
+  shareDefaults: ['sharing'],
   // Sheet/ShareSplit: the roster, who I am and the incomes entered for splitting.
   shareSplitSetup: ['sharing'],
   // Sheet/ShareItem: who added and last changed one shared row, and its Private switch.
@@ -177,6 +181,10 @@ export const WRITE_AREAS = {
   sharingEdit: ['sharing', 'settings'],
   // Mark a cost shared, edit its split, own income for splitting.
   splitEdit: ['plan', 'sharing'],
+  // The Shared switch: what counts for me changes on every page, and it leaves something waiting to be sent. The first list that is shared changes what the lists' switch in Settings says.
+  shareSwitch: ['plan', 'sharing', 'transactions', 'receipts', 'lists', 'outbox'],
+  // The split a category starts with; it shares nothing and changes no figure.
+  shareDefaults: ['sharing'],
   // A settle-up recorded by the member who received the money.
   settleUp: ['plan', 'sharing', 'transactions'],
   // One row's Private switch: the row's own screen refreshes (it sends nothing).

@@ -167,6 +167,12 @@ export async function balanceInput(db: Db, now: Date): Promise<BalanceInput | nu
   return { me: h.myMemberId, members, splits, settlements, today: amsterdamDay(now), cycle: cycleFor(payday, now) };
 }
 
+/** What the balance becomes when this purchase is shared no longer: its split and every later change of it add up to nothing then. */
+export async function balanceWithout(db: Db, purchaseId: number, now: Date): Promise<BalanceView | null> {
+  const i = await balanceInput(db, now);
+  return i && buildBalance({ ...i, splits: i.splits.filter((s) => s.kind === 'commitment' || s.attachedId !== purchaseId) });
+}
+
 /** The balance as this phone sees it, null without a household; one more statement for the bank credits when someone owes me. */
 export async function loadBalance(db: Db, now: Date): Promise<BalanceView | null> {
   const i = await balanceInput(db, now);

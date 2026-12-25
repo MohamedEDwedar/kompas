@@ -2,7 +2,8 @@ import { useMemo, useRef, useState } from 'react';
 import { View } from 'react-native';
 import { Txt } from '../primitives/Txt';
 import { LtrText } from '../primitives/LtrText';
-import { FieldShell, TextField } from '../primitives/Field';
+import { FieldShell } from '../primitives/Field';
+import { MemberPercents, partFits, PartnerPart, percentsOf } from '../PartnerPart';
 import { AmountInput } from '../AmountInput';
 import { MoneyText } from '../MoneyText';
 import { Segmented } from '../Segmented';
@@ -14,35 +15,38 @@ import { useOverlay } from '@/state/overlay';
 import { useSaveSplit, useShareSplitSetup } from '@/hooks/useShareSplit';
 import { useClock } from '@/lib/clock';
 import { amsterdamDay, formatDay } from '@/lib/dates';
-import { splitFixedNote } from '@/i18n/compose';
+import { fromYourDefault, partnerSees } from '@/i18n/compose';
 import { shareOf, validateSplit, type SplitMode } from '@/engine/split';
 import { log } from '@/lib/log';
-import { localizeText, t, trStored } from '@/i18n';
+import { t, trStored } from '@/i18n';
 
-// prototype/parts/5c-shopping-sharing-sheets.html Sheet/ShareSplit: one shared cost, 50 / 50, by income or custom, with each side's amount;
-// by income asks for my own income only (each member enters theirs on their phone). Bare, it is the prototype's Internet & TV.
-// Task 3 opens it for a fixed cost (`cost`); the purchase variant (Task 4) reuses the same preview and income field.
+// prototype/parts/areas/plan-sheets.html Sheet/ShareSplit, -Custom and -Purchase: how one shared cost is divided, 50 / 50, by income or custom, with each side's amount;
+// by income asks for my own income only (each member enters theirs on their phone). Custom with one partner is one field, their part (PartnerPart); with more members a percentage each.
+// The Shared switch opens it (hooks/useSharedSwitch.ts), for a fixed cost (`cost`) or a payment (`purchase`). Bare, it is the prototype's Internet & TV.
 export interface SplitCost {
   attachedId: number; label: string; amountCents: number; cadence: 'monthly' | 'quarterly' | 'yearly'; dueDay: number | null; dueMonth: number | null; categoryKey: string;
   /** The split already saved, when this edits one. */
   current?: { mode: SplitMode; percents?: Record<string, number>; since: string };
 }
-/** A purchase you paid (Screen/TransactionDetail's "Split with the household"): its split is frozen into shares when saved. */
+/** A payment of this phone: its split is frozen into shares when saved. */
 export interface SplitPurchase {
   attachedId: number; label: string; amountCents: number; day: string; purchaseShareId: string;
   /** The bank debit this is a split of when it has no purchase row yet (attachedId 0): the row is made on Save. */
-  transactionId?: number;
   current?: { mode: SplitMode; percents?: Record<string, number> };
+  /** A payment to a person, or to somebody the app cannot tell is a shop: the others get "Payment", not the name. */
+  person?: boolean;
 }
 const DEMO_PURCHASE: SplitPurchase = { attachedId: 0, label: 'Albert Heijn', amountCents: 6742, day: '2026-09-12', purchaseShareId: '0'.repeat(32) };
 const MODES: SplitMode[] = ['equal', 'income', 'custom'];
 
-/** The Custom frame: the prototype's Internet & TV with 60 and 30 typed, which makes 90 and keeps Save off. */
+/** The Custom frame: the prototype's Internet & TV, € 20,00 of it Sara's. */
 export const ShareSplitCustom = () => <ShareSplit custom />;
-/** The purchase frame: Albert Heijn, 12 Sep, paid by you € 67,42, 50 / 50. */
-export const ShareSplitPurchase = ({ purchase }: { purchase?: SplitPurchase }) => <ShareSplit purchase={purchase ?? DEMO_PURCHASE} />;
+/** The purchase frame: Albert Heijn, 12 Sep, € 67,42, 50 / 50. */
+export const ShareSplitPurchase = ({ purchase, fromDefault }: { purchase?: SplitPurchase; fromDefault?: string }) => <ShareSplit purchase={purchase ?? DEMO_PURCHASE} fromDefault={fromDefault} />;
+const DEMO_PART = (100 * 2000) / 5495;
 
-export function ShareSplit({ cost, custom, purchase }: { cost?: SplitCost; custom?: boolean; purchase?: SplitPurchase } = {}) {
+/** `fromDefault`: the category whose default it was just shared by. */
+export function ShareSplit({ cost, custom, purchase, fromDefault }: { cost?: SplitCost; custom?: boolean; purchase?: SplitPurchase; fromDefault?: string } = {}) {
   const lang = useSession((s) => s.lang);
   const demo = useSession((s) => s.demo);
   const { color, radius } = useTheme();
@@ -60,11 +64,16 @@ export function ShareSplit({ cost, custom, purchase }: { cost?: SplitCost; custo
   const myIncome = setup?.members.find((m) => m.id === me)?.splitIncomeCents ?? setup?.mainIncomeCents ?? null;
   const [income, setIncome] = useState<number | null | undefined>(undefined); // undefined: not touched
   const effectiveIncome = income !== undefined ? income : myIncome;
-  const [pct, setPct] = useState<Record<string, string>>(() => custom ? { me: '60', sara: '30' } : Object.fromEntries(Object.entries(current?.percents ?? {}).map(([id, p]) => [id, String(p)])));
+  const [pct, setPct] = useState<Record<string, string>>(() => Object.fromEntries(Object.entries(current?.percents ?? {}).map(([id, p]) => [id, String(p)])));
   const members = setup?.members ?? [];
   const ids = members.map((m) => m.id);
-  const percents = Object.fromEntries(ids.map((id) => [id, Number((pct[id] ?? '').replace(',', '.')) || 0]));
-  const valid = mode !== 'custom' || validateSplit({ mode, percents }, ids) === 'ok';
+  const others = members.filter((m) => m.id !== me);
+  const partner = others.length === 1 ? others[0] : null;
+  // The partner's part of a custom split; not touched: what was saved, else half.
+  const [part, setPart] = useState<number | null | undefined>(custom ? DEMO_PART : undefined);
+  const theirs = part !== undefined ? part : partner ? current?.percents?.[partner.id] ?? 50 : null;
+  const percents = percentsOf(me, partner?.id ?? null, theirs, ids, pct);
+  const valid = mode !== 'custom' || ((!partner || partFits(theirs)) && validateSplit({ mode, percents }, ids) === 'ok');
 
   const preview = useMemo(() => {
     if (!setup || !valid) return null;
@@ -74,7 +83,7 @@ export function ShareSplit({ cost, custom, purchase }: { cost?: SplitCost; custo
     const order = [me, ...ids.filter((id) => id !== me)];
     return { shares: r.shares, ratio: order.map((id) => Math.round((100 * (r.shares.get(id) ?? 0)) / total)).join(' / ') };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [setup, mode, effectiveIncome, pct, valid, amountCents]);
+  }, [setup, mode, effectiveIncome, pct, theirs, valid, amountCents]);
 
   const saving = useRef(false); // set at once: the sticky button's handler is only refreshed after a render, so a second tap can still reach it
   async function onSave() {
@@ -91,7 +100,6 @@ export function ShareSplit({ cost, custom, purchase }: { cost?: SplitCost; custo
           since: cost!.current?.since ?? amsterdamDay(now), cadence: cost!.cadence, dueDay: cost!.dueDay, dueMonth: cost!.dueMonth, categoryKey: cost!.categoryKey,
         },
         income: mode === 'income' ? effectiveIncome ?? undefined : undefined,
-        purchaseOf: purchase?.attachedId === 0 ? purchase.transactionId : undefined,
       });
       closeSheet();
       showToast(t('saved', lang));
@@ -102,16 +110,19 @@ export function ShareSplit({ cost, custom, purchase }: { cost?: SplitCost; custo
   }
   useSheetSticky(<Button label={t('save', lang)} variant="primary" disabled={!valid || !setup || save.isPending || (!demo && !cost && !purchase)} onPress={() => { void onSave(); }} />);
 
-  const others = members.filter((m) => m.id !== me);
+  const from = fromDefault ?? (bare && !custom ? 'Internet & TV' : undefined);
+  // A part that was typed in euro is no round percentage: it opens in euro again.
+  const inEuro = custom || (partner != null && Math.abs((current?.percents?.[partner.id] ?? 0) * 100 - Math.round((current?.percents?.[partner.id] ?? 0) * 100)) > 1e-6);
   return (
     <>
       <Txt style="title">{trStored(label, lang)}</Txt>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 4, marginTop: 4 }}>
-        <Txt style="meta" color={color['ink-2']}>{purchase ? `${formatDay(purchase.day, lang)} · ${t('paid-by-you', lang)}` : t(cost?.cadence ?? 'monthly', lang)}</Txt>
+        <Txt style="meta" color={color['ink-2']}>{purchase ? `${formatDay(purchase.day, lang)} ·` : t(cost?.cadence ?? 'monthly', lang)}</Txt>
         <MoneyText cents={amountCents} size="meta" color={color['ink-2']} />
       </View>
       <View style={{ marginTop: 16 }}>
         <Segmented options={['50 / 50', t('by-income', lang), t('custom', lang)]} value={MODES.indexOf(mode)} onChange={(i) => setMode(MODES[i])} />
+        {from && mode === (current?.mode ?? 'income') && <Txt style="meta" color={color['ink-2']} textStyle={{ marginTop: 8, marginHorizontal: 4 }}>{fromYourDefault(from, lang)}</Txt>}
       </View>
       {mode === 'income' && setup && (
         <FieldShell label={t('your-income-for-splitting', lang)}>
@@ -119,18 +130,8 @@ export function ShareSplit({ cost, custom, purchase }: { cost?: SplitCost; custo
           <Txt style="small" color={color['ink-2']} textStyle={{ marginTop: 6, marginHorizontal: 4 }}>{t('per-month-you-enter-only-your-own-income-each-me', lang)}</Txt>
         </FieldShell>
       )}
-      {mode === 'custom' && members.map((m) => (
-        <TextField key={m.id} label={m.id === me ? t('your-share', lang) : trStored(m.name, lang)} value={pct[m.id] ?? ''} onChangeText={(v) => setPct((p) => ({ ...p, [m.id]: v }))} keyboardType="decimal-pad" placeholder="%" />
-      ))}
-      {mode === 'custom' && (
-        <View style={{ marginTop: 16, paddingVertical: 12, paddingHorizontal: 16, backgroundColor: color.paper, borderRadius: radius.card }}>
-          <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', gap: 12, minHeight: 32 }}>
-            <Txt style="meta" color={color['ink-2']}>{t('total', lang)}</Txt>
-            <LtrText style="amount">{localizeText(`${Math.round(Object.values(percents).reduce((a, b) => a + b, 0) * 100) / 100} %`, lang)}</LtrText>
-          </View>
-          {!valid && <Txt style="meta" color={color['ink-2']}>{t('the-percentages-must-add-up-to-100', lang)}</Txt>}
-        </View>
-      )}
+      {mode === 'custom' && partner && <PartnerPart name={trStored(partner.name, lang)} amountCents={amountCents} percent={theirs} inEuro={inEuro} onChange={setPart} />}
+      {mode === 'custom' && !partner && <MemberPercents me={me} members={members} texts={pct} percents={percents} valid={valid} onChange={(id, v) => setPct((p) => ({ ...p, [id]: v }))} />}
       {preview && (
         <View style={{ marginTop: 16, paddingVertical: 12, paddingHorizontal: 16, backgroundColor: color.paper, borderRadius: radius.card }}>
           <Row k={t('your-share', lang)} cents={preview.shares.get(me) ?? 0} />
@@ -138,7 +139,9 @@ export function ShareSplit({ cost, custom, purchase }: { cost?: SplitCost; custo
           <LtrText style="meta" color={color['ink-2']}>{preview.ratio}</LtrText>
         </View>
       )}
-      {purchase && <Txt style="meta" color={color['ink-2']} textStyle={{ marginTop: 12, marginHorizontal: 4 }}>{splitFixedNote(others.map((m) => trStored(m.name, lang)).join(', ') || 'Sara', lang)}</Txt>}
+      {purchase && others.length > 0 && <Txt style="meta" color={color['ink-2']} textStyle={{ marginTop: 12, marginHorizontal: 4 }}>{partnerSees(purchase.person ? 'person' : 'shop', others.map((m) => trStored(m.name, lang)), lang)}</Txt>}
+      {purchase && <Txt style="meta" color={color['ink-2']} textStyle={{ marginTop: 4, marginHorizontal: 4 }}>{t('what-was-sent-cannot-be-called-back', lang)}</Txt>}
+      {!purchase && mode === 'custom' && <Txt style="meta" color={color['ink-2']} textStyle={{ marginTop: 12, marginHorizontal: 4 }}>{t('when-the-amount-changes-the-parts-change-with-it', lang)}</Txt>}
       {!purchase && mode === 'income' && <Txt style="meta" color={color['ink-2']} textStyle={{ marginTop: 12, marginHorizontal: 4 }}>{t('by-income-uses-the-income-each-of-you-chose-to-s', lang)}</Txt>}
     </>
   );

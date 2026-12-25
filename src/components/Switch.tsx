@@ -41,18 +41,20 @@ export function SwitchTrack({ value }: { value: boolean }) {
 // so the caller supplies its own text style (AddItem's note).
 // labelStyle: the label's text style — body by default; 'meta' where the prototype's `.toggle` wraps its
 // label in `.t-meta` (5-sheets.html:111, CategoryPicker's sticky "Ook toepassen op …").
+// hint: what the second line says, for a screen reader, when it is more than an explanation of the switch. tall: as high as a list row (56).
 // disabled: 1-head.html `.toggle[aria-disabled="true"]{opacity:.5;pointer-events:none}` (Settings → AI's mail check
 // without a key) — dimmed, announced as disabled, and presses do nothing.
-export function Switch({ value, onChange, label, sub, labelStyle = 'body', disabled }: { value: boolean; onChange: (v: boolean) => void; label: string; sub?: ReactNode; labelStyle?: 'body' | 'meta'; disabled?: boolean }) {
-  const { color } = useTheme();
+export function Switch({ value, onChange, label, sub, labelStyle = 'body', disabled, hint, tall }: { value: boolean; onChange: (v: boolean) => void; label: string; sub?: ReactNode; labelStyle?: 'body' | 'meta'; disabled?: boolean; hint?: string; tall?: boolean }) {
+  const { color, size } = useTheme();
   return (
     <Press
       onPress={() => onChange(!value)}
       disabled={disabled}
-      style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 12, minHeight: 48, width: '100%', ...(disabled && { opacity: 0.5 }) }}
+      style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 12, minHeight: tall ? size.row : 48, width: '100%', ...(disabled && { opacity: 0.5 }) }}
       accessibilityRole="switch"
       accessibilityState={disabled ? { checked: value, disabled: true } : { checked: value }}
       accessibilityLabel={label}
+      accessibilityHint={hint}
     >
       <View style={{ flex: 1, minWidth: 0 }}>
         <Txt style={labelStyle}>{label}</Txt>

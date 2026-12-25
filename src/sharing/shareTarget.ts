@@ -42,6 +42,13 @@ export async function isShared(db: Db, t: ShareTarget): Promise<boolean> {
   return !!p && ((await loadPurchaseSplit(db, p.id))?.othersCents ?? 0) > 0;
 }
 
+/** Whether a file or a sync has carried this list: its record was made and does not wait here any more. */
+export async function listWasSent(db: Db, id: number): Promise<boolean> {
+  const [[sent]] = (await db.values<[number]>(sql`select exists (select 1 from share_links l join share_fields f on f.share_id = l.share_id and f.field = '_created' where l.entity_type = 'list' and l.local_id = ${id}
+    and not exists (select 1 from share_outbox o where instr(o.record, '"shareId":"' || l.share_id || '","field":"_created",') > 0))`)) as unknown as [number][];
+  return !!sent;
+}
+
 /** True when the switch is shown, else why not. A switch that is on is always shown: whatever the payment has become since, the owner can stop sharing it (D-4). */
 export async function canShare(db: Db, t: ShareTarget): Promise<true | NotShareable> {
   if (await isShared(db, t)) return true;

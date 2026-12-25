@@ -1,15 +1,8 @@
 import { CATEGORY_KEY } from '@/lib/categoryKeys';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { eq, isNull } from 'drizzle-orm';
-import { getDb, type Db } from '@/data/db';
-import { purchases, shareMembers, transactions } from '@/data/schema';
-import type { SplitPurchase } from '@/components/sheets/ShareSplit';
-import { getHousehold, randomHex } from '@/sharing/repo';
-import { ratioOf } from '@/sharing/yourShare';
-import { getPurchaseByTransaction, payableCents, paymentLabel } from '@/data/repos/purchases';
-import { loadPurchaseSplit, recordSettlement } from '@/data/repos/split';
+import { getDb } from '@/data/db';
+import { recordSettlement } from '@/data/repos/split';
 import { getClock } from '@/lib/clock';
-import { amsterdamDay } from '@/lib/dates';
 import { useSession } from '@/state/session';
 import { loadBalance, type BalanceView } from '@/sharing/settle';
 import { invalidate, qk } from './queryKeys';
@@ -75,58 +68,4 @@ export function useSharingSplit() {
     /** Absent on the debtor's side: only the member who received the money records it. */
     settle: view?.canSettle && !demo ? (memberId: string, amountCents: number, day: string, transactionId?: number) => record.mutateAsync({ memberId, amountCents, day, transactionId }) : undefined,
   };
-}
-
-// Screen/TransactionDetail-Household and -Split: a purchase you paid can be split with the household; once split it shows the split and what each member owes.
-export interface TxSplit {
-  purchase: SplitPurchase;
-  split: { ratio: string; yourShareCents: number; owes: { name: string; cents: number }[] } | null;
-}
-const DEMO_TX_SPLIT = (state: string | null): TxSplit => ({
-  purchase: { attachedId: 0, label: 'Albert Heijn', amountCents: 6742, day: '2026-09-12', purchaseShareId: '0'.repeat(32) },
-  split: state === 'split' ? { ratio: '50 / 50', yourShareCents: 3371, owes: [{ name: 'Sara', cents: 3371 }] } : null,
-});
-
-/**
- * A bank debit this phone can split with the household: its own purchase (made on Save when there is none, see ensurePurchaseForTransaction), null for a
- * credit, a private purchase, a phone without a household or with nobody to share with.
- */
-/** A purchase's day: its date, or the Amsterdam day of an instant. */
-const dayOf = (v: string): string => (v.length > 10 ? amsterdamDay(new Date(v)) : v);
-
-export async function loadTxSplit(db: Db, transactionId: number): Promise<TxSplit | null> {
-  const t = (await db.select({ day: transactions.bookingDate, cents: transactions.amountCents }).from(transactions).where(eq(transactions.id, transactionId)))[0];
-  if (!t || t.cents >= 0) return null;
-  const anchor = await getPurchaseByTransaction(db, transactionId); // its own, or that of the receipt it is linked to: one payment, one split
-  const p = anchor && (await db.select().from(purchases).where(eq(purchases.id, anchor.id)))[0];
-  if (p?.private === 1) return null;
-  const h = await getHousehold(db);
-  if (!h) return null;
-  const members = await db.select().from(shareMembers).where(isNull(shareMembers.removedAt)).orderBy(shareMembers.joinedAt);
-  if (members.length < 2) return null;
-  const s = p ? await loadPurchaseSplit(db, p.id) : null;
-  const shared = s && s.othersCents > 0 ? s : null; // one that was shared and is no longer is offered like any other
-  const purchase: SplitPurchase = {
-    attachedId: p?.id ?? 0, label: await paymentLabel(db, transactionId), amountCents: shared?.amountCents ?? (await payableCents(db, transactionId)), day: dayOf(p?.purchasedAt ?? t.day),
-    purchaseShareId: s?.base.purchaseShareId ?? p?.shareId ?? randomHex(16), ...(p ? {} : { transactionId }), ...(shared && { current: { mode: shared.mode, percents: shared.percents ?? undefined } }),
-  };
-  if (!shared) return { purchase, split: null };
-  const order = [h.myMemberId, ...members.map((m) => m.id).filter((id) => id !== h.myMemberId)];
-  return {
-    purchase,
-    split: {
-      ratio: ratioOf(shared.shares, order, shared.amountCents), yourShareCents: shared.shares[h.myMemberId] ?? 0,
-      owes: members.filter((m) => m.id !== h.myMemberId).map((m) => ({ name: m.name, cents: shared.shares[m.id] ?? 0 })),
-    },
-  };
-}
-
-export function useTxSplit(transactionId: number | undefined, debit: boolean) {
-  const demo = useSession((s) => s.demo);
-  const state = useSession((s) => s.state);
-  return useQuery({
-    queryKey: [qk.transaction, 'split', demo, state, transactionId],
-    enabled: transactionId != null && debit,
-    queryFn: async (): Promise<TxSplit | null> => (demo ? (state === 'household' || state === 'split' ? DEMO_TX_SPLIT(state) : null) : loadTxSplit(getDb(), transactionId!)),
-  });
 }

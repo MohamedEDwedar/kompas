@@ -63,6 +63,8 @@ export const SHEETS: Record<SheetId, (() => ComponentType<any>) | null> = {
   'share-create': () => require('./ShareCreate').ShareCreate,
   // Clarity C8: the ways to become a household, from the setup page and Plan → Shared.
   'share-pair': () => require('./SharePair').SharePair,
+  // The split a category starts with (Settings → Household → Default share).
+  'share-default': () => require('./ShareDefault').ShareDefault,
   'share-item': () => require('./ShareItem').ShareItem,
   // Household sharing S2: how one shared cost is split (50 / 50, by income, custom) and my own income for splitting.
   'share-split': () => require('./ShareSplit').ShareSplit,

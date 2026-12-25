@@ -28,7 +28,7 @@ import { fileWhen, seenWhen, useSharing, type SharingModel } from '@/hooks/useSh
 import { useBalanceLine } from '@/hooks/useBalanceLine';
 import { useLeaveHousehold } from '@/hooks/useLeaveHousehold';
 import { carrierInfo, registry } from '@/sharing/carriers/registry';
-import { changesWaiting, lastFileFailed, lastFileText, lastSeenText, membersLine, needsSignIn, syncedChanges } from '@/i18n/compose';
+import { changesWaiting, lastFileFailed, lastFileText, lastSeenText, membersLine, needsSignIn, sharedLists, syncedChanges } from '@/i18n/compose';
 import { useNearby } from '@/hooks/useNearby';
 import { t, tr } from '@/i18n';
 
@@ -101,6 +101,7 @@ function Household({ model, household }: { model: SharingModel; household: NonNu
   const manual = !demo && !!registry.carrierById(household.carrier)?.manual; // the demo is the prototype's presence frame
   const file = fileWhen(household.lastSyncAt, now);
   const waiting = demo ? 12 : model.waiting;
+  const one = demo ? 1 : model.counts.one; // lists that are shared one at a time, by their own switch
 
   const carriers: CarrierRow[] = !demo
     ? registry.carriers().map((c) => ({
@@ -171,7 +172,7 @@ function Household({ model, household }: { model: SharingModel; household: NonNu
       <SectionHeader title={t('what-is-shared', lang)} link={{ label: t('choose', lang), onPress: () => openSheet('share-types') }} />
       <List card>
         {KIND_ROWS.map((r) => (
-          <ListRow key={r.kind} title={tr(r.label, lang)} tile={{ icon: r.icon, color: categoryColor(r.hue) }} value={model.types[r.kind] ? t('on-2', lang) : t('off', lang)} chevron onPress={() => openSheet('share-types')} />
+          <ListRow key={r.kind} title={tr(r.label, lang)} tile={{ icon: r.icon, color: categoryColor(r.hue) }} value={!model.types[r.kind] ? t('off', lang) : r.kind === 'list' && one ? sharedLists(one, lang) : t('on-2', lang)} chevron onPress={() => openSheet('share-types')} />
         ))}
       </List>
 
@@ -208,6 +209,7 @@ function Household({ model, household }: { model: SharingModel; household: NonNu
       <SectionHeader title={t('shared-costs', lang)} />
       <List card>
         <ListRow title={t('split-and-settle-up', lang)} tile={{ icon: 'scale', color: categoryColor(CATEGORY_KEY.savings) }} value={line && line.kind !== 'net' ? line.text : undefined} chevron onPress={() => router.push('/plan/shared')} />
+        <ListRow title={t('default-share', lang)} tile={{ icon: 'users', color: color.brand }} chevron onPress={() => router.push('/settings/household/defaults')} />
       </List>
 
       <Button label={t('leave-household', lang)} variant="text" color={color.over} padding={0} style={{ marginTop: 24 }} onPress={() => askLeave()} />

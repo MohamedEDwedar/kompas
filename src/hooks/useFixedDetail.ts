@@ -17,7 +17,6 @@ import { typeLabelId } from '@/i18n/fixedTypes';
 import { useClock } from '@/lib/clock';
 import { useSession, type Lang } from '@/state/session';
 import { cadenceInMonth, costOf, periodsNotSeen, type CommitmentDetail } from './useFixed';
-import type { SplitCost } from '@/components/sheets/ShareSplit';
 import { qk } from './queryKeys';
 import { FORMATTED } from '@/lib/queryMeta';
 
@@ -55,8 +54,8 @@ export interface FixedDetailModel {
   seriesCaption: string;
   history: FixedDetailHistoryRow[];
   contract: FixedDetailContract | null;
-  // Household sharing S2: null when there is nobody to share with; `shared` is set once the cost is split.
-  household: null | { shared: { shareId: string; yourShareCents: number; ratio: string; others: { name: string; hue: string }[] } | null; cost: SplitCost | null };
+  /** A cost that another member pays and shares: what the household knows of it, and nothing of a bank. `payer` null: they left. The switch of a cost of your own is SharedSwitchRow's. */
+  theirs?: { payer: string | null; yourShareCents: number; ratio: string; others: { name: string; hue: string }[] };
   /** Only a quarterly or yearly cost. `dueMonth` null: not known. `calculated`: what is set aside is its share of the amount, not a figure the owner typed. */
   yearly?: { dueMonth: string | null; reserveCents: number; calculated: boolean };
   /** Only a quarterly or yearly cost: whether the bank has shown a payment of it (else there is no History and no Seen). */
@@ -111,6 +110,9 @@ export function buildFixedDetail(i: FixedDetailInput, id: number): FixedDetailMo
   // A quarterly cost is due four times a year: the month it is due in next. One that is over keeps the month it had.
   const dueMonth = c.dueMonth == null ? null : Number((occurrenceFrom(cost, today, 1) ?? `0000-${c.dueMonth}`).split('-')[1]);
   const named = c.provider != null || c.label.includes('·');
+  // A negative id is the synthetic line of another member's cost (sharing/yourShare.ts); the demo has its own frame of it (?state=theirs).
+  const s = i.demo ? (i.state === 'theirs' ? { payerId: 'sara', yourShareCents: 57500, ratio: '50 / 50', others: [{ id: 'sara', name: 'Sara', color: 'vers' }] } : null) : c.id < 0 ? c.share : null;
+  const theirs = s && { payer: s.others.find((o) => o.id === s.payerId)?.name ?? null, yourShareCents: s.yourShareCents, ratio: s.ratio, others: s.others.map((o) => ({ name: o.name, hue: o.color })) };
   const now = { start: today, end: today }; // nothing is set aside for a contract that is over
   const reserveCents = reserveOf(cost, now);
   return {
@@ -136,13 +138,7 @@ export function buildFixedDetail(i: FixedDetailInput, id: number): FixedDetailMo
       yearly: { dueMonth: dueMonth == null ? null : monthName(dueMonth, i.lang), reserveCents, calculated: reserveCents === reserveOf({ ...cost, reserveCents: null }, now) },
       bankSeen: history.length > 0 || c.lastSeenIso != null || i.paidThisCycle != null,
     }),
-    // The demo shows the section only in its own frames (?state=household and ?state=shared); a real phone when it has someone to share with. An estimate is no bill
-    // yet: the others would see one, and half of it would enter the balance although nobody paid (ruling T4-g), also after the owner corrected it (F-2).
-    household: (i.demo ? i.state === 'household' || i.state === 'shared' : !!((c.householdOn && !c.estimate) || c.share)) ? {
-      shared: c.share ? { shareId: c.share.shareId, yourShareCents: c.share.yourShareCents, ratio: c.share.ratio, others: c.share.others.map((o) => ({ name: o.name, hue: o.color })) } : null,
-      // A cost another member shared (a negative id) has no commitment here to split again.
-      cost: c.id > 0 ? { attachedId: c.id, label: c.label, amountCents: c.amountCents, cadence: c.cadence, dueDay: c.dueDay, dueMonth: c.dueMonth ?? null, categoryKey: c.categoryKey, ...(c.share && { current: { mode: c.share.mode, percents: c.share.percents, since: c.share.since } }) } : null,
-    } : null,
+    ...(theirs && { theirs }),
     candidate: {
       name: c.label, amountCents: c.amountCents, cadence: c.cadence, day: c.dueDay, month: c.dueMonth ?? null, categoryLabel: c.categoryLabel, categoryKey: c.categoryKey,
       seen: history.map((h) => ({ date: formatDay(h.iso, 'en'), cents: h.amountCents })),

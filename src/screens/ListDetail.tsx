@@ -10,6 +10,7 @@ import { ListRow } from '@/components/ListRow';
 import { ListItemRow, type ItemRowView } from '@/components/ListItemRow';
 import { PaidVsPlanned } from '@/components/PaidVsPlanned';
 import { StoreAvatarStack, StoreDot } from '@/components/StoreMarks';
+import { SharedSwitchRow } from '@/components/SharedSwitchRow';
 import { SuggestList } from '@/components/SuggestList';
 import { Banner } from '@/components/Banner';
 import { Button } from '@/components/Button';
@@ -296,6 +297,8 @@ export function ListDetail({ id, priceSources }: { id: string; priceSources?: Pr
           <Press onPress={() => openSheet('list-settings', { listId: list.id })} accessibilityRole="link" hitSlop={12}><Txt weight="500" color={color.brand} textStyle={{ fontSize: 14, lineHeight: 20 }}>{tr('List settings', lang)}</Txt></Press></>}
       </View>
 
+      {!closed && <SharedSwitchRow target={{ kind: 'list', id: list.id }} label={listTitle(list, lang)} marginTop={12} />}
+
       {closed && (paidCents != null || plannedCents != null) && (
         <PaidVsPlanned labels={{ paid: tr('Paid', lang), planned: tr('Planned', lang) }} paidCents={paidCents ?? 0} plannedCents={plannedCents ?? 0} />
       )}
@@ -396,7 +399,7 @@ export function ListDetail({ id, priceSources }: { id: string; priceSources?: Pr
   ) : null;
 
   return (
-    <View testID={`screen-list-detail${closed ? '-closed' : shopped ? '-shopped' : phase !== 'open' ? `-${phase}` : empty ? '-empty' : demo && demoState === 'shared' ? '-shared' : ''}`} style={{ flex: 1, backgroundColor: color.paper }}>
+    <View testID={`screen-list-detail${closed ? '-closed' : shopped ? '-shopped' : phase !== 'open' ? `-${phase}` : empty ? '-empty' : demo && (demoState === 'shared' || demoState === 'household') ? `-${demoState}` : ''}`} style={{ flex: 1, backgroundColor: color.paper }}>
       {/* C2: the page that checks prices reads back to its list's own title (Screen/ListDetail-Checking); every other state to Shopping. */}
       <ScreenHeader back={{ label: phase === 'checking' ? listTitle(list, lang) : t('shopping', lang), onPress: () => goBack(router, '/shopping') }} />
       <SectionList<ItemView, Section>
