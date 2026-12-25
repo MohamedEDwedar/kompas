@@ -280,7 +280,7 @@ test('Sources E-mail row: the connected mailbox and its active senders, "Nothing
   expect((await row()).sub).toBe('Gmail · 20 senders');
   expect((await row()).chip).toBe('connected');
   expect((await row('nl')).sub).toBe('Gmail · 20 afzenders');
-  expect((await row('ar')).sub).toBe('Gmail، ٢٠ مرسلًا');
+  expect((await row('ar')).sub).toBe('Gmail · ٢٠ مرسلًا');
   await db.delete(mailSenders).where(ne(mailSenders.addressPattern, 's0@x.nl'));
   expect((await row()).sub).toBe('Gmail · 1 sender');
   expect((await row('nl')).sub).toBe('Gmail · 1 afzender');

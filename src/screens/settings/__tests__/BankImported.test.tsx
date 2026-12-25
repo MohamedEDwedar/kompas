@@ -87,7 +87,7 @@ test('the row on Banks opens it', async () => {
 // In Arabic a dot beside a digit reads as a zero: "· ١" is 10 September. A word stands between the two.
 test('in Dutch and Arabic the day of the balance follows a word', () => {
   expect(importedAccountLine('NL•• •••• 3456', '2026-09-01', 420000, 'nl')).toBe('NL•• •••• 3456 · bijgewerkt 1 sep · € 4.200,00');
-  expect(importedAccountLine('NL•• •••• 3456', '2026-09-01', 420000, 'ar')).toMatch(/^NL•• •••• 3456 · حُدّث ١ سبتمبر · .*٤٬٢٠٠٫٠٠/);
+  expect(importedAccountLine('NL•• •••• 3456', '2026-09-01', 420000, 'ar')).toMatch(/^NL•• •••• 3456 · حُدّث ١ سبتمبر، .*٤٬٢٠٠٫٠٠/);
 });
 
 test("the demo shows its frame's account, and its switch stays local", async () => {

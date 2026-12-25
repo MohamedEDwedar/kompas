@@ -16,7 +16,7 @@ const bare = (s: string) => s.replace(/[\u061c\u200f\u2066-\u2069]/g, '').replac
 test.each<[name: string, line: () => string, expected: string]>([
   ['a sentence of the dictionary', () => tr('€ 103,00 · 5 Oct', 'ar'), '١٠٣٫٠٠ يورو، ٥ أكتوبر'],
   ['parts put together', () => isolateAmounts(`${t('next-instalment', 'ar')} · ${formatDay('2026-10-05', 'ar')} · ${formatCents(10300, { lang: 'ar' })}`, 'ar'), 'القسط التالي، ٥ أكتوبر، ١٠٣٫٠٠ يورو'],
-  ['an amount with a sign', () => isolateAmounts(`${t('fixed-costs', 'ar')} · ${formatCents(-10300, { lang: 'ar' })}`, 'ar'), 'التكاليف الثابتة، −١٠٣٫٠٠ يورو'],
+  ['an amount with a sign', () => isolateAmounts(`${t('fixed-costs', 'ar')} · ${formatCents(-10300, { lang: 'ar', sign: 'auto' })}`, 'ar'), 'التكاليف الثابتة، −١٠٣٫٠٠ يورو'],
   ['before a word', () => tr('Klarna · Zalando', 'ar'), 'Klarna · Zalando'],
   ['a number before the dot, a word after it', () => isolateAmounts(`${formatCents(10300, { lang: 'ar' })} · Klarna`, 'ar'), '١٠٣٫٠٠ يورو · Klarna'],
   ['each part in an isolate of its own', () => isolateAmounts(dotLine(['Klarna', formatDay('2026-10-05', 'ar')], 'ar'), 'ar'), 'Klarna، ٥ أكتوبر'],
