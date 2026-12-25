@@ -9,8 +9,8 @@ import { engineFor } from '@/integrations/ai/route';
 import { band, bandsFor, classifierLimits, classifyBatched, partialAnswers, type Answer, type ChoiceAnswer, type Question, type YesNoAnswer } from '@/integrations/classifier';
 import { amsterdamDay } from '@/lib/dates';
 import { log } from '@/lib/log';
-import { normaliseName, storeKeyForName } from '@/normalise/merchant';
-import { maySendName, transferNamedKeys } from './identity';
+import { isDirectDebit, normaliseName, storeKeyForName } from '@/normalise/merchant';
+import { maySendName, personNamedKeys } from './identity';
 import { jaroWinkler } from '@/normalise/similarity';
 import { PAYEE_TYPE_PREFIX } from '@/data/repos/stores';
 import { aliasMap } from './purchases';
@@ -107,10 +107,10 @@ export async function refineStores(db: Db, now: Date, deps: { fetch?: typeof fet
   const cats = await db.select({ id: categories.id, key: categories.key, name: categories.name, kind: categories.kind }).from(categories);
   const catName = (k: string | null) => cats.find((c) => c.key === k)?.name ?? null;
   const live = catalog.filter((r) => !r.excluded);
-  // A transfer payee's name (an `iban:` key, or a `name:` key from a "Naam:" line) may be a private person's: it
-  // leaves only with a legal form, as a spelling, a match side, a payee type or a label question.
-  const transferNamed = await transferNamedKeys(db);
-  const withheld = (key: string, name: string) => !maySendName(key, name, transferNamed);
+  // A payee's name (an `iban:` key, or a `name:` key without a card payment or a direct debit) may be a private person's: it
+  // leaves only when it is a business's, as a spelling, a match side, a payee type or a label question.
+  const people = await personNamedKeys(db);
+  const withheld = (key: string, name: string) => !maySendName(key, name, people);
 
   // Every spelling per store, the private ones left out.
   const spellings = new Map<string, { name: string; source: string; seen: number }[]>();
@@ -203,10 +203,11 @@ export async function refineStores(db: Db, now: Date, deps: { fetch?: typeof fet
   }
   const typed = [...payees.values()].sort((a, b) => a.first.localeCompare(b.first) || a.key.localeCompare(b.key)).slice(0, MAX_PAYEE_TYPES_PER_SYNC);
   for (const [i, r] of typed.entries()) {
-    const latest = await db.select({ date: transactions.bookingDate, amount: transactions.amountCents }).from(transactions).where(inArray(transactions.merchantKey, members(r.key))).orderBy(desc(transactions.bookingDate)).limit(PAYEE_PAYMENTS_SHOWN);
+    const latest = await db.select({ date: transactions.bookingDate, amount: transactions.amountCents, text: transactions.descriptionRaw }).from(transactions).where(inArray(transactions.merchantKey, members(r.key))).orderBy(desc(transactions.bookingDate)).limit(PAYEE_PAYMENTS_SHOWN);
+    const byBank = r.key.startsWith('iban:') || people.has(r.key) || latest.some((t) => isDirectDebit(t.text));
     asked.type.push({
       id: `type_${i}`, question: payeeTypeQuestion(`type_${i}`),
-      state: { name: r.name && !withheld(r.key, r.name) ? r.name : NAME_WITHHELD, paid_by: r.key.startsWith('iban:') || transferNamed.has(r.key) ? 'bank transfer or direct debit' : 'card or named payment', category: catName(r.categoryKey), payments: latest.map((t) => ({ date: t.date, amount: euros(t.amount) })) },
+      state: { name: r.name && !withheld(r.key, r.name) ? r.name : NAME_WITHHELD, paid_by: byBank ? 'bank transfer or direct debit' : 'card or named payment', category: catName(r.categoryKey), payments: latest.map((t) => ({ date: t.date, amount: euros(t.amount) })) },
     });
   }
 

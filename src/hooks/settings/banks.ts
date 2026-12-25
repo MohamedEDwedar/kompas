@@ -25,6 +25,8 @@ export interface BankConnection {
   sub: string;
   route: string | null;
 }
+/** The accounts without a connection (C7 C-25). */
+export const IMPORTED_ROUTE = '/settings/sources/banks/imported';
 export interface BanksModel { summary: string; connections: BankConnection[] }
 
 export function banksModel(lang: Lang): BanksModel {
@@ -43,13 +45,13 @@ export function banksModel(lang: Lang): BanksModel {
         sub: t('1-account-renew-consent', lang),
         route: '/settings/sources/banks/demo-bunq',
       },
-      // Screen/SettingsBanks' third row (a CAMT import, no live link): line 134 has no `onclick` and no
+      // Screen/SettingsBanks' third row (a CAMT import, no live link): there is no
       // matching `accounts` row in the fixture (every seeded account is abnamro/bunq) — hardcoded here
       // to match the prototype rather than invented data (ruling 0).
       {
         id: 'camt', name: t('imported-statements', lang), tileColor: categoryColor(CATEGORY_KEY.other), icon: 'upload',
         sub: t('1-account-no-connection', lang),
-        route: null,
+        route: IMPORTED_ROUTE,
       },
     ],
   };
@@ -74,7 +76,7 @@ export function realBanksModel(snap: SettingsSnapshot, now: Date, lang: Lang): B
     return { id: `connection-${c.id}`, name: c.aspspName || aspsp?.name || t('bank', lang), tileColor: i === 0 ? brand() : aspsp?.tileColor ?? brand(), icon: 'bank', status: connectionChip({ ...c, status: c.status as ConnectionStatus }, now, lang), sub: accountsCount(c.accountCount, undefined, lang), route: `/settings/sources/banks/${c.id}` };
   });
   if (snap.unlinkedAccounts > 0) {
-    connections.push({ id: 'camt', name: t('imported-statements', lang), tileColor: categoryColor(CATEGORY_KEY.other), icon: 'upload', sub: camtAccounts(snap.unlinkedAccounts, lang), route: null });
+    connections.push({ id: 'camt', name: t('imported-statements', lang), tileColor: categoryColor(CATEGORY_KEY.other), icon: 'upload', sub: camtAccounts(snap.unlinkedAccounts, lang), route: IMPORTED_ROUTE });
   }
   const accountTotal = linked + snap.unlinkedAccounts;
   return { summary: connections.length ? connectionsSummary(snap.connections.length, accountTotal, lang) : t('nothing-yet', lang), connections };

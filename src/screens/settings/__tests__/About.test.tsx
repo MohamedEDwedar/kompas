@@ -33,6 +33,18 @@ test('demo mode shows the prototype fixture version and the privacy note', async
   expect(getByText('Your data is stored on this phone, not on a server of Kompas.')).toBeTruthy();
 });
 
+// K-5: "processed locally only" was untrue as soon as the owner switches a service on.
+test.each([
+  ['en', 'Your data is stored on this phone, not on a server of Kompas.', 'What goes to services you switch on is listed under Assistant.'],
+  ['nl', 'Je gegevens staan op deze telefoon, niet op een server van Kompas.', 'Wat naar diensten gaat die jij aanzet, staat bij Assistent.'],
+  ['ar', 'بياناتك محفوظة على هذا الهاتف، لا على خادم لـ Kompas.', 'ما يُرسل إلى الخدمات التي تفعّلها مذكور في صفحة المساعد.'],
+] as const)('where the data is, and where it says what is sent (%s)', async (lang, stored, sent) => {
+  useSession.setState({ lang, demo: false, theme: 'light' });
+  const { getByText } = await render(<About />);
+  expect(getByText(stored)).toBeTruthy();
+  expect(getByText(sent)).toBeTruthy();
+});
+
 test('outside demo mode, the version reads the real app config instead of the fixture', async () => {
   useSession.setState({ lang: 'en', demo: false, theme: 'light' });
   const { getByText, queryByText } = await render(<About />);

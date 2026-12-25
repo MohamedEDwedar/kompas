@@ -60,7 +60,7 @@ test('banks summary and the three connections (ABN AMRO, bunq, CAMT import)', ()
   expect(m.connections[0].status).toEqual({ label: 'verbonden', tone: 'fine' });
   expect(m.connections[1].status).toEqual({ label: 'verloopt over 3 dagen', tone: 'tight' });
   expect(m.connections[2].status).toBeUndefined();
-  expect(m.connections[2].route).toBeNull();
+  expect(m.connections[2].route).toBe('/settings/sources/banks/imported'); // C7 C-25
 });
 
 test('bank detail: ABN AMRO has both accounts, matching the prototype amounts', () => {

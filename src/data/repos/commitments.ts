@@ -1,9 +1,9 @@
-import { and, asc, count, desc, eq, gte, isNotNull, lt, lte, sql } from 'drizzle-orm';
+import { and, asc, count, eq, gte, isNotNull, lt, lte, sql } from 'drizzle-orm';
 import { byNextNotice, estimateOf, healthInsuranceEnd, isFixedType, type FixedType } from '@/engine/fixedContract';
 import { amsterdamDay } from '@/lib/dateMath';
 import type { Cycle } from '@/engine/cycle';
-import { cycleQuantities, type CycleQuantities } from '@/engine/budget';
-import { loadCycleInputs } from './engineInputs';
+import { cycleQuantities, payingDebit, type CycleQuantities } from '@/engine/budget';
+import { debitRange, loadCycleInputs } from './engineInputs';
 import type { Db } from '../db';
 import { categories, commitments, transactions } from '../schema';
 import { applyShares, loadSplitLines, parseSplitData, SPLIT_JSON, shareInfos, syntheticIds, type ShareInfo, type SplitData } from '@/sharing/yourShare';
@@ -209,24 +209,32 @@ export async function fixedFound(db: Db): Promise<FixedDueAndPaid> {
   return { dueCents: rows.reduce((a, r) => a + (estimateOf(r) ? 0 : r.cents), 0), paidCents: 0, next: null };
 }
 
-/** The booking day of the debit that paid each commitment in the cycle (the latest one), for the Fixed screen's "paid on". */
-export async function paidDatesInCycle(db: Db, cycle: Cycle): Promise<Record<number, string>> {
-  const rows = await db.select({ id: transactions.commitmentId, d: sql<string>`max(${transactions.bookingDate})` }).from(transactions)
-    .where(and(isNotNull(transactions.commitmentId), lt(transactions.amountCents, 0), gte(transactions.bookingDate, cycle.start), lte(transactions.bookingDate, cycle.end)))
-    .groupBy(transactions.commitmentId);
-  return Object.fromEntries(rows.map((r) => [r.id as number, r.d]));
+interface PaidRow { iso: string; cents: number }
+/** The debit that paid the bill of the cycle, of each fixed cost that has one (engine payingDebit), or of the one with `id`. */
+async function paidRows(db: Db, cycle: Pick<Cycle, 'start' | 'end'>, id?: number): Promise<Map<number, PaidRow>> {
+  const near = debitRange(cycle);
+  const rows = await db.select({ id: commitments.id, cadence: commitments.cadence, dueDay: commitments.dueDay, dueMonth: commitments.dueMonth, iso: transactions.bookingDate, cents: transactions.amountCents })
+    .from(transactions).innerJoin(commitments, eq(commitments.id, transactions.commitmentId))
+    .where(and(id === undefined ? isNotNull(transactions.commitmentId) : eq(transactions.commitmentId, id), lt(transactions.amountCents, 0), gte(transactions.bookingDate, near.from), lte(transactions.bookingDate, near.to)));
+  const debits = new Map<number, typeof rows>();
+  for (const r of rows) debits.set(r.id, [...(debits.get(r.id) ?? []), r]);
+  const out = new Map<number, PaidRow>();
+  for (const [cost, own] of debits) {
+    const iso = payingDebit(own[0], cycle, own.map((r) => r.iso));
+    if (iso) out.set(cost, { iso, cents: -own.find((r) => r.iso === iso)!.cents });
+  }
+  return out;
 }
 
-// PlanFixedDetail's own status chip (task-5-fix2.md fix #6): "betaald" when a real transaction for this
-// commitment landed in the current cycle, otherwise "verwacht" — real for any commitment/cycle, demo and
+/** The booking day of the debit that paid each commitment's bill of the cycle, for the Fixed screen's "paid on". */
+export async function paidDatesInCycle(db: Db, cycle: Cycle): Promise<Record<number, string>> {
+  return Object.fromEntries([...(await paidRows(db, cycle))].map(([id, r]) => [id, r.iso]));
+}
+
+// PlanFixedDetail's own status chip (task-5-fix2.md fix #6): "betaald" when a real transaction paid this
+// commitment's bill of the current cycle, otherwise "verwacht" — real for any commitment/cycle, demo and
 // non-demo alike (unlike the Gezien history/contract literals below, which have no real backing table).
 export async function getCommitmentPaidThisCycle(db: Db, commitmentId: number, cycleStart: string, cycleEnd: string): Promise<{ iso: string; cents: number } | null> {
-  const [row] = await db
-    .select({ bookingDate: transactions.bookingDate, amountCents: transactions.amountCents })
-    .from(transactions)
-    .where(and(eq(transactions.commitmentId, commitmentId), gte(transactions.bookingDate, cycleStart), lte(transactions.bookingDate, cycleEnd)))
-    .orderBy(desc(transactions.bookingDate))
-    .limit(1);
-  return row ? { iso: row.bookingDate, cents: -row.amountCents } : null;
+  return (await paidRows(db, { start: cycleStart, end: cycleEnd }, commitmentId)).get(commitmentId) ?? null;
 }
 

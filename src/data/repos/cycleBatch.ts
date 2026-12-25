@@ -6,7 +6,7 @@ import type { Cycle } from '@/engine/cycle';
 import type { CycleInputs } from '@/engine/budget';
 import type { CategoryActual } from '@/engine/cycleClose';
 import { incomeSources } from '../schema';
-import { commitmentOf, FIXED_COST_COLUMNS, VARIABLE_SPEND, type FixedCostRow } from './engineInputs';
+import { commitmentOf, debitedIn, debitRange, FIXED_COST_COLUMNS, SAVED, VARIABLE_SPEND, type FixedCostRow } from './engineInputs';
 import { loadInstalmentFacts } from './liabilities';
 import { instalmentsDue } from '@/engine/outstanding';
 import { applyShares, parseSplitData, settledToPayer, SPLIT_JSON } from '@/sharing/yourShare';
@@ -56,13 +56,14 @@ export async function loadCycleInputsMany(db: Db, cycles: Cycle[]): Promise<Cycl
     from c join transactions t on t.booking_date >= c.s and t.booking_date <= c.e left join categories k on k.id = t.category_id
     group by c.idx`)))) sums.set(idx, [Number(received), Number(variable), Number(atm)]);
 
-  const paid = new Map<number, Set<number>>();
-  for (const [idx, id] of await perChunk(cycles, async (cs, o) => rowsOf<[number, number]>(await db.values(sql`${periods(cs, o)}
-    select distinct c.idx, t.commitment_id from c join transactions t on t.booking_date >= c.s and t.booking_date <= c.e
-    where t.commitment_id is not null and t.amount_cents < 0`)))) {
-    let set = paid.get(idx);
-    if (!set) paid.set(idx, (set = new Set()));
-    set.add(id);
+  // The debits of all the periods and of the days around them, once: each period takes those that can pay a bill of it.
+  const all = debitRange({ start: cycles.reduce((a, c) => (c.start < a ? c.start : a), cycles[0].start), end: cycles.reduce((a, c) => (c.end > a ? c.end : a), cycles[0].end) });
+  const debits = new Map<number, string[]>();
+  for (const [id, day] of rowsOf<[number, string]>(await db.values(sql`select commitment_id, booking_date from transactions
+    where commitment_id is not null and amount_cents < 0 and booking_date >= ${all.from} and booking_date <= ${all.to} order by booking_date`))) {
+    const have = debits.get(id);
+    if (have) have.push(day);
+    else debits.set(id, [day]);
   }
 
   const other = new Map<number, [number, number]>();
@@ -78,7 +79,12 @@ export async function loadCycleInputsMany(db: Db, cycles: Cycle[]): Promise<Cycl
     const [received, variable, atm] = sums.get(i) ?? [0, 0, 0];
     const [cash, wishes] = other.get(i) ?? [0, 0];
     let commitments: CycleInputs['commitments'] = costs;
-    let paidCommitmentIds = fixed.filter(([id]) => paid.get(i)?.has(id)).map(([id]) => id);
+    const near = debitRange(cycle);
+    const debitDays = new Map(fixed.flatMap(([id]) => {
+      const days = debits.get(id)?.filter((d) => d >= near.from && d <= near.to);
+      return days?.length ? [[id, days] as const] : [];
+    }));
+    let paidCommitmentIds = debitedIn(cycle, fixed, debitDays);
     if (sp) {
       const a = applyShares(commitments, sp.lines, sp.members, sp.me, cycle, settledToPayer(sp.settles, sp.me, cycle));
       commitments = a.commitments;
@@ -89,6 +95,7 @@ export async function loadCycleInputsMany(db: Db, cycles: Cycle[]): Promise<Cycl
       incomes: incomes.map((r) => ({ id: r.id, amountCents: r.amountCents, cadence: r.cadence, anchorDate: r.anchorDate, dayOfMonth: r.dayOfMonth, month: r.month, isPrimary: !!r.isPrimary })),
       commitments,
       paidCommitmentIds,
+      debitDays,
       receivedIncomeCents: received,
       provisionsMonthlyCents: provisions ?? 0,
       savingsTargetCents: savings ?? 0,
@@ -128,7 +135,7 @@ export async function savingsMovedMany(db: Db, cycles: Cycle[]): Promise<number[
   for (const [idx, cents] of await perChunk(cycles, async (cs, o) => rowsOf<[number, number]>(await db.values(sql`${periods(cs, o)}
     select c.idx, coalesce(-sum(t.amount_cents), 0)
     from c join transactions t on t.booking_date >= c.s and t.booking_date <= c.e
-    where t.amount_cents < 0 and t.counterparty_iban in (select iban from accounts where role = 'savings' and iban is not null)
+    where ${SAVED}
     group by c.idx`)))) moved.set(idx, Number(cents));
   return cycles.map((_c, i) => moved.get(i) ?? 0);
 }

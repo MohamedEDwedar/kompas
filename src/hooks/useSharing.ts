@@ -7,6 +7,7 @@ import { amsterdamDay, formatDay, formatTime } from '@/lib/dates';
 import { addDays } from '@/lib/dateMath';
 import { createHousehold, leaveHousehold, leaveRotation, removeMember } from '@/sharing/household';
 import { editMember as writeMember, setCarrier as writeCarrier, shareCounts } from '@/sharing/settings';
+import { backfillWaiting } from '@/sharing/backfill';
 import { switchOf } from '@/sharing/records';
 import type { SharedType } from '@/sharing/records';
 import { getHousehold, setSharedType, sharedTypes } from '@/sharing/repo';
@@ -24,7 +25,7 @@ export interface SharingModel {
   household: { id: string; name: string; carrier: string; lastSyncAt: string | null } | null;
   members: SharingMember[];
   types: Record<ShareKind, boolean>;
-  /** Changes recorded on this phone that no file or sync has carried yet. */
+  /** Changes on this phone that no file or sync has carried yet: the recorded ones, and what a switch just turned on still has to send. */
   waiting: number;
   /** What the switches would share, for their sub lines. */
   counts: { list: number; wish: number };
@@ -36,26 +37,32 @@ export interface SharingModel {
 const ENTITY = sql`json_extract(${shareOutbox.record}, '$.entity.shareId')`;
 const pendingChanges = async (db: Db): Promise<number> => Number((await db.select({ n: sql<number>`count(distinct ${ENTITY})` }).from(shareOutbox))[0]?.n ?? 0);
 
-/** What Send changes would carry, by switch: lists and their items together. Members travel always and are not a row. */
-export async function pendingByKind(db: Db): Promise<Partial<Record<ShareKind, number>>> {
+/** What Send changes names: the five switches, and the shared costs and settle-ups, which have no switch (sharing/repo.ts ALWAYS_ON). */
+export type SendKind = ShareKind | 'split' | 'settle';
+const SEND_KINDS: readonly SendKind[] = [...SHARE_KINDS, 'split', 'settle'];
+
+/** What Send changes would carry, by kind: lists and their items together. Members travel always and are not a row. */
+export async function pendingByKind(db: Db): Promise<Partial<Record<SendKind, number>>> {
   const type = sql<string>`json_extract(${shareOutbox.record}, '$.entity.type')`;
   const rows = await db.select({ type, n: sql<number>`count(distinct ${ENTITY})` }).from(shareOutbox).groupBy(type);
-  const out: Partial<Record<ShareKind, number>> = {};
+  const out: Partial<Record<SendKind, number>> = {};
   for (const r of rows) {
-    const k = switchOf(r.type as SharedType) as ShareKind;
-    if (SHARE_KINDS.includes(k)) out[k] = (out[k] ?? 0) + Number(r.n);
+    const k = switchOf(r.type as SharedType) as SendKind;
+    if (SEND_KINDS.includes(k)) out[k] = (out[k] ?? 0) + Number(r.n);
   }
+  // A switch that was just turned on recorded nothing yet, but the file carries all of it.
+  for (const [type, n] of await backfillWaiting(db, await sharedTypes(db))) out[type as SendKind] = (out[type as SendKind] ?? 0) + n;
   return out;
 }
 
-/** Eight statements whatever the household's size (AGENTS §7: a screen query is at most 15). */
+/** Seven statements whatever the household's size, and at most eight more while switches that were just turned on have rows to send (AGENTS §7: a screen query is at most 15). */
 export async function loadSharing(db: Db): Promise<SharingModel> {
   const h = await getHousehold(db);
   const types = await sharedTypes(db);
   const flags = Object.fromEntries(SHARE_KINDS.map((k) => [k, types.has(k)])) as Record<ShareKind, boolean>;
   if (!h) return { household: null, members: [], types: flags, waiting: 0, counts: { list: 0, wish: 0 }, problems: { file: false, carrier: null } };
   const rows = await db.select().from(shareMembers).where(isNull(shareMembers.removedAt)).orderBy(shareMembers.joinedAt);
-  const waiting = await pendingChanges(db);
+  const waiting = (await pendingChanges(db)) + [...(await backfillWaiting(db, types)).values()].reduce((a, n) => a + n, 0);
   return {
     household: { id: h.id, name: h.name, carrier: h.carrier ?? registry.defaultCarrier()?.id ?? 'file', lastSyncAt: h.lastSyncAt },
     members: rows.map((m) => ({ id: m.id, name: m.name, color: m.color, lastSeenAt: m.lastSeenAt, isMe: m.id === h.myMemberId })),

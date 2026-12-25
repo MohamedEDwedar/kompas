@@ -267,7 +267,8 @@ export function useFixed() {
       // An unconfirmed cost is not in the engine's inputs, nor is a shared one whose split changed in this period: placed by the same rule, with your share.
       const rows = commitments.map((c) => inputs.commitments.find((x) => x.id === c.id) ?? { ...costOf(c), ...(c.share && { amountCents: c.share.yourShareCents }) });
       const today = amsterdamDay(now);
-      const dueDays = Object.fromEntries(rows.map((r) => [r.id, r.cadence === 'monthly' ? dueDate(r, cycle) : nextDueOf(r, cycle, today, !!paidDays[r.id])]));
+      const open = (id: number) => q.remaining.find((r) => r.id === id)?.dueDate; // of two bills in one period the one still to pay
+      const dueDays = Object.fromEntries(rows.map((r) => [r.id, r.cadence === 'monthly' ? open(r.id) ?? dueDate(r, cycle) : nextDueOf(r, cycle, today, !!paidDays[r.id])]));
       const reserves = Object.fromEntries(rows.map((r) => [r.id, reserveOf(r, cycle)]));
       return buildFixed({ now, lang, demo, payday, salaryDates, commitments, due: fixedViewOf(q), paidDays, dueDays, reserves, setAsideCents: q.setAsideCents, ending });
     },

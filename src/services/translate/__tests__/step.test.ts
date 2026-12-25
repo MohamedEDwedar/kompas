@@ -105,6 +105,10 @@ describe('bank rows', () => {
     ['a payment request that shows in the name only', { counterpartyName: 'Tikkie B.V.' }],
     ['a person, though somebody typed a company in the text', { counterpartyName: 'Kees Voorbeeld', descriptionRaw: '/TRTP/SEPA OVERBOEKING/IBAN/NL44RABO0123456789/NAME/Kees Voorbeeld/REMI/Naam: Stichting De Boog/EREF/NOTPROVIDED' }],
     ['one of two holders whose surname reads as a legal form', { counterpartyName: 'J. Bakker/As' }],
+    // The one rule for a company's name (isBusinessName) is stricter since known problems part two, and holds here too.
+    ['a person beside the company', { counterpartyName: 'J. Jansen - Bakkerij De Hoek B.V.' }],
+    ['a person a body receives for', { counterpartyName: 'Stichting De Hoek t.a.v. L. Jansen' }],
+    ['initials behind a comma', { counterpartyName: 'Jansen, B.V.' }],
   ])('not to %s: nothing is sent, and it is not looked at again', async (_who, over) => {
     const { tx, run, sources, stored, sent } = await setup({ model: true });
     await tx('Huur januari', over);

@@ -17,13 +17,13 @@ import { formatCents } from '@/lib/money';
 import { isolateAmounts, t, tr } from '@/i18n';
 import { dotLine, verbatim } from '@/i18n/compose';
 import { dayLabel, nameOf } from '@/lib/listText';
-import { agreementChip, couponHint, offerChip, sourceIcons } from '@/services/shopping/priceText';
+import { agreementChip, couponHint, offerChip, priceSourceName, SOURCE, sourceIcons } from '@/services/shopping/priceText';
 import { storeLabel } from '@/services/shopping/storeName';
 import { priceStoreOf } from '@/integrations/prices';
 import { DEMO_PRICE_ITEMS } from '@/data/demo/listPrices';
 import { useListDetail } from '@/hooks/useListDetail';
 import { useListPrices } from '@/hooks/usePriceCheck';
-import type { Quote } from '@/engine/priceTypes';
+import type { PriceKind, Quote } from '@/engine/priceTypes';
 import type { StoreLine } from '@/services/shopping/prices';
 
 // prototype/parts/5c-shopping-sharing-sheets.html Sheet/ItemPrices and -Differ: every quote of one item, per store of the list
@@ -39,6 +39,10 @@ function productOf(q: Quote): string {
   const n = q.unit !== 'pc' && q.sizeNorm < 1 ? Math.round(q.sizeNorm * 1000) : q.sizeNorm;
   return `${q.title} · ${n} ${q.unit !== 'pc' && q.sizeNorm < 1 ? small : big}`;
 }
+/** The words before the day of a line's price. */
+const FROM: Record<PriceKind, string> = { app: 'app', file: 'price file', receipt: 'from your receipts' };
+/** Why a product that was found has no part in the prices. A receipt line is the product itself: only its size can be wrong, or missing. */
+const notCounted = (q: Quote): string => (q.kind === 'receipt' && q.sizeNorm == null ? 'not counted: size unknown' : q.kind === 'receipt' || /\d/.test(q.title) ? 'not counted: other size' : 'not counted: other product');
 const NEWEST = (a: Quote, b: Quote) => (a.fetchedAt < b.fetchedAt ? 1 : a.fetchedAt > b.fetchedAt ? -1 : 0);
 
 /** One source's quote under a store that disagrees with itself (`.row` indented under the store's badge). */
@@ -47,9 +51,9 @@ function SourceRow({ q, counted, lang, now }: { q: Quote; counted: boolean; lang
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 64, paddingVertical: 8, paddingStart: 48, borderTopWidth: 1, borderTopColor: color.rule }}>
       <View style={{ flex: 1, minWidth: 0 }}>
-        <Txt>{tr(q.kind === 'app' ? 'Shop app' : 'Price file', lang)}</Txt>
+        <Txt>{priceSourceName(q.kind, lang)}</Txt>
         <View style={{ flexDirection: 'row', alignItems: 'center', columnGap: 8, marginTop: 2 }}>
-          <Icon name={q.kind === 'app' ? 'store' : 'file'} size={14} color={color['ink-3']} />
+          <Icon name={SOURCE[q.kind].icon} size={14} color={color['ink-3']} />
           <Txt style="meta" color={color['ink-2']}>{dayOf(q, now, lang)}</Txt>
           <Txt style="meta" color={color['ink-2']}>·</Txt>
           <Txt style="meta" color={color['ink-2']} numberOfLines={1} textStyle={{ flexShrink: 1 }}>{productOf(q)}</Txt>
@@ -80,10 +84,10 @@ function Body({ itemId, listId }: { itemId: number; listId?: number }) {
   const label = (store: string) => storeLabel(store, d.model?.storeNames); // every store name on the sheet reads as the Shops screen has it
 
   const l3Of = (line: StoreLine): string => {
-    const kinds = (['app', 'file'] as const).filter((k) => line.quotes.some((q) => q.kind === k));
-    const newest = (k: 'app' | 'file') => [...line.quotes].filter((q) => q.kind === k).sort(NEWEST)[0];
+    const kinds = (['app', 'file', 'receipt'] as const).filter((k) => line.quotes.some((q) => q.kind === k));
+    const newest = (k: PriceKind) => [...line.quotes].filter((q) => q.kind === k).sort(NEWEST)[0];
     const parts = [productOf(line.chosen)];
-    parts.push(...(kinds.length > 1 ? kinds.map((k) => `${tr(k, lang)} ${money(newest(k).priceCents)}`) : [`${tr(kinds[0] === 'file' ? 'price file' : 'app', lang)} ${day(newest(kinds[0]))}`]));
+    parts.push(...(kinds.length > 1 ? kinds.map((k) => `${tr(k, lang)} ${money(newest(k).priceCents)}`) : [`${tr(FROM[kinds[0]], lang)} ${day(newest(kinds[0]))}`]));
     if (line.chosen.offer?.validUntil) parts.push(`${tr('offer until', lang)} ${dayLabel(line.chosen.offer.validUntil, lang)}`);
     if (appDown.has(line.store)) parts.push(tr('app not reachable', lang));
     return isolateAmounts(dotLine(parts, lang), lang);
@@ -99,8 +103,8 @@ function Body({ itemId, listId }: { itemId: number; listId?: number }) {
     return { view, sub: differs ? [...line.quotes].sort((a, b) => (a.kind === b.kind ? NEWEST(a, b) : a.kind === 'app' ? -1 : 1)).map((q) => ({ q, counted: q === line.chosen })) : undefined };
   });
   const others: PriceLineView[] = (p?.alternatives ?? []).map((q, n) => ({
-    key: `alt-${n}`, store: q.store, name: label(q.store), sources: [{ kind: q.kind, label: tr(q.kind === 'app' ? 'Shop app' : 'Price file', lang) }], chips: [{ chip: tr('alternative?', lang), tone: 'review' as const }],
-    l3: dotLine([q.title, tr(/\d/.test(q.title) ? 'not counted: other size' : 'not counted: other product', lang)], lang), cents: q.priceCents, faded: true, dim: true,
+    key: `alt-${n}`, store: q.store, name: label(q.store), sources: [{ kind: q.kind, label: priceSourceName(q.kind, lang) }], chips: [{ chip: tr('alternative?', lang), tone: 'review' as const }],
+    l3: dotLine([q.title, tr(notCounted(q), lang)], lang), cents: q.priceCents, faded: true, dim: true,
   }));
 
   const differing = p?.lines.find((l) => l.state === 'differs');

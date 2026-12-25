@@ -1,6 +1,6 @@
-import { count, eq } from 'drizzle-orm';
+import { eq, sql } from 'drizzle-orm';
 import type { Db } from '@/data/db';
-import { shareHousehold, shareMembers, shoppingLists, wishlist } from '@/data/schema';
+import { shareHousehold, shareMembers } from '@/data/schema';
 import { cleanName, recolorMe, renameMe } from './members';
 import { registry } from './carriers/registry';
 import { getHousehold, keepName } from './repo';
@@ -29,7 +29,6 @@ export async function editMember(db: Db, v: { id: string; name: string; color: s
 
 /** What the switches' sub lines say they would share. */
 export async function shareCounts(db: Db): Promise<{ list: number; wish: number }> {
-  const lists = (await db.select({ n: count() }).from(shoppingLists))[0]?.n ?? 0;
-  const wishes = (await db.select({ n: count() }).from(wishlist))[0]?.n ?? 0;
-  return { list: lists, wish: wishes };
+  const [r] = (await db.values<[number, number]>(sql`select (select count(*) from shopping_lists), (select count(*) from wishlist)`)) as unknown as [number, number][];
+  return { list: Number(r[0]), wish: Number(r[1]) };
 }

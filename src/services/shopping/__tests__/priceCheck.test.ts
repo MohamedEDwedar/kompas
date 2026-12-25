@@ -5,7 +5,7 @@ import { priceQuotes, receiptItems, subcategories } from '@/data/schema';
 import { upsertProduct } from '@/data/repos/products';
 import { insertReceipt } from '@/data/repos/receipts';
 import { addItem, createList, saveQuotes } from '@/data/repos/shopping';
-import { PriceNotLoggedIn, PriceSourceUnavailable } from '@/integrations/prices/types';
+import { PriceNotLoggedIn, PriceSourceUnavailable, PriceTooOld } from '@/integrations/prices/types';
 import { fakeQuote, fakeSource } from '@/integrations/prices/testing';
 import { log } from '@/lib/log';
 import { runPriceCheck, type CheckProgress } from '../priceCheck';
@@ -51,7 +51,7 @@ test('a failing source is named and the others still count; it is not asked agai
   const calls: string[] = [];
   const bad = fakeSource({ id: 'jumbo', stores: ['jumbo'], search: async (q) => { calls.push(q.text); throw new PriceSourceUnavailable('down'); } });
   const r = await runPriceCheck(db, listId, { fetch: fetchStub, now: NOW, sources: [src('ah', []), src('lidl', []), bad] });
-  expect(r.failed).toEqual([{ store: 'jumbo', sourceId: 'jumbo' }]); // named once
+  expect(r.failed).toEqual([{ store: 'jumbo', sourceId: 'jumbo', reason: 'down' }]); // named once
   expect(calls.length).toBeLessThan(8); // only the first concurrent wave was asked
   expect(r.quotes.get(ids[0])!.map((q) => q.store).sort()).toEqual(['ah', 'lidl']);
 });
@@ -76,7 +76,7 @@ test('progress arrives in store order, busy then ok/failed; no source for a stor
   const seen: CheckProgress[] = [];
   const bad = fakeSource({ id: 'lidl', stores: ['lidl'], search: async () => { throw new PriceSourceUnavailable('down'); } });
   const r = await runPriceCheck(db, listId, { fetch: fetchStub, now: NOW, sources: [src('ah', []), bad], onProgress: (p) => seen.push(p) });
-  expect(r.failed).toEqual([{ store: 'lidl', sourceId: 'lidl' }, { store: 'jumbo', sourceId: '' }]);
+  expect(r.failed).toEqual([{ store: 'lidl', sourceId: 'lidl', reason: 'down' }, { store: 'jumbo', sourceId: '', reason: 'no source' }]);
   expect(r.requests).toBe(2); // the store with no source is not counted
   expect(seen.map((p) => p.map((s) => `${s.store}:${s.state}`).join(','))).toEqual([
     'ah:busy', 'ah:ok', 'ah:ok,lidl:busy', 'ah:ok,lidl:failed', 'ah:ok,lidl:failed,jumbo:busy', 'ah:ok,lidl:failed,jumbo:failed',
@@ -127,6 +127,22 @@ test('a failed source is logged once per check with its source, store and a shor
   expect(JSON.stringify(entries)).not.toMatch(/melkpakje|token|https/);
 });
 
+test('prices that are too old are no prices: nothing is named as failed, and the log says once which source, which shop and how many days', async () => {
+  const { db } = makeTestDb();
+  const { listId } = await listWith(db, ['melk', 'brood', 'eieren', 'jam', 'rijst', 'thee'], ['jumbo']);
+  const quiet = jest.spyOn(console, 'log').mockImplementation(() => {});
+  const before = log.entries().length;
+  const old = fakeSource({ id: 'checkjebon', kind: 'file', stores: ['jumbo'], search: async () => { throw new PriceTooOld(15); } });
+  const seen: CheckProgress[] = [];
+  const r = await runPriceCheck(db, listId, { fetch: fetchStub, now: NOW, sources: [src('jumbo', []), old], onProgress: (p) => seen.push(p) });
+  quiet.mockRestore();
+  expect(r.failed).toEqual([]);
+  expect(seen.at(-1)).toEqual([{ store: 'jumbo', state: 'ok' }]);
+  expect(r.quotes.size).toBe(6); // the app's
+  expect([...r.quotes.values()].flat().every((q) => q.sourceId === 's-jumbo')).toBe(true);
+  expect(log.entries().slice(before).filter((e) => e.msg.startsWith('prices.')).map((e) => [e.level, e.data])).toEqual([['info', { source: 'checkjebon', store: 'jumbo', days: 15 }]]);
+});
+
 test('S2: the file source makes no request, so it never spends the budget: 15 items x 3 stores x (file + app) stays under 60 real requests', async () => {
   const { db } = makeTestDb();
   const stores = ['ah', 'lidl', 'jumbo'];
@@ -137,6 +153,15 @@ test('S2: the file source makes no request, so it never spends the budget: 15 it
   expect(calls.filter((c) => c.startsWith('file:'))).toHaveLength(45);
   expect(r.requests).toBe(45);
   expect(r.skipped).toBe(0);
+});
+
+test('the owner\'s receipts make no request either: 70 items spend nothing and none is skipped', async () => {
+  const { db } = makeTestDb();
+  const { listId } = await listWith(db, Array.from({ length: 70 }, (_, i) => `item ${i}`), ['lidl']);
+  let asked = 0;
+  const own = fakeSource({ id: 'receipts', kind: 'receipt', stores: ['lidl'], search: async () => { asked++; return []; } });
+  const r = await runPriceCheck(db, listId, { fetch: fetchStub, now: NOW, sources: [own] });
+  expect([asked, r.requests, r.skipped]).toEqual([70, 0, 0]);
 });
 
 test('S7/C8: two items with the same words ask once and save one set of rows', async () => {

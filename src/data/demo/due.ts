@@ -1,6 +1,6 @@
 import type { AgendaPayment } from '@/engine/agenda';
 import type { IncomeRow } from '@/engine/budget';
-import { dueList, ordinaryPerDayCents, type DueItem } from '@/engine/due';
+import { dueList, type DueItem } from '@/engine/due';
 
 // Plan → Due in the demo (Screen/PlanDue, -Short, -Empty): the payments of the Fixed costs and Outstanding frames up to 6 October. What is
 // left after each is worked out by the engine, as for real data, from the figures of the demo's Today on 13 September.
@@ -30,7 +30,8 @@ export function demoDueItems(state: string | null): DueItem[] {
   if (state === 'short') return dueList({ payments: [...PAYMENTS, NOTICE], today: TODAY, incomes: [], balanceNowCents: 94000, perDayCents: 0 });
   return dueList({
     payments: PAYMENTS, today: TODAY, incomes: [SALARY], balanceNowCents: 205255,
-    // 309,30 over the 11 days to payday; from 24 September on the ordinary amount: what was left and spent, 952,00, over the period's 31 days.
-    perDayCents: 2812, periodEnd: DEMO_DUE_END, nextPerDayCents: ordinaryPerDayCents({ safeCents: 30930, variableSpentCents: 64270 }, 31),
+    // 309,30 over the 11 days to payday; from 24 September on that period's own amount (C7, C-17): 3.300 less 1.706 monthly costs, 165 set aside, 250 savings and
+    // Klarna's 309 is 870, over 30 days. The 250 of this period has been moved; on payday it is asked for again (C6, M-3).
+    perDayCents: 2812, periodEnd: DEMO_DUE_END, later: [{ until: '2026-10-23', perDayCents: 2900 }], savings: [{ day: '2026-09-24', cents: 25000 }],
   });
 }

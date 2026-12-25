@@ -1,6 +1,7 @@
 import { dismissedLiabilityKey } from '@/data/repos/liabilities';
 import { setSetting } from '@/data/repos/settings';
-import { alerts, mailMessages } from '@/data/schema';
+import { alerts, liabilityPurchases, mailMessages } from '@/data/schema';
+import { resetArea } from '@/services/reset';
 import { freezeClock, klarna, mailbox, mailWorld, NOW, orderMail, refundMail, type MailWorld, type TestMail } from '@/test-utils/mailFixture';
 import { isCancelledOrder } from '../classify';
 import { runMailStep } from '../sync';
@@ -61,6 +62,49 @@ describe('paid later: left as it is', () => {
     await runMailStep(t.db, NOW, { ...box, fetchImpl: cutOff, force: true });
     await t.sync([], mails);
     expect([await t.owed(), await struck(t)]).toEqual([10000, { 70012345: null }]);
+  });
+  test('the cancellation itself names a pay-later method, the order\'s own mail none', async () => {
+    const t = await mailWorld();
+    await t.sync([], [order({ payment_method: 'unknown' }), cancel(klarna())]);
+    expect([await struck(t), (await t.seen()).shops]).toEqual([{ 70012345: null }, [['Shop', 10000]]]);
+  });
+
+  // The shop's mail names no method. The owner lets Kompas read the provider's mail later, and that one does.
+  describe('the method is learned after the cancellation', () => {
+    const shop = order({ payment_method: 'unknown' }), off = cancel({ payment_method: 'unknown' });
+    const provider = (o: Record<string, unknown> = {}) => order({ ...klarna(), id: 'provider', at: '2026-11-01T10:00:00Z', ...o });
+    const state = async (t: MailWorld) => [await t.owed(), (await t.db.select().from(liabilityPurchases)).length, await t.instalments(), (await t.seen()).shops, await struck(t)];
+    const OWED = [10000, 1, [['2026-12-01', 10000]], [['Shop', 10000]], { 70012345: null }];
+    test.each([
+      ['all read at once', [[shop, off, provider()]]],
+      ['a mail from before the cancellation', [[shop, off], [shop, off, provider()]]],
+      ['a mail from after it', [[shop, off], [shop, off, provider({ at: '2026-11-02T10:00:00Z' })]]],
+    ] as [string, TestMail[][]][])('%s: the order is back, with its debt; the same after "Reset mail"', async (_name, syncs) => {
+      const t = await mailWorld();
+      for (const mails of syncs) await t.sync([], mails);
+      expect(await state(t)).toEqual(OWED);
+      await resetArea(t.db, 'mail');
+      await t.connectMail();
+      await t.sync([], syncs[syncs.length - 1]);
+      expect(await state(t)).toEqual(OWED);
+    });
+    test('paid at once: it stays struck, also after "Reset mail"', async () => {
+      const t = await mailWorld();
+      const mails = [shop, off, provider({ payment_method: 'ideal', bnpl: null })];
+      await t.sync([], [shop, off]);
+      await t.sync([], mails);
+      expect([await t.owed(), await t.seen(), await struck(t)]).toEqual([0, GONE, { 70012345: '2026-11-02' }]);
+      await resetArea(t.db, 'mail');
+      await t.connectMail();
+      await t.sync([], mails);
+      expect([await t.owed(), await t.seen(), await struck(t)]).toEqual([0, GONE, { 70012345: '2026-11-02' }]);
+    });
+    test('the shop said that it was paid at once: another mail does not make a debt of it', async () => {
+      const t = await mailWorld();
+      await t.sync([], [order(), off]);
+      await t.sync([], [order(), off, provider()]);
+      expect([await t.owed(), await t.seen(), await struck(t)]).toEqual([0, GONE, { 70012345: '2026-11-02' }]);
+    });
   });
 });
 

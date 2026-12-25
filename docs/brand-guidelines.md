@@ -7,7 +7,7 @@ Source of truth for the Kompas identity. The prototype (`prototype/kompas.html`)
 - **Name:** Kompas. Dutch for compass; reads as "compass" in English; transliterated **كومباس** in Arabic (the native word بوصلة is used only in explanatory copy).
 - **Store name:** Kompas – safe to spend (NL: Kompas – vrij te besteden · AR: كومباس – المتاح للإنفاق).
 - **Tagline:** Know what you can spend today. · Weet wat je vandaag kunt uitgeven. · اعرف كم تستطيع أن تنفق اليوم.
-- **Promise:** Your data is stored on this phone, not on a server of Kompas. (shown on splash and About, all languages)
+- **Promise:** Your data is stored on this phone, not on a server of Kompas. (shown on About, all languages; what goes to services the owner switches on is listed under Assistant)
 
 ## 2. Mark
 

@@ -1,10 +1,10 @@
 import { CATEGORY_KEY } from '@/lib/categoryKeys';
-import { and, eq, inArray, like, ne } from 'drizzle-orm';
+import { eq, inArray, like } from 'drizzle-orm';
 import type { Db } from '@/data/db';
 import { receipts, transactions } from '@/data/schema';
 import { resolveStore, setAlias } from '@/data/repos/stores';
 import { isIntermediary } from '@/normalise/intermediary';
-import { isBusinessName, isTransferNamed, storeKeyForName } from '@/normalise/merchant';
+import { isBusinessName, isCardPayment, isDirectDebit, storeKeyForName } from '@/normalise/merchant';
 
 // Winkels (stores spec §2.1–§2.2): which merchant keys are stores, and the alias a link writes. Rules only — no
 // brand list; the ambiguous cases are for Jev's payee-type question (storeAi.ts).
@@ -44,26 +44,37 @@ export async function linkAlias(db: Db, docKey: string, txKey: string, now: Date
   await setAlias(db, docKey, store, 'link', null, now);
 }
 
+// The payment-request service alone names nobody: what is asked about such a payment may say so.
+const REQUEST_SERVICE = 'name:TIKKIE';
+
 /**
- * Privacy (stores follow-up 2): the `name:` keys whose every bank row is named by a SEPA transfer's or direct
- * debit's "Naam:" line (no card payment). Such a name may be a private person's, like an `iban:` counterparty.
- * `keys` limits the look to those keys.
+ * Privacy: the payees known by name only (`name:`) whose name may be a person's. This is the one place that decides, for everything that is sent. A company's is only
+ * what the bank shows to be one: a payment to it by card, or one that it collected (isCardPayment, isDirectDebit). Whatever else there is under that name, a transfer,
+ * a row without a label or a debt the owner typed, is a person's; maySendName then lets a company's name through. A name from a receipt or an order is not a payee's:
+ * it is not in here. `keys`: only those; one without any row is a person's too.
  */
-export async function transferNamedKeys(db: Db, keys?: string[]): Promise<Set<string>> {
-  const rows = await db.select({ key: transactions.merchantKey, description: transactions.descriptionRaw }).from(transactions)
-    .where(and(keys ? inArray(transactions.merchantKey, keys.filter((k) => k.startsWith('name:'))) : like(transactions.merchantKey, 'name:%'), ne(transactions.source, 'manual')));
-  const card = new Set<string>();
-  const transfer = new Set<string>();
-  for (const r of rows) (isTransferNamed(r.description) ? transfer : card).add(r.key);
-  return new Set([...transfer].filter((k) => !card.has(k)));
+export async function personNamedKeys(db: Db, keys?: string[]): Promise<Set<string>> {
+  const asked = keys?.filter((k) => k.startsWith('name:'));
+  if (asked && !asked.length) return new Set();
+  const rows = await db.select({ key: transactions.merchantKey, description: transactions.descriptionRaw, source: transactions.source, hash: transactions.dedupeHash }).from(transactions)
+    .where(asked ? inArray(transactions.merchantKey, asked) : like(transactions.merchantKey, 'name:%'));
+  const payees = new Set<string>();
+  const companies = new Set<string>();
+  const documents = new Set<string>(); // the spend row of an order (bookReceiptSpend)
+  for (const r of rows) {
+    if (r.source === 'manual') (r.hash.startsWith('receipt:') ? documents : payees).add(r.key);
+    else (isCardPayment(r.description) || isDirectDebit(r.description) ? companies : payees).add(r.key);
+  }
+  for (const k of asked ?? []) if (!documents.has(k)) payees.add(k);
+  return new Set([...payees].filter((k) => !companies.has(k) && k !== REQUEST_SERVICE));
 }
 
 /**
- * Whether a key's name may leave the phone (to Jev or the owner's model): always for a card, receipt or order
- * name; for an `iban:` key or a transfer-named `name:` key only when it carries a legal form (isBusinessName).
+ * Whether a key's name may leave the phone (to Jev or the owner's model): that of an `iban:` key, or of a `name:` key that may be a person's (`people`:
+ * personNamedKeys), only when it is surely a business's (isBusinessName); any other one always.
  */
-export function maySendName(key: string, name: string, transferNamed: ReadonlySet<string>): boolean {
-  return !(key.startsWith('iban:') || transferNamed.has(key)) || isBusinessName(name);
+export function maySendName(key: string, name: string, people: ReadonlySet<string>): boolean {
+  return !(key.startsWith('iban:') || people.has(key)) || isBusinessName(name);
 }
 
 /** linkAlias for a receipt the owner linked to a bank row by hand (LinkReceipt): the keys are read from both rows. */

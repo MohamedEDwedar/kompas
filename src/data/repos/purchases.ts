@@ -32,6 +32,27 @@ export async function getPurchaseByTransaction(db: Db, transactionId: number): P
   return r ?? null;
 }
 
+/**
+ * After "Reset transactions" and an import the rows are back under new ids. A shared purchase of mine that lost its bank row takes it again: the
+ * same amount, day and merchant key. Payments that are equal in all three are paired in the order they were made: which of them is which changes no
+ * cent (the debt is in the split), and one left without its row would be shared a second time. A row that another purchase holds is never taken,
+ * and a purchase of a receipt has its row through that receipt. Returns how many were linked. One statement when nothing is.
+ */
+export async function relinkSharedPurchases(db: Db): Promise<number> {
+  const fits = (await db.values<[number, number]>(sql`
+    select p.id, t.id from share_splits s join purchases p on p.id = s.attached_id join transactions t on t.merchant_key = p.merchant_key and t.booking_date = substr(p.purchased_at, 1, 10) and t.amount_cents = -p.total_cents
+    where s.kind = 'purchase' and p.origin = 'own' and p.receipt_id is null and p.merchant_key <> '' and not exists (select 1 from transactions x where x.id = p.transaction_id)
+      and not exists (select 1 from purchases q where q.origin = 'own' and q.transaction_id = t.id)
+    order by p.id, t.id`)) as unknown as [number, number][];
+  const linked = new Set<number>(), taken = new Set<number>();
+  for (const [p, t] of fits) {
+    if (linked.has(p) || taken.has(t)) continue;
+    await db.update(purchases).set({ transactionId: t }).where(eq(purchases.id, p));
+    linked.add(p); taken.add(t);
+  }
+  return linked.size;
+}
+
 /** The newest purchases a member shared for one shop (matched by its name), one statement: id, day and amount only. */
 export async function memberPurchasesAt(db: Db, merchant: string, limit = 50): Promise<{ id: number; purchasedAt: string; totalCents: number }[]> {
   return db.select({ id: purchases.id, purchasedAt: purchases.purchasedAt, totalCents: purchases.totalCents }).from(purchases)

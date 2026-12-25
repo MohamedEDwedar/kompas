@@ -211,6 +211,18 @@ test.each([
   for (const text of texts) expect(r.getByText(text)).toBeTruthy();
 });
 
+// K-7: names of people go along, and the page says so.
+test.each([
+  ['en', 'The Assistant sends the names of people you pay, with amount and day, to your AI model when a question needs them. A name inside a description, an e-mail or a receipt can go along too, also to TypeSafe.', 'Shop and item names, receipt photos, the figures the Assistant needs, short texts to translate and the mail you chose, and with the mail check on also mail that looks important'],
+  ['nl', 'De assistent stuurt de namen van mensen die je betaalt, met bedrag en dag, naar je AI-model als een vraag die nodig heeft. Ook een naam in een omschrijving, een mail of een bon kan mee, ook naar TypeSafe.', 'Winkel- en productnamen, bonfoto\'s, de cijfers die de assistent nodig heeft, korte teksten om te vertalen en de mail die je koos, en met de mailcontrole aan ook mail die belangrijk lijkt'],
+  ['ar', 'يرسل المساعد أسماء الأشخاص الذين تدفع لهم، مع المبلغ واليوم، إلى نموذج الذكاء الاصطناعي الخاص بك عندما يحتاج السؤال إليها. وقد يُرسل أيضًا اسم موجود في وصف أو بريد أو إيصال، وإلى TypeSafe كذلك.', 'أسماء المتاجر والأصناف وصور الإيصالات والأرقام التي يحتاجها المساعد ونصوص قصيرة للترجمة والبريد الذي اخترته، ومع تفعيل فحص البريد أيضًا البريد الذي يبدو مهمًا'],
+] as const)('what is sent, names of people included (%s)', async (lang, names, mail) => {
+  useSession.setState({ lang, demo: true });
+  const r = await show();
+  expect(r.getByText(names)).toBeTruthy();
+  expect(r.getByText(mail)).toBeTruthy();
+});
+
 test('the vision note reads in Dutch and Arabic', async () => {
   await setSetting(mockDb, 'ai.default', { providerId: 'openai', baseUrl: 'https://api.openai.com/v1', model: 'o3-mini' });
   await setSetting(mockDb, 'ai.models.openai', ['o3-mini', 'gpt-4o']);
@@ -252,8 +264,8 @@ describe('Translation (kompas-ui-spec.md §5.56)', () => {
   test('What is sent names all three receivers and what is taken out first', async () => {
     const r = await page();
     expect(r.getByText('Shop and item names, cleaned-up descriptions and amounts, and the words of a doubted translation')).toBeTruthy();
-    expect(r.getByText('Shop and item names, receipt photos, the mail you chose, the figures the Assistant needs, and short texts to translate')).toBeTruthy();
+    expect(r.getByText('Shop and item names, receipt photos, the figures the Assistant needs, short texts to translate and the mail you chose, and with the mail check on also mail that looks important')).toBeTruthy();
     expect(r.getAllByText('Google Translate')).toHaveLength(2);
-    expect(r.getByText('Short bank and receipt texts. Numbers, addresses and the names Kompas recognises are taken out first.')).toBeTruthy();
+    expect(r.getByText('Short bank and receipt texts. Numbers, addresses and the names Kompas recognises are taken out first. A name it does not know can go along.')).toBeTruthy();
   });
 });
