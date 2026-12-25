@@ -17,8 +17,14 @@ const SHIPPING = /verzonden|onderweg|\bbezorgd\b|track|shipped|out for delivery/
 
 const ORDER_WORD = /bestelling|\border|aankoop|purchase/;
 const CANCELLED = /geannuleerd|annulering(?!s)|\bcancell?ed\b|\bcancellation\b/;
-// A part of the order, a request or a threat, an order that cannot be cancelled, the terms, a question: no order that is off.
-const NOT_CANCELLED = /artikel|\bitems?\b|product|gedeelte|\bdeel|\bpart|\bniet\b|\bnot\b|cannot|can.t\b|unable|verzoek|aanvraag|request|ontvangen|received|\bwordt\b|\bwill\b|tenzij|unless|gratis|kosteloos|kosteloze|\bfree\b|voorwaarden|policy|\?/;
+// What is off is a part of the order, or its return, delivery or payment; or the subject is a request, a warning, the terms or a question.
+const NOT_CANCELLED = new RegExp([
+  'artikel|\\bitems?\\b|product|gedeelte|\\bdeel|\\bpart|uit (je|uw|de) bestelling|from (your|the) order',
+  'retour|\\breturn|bezorg|lever|deliver|afspraak|appointment|betaling|payment',
+  '\\bniet\\b|\\bnot\\b|cannot|can.t\\b|unable|verzoek|aanvraag|request|ontvangen|received',
+  '\\bwordt\\b|worden|\\bzal\\b|\\bwill\\b|\\bmay\\b|\\bbeing\\b|about to|avoid|voorkom|dreigt|mogelijk|tenzij|unless',
+  'gratis|kosteloos|kosteloze|\\bfree\\b|voorwaarden|policy|\\?',
+].join('|'));
 /**
  * The subject says that a whole order was cancelled ("Je bestelling is geannuleerd", "Your order has been cancelled"). In doubt it does not:
  * an order that stays in Shops can be seen and deleted, one that is gone cannot.

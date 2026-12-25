@@ -1,10 +1,11 @@
-import { and, asc, count, desc, eq, gte, inArray, isNull, like, lt, lte, ne, sql, type SQL } from 'drizzle-orm';
+import { and, asc, count, desc, eq, gte, inArray, isNotNull, isNull, like, lt, lte, ne, notInArray, or, sql, type SQL } from 'drizzle-orm';
 import { allDescriptors, descriptorOf, isSourceId } from '@/integrations/receipts/descriptors';
 import type { Db } from '../db';
 import { atomic } from '../atomic';
 import { accounts, alerts, liabilities, liabilityPurchases, products, receiptItems, receipts, transactions } from '../schema';
 import { getClock } from '@/lib/clock';
 import { amsterdamDay } from '@/lib/dates';
+import { debtMethods } from '@/lib/paylater';
 import { addDays, daysBetween } from '@/lib/dateMath';
 import { checkKindOf, parseCheckNote, sumNote, type CheckNote } from '@/match/receiptValidate';
 import { paidItemCents } from './paid';
@@ -12,7 +13,7 @@ import { likeEscape } from './transactions';
 import { SHARED_TX, type Scope } from '@/sharing/scope';
 import { nameNorm } from '@/normalise/item';
 import { storeKeyForName } from '@/normalise/merchant';
-import { getSetting, setSetting } from './settings';
+import { deleteSetting, getSetting, setSetting } from './settings';
 import { recordLocalChange } from '@/sharing/record';
 import { recordVariant } from './stores';
 import { afterLiabilityChange } from './liabilityLedger';
@@ -88,6 +89,35 @@ export interface UnlinkedReceipt { id: number; merchant: string; source: string;
 /** No bank row yet, and one can still come: a refunded order counts nothing, and no debit carries the total of one paid later. */
 const waitsForDebit = and(isNull(receipts.transactionId), isNull(receipts.refundedAt), sql`${receipts.id} not in (select receipt_id from liability_purchases where receipt_id is not null)`);
 
+/** When the mail came in that said this order was cancelled. As long as it is there, only that struck the order: no money came back for it. */
+const cancelledKey = (id: number) => `receipt.cancelled.${id}`;
+/** Struck by a cancellation only: a debit, a newer mail or its refund can still be about it. */
+export const struckByCancellation = and(isNotNull(receipts.refundedAt), sql`exists (select 1 from settings where key = 'receipt.cancelled.' || ${receipts.id})`);
+
+/**
+ * Strikes a mail order that was cancelled before it was charged; `at`: when the mail that says so came in. False, and nothing changes, when
+ * something was booked for it, it was struck before, or it is paid later: a debt never goes because of a subject line.
+ */
+export async function cancelWaitingOrder(db: Db, id: number, day: string, at: string): Promise<boolean> {
+  return atomic(db, async () => {
+    const notLater = or(isNull(receipts.paymentMethod), notInArray(receipts.paymentMethod, debtMethods()));
+    const [hit] = await db.update(receipts).set({ refundedAt: day }).where(and(eq(receipts.id, id), eq(receipts.source, 'mail'), waitsForDebit, notLater)).returning({ id: receipts.id });
+    if (hit) await setSetting(db, cancelledKey(id), at);
+    return !!hit;
+  });
+}
+/** A cancelled order that went on after all counts again: a debit paid it, or a mail about it came in later than the cancellation (`mailAt`). */
+export async function uncancelOrder(db: Db, id: number, mailAt?: string): Promise<void> {
+  const at = await getSetting<string>(db, cancelledKey(id));
+  if (at == null || (mailAt != null && !(Date.parse(mailAt) > Date.parse(at)))) return;
+  await atomic(db, async () => {
+    await db.update(receipts).set({ refundedAt: null }).where(eq(receipts.id, id));
+    await forgetCancelled(db, id);
+  });
+}
+/** Its refund came: from now on it is an order that was refunded. */
+export const forgetCancelled = (db: Db, id: number): Promise<void> => deleteSetting(db, cancelledKey(id));
+
 /** Receipts with no matching transaction yet (LinkReceipt sheet, Task 9). */
 export async function listUnlinkedReceipts(db: Db, range?: { from?: string; to?: string }): Promise<UnlinkedReceipt[]> {
   // The day window is in SQL: purchased_at is 'YYYY-MM-DD' with an optional time, so the day bounds compare as text.
@@ -111,14 +141,16 @@ export interface ReceiptToMatch {
   chargedCents: number;
   /** When its mail came in, else its own day: which of two orders of one day is the later one. */
   placedAt: string;
+  /** Struck because a mail said it was cancelled: it takes a debit only when that is surely its own (rematchReceipts). */
+  cancelled: boolean;
 }
-/** The receipts the matcher tries against the bank rows, latest day first; `from`: purchased on that day or later. */
+/** The receipts the matcher tries against the bank rows, latest day first; `from`: purchased on that day or later. A cancelled order too: it may be charged after all. */
 export async function listReceiptsToMatch(db: Db, from?: string): Promise<ReceiptToMatch[]> {
-  const rows = await db.select({ id: receipts.id, merchant: receipts.merchant, source: receipts.source, purchasedAt: receipts.purchasedAt, totalCents: receipts.totalCents, rawJson: sql<string | null>`case when ${receipts.source} = 'mail' then ${receipts.rawJson} end` })
-    .from(receipts).where(and(waitsForDebit, from ? gte(receipts.purchasedAt, from) : undefined)).orderBy(desc(receipts.purchasedAt));
-  return rows.map(({ rawJson, ...r }) => {
+  const rows = await db.select({ id: receipts.id, merchant: receipts.merchant, source: receipts.source, purchasedAt: receipts.purchasedAt, totalCents: receipts.totalCents, refundedAt: receipts.refundedAt, rawJson: sql<string | null>`case when ${receipts.source} = 'mail' then ${receipts.rawJson} end` })
+    .from(receipts).where(and(or(waitsForDebit, and(isNull(receipts.transactionId), struckByCancellation)), from ? gte(receipts.purchasedAt, from) : undefined)).orderBy(desc(receipts.purchasedAt));
+  return rows.map(({ rawJson, refundedAt, ...r }) => {
     const said = statedBy(rawJson);
-    return { ...r, chargedCents: Math.max(r.totalCents, said?.totalCents ?? 0), placedAt: said?.receivedAt ?? r.purchasedAt };
+    return { ...r, chargedCents: Math.max(r.totalCents, said?.totalCents ?? 0), placedAt: said?.receivedAt ?? r.purchasedAt, cancelled: refundedAt != null };
   });
 }
 
@@ -315,7 +347,10 @@ export async function insertMailReceipt(db: Db, r: NewMailReceipt, now: Date): P
       return x.orderId === r.orderId && x.shops.includes(key) && Math.abs(daysBetween(x.purchasedAt.slice(0, 10), day)) <= REPEAT_DAYS && said?.totalCents === r.totalCents && sameLines(said.items, r.items);
     });
   }
-  if (known) return { id: known.id, created: false, updated: !!order && !several && (await updateFromLaterMail(db, known.id, r, now)) };
+  if (known) {
+    if (!several && r.receivedAt) await uncancelOrder(db, known.id, r.receivedAt); // ordered or paid after all
+    return { id: known.id, created: false, updated: !!order && !several && (await updateFromLaterMail(db, known.id, r, now)) };
+  }
   if (r.updateOnly || (order && (await getSetting<boolean>(db, dismissedOrderKey(key, order))))) return null;
   const { id } = await insertReceipt(db, {
     source: 'mail', externalId, merchant: r.merchant, store: null, purchasedAt: day, totalCents: r.totalCents, imagePath: null, rawJson: stamped(r),

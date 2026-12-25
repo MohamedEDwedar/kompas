@@ -3,7 +3,8 @@ import type { Db } from '@/data/db';
 import { alerts, categories, commitments, liabilityPurchases, receiptItems, receipts, transactions } from '@/data/schema';
 import { openAlertPayload, closeAlerts, closeOpenInvoiceQuestions, closeOpenPriceRises, dropAlertByKey, raiseAlert } from '@/data/repos/alerts';
 import { priceRiseKey } from '@/services/alerts/priceRise';
-import { lowerOrder, mailArrival, mailReceiptsByOrder, orderNumber, removeReceiptSpend } from '@/data/repos/receipts';
+import { newestMailAt } from '@/data/repos/mail';
+import { cancelWaitingOrder, forgetCancelled, lowerOrder, mailArrival, mailReceiptsByOrder, orderNumber, removeReceiptSpend, struckByCancellation } from '@/data/repos/receipts';
 import { syncCommitmentSplit } from '@/data/repos/split';
 import { atomic } from '@/data/atomic';
 import { closeQuestion, raiseQuestion, saidNo, saidNoUnder, type OpenQuestion } from '@/data/repos/questions';
@@ -49,8 +50,9 @@ const eur = (cents: number) => Math.round(cents) / 100;
 export const REFUND_TASK = 'refundMatch';
 
 type ReceiptRow = typeof receipts.$inferSelect;
-/** An order receipt a refund can still strike: from a mail, not yet refunded. */
-const liveReceipt = and(eq(receipts.source, 'mail'), isNull(receipts.refundedAt));
+/** An order receipt a refund can still be about: from a mail, not yet refunded. One that only a cancellation struck is: nothing came back for it yet. */
+const refundable = and(eq(receipts.source, 'mail'), or(isNull(receipts.refundedAt), struckByCancellation));
+const cancelledAmong = async (db: Db, ids: number[]): Promise<Set<number>> => new Set((await db.select({ id: receipts.id }).from(receipts).where(and(inArray(receipts.id, ids), struckByCancellation))).map((r) => r.id));
 /** The "not this one" pairs of one refund (shop, amount, day) and a receipt: `refund:<shop>:<cents>:<day>:<receipt id>`. */
 const refundPairPrefix = (e: Extraction, day: string) => `refund:${normaliseName(e.merchant)}:${e.total_cents}:${day}:`;
 
@@ -78,31 +80,36 @@ async function findRefunded(db: Db, e: Extraction, day: string): Promise<Receipt
     if (same) return same;
     const like = live.filter((r) => similarShop(e.merchant, r.names));
     if (like.length) return like.length === 1 ? like[0] : undefined;
-    // This shop's order with the number is refunded already: another shop's is not meant.
-    if (all.some((r) => r.shops.includes(key) || similarShop(e.merchant, r.names))) return undefined;
+    // This shop's order with the number was struck already: another shop's is not meant. By a cancellation: this is its refund.
+    const gone = all.filter((r) => r.shops.includes(key) || similarShop(e.merchant, r.names));
+    if (gone.length) {
+      const off = await cancelledAmong(db, gone.map((r) => r.id));
+      return off.size === 1 ? gone.find((r) => off.has(r.id)) : undefined;
+    }
     return live.length === 1 && orderId.length >= OWN_NUMBER_LENGTH ? live[0] : undefined;
   }
-  const fits = (await db.select().from(receipts).where(and(liveReceipt, eq(receipts.totalCents, e.total_cents), gte(receipts.purchasedAt, addDays(day, -60)), lt(receipts.purchasedAt, addDays(day, 1)))))
+  const fits = (await db.select().from(receipts).where(and(refundable, eq(receipts.totalCents, e.total_cents), gte(receipts.purchasedAt, addDays(day, -60)), lt(receipts.purchasedAt, addDays(day, 1)))))
     .filter((r) => storeKeyForName(r.merchant) === key);
   return fits.length > 1 ? likeliestRefunded(db, e, fits) : fits[0];
 }
 
 /**
  * Of orders at one shop for one amount, the one a refund without a number is most likely about: paid as the refund says; else with the most
- * of its items; else charged (a debit, or paid later) before one that still waits; else the latest. For orders that were paid the same way
- * every total is the same whichever it is.
+ * of its items; else one that was cancelled (often the same is ordered again); else charged (a debit, or paid later) before one that still
+ * waits; else the latest. For orders that were paid the same way every total is the same whichever it is.
  */
 async function likeliestRefunded(db: Db, e: Extraction, fits: ReceiptRow[]): Promise<ReceiptRow> {
   const ids = fits.map((r) => r.id);
   const plain = (name: string) => name.trim().toLowerCase();
   const back = new Set(e.items.map((i) => plain(i.name)));
   const lines = (await db.select({ id: receiptItems.receiptId, name: receiptItems.name }).from(receiptItems).where(inArray(receiptItems.receiptId, ids))).filter((i) => back.has(plain(i.name)));
+  const off = await cancelledAmong(db, ids);
   const debts = new Set((await db.select({ id: liabilityPurchases.receiptId }).from(liabilityPurchases).where(inArray(liabilityPurchases.receiptId, ids))).map((d) => d.id));
   const rank = (r: ReceiptRow) => [
-    Number(e.payment_method !== 'unknown' && r.paymentMethod === e.payment_method), lines.filter((i) => i.id === r.id).length, Number(r.transactionId != null || debts.has(r.id)),
+    Number(e.payment_method !== 'unknown' && r.paymentMethod === e.payment_method), lines.filter((i) => i.id === r.id).length, Number(off.has(r.id)), Number(r.transactionId != null || debts.has(r.id)),
   ];
   const ranked = fits.map((r) => ({ r, rank: rank(r), placed: `${r.purchasedAt.slice(0, 10)} ${mailArrival(r.rawJson)}` }));
-  ranked.sort((a, b) => b.rank[0] - a.rank[0] || b.rank[1] - a.rank[1] || b.rank[2] - a.rank[2] || b.placed.localeCompare(a.placed) || b.r.id - a.r.id);
+  ranked.sort((a, b) => b.rank[0] - a.rank[0] || b.rank[1] - a.rank[1] || b.rank[2] - a.rank[2] || b.rank[3] - a.rank[3] || b.placed.localeCompare(a.placed) || b.r.id - a.r.id);
   return ranked[0].r;
 }
 
@@ -117,7 +124,7 @@ async function refundedReceiptByJev(db: Db, e: Extraction, day: string, f?: type
   if (!(await getSetting<boolean>(db, 'mailTriage')) || (await engineFor(db, REFUND_TASK)) !== 'classifier') return undefined;
   const refused = await saidNoUnder(db, refundPairPrefix(e, day));
   const open = (await db.select().from(receipts)
-    .where(and(liveReceipt, gte(receipts.purchasedAt, addDays(day, -REFUND_WINDOW_DAYS)), lt(receipts.purchasedAt, addDays(day, 1))))
+    .where(and(refundable, gte(receipts.purchasedAt, addDays(day, -REFUND_WINDOW_DAYS)), lt(receipts.purchasedAt, addDays(day, 1))))
     .orderBy(desc(receipts.purchasedAt), desc(receipts.id)).limit(MAX_REFUND_OPTIONS + refused.size)).filter((r) => !refused.has(String(r.id))).slice(0, MAX_REFUND_OPTIONS);
   if (!open.length) return undefined;
   const items = await db.select({ receiptId: receiptItems.receiptId, name: receiptItems.name }).from(receiptItems).where(inArray(receiptItems.receiptId, open.map((r) => r.id)));
@@ -183,7 +190,7 @@ export async function applyRefund(db: Db, e: Extraction, now: Date, opts: { clas
       if (await noticedBefore(db, hit.r.id, e.total_cents, day)) return 'known';
       const asked = await raiseQuestion(db, {
         kind: 'refund_match_question', dedupeKey: `refund_match_question:${hit.r.id}:${e.total_cents}:${day}`, pair: `${refundPairPrefix(e, day)}${hit.r.id}`,
-        payload: { receiptId: hit.r.id, shop: hit.r.merchant, purchasedAt: hit.r.purchasedAt.slice(0, 10), cents: e.total_cents, day, ...(source && { mail: source }) },
+        payload: { receiptId: hit.r.id, shop: hit.r.merchant, purchasedAt: hit.r.purchasedAt.slice(0, 10), cents: e.total_cents, day, ...(source && { mail: source }), ...(opts.mail && { at: opts.mail.receivedAt }) },
       }, now);
       return asked ? 'changed' : 'known';
     }
@@ -216,9 +223,10 @@ export async function answerRefundQuestion(db: Db, q: OpenQuestion, yes: boolean
   const cents = Number(q.payload.cents);
   const day = String(q.payload.day ?? '');
   if (yes && Number.isInteger(cents) && cents > 0 && day) {
-    const [r] = await db.select().from(receipts).where(and(liveReceipt, eq(receipts.id, Number(q.payload.receiptId))));
+    const [r] = await db.select().from(receipts).where(and(refundable, eq(receipts.id, Number(q.payload.receiptId))));
     const source = typeof q.payload.mail === 'string' ? q.payload.mail : undefined;
-    if (r && !(source && (await refundApplied(db, [source])))) await refundReceipt(db, r, cents, day, now, source);
+    const at = typeof q.payload.at === 'string' ? q.payload.at : undefined; // when its mail came in, as for one that was matched at once
+    if (r && !(source && (await refundApplied(db, [source])))) await refundReceipt(db, r, cents, day, now, source, at);
   }
   await closeQuestion(db, q, yes, now);
 }
@@ -235,6 +243,7 @@ async function applyRefundMoney(db: Db, r: ReceiptRow, cents: number, day: strin
   if (!fresh) return false;
   if (cents >= r.totalCents) {
     await db.update(receipts).set({ refundedAt: day }).where(eq(receipts.id, r.id));
+    if (r.refundedAt) await forgetCancelled(db, r.id);
     if (r.transactionId != null) await db.update(transactions).set({ refundedAt: day }).where(eq(transactions.id, r.transactionId));
     await removeReceiptSpend(db, r.id); // a pay-later order's own spend row goes (a bank row is untouched)
   } else await lowerOrder(db, r.id, cents);
@@ -242,54 +251,34 @@ async function applyRefundMoney(db: Db, r: ReceiptRow, cents: number, day: strin
   return true;
 }
 
-/** No bank row but, for one paid later, its own spend row: nothing was charged for this order. */
-const notCharged = or(isNull(receipts.transactionId), sql`(select dedupe_hash from transactions where transactions.id = ${receipts.transactionId}) = 'receipt:' || ${receipts.id}`);
-
-/**
- * An order that was cancelled before it was charged counts nothing from `day` on: struck as a refunded one, its own spend row and what is owed
- * on it go. False when a bank row pays it (the shop's credit evens it out) or it was struck before. A debit that comes after all counts by itself.
- */
-export async function cancelOrder(db: Db, receiptId: number, day: string, at: string, now: Date): Promise<boolean> {
-  const [r] = await db.select({ total: receipts.totalCents }).from(receipts).where(and(liveReceipt, eq(receipts.id, receiptId), notCharged));
-  if (!r) return false;
-  await atomic(db, async () => {
-    await db.update(receipts).set({ refundedAt: day }).where(eq(receipts.id, receiptId));
-    await removeReceiptSpend(db, receiptId);
-    await refundPayLater(db, receiptId, r.total, now, at);
-  });
-  log.info('mail.order cancelled', { receipt: receiptId });
-  return true;
-}
-
 /**
  * A mail whose subject says an order was cancelled (classify.ts isCancelledOrder); the model read which. By its number, the only live order
- * of that number at the shop; without one, the only order of that shop and amount that waits for its debit, never one paid later. A mail that
- * states another amount than the order, or lists some of its lines, is about a part of it: nothing happens.
+ * of that number at the shop; without one, the only order of that shop and amount, one that was cancelled before counted too. It is struck
+ * when it was paid at once and nothing was charged for it (cancelWaitingOrder). In doubt nothing happens: a mail that states another amount
+ * than the order, or lists only some of its lines, is about a part of it; and an order with a newer mail went on.
  */
-export async function applyCancellation(db: Db, e: Extraction, mail: RefundMailRef, now: Date): Promise<'changed' | 'known' | 'missing'> {
+export async function applyCancellation(db: Db, e: Extraction, mail: RefundMailRef): Promise<'changed' | 'known' | 'missing'> {
   const day = amsterdamDay(new Date(mail.receivedAt));
   const number = orderNumber(e.order_id) ?? orderNumber(e.refund_of_order_id);
   const key = storeKeyForName(e.merchant);
-  let found: ReceiptRow[];
-  if (number) {
-    const all = (await mailReceiptsByOrder(db, number, number)).filter((r) => r.shops.includes(key) || similarShop(e.merchant, r.names));
-    if (!all.length) return 'missing';
-    found = all.filter((r) => r.refundedAt == null);
-  } else {
-    const waiting = and(liveReceipt, isNull(receipts.transactionId), sql`${receipts.id} not in (select receipt_id from liability_purchases where receipt_id is not null)`);
-    found = (await db.select().from(receipts).where(and(waiting, eq(receipts.totalCents, e.total_cents), gte(receipts.purchasedAt, addDays(day, -REFUND_WINDOW_DAYS)), lt(receipts.purchasedAt, addDays(day, 1)))))
+  const found = number
+    ? (await mailReceiptsByOrder(db, number, number)).filter((r) => r.shops.includes(key) || similarShop(e.merchant, r.names))
+    : (await db.select().from(receipts).where(and(refundable, eq(receipts.totalCents, e.total_cents), gte(receipts.purchasedAt, addDays(day, -REFUND_WINDOW_DAYS)), lt(receipts.purchasedAt, addDays(day, 1)))))
       .filter((r) => storeKeyForName(r.merchant) === key);
-    if (!found.length) return 'missing';
-  }
-  if (found.length !== 1) return 'known';
-  const [r] = found;
+  if (!found.length) return 'missing';
+  const meant = number ? found.filter((r) => r.refundedAt == null) : found;
+  if (meant.length !== 1) return 'known';
+  const [r] = meant;
   if (e.total_cents > 0 && Math.abs(e.total_cents - r.totalCents) > 1) return 'known';
   if (e.items.length) {
     const said = new Set(e.items.map((i) => i.name.trim().toLowerCase()));
     const lines = await db.select({ name: receiptItems.name }).from(receiptItems).where(eq(receiptItems.receiptId, r.id));
     if (lines.some((l) => !said.has(l.name.trim().toLowerCase()))) return 'known';
   }
-  return (await cancelOrder(db, r.id, day, mail.receivedAt, now)) ? 'changed' : 'known';
+  if (Math.max(Date.parse(mailArrival(r.rawJson)) || 0, await newestMailAt(db, r.id)) > Date.parse(mail.receivedAt)) return 'known';
+  if (!(await cancelWaitingOrder(db, r.id, day, mail.receivedAt))) return 'known';
+  log.info('mail.order cancelled', { receipt: r.id });
+  return 'changed';
 }
 
 type CommitmentRow = typeof commitments.$inferSelect;

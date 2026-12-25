@@ -1,9 +1,10 @@
 import type { Db } from '@/data/db';
 import { syncRuns } from '@/data/schema';
-import { findMessage, insertMessage, listMailAccounts, listSenders, markProcessed, storedMessageIds, updateMailAccount, upsertSender, type MailAccountRow, type MailSenderRow } from '@/data/repos/mail';
+import { findMessage, insertMessage, listMailAccounts, listSenders, markProcessed, pointAtReceipt, storedMessageIds, updateMailAccount, upsertSender, type MailAccountRow, type MailSenderRow } from '@/data/repos/mail';
 import { insertMailReceipt, orderNumber, waitsWithoutMethod } from '@/data/repos/receipts';
 import { getSetting, setSetting } from '@/data/repos/settings';
 import { raiseAlert } from '@/data/repos/alerts';
+import { afterOrderMail } from '@/data/repos/liabilityLedger';
 import { backfillSourceRefs, bumpTriageTries, CHECK_GUESS, CHECK_READ, findTasksOfSender, getTask, insertTask, isRemovedDouble, joinEdited, markTriaged, pendingTriage, releaseBookingRef, removeDouble, taskSourceRef, updateTask, type TaskRow } from '@/data/repos/tasks';
 import { cutAtWord, TITLE_MAX } from '@/integrations/llm/prompts/mailTask';
 import { ClassifierAuthError, classifierLimits, ClassifierRateLimited, usableClassifierKey } from '@/integrations/classifier';
@@ -233,7 +234,9 @@ async function applyRefunds(db: Db, mails: RefundMail[], complete: boolean, chan
       let cls = m.cls;
       try {
         for (const e of m.refunds) {
-          const r = e.kind === 'refund' ? await applyRefund(db, e, now, { classifierFetch: opts.triageFetch, mail: m.mail }) : await applyCancellation(db, e, m.mail, now);
+          // Only a cancellation comes without an amount, whatever the model calls it. It waits until the order's own mail was read: that may say it is paid later.
+          const cancelled = e.kind !== 'refund' || e.total_cents <= 0;
+          const r = !cancelled ? await applyRefund(db, e, now, { classifierFetch: opts.triageFetch, mail: m.mail }) : complete ? await applyCancellation(db, e, m.mail) : 'missing';
           if (r === 'missing') missing = true;
           if (r === 'changed') changed.refunds++;
         }
@@ -285,6 +288,7 @@ async function readPayments(db: Db, account: MailAccountRow, h: MailHeader, send
         const made = await storeOrderReceipt(db, e, { messageRef: ref, receivedAt: h.receivedAt }, now);
         if (!made) continue; // the owner deleted this receipt before: it stays gone
         receiptId = made.id;
+        await pointAtReceipt(db, msgId, receiptId); // before the debt is made: the order is no later than its first mail
         // A purchase paid with a pay-later provider lands on that provider's liability, also when Jev and the model disagree (recorded anyway).
         const method = recordedMethod(e, check);
         const bnpl = liabilitySources.forPaymentMethod(method);
@@ -293,7 +297,7 @@ async function readPayments(db: Db, account: MailAccountRow, h: MailHeader, send
           const asRecorded = { ...e, payment_method: method as Extraction['payment_method'] };
           if (opts.onBnpl) await opts.onBnpl(db, receiptId, asRecorded);
           else if (bnpl) await bnpl.onMailPurchase(db, receiptId, asRecorded, now);
-        }
+        } else await afterOrderMail(db, receiptId, now);
         changed.stored++;
       }
     }
