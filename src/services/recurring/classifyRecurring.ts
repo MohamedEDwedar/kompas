@@ -6,6 +6,7 @@ import { assignRoles, type Candidate, type KnownIncome } from '@/engine/recurrin
 import { engineFor } from '@/integrations/ai/route';
 import { NAME_WITHHELD } from '@/integrations/ai/classifyQuestions';
 import { descriptionSamples, withheldName } from '@/integrations/ai/samples';
+import { personNamedKeys } from '@/services/stores/identity';
 import { band, classifyBatched, partialAnswers, type Answer, type ChoiceAnswer } from '@/integrations/classifier';
 import { log } from '@/lib/log';
 import type { ContractGuess } from '@/engine/fixedContract';
@@ -32,7 +33,7 @@ type Choice = ChoiceAnswer<RecurringKind>;
 
 /**
  * The classifier's kind (and, for payments, the kind of contract) per candidate, in one fan-out request per batch. The state per
- * candidate: the payee name (NAME_WITHHELD for an `iban:` key without a legal form), its category key, cadence,
+ * candidate: the payee name (NAME_WITHHELD when it may be a person's), its category key, cadence,
  * median amount in euros, the latest dates and two PII-stripped descriptions. Empty without a key; on a failure the
  * answers gathered so far (a refused key is marked by classify, so later syncs skip the classifier).
  */
@@ -49,13 +50,14 @@ export async function classifyRecurring(db: Db, candidates: Candidate[], opts: {
   if (!ask.length) return out;
 
   const keys = [...new Set(ask.map((c) => c.merchantKey))];
-  const rows = await db.select({ merchantKey: transactions.merchantKey, descriptionRaw: transactions.descriptionRaw, displayName: transactions.displayName, amountCents: transactions.amountCents }).from(transactions).where(inArray(transactions.merchantKey, keys));
+  const rows = await db.select({ merchantKey: transactions.merchantKey, descriptionRaw: transactions.descriptionRaw, displayName: transactions.displayName, counterpartyName: transactions.counterpartyName, amountCents: transactions.amountCents }).from(transactions).where(inArray(transactions.merchantKey, keys));
   const catKey = new Map((await db.select({ id: categories.id, key: categories.key }).from(categories)).map((c) => [c.id, c.key]));
+  const people = await personNamedKeys(db, keys);
   const items = ask.map((c) => {
     const direction = c.kind === 'commitment' ? 'out' : 'in';
     const mine = rows.filter((r) => r.merchantKey === c.merchantKey && (direction === 'out' ? r.amountCents < 0 : r.amountCents > 0));
-    // A private person's name never leaves the phone: an `iban:` key's name only with a legal form.
-    const name = c.merchantKey.startsWith('iban:') && (!c.displayName || withheldName(c.merchantKey, c.displayName)) ? NAME_WITHHELD : c.displayName;
+    // A private person's name never leaves the phone.
+    const name = (c.merchantKey.startsWith('iban:') && !c.displayName) || withheldName(c.merchantKey, c.displayName, people) ? NAME_WITHHELD : c.displayName;
     return {
       c,
       direction,
@@ -66,7 +68,7 @@ export async function classifyRecurring(db: Db, candidates: Candidate[], opts: {
         cadence: c.cadence,
         amount: eur(c.medianAmountCents),
         dates: c.seen.slice(0, DATES_SHOWN),
-        descriptions: descriptionSamples(c.merchantKey, mine),
+        descriptions: descriptionSamples(c.merchantKey, mine, people),
       },
       questions: (path: string) => ({ [path]: kindQuestion(path, direction), ...(direction === 'out' && { [`${path}_contract`]: contractQuestion(path) }) }),
     };

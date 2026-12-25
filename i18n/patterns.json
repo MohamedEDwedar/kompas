@@ -2253,5 +2253,10 @@
     "source": "/^Consent until (\\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec))$/",
     "nl": "Toestemming tot $1",
     "ar": "الإذن حتى $1"
+  },
+  {
+    "source": "/^updated (\\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec))$/",
+    "nl": "bijgewerkt $1",
+    "ar": "حُدّث $1"
   }
 ]

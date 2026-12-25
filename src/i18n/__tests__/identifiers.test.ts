@@ -29,6 +29,7 @@ const IDENTIFIERS: Record<string, string[]> = {
   'kompas-api-0-8-last-sync-14-02': ['Kompas.Api 0.8'],
   'nl-1234-updated-14-02-eur-1-812-40': ['NL•• •••• 1234'],
   'nl-5678-updated-14-02-eur-960-00-goal-buffer': ['NL•• •••• 5678'],
+  'nl-3456-updated-1-sep-eur-4-200-00': ['NL•• •••• 3456'],
   'nl-5678-savings-goal-buffer': ['NL•• •••• 5678'],
   'no-reply-thuisbezorgd-nl-confirmation-88213-9-se': ['#88213'],
   'riverty-in3': ['in3'],

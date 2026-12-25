@@ -59,7 +59,7 @@ test('categorise on the model (no key): the samples carry no name either', async
   expect((await db.select().from(transactions))[0].promptVersion).toBe(PROMPT_VERSION);
 });
 
-// A `name:` key built from a SEPA transfer's "Naam:" line (stores' transferNamedKeys) may be a private person's, like an
+// A `name:` key built from a SEPA transfer's "Naam:" line (stores' personNamedKeys) may be a private person's, like an
 // `iban:` counterparty: categorise sends its name only with a legal form (maySendName), on Jev and on the model.
 async function transferDb() {
   const { db } = makeTestDb();

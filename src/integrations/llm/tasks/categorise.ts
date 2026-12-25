@@ -8,7 +8,7 @@ import { recordVariant } from '@/data/repos/stores';
 import { payLaterAnswer, rememberPayLaterProvider } from '@/data/repos/payLater';
 import { setCategory, setNeedsReview } from '@/data/repos/transactions';
 import { descriptionSamples } from '@/integrations/ai/samples';
-import { maySendName, transferNamedKeys } from '@/services/stores/identity';
+import { maySendName, personNamedKeys } from '@/services/stores/identity';
 import { log } from '@/lib/log';
 import { getClock } from '@/lib/clock';
 import { engineFor } from '@/integrations/ai/route';
@@ -52,21 +52,20 @@ const eur = (cents: number) => Math.round(cents) / 100;
 async function categoriseWithJev(db: Db, keys: string[], opts: { fetchImpl?: typeof fetch }): Promise<CategoriseResult> {
   if (!(await classifierReady(db))) return { rulesCreated: 0, needsReview: 0, skipped: 'not-configured' };
   const rows = await db
-    .select({ id: transactions.id, merchantKey: transactions.merchantKey, descriptionRaw: transactions.descriptionRaw, amountCents: transactions.amountCents, categoryId: transactions.categoryId, displayName: transactions.displayName, date: transactions.bookingDate })
+    .select({ id: transactions.id, merchantKey: transactions.merchantKey, descriptionRaw: transactions.descriptionRaw, amountCents: transactions.amountCents, categoryId: transactions.categoryId, displayName: transactions.displayName, counterpartyName: transactions.counterpartyName, date: transactions.bookingDate })
     .from(transactions)
     .where(inArray(transactions.merchantKey, keys));
-  const transferNamed = await transferNamedKeys(db, keys);
+  const people = await personNamedKeys(db, keys);
   const merchants = keys.map((k, i) => {
     const mine = rows.filter((r) => r.merchantKey === k);
     const out = mine.filter((r) => r.amountCents < 0).length;
     const direction: Direction = out >= mine.length - out ? 'out' : 'in';
     // The display name the normaliser gave the rows; a bare IBAN key has none to send.
     const name = mine.find((r) => r.displayName?.trim())?.displayName?.trim() ?? (k.startsWith('name:') ? k.slice(5) : null);
-    const samples = descriptionSamples(k, mine, transferNamed);
+    const samples = descriptionSamples(k, mine, people);
     const latest = [...mine].sort((a, b) => b.date.localeCompare(a.date) || b.id - a.id).slice(0, PAYMENTS_SHOWN);
-    // What the classifier may see as the payee: an `iban:` or transfer-named `name:` key's name only when it is clearly
-    // a business's (maySendName).
-    const payee = (k.startsWith('iban:') && !name) || (name && !maySendName(k, name, transferNamed)) ? NAME_WITHHELD : name;
+    // What the classifier may see as the payee: a name that may be a person's never (maySendName).
+    const payee = (k.startsWith('iban:') && !name) || (name && !maySendName(k, name, people)) ? NAME_WITHHELD : name;
     return { key: k, id: `m${i}`, name, payee, direction, mine, samples, payments: latest.map((r) => ({ date: r.date, amount: eur(r.amountCents) })) };
   });
   const named = merchants.filter((m) => m.name);
@@ -202,16 +201,16 @@ const SKIP: ModelError['code'][] = ['not-configured', 'network', 'auth', 'rate-l
 // Classifies merchant keys with the owner's LLM and caches each confident answer as an `llm` rule. Data
 // minimisation (§4.2): the model sees the key, ≤ 2 PII-stripped samples, the typical amount and a count —
 // and never an IBAN: a key built from a counterparty IBAN goes out under an opaque `ref:<n>` alias, and so does a
-// transfer-named `name:` key whose name may be a private person's (maySendName).
+// `name:` key whose name may be a private person's (maySendName).
 export async function categoriseWithModel(db: Db, keys: string[], opts: { fetchImpl?: typeof fetch } = {}): Promise<CategoriseResult> {
-  const rows = await db.select({ id: transactions.id, merchantKey: transactions.merchantKey, descriptionRaw: transactions.descriptionRaw, amountCents: transactions.amountCents, categoryId: transactions.categoryId, displayName: transactions.displayName }).from(transactions).where(inArray(transactions.merchantKey, keys));
-  const transferNamed = await transferNamedKeys(db, keys);
-  const hidden = (k: string) => k.startsWith('iban:') || !maySendName(k, k.slice(5), transferNamed);
+  const rows = await db.select({ id: transactions.id, merchantKey: transactions.merchantKey, descriptionRaw: transactions.descriptionRaw, amountCents: transactions.amountCents, categoryId: transactions.categoryId, displayName: transactions.displayName, counterpartyName: transactions.counterpartyName }).from(transactions).where(inArray(transactions.merchantKey, keys));
+  const people = await personNamedKeys(db, keys);
+  const hidden = (k: string) => k.startsWith('iban:') || !maySendName(k, k.slice(5), people);
   const alias = new Map(keys.map((k, i) => [hidden(k) ? `ref:${i + 1}` : k, k]));
   const outKey = new Map([...alias].map(([a, k]) => [k, a]));
   const merchants = keys.map((k) => {
     const mine = rows.filter((r) => r.merchantKey === k);
-    const samples = descriptionSamples(k, mine, transferNamed);
+    const samples = descriptionSamples(k, mine, people);
     return { merchant_key: outKey.get(k)!, samples, typical_amount_cents: median(mine.map((r) => Math.abs(r.amountCents))), count: mine.length };
   });
 

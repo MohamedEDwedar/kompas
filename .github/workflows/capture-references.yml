@@ -29,7 +29,7 @@ jobs:
         with:
           node-version: 22
           cache: npm
-      # Same install as the visual job: better-sqlite3 has win32 prebuilds, its build script fails there.
+      # Same install as the visual job: nothing here needs the binary that better-sqlite3 fetches or builds in its install script.
       - run: npm ci --ignore-scripts
       - run: npx playwright install chromium
       - name: Capture the prototype

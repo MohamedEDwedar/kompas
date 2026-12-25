@@ -39,7 +39,8 @@ const ALWAYS_ON: readonly SharedType[] = ['split', 'settle'];
 export async function sharedTypes(db: Db): Promise<Set<SharedType>> {
   return new Set([...((await getSetting<SharedType[]>(db, TYPES_KEY)) ?? []), ...ALWAYS_ON]);
 }
-export const backfillKey = (type: SharedType) => `share.backfill.${type}`;
+export const BACKFILL = 'share.backfill.';
+export const backfillKey = (type: SharedType) => `${BACKFILL}${type}`;
 /**
  * Stores the switch only. Switching ON with a household also leaves a backfill marker `{ afterId: 0 }`: the rows that exist already
  * are sent later, a chunk per sync, by `backfillStep` (backfill.ts), never on the tap. Switching OFF clears the marker.

@@ -112,6 +112,22 @@ describe('dividing payments over orders', () => {
     expect(left([lowered, later('2026-10-20', 5000, 2)], [...paid(3334, '2026-09-20'), ...paid(3333, '2026-10-20')])).toEqual({ 1: 0, 2: 5000 });
   });
 
+  test('a payment of the price an order had before its refund is for another order that still owes that', () => {
+    const lowered = (id: number) => ({ ...later('2026-11-01', 10000, id), amountCents: 5000, orderedCents: 10000, loweredOn: '2026-11-05' });
+    for (const [a, b] of [[1, 2], [2, 1]]) for (const amounts of [[10000, 5000], [5000, 10000]]) {
+      expect({ a, amounts, left: left([lowered(a), later('2026-11-01', 10000, b)], amounts.flatMap((x) => paid(x, '2026-12-01'))) }).toEqual({ a, amounts, left: { 1: 0, 2: 0 } });
+    }
+    // No other order of that price: it is this one's, as before.
+    expect(left([lowered(1), later('2026-10-20', 7000, 2)], paid(10000, '2026-12-01'))).toEqual({ 1: 0, 2: 7000 });
+  });
+  test('an instalment that a lowered order still owes is its own', () => {
+    const lowered = { ...inThree('2026-10-01', 9000, 1), amountCents: 6000, orderedCents: 9000, loweredOn: '2026-10-10' };
+    const other = inThree('2026-11-01', 9000, 2);
+    const own = [...paid(3000, '2026-10-01'), ...paid(3000, '2026-10-31')];
+    expect(left([lowered, other], own)).toEqual({ 1: 0, 2: 9000 });
+    expect(left([lowered, other], [...own, ...paid(3000, '2026-11-30')])).toEqual({ 1: 0, 2: 6000 });
+  });
+
   test('a payment pays no order placed after it, but for three days', () => {
     expect(left([later('2026-11-01', 10000, 1)], paid(6000, '2026-10-28'))).toEqual({ 1: 10000 });
     expect(left([later('2026-11-01', 10000, 1)], paid(6000, '2026-10-29'))).toEqual({ 1: 4000 });

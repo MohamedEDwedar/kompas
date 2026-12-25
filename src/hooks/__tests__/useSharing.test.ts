@@ -1,10 +1,12 @@
 import { renderHook, waitFor, act } from '@testing-library/react-native';
 import { makeTestDb } from '@/data/__tests__/testDb';
 import type { Db } from '@/data/db';
-import { shareMembers, shareOutbox } from '@/data/schema';
+import { addItem, createList } from '@/data/repos/shopping';
+import { shareMembers, shareOutbox, wishlist } from '@/data/schema';
 import { useSession } from '@/state/session';
 import { withQueryClient } from '@/test-utils/query';
-import { createHouseholdRow, addMember } from '@/sharing/repo';
+import { backfillStep } from '@/sharing/backfill';
+import { createHouseholdRow, addMember, setSharedType } from '@/sharing/repo';
 import { fileWhen, loadSharing, pendingByKind, seenWhen, useSharing } from '../useSharing';
 
 let mockDb: Db;
@@ -49,6 +51,37 @@ test('changes waiting count items, not their fields; lists and their items are o
   await outbox({ type: 'member', shareId: 'sara' }, 'name', 5);
   expect((await loadSharing(mockDb)).waiting).toBe(4);
   expect(await pendingByKind(mockDb)).toEqual({ wish: 1, list: 2 });
+});
+
+test('C8: a shared cost and a settle-up that wait are counted too, each by its own name', async () => {
+  await household();
+  await outbox({ type: 'split', shareId: 's1' }, 'until', 1);
+  await outbox({ type: 'split', shareId: 's2' }, '_created', 2);
+  await outbox({ type: 'split', shareId: 's2' }, 'amountCents', 3);
+  await outbox({ type: 'settle', shareId: 'p1' }, '_created', 4);
+  expect(await pendingByKind(mockDb)).toEqual({ split: 2, settle: 1 });
+});
+
+test('C8: a switch that was just turned on counts what it will send, once, in both places', async () => {
+  await household();
+  const wish = (label: string, priv = 0) => mockDb.insert(wishlist).values({ label, amountCents: 100, createdAt: 'x', decideAfter: 'x', status: 'parked', private: priv });
+  await wish('Bike'); await wish('Tent'); await wish('Gift', 1);
+  const list = await createList(mockDb, { name: 'Week', rhythm: 'week', startsOn: '2026-10-05', endsOn: '2026-10-11', stores: [] }, NOW);
+  await addItem(mockDb, { listId: list, text: 'milk', productId: null, origin: 'typed' }, NOW);
+  expect(await pendingByKind(mockDb)).toEqual({});
+  await setSharedType(mockDb, 'wish', true);
+  await setSharedType(mockDb, 'list', true);
+  await setSharedType(mockDb, 'goal', true); // nothing to send
+  expect(await pendingByKind(mockDb)).toEqual({ wish: 2, list: 2 });
+  expect((await loadSharing(mockDb)).waiting).toBe(4);
+  await addItem(mockDb, { listId: list, text: 'bread', productId: null, origin: 'typed' }, NOW); // recorded by itself, with its list
+  expect(await pendingByKind(mockDb)).toEqual({ wish: 2, list: 3 });
+  await backfillStep(mockDb, NOW, 1); // half way: one is in the outbox, the others are still to come
+  expect((await loadSharing(mockDb)).waiting).toBe(5);
+  await backfillStep(mockDb, NOW, 100);
+  expect(await pendingByKind(mockDb)).toEqual({ wish: 2, list: 3 });
+  await mockDb.delete(shareOutbox); // sent
+  expect((await loadSharing(mockDb)).waiting).toBe(0);
 });
 
 test('the switches persist across a refetch and a write refreshes the screen', async () => {

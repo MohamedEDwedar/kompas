@@ -1,7 +1,7 @@
 import type { Db } from '@/data/db';
 import { syncRuns } from '@/data/schema';
 import { findMessage, insertMessage, listMailAccounts, listSenders, markProcessed, pointAtReceipt, storedMessageIds, updateMailAccount, upsertSender, type MailAccountRow, type MailSenderRow } from '@/data/repos/mail';
-import { insertMailReceipt, orderNumber, waitsWithoutMethod } from '@/data/repos/receipts';
+import { insertMailReceipt, orderNumber, uncancelOrder, waitsWithoutMethod } from '@/data/repos/receipts';
 import { getSetting, setSetting } from '@/data/repos/settings';
 import { raiseAlert } from '@/data/repos/alerts';
 import { afterOrderMail } from '@/data/repos/liabilityLedger';
@@ -294,6 +294,7 @@ async function readPayments(db: Db, account: MailAccountRow, h: MailHeader, send
         const bnpl = liabilitySources.forPaymentMethod(method);
         // Mail is read newest first: a later mail that did not say how the order was paid may have made its receipt.
         if (made.created || (bnpl && (await waitsWithoutMethod(db, receiptId)))) {
+          if (!made.created) await uncancelOrder(db, receiptId); // a cancellation takes no debt away, also when the debt is learned after it
           const asRecorded = { ...e, payment_method: method as Extraction['payment_method'] };
           if (opts.onBnpl) await opts.onBnpl(db, receiptId, asRecorded);
           else if (bnpl) await bnpl.onMailPurchase(db, receiptId, asRecorded, now);

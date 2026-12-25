@@ -15,7 +15,7 @@ import { useTheme } from '@/lib/theme';
 import { color as palette } from '@theme';
 import { useSession } from '@/state/session';
 import { useOverlay } from '@/state/overlay';
-import { useBank, type BankAccountRow } from '@/hooks/settings/bankDetail';
+import { useBank, useImportedAccounts } from '@/hooks/settings/bankDetail';
 import { useBankActions } from '@/hooks/useBankConnect';
 import { useReconnect } from '@/hooks/useReconnect';
 import { log } from '@/lib/log';
@@ -37,21 +37,21 @@ function BareSwitch({ value, onChange, label }: { value: boolean; onChange: () =
   );
 }
 
-function AccountRow({ account, checked, onToggle }: { account: BankAccountRow; checked: boolean; onToggle: () => void }) {
+function AccountRow({ name, kindLabel, line, checked, onToggle }: { name: string; kindLabel?: string; line: string; checked: boolean; onToggle: () => void }) {
   const { color, size } = useTheme();
   const lang = useSession((s) => s.lang);
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: size['row-2'], paddingVertical: 8, width: '100%' }}>
       <View style={{ flex: 1, minWidth: 0 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-          <Txt weight="500" numberOfLines={1} textStyle={{ flexShrink: 1 }}>{account.name}</Txt>
-          <Chip sm label={account.kindLabel} />
+          <Txt weight="500" numberOfLines={1} textStyle={{ flexShrink: 1 }}>{name}</Txt>
+          {kindLabel && <Chip sm label={kindLabel} />}
         </View>
         {/* prototype/parts/1-head.html:222 `.row .main .l2{flex-wrap:wrap}` — l2 wraps, it doesn't
             ellipsize (only l1's `.name` does, line 221); the current account's own l2 needs it
             (design/reference/en/settings-bank.png wraps "€ 1.812,40" onto a second line). */}
         <LtrText style="meta" color={color['ink-2']} textStyle={{ marginTop: 2 }}>
-          {accountLine(account.ibanMasked, account.updated, account.balanceCents, account.goal, lang)}
+          {line}
         </LtrText>
       </View>
       <Txt style="meta" color={color['ink-2']}>{t('count', lang)}</Txt>
@@ -60,8 +60,49 @@ function AccountRow({ account, checked, onToggle }: { account: BankAccountRow; c
   );
 }
 
-// prototype/parts/4-insights-settings.html:154-172, Screen/SettingsBank.
+/** One bank connection, or (`imported`) the accounts without one. */
 export function Bank({ id }: { id: string }) {
+  return id === 'imported' ? <Imported /> : <Connection id={id} />;
+}
+
+/** Switches an account in or out of the budget; says so when that could not be saved. */
+function useSetInBudget() {
+  const lang = useSession((s) => s.lang);
+  const showToast = useOverlay((s) => s.showToast);
+  const { setInBudget } = useBankActions();
+  return (id: number, inBudget: boolean) => { setInBudget(id, inBudget).catch((e: unknown) => { log.error('bank action failed', String(e)); showToast(t('couldn-t-save-try-again', lang)); }); };
+}
+
+// Screen/SettingsBankImported (C7 C-25): nothing to renew or to disconnect.
+function Imported() {
+  const router = useRouter();
+  const lang = useSession((s) => s.lang);
+  const demo = useSession((s) => s.demo);
+  const { color, space } = useTheme();
+  const accounts = useImportedAccounts();
+  const setInBudget = useSetInBudget();
+  const [flipped, setFlipped] = useState(false); // the demo's one switch, which stores nothing
+  if (!accounts) return null;
+  return (
+    <View testID="screen-settings-bank-imported" style={{ flex: 1, backgroundColor: color.paper }}>
+      <ScreenHeader back={{ label: t('banks', lang), onPress: () => goBack(router, '/settings/sources/banks') }} />
+      <ScrollView contentContainerStyle={{ paddingHorizontal: space.screen, paddingBottom: 24 }}>
+        <Txt style="title" textStyle={{ marginTop: 4 }}>{t('imported-statements', lang)}</Txt>
+        <Txt style="meta" color={color['ink-2']} textStyle={{ marginTop: 8 }}>{t('these-accounts-have-no-bank-connection-a-new-sta', lang)}</Txt>
+        <SectionHeader title={t('accounts', lang)} />
+        <List card>
+          {accounts.map(({ id, inBudget, ...a }) => (
+            <AccountRow key={id} {...a} checked={demo ? inBudget !== flipped : inBudget} onToggle={() => (demo ? setFlipped((v) => !v) : setInBudget(id, !inBudget))} />
+          ))}
+        </List>
+        <Txt style="meta" color={color['ink-2']} textStyle={{ marginTop: 12 }}>{t('switch-count-off-for-money-that-is-not-for-daily', lang)}</Txt>
+      </ScrollView>
+    </View>
+  );
+}
+
+// prototype/parts/4-insights-settings.html:154-172, Screen/SettingsBank.
+function Connection({ id }: { id: string }) {
   const router = useRouter();
   const lang = useSession((s) => s.lang);
   const { color, space } = useTheme();
@@ -72,6 +113,7 @@ export function Bank({ id }: { id: string }) {
   // Phase 5: a stored connection (numeric id outside demo) acts for real; the demo's two banks stay local.
   const demo = useSession((s) => s.demo);
   const actions = useBankActions();
+  const setInBudget = useSetInBudget();
   const reconnect = useReconnect();
   const real = !demo && bank?.connectionId != null;
   const fail = (e: unknown) => { log.error('bank action failed', String(e)); showToast(t('couldn-t-save-try-again', lang)); };
@@ -101,9 +143,11 @@ export function Bank({ id }: { id: string }) {
           {bank.accounts.map((account, i) => (
             <AccountRow
               key={i}
-              account={account}
+              name={account.name}
+              kindLabel={account.kindLabel}
+              line={accountLine(account.ibanMasked, account.updated, account.balanceCents, account.goal, lang)}
               checked={real ? account.inBudget : checked[i] ?? account.inBudget}
-              onToggle={real ? () => { actions.setInBudget(account.id!, !account.inBudget).catch(fail); } : () => setChecked((c) => c.map((v, j) => (j === i ? !v : v)))}
+              onToggle={real ? () => setInBudget(account.id!, !account.inBudget) : () => setChecked((c) => c.map((v, j) => (j === i ? !v : v)))}
             />
           ))}
         </List>

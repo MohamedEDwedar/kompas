@@ -5,7 +5,7 @@ import { Button } from '../Button';
 import { List } from '../List';
 import { ListRow } from '../ListRow';
 import { useSheetSticky } from '../Sheet';
-import { KIND_ROWS } from '../shareKinds';
+import { SEND_ROWS } from '../shareKinds';
 import { getDb } from '@/data/db';
 import { categoryColor, useTheme } from '@/lib/theme';
 import { useSession } from '@/state/session';
@@ -36,7 +36,7 @@ export function ShareSend({ leaving }: { leaving?: string } = {}) {
   const who = others.length === 1 ? others[0].name : tr('the others', lang);
   const rows = demo
     ? DEMO_ROWS.map((r) => ({ ...r, sub: tr(r.sub, lang) }))
-    : KIND_ROWS.filter((r) => pending?.[r.kind]).map((r) => ({ kind: r.kind, sub: changesCount(pending![r.kind]!, lang) }));
+    : SEND_ROWS.filter((r) => pending?.[r.kind]).map((r) => ({ kind: r.kind, sub: changesCount(pending![r.kind]!, lang) }));
   const total = Object.values(pending ?? {}).reduce((a, n) => a + (n ?? 0), 0);
 
   async function onSend() {
@@ -64,7 +64,7 @@ export function ShareSend({ leaving }: { leaving?: string } = {}) {
       <View style={{ marginTop: 8 }}>
         <List>
           {rows.map((r) => {
-            const k = KIND_ROWS.find((x) => x.kind === r.kind)!;
+            const k = SEND_ROWS.find((x) => x.kind === r.kind)!;
             return <ListRow key={r.kind} two title={tr(k.label, lang)} sub={r.sub} tile={{ icon: k.icon, color: categoryColor(k.hue) }} />;
           })}
         </List>
