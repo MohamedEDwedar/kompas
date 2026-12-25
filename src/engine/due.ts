@@ -10,6 +10,9 @@ export interface DueItem extends AgendaPayment { certain: boolean; leftAfterCent
 /** The ordinary amount per day of a period: what it has for variable spending, spent or not, over its days. */
 export const ordinaryPerDayCents = (q: { safeCents: number; variableSpentCents: number }, days: number): number => Math.round(Math.max(0, q.safeCents + q.variableSpentCents) / days);
 
+/** An income booked this many days before its day is that day's: before Christmas a salary comes about a week early. An income of the month before is further away. */
+export const EARLY_DAYS = 10;
+
 /** What only this period's income holds, and a later one does not: its yearly incomes and every four-weekly payment after the first. */
 export function onlyThisPeriodCents(incomes: readonly IncomeRow[], period: { start: string; end: string }): number {
   return incomes.reduce((sum, i) => {

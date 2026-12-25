@@ -16,13 +16,14 @@ const localDate = (iso: string) => {
 };
 const diffDays = (a: Date, b: Date) => Math.round((a.getTime() - b.getTime()) / DAY);
 
+const SNAP_DAYS = 3;
 // §11.1: a salary credited up to three days before the nominal payday (a weekend or holiday) starts the
 // cycle on the day it actually arrived.
 function snap(nominal: Date, salaryDates: string[] | undefined): Date {
   if (!salaryDates?.length) return nominal;
   const hit = salaryDates.map(localDate).find((s) => {
     const d = diffDays(nominal, s);
-    return d >= 0 && d <= 3;
+    return d >= 0 && d <= SNAP_DAYS;
   });
   return hit ?? nominal;
 }
@@ -53,6 +54,9 @@ export function cycleForDay(payday: number | null, day: string, salaryDates?: st
   const k = paydayIn(1) <= today ? 1 : paydayIn(0) <= today ? 0 : -1;
   return build(paydayIn(k), paydayIn(k + 1), today, 'payday');
 }
+
+/** The same period on the payday itself, whatever day its salary came: which period a day of the month belongs to does not depend on that (C8, R-2). */
+export const onPayday = (payday: number | null, cycle: Pick<Cycle, 'start'>): Cycle => cycleForDay(payday, addDays(cycle.start, SNAP_DAYS));
 
 // Transactions' Period chip: the days each choice covers (inclusive ISO); 'all' has none.
 export type TxPeriod = 'this' | 'last' | 'months3' | 'year' | 'all' | `month:${string}`;
