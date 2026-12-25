@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'expo-router';
 import { ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -23,15 +23,16 @@ import { t, tr } from '@/i18n';
 
 const GUIDE = 240;
 
+interface Props { /** Whether the camera is on the screen: it takes the whole of it, without the tab bar. A stable function. */ onCamera?: (on: boolean) => void }
 /** The join page: the scanner, or the question about an invite that was opened (the phone's own camera read the code, a file). */
-export function SharingJoin() {
+export function SharingJoin({ onCamera }: Props) {
   const invite = usePairing((s) => s.invite);
   const demo = useSession((s) => s.demo);
   const state = useSession((s) => s.state);
   // Once it asks it stays the question: a Join on its way must not turn into a camera.
   const [asked, setAsked] = useState(false);
   if (invite && !asked) setAsked(true);
-  return (demo ? state === 'ask' || state === 'member' : asked || !!invite) ? <Ask member={demo ? state === 'member' : undefined} /> : <Scanner />;
+  return (demo ? state === 'ask' || state === 'member' : asked || !!invite) ? <Ask member={demo ? state === 'member' : undefined} /> : <Scanner onCamera={onCamera} />;
 }
 
 // prototype/parts/areas/settings-screens.html Screen/SharingJoin-Ask and -AskMember.
@@ -76,7 +77,11 @@ function Ask({ member }: { member?: boolean }) {
 // prototype/parts/4d-shopping-sharing-screens.html Screen/SharingJoin (`no-tabs`): the camera reads the other phone's QR and
 // hands it to the pairing; the invite file is the alternative, and that asks first. The prototype's "Simulate a scan" chip is part of the clickable
 // prototype only and is not here. Without a camera (web, demo) the screen is the solid chrome, as the receipt scanner is.
-function Scanner() {
+function Scanner({ onCamera }: Props) {
+  useEffect(() => {
+    onCamera?.(true);
+    return () => onCamera?.(false);
+  }, [onCamera]);
   const router = useRouter();
   const lang = useSession((s) => s.lang);
   const demo = useSession((s) => s.demo);

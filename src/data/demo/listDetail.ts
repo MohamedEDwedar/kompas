@@ -94,4 +94,4 @@ export const DEMO_STORE_CHOICES = [
 export const demoItem = (id?: number): ItemView => demoListDetail(null).items.find((i) => i.id === id) ?? demoListDetail(null).items[0];
 
 /** The due-again rows of a frame: the empty and the open ones. */
-export const demoSuggestions = (state: string | null): Due[] => (state === 'empty' || state === 'shared' || state === null ? DEMO_DUE : []);
+export const demoSuggestions = (state: string | null): Due[] => (state === 'empty' || state === 'household' || state === 'shared' || state === null ? DEMO_DUE : []);

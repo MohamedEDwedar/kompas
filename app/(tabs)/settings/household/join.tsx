@@ -1,15 +1,11 @@
-import { useEffect } from 'react';
+import { useCallback } from 'react';
 import { useNavigation } from 'expo-router';
 import { SharingJoin } from '@/screens/settings/SharingJoin';
 
-// Screen/SharingJoin is `no-tabs` in the prototype: hide the tab bar for this screen only (same as the store login,
-// settings/sources/shops/login/[source].tsx — `settings` is one Stack whose parent is the Tabs navigator).
+// Screen/SharingJoin is `no-tabs` in the prototype: hide the tab bar while the camera is on (same as the store login,
+// settings/sources/shops/login/[source].tsx — `settings` is one Stack whose parent is the Tabs navigator). The question about an opened invite has it.
 export default function Screen() {
   const navigation = useNavigation();
-  useEffect(() => {
-    const tabs = navigation.getParent();
-    tabs?.setOptions({ tabBarStyle: { display: 'none' } });
-    return () => { tabs?.setOptions({ tabBarStyle: undefined }); };
-  }, [navigation]);
-  return <SharingJoin />;
+  const onCamera = useCallback((on: boolean) => { navigation.getParent()?.setOptions({ tabBarStyle: on ? { display: 'none' } : undefined }); }, [navigation]);
+  return <SharingJoin onCamera={onCamera} />;
 }
