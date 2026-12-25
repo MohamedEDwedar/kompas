@@ -10,11 +10,11 @@ jest.mock('expo-network', () => ({ getNetworkStateAsync: jest.fn(), NetworkState
 
 const RAW = fs.readFileSync(path.join(__dirname, '..', '..', '..', '..', '..', '..', 'tests', 'fixtures', 'prices', 'checkjebon', 'supermarkets.slice.json'), 'utf8');
 const NOW = new Date('2026-10-04T20:00:00Z');
-const SHOPS = ['ah', 'dirk', 'jumbo', 'lidl', 'plus']; // the shops of the slice, whichever of them count in the app
+const SHOPS = ['ah', 'dirk', 'jumbo', 'plus']; // the shops of the slice, whichever of them count in the app
 /** The slice `times` over, in the form it is stored in. */
 const stored = async (times: number) => {
   const raw = JSON.stringify((JSON.parse(RAW) as { d: unknown[] }[]).map((c) => ({ ...c, d: Array.from({ length: times }, () => c.d).flat() })));
-  return JSON.stringify({ v: 2, etag: null, shops: SHOPS, chains: (await parse.compactOf(raw, SHOPS)).map((c) => ({ ...c, changedAt: '2026-10-04T05:00:00.000Z' })) });
+  return JSON.stringify({ v: 2, etag: null, shops: SHOPS, dated: false, chains: (await parse.compactOf(raw, SHOPS)).map((c) => ({ ...c, changedAt: '2026-10-04T05:00:00.000Z' })) });
 };
 function fakes(o: { file: string; fetchedAt: string }) {
   const stored = { text: o.file, fetchedAt: o.fetchedAt };
