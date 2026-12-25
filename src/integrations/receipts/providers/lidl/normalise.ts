@@ -12,7 +12,7 @@ const LEAF = /<span([^>]*)>([^<]*)<\/span>/g;
 const ATTR = /([\w-]+)="([^"]*)"/g;
 const ENT: Record<string, string> = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ', euro: '€', pound: '£' };
 const decode = (s: string) => s.replace(/&(#x[\da-f]+|#\d+|[a-z]+);/gi, (m, e: string) => (e[0] === '#' ? String.fromCodePoint(e[1].toLowerCase() === 'x' ? parseInt(e.slice(2), 16) : Number(e.slice(1))) : ENT[e.toLowerCase()] ?? m));
-const AMOUNT = /-?\d+[.,]\d{2}/g;
+const AMOUNT = /-?\d{1,3}(?:\.\d{3})+,\d{2}|-?\d+[.,]\d{2}/g; // "1.299,00" whole, not its last "9,00"
 const WEIGHED = /([\d.,]+)\s*kg\s*x\s*([\d.,]+)/i;
 const lastAmount = (t: string) => t.match(AMOUNT)?.pop();
 
@@ -51,7 +51,7 @@ export function normaliseLidl(raw: LidlTicket): NormalisedReceipt & { externalId
     } else if (a['data-art-description'] && !discount) {
       artId = a['data-art-id'] ?? '';
       const qty = a['data-art-quantity'] ? Number(a['data-art-quantity'].replace(',', '.')) : 1;
-      const unit = parseEuro(a['data-unit-price'] ?? '0');
+      const unit = parseEuro(a['data-unit-price'] || '0');
       const line = printed ? parseEuro(printed) : Math.round(qty * unit);
       items.push({ name: articleName(decode(a['data-art-description']).trim(), a['data-art-id']), qty, unit: null, unit_price_cents: a['data-art-quantity'] ? unit : null, line_total_cents: line, discount_cents: 0 });
     } else if (printed && printed.startsWith('-') && !discount && /emballage|retour|statiegeld/i.test(text)) {

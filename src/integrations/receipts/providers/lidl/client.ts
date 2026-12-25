@@ -1,4 +1,5 @@
 import { codeForm, postForm, refreshForm } from '@/integrations/oauth/tokenForm';
+import { parseAmount } from '@/lib/parseAmount';
 import { StoreAuthError, StoreHttpError, asLoginError, type Tokens } from '../../storeAuth';
 
 // Lidl Plus app API — only token refresh, the receipt list and a receipt's detail. Mirrors
@@ -16,15 +17,8 @@ export function lidlConfig(o: { appVersion?: string | null } = {}): LidlConfig {
   };
 }
 
-/** Cents from the API's numbers and the receipt's printed amounts ("12,34", "12.34", "1.234,50", 14.93). */
-export function parseEuro(v: string | number): number {
-  if (typeof v === 'number') return Math.round(v * 100);
-  let s = v.replace(/[€\s]|EUR/g, '');
-  const comma = s.lastIndexOf(','), dot = s.lastIndexOf('.');
-  if (comma > dot) s = s.replace(/\./g, '').replace(',', '.');
-  else s = s.replace(/,/g, '');
-  return Math.round(Number(s) * 100);
-}
+/** Cents from the API's numbers and the receipt's printed amounts ("12,34", "12.34", "1.234,50", "1.299", 14.93), read in the Dutch notation; NaN when the text is no amount. */
+export const parseEuro = (v: string | number): number => (typeof v === 'number' ? Math.round(v * 100) : parseAmount(v, 'nl') ?? NaN);
 
 async function tokenCall(cfg: LidlConfig, form: Record<string, string>, f: typeof fetch): Promise<Tokens> {
   const r = await postForm(`${cfg.authBase}/connect/token`, form, { Authorization: `Basic ${btoa(`${cfg.clientId}:secret`)}` }, f);

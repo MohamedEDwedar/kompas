@@ -1,20 +1,27 @@
+import { parseAmount } from '@/lib/parseAmount';
 import type { Offer, Quote } from './priceTypes';
 
-const cents = (s: string) => Math.round(parseFloat(s.replace(',', '.')) * 100);
+// Shops write "1.99", "1,99", "1.299,00" and "1,299.00". One mark with exactly three digits after it groups thousands, whichever mark it
+// is: a shop price has no three decimals. "0.999" shows otherwise, so that is in doubt, and a wrong amount makes a wrong cheapest shop.
+const AMOUNT = String.raw`(\d+(?:[.,]\d+)*)`;
+const cents = (s: string): number | null => (/^0[.,]\d{3}$/.test(s) ? null : parseAmount(s, s.includes('.') && !s.includes(',') ? 'nl' : 'en'));
+// the group size is a whole number on its own: "5,99 voor €4,99" (a was-price) is not "99 for €4,99"
+const X_FOR_Y = new RegExp(String.raw`(?:^|[^\d.,])(\d{1,2})\s*voor\s*€?\s*${AMOUNT}`);
+const FIXED = new RegExp(String.raw`^(?:nu|voor)\s*€?\s*${AMOUNT}`);
 
-// Dutch store offer text -> a structured Offer; anything unrecognised stays 'unknown' (shown, never counted).
+// Dutch store offer text -> a structured Offer; anything unrecognised, or with an amount in doubt, stays 'unknown' (shown, never counted).
 export function parseOffer(text: string, validFrom: string | null, validUntil: string | null): Offer {
   const t = text.trim().toLowerCase();
   const base = { validFrom, validUntil, text };
+  const unknown: Offer = { kind: 'unknown', ...base };
   let m: RegExpMatchArray | null;
   if ((m = t.match(/(\d+(?:[.,]\d+)?)\s*%\s*korting/))) return { kind: 'percent', percent: parseFloat(m[1].replace(',', '.')), ...base };
   if ((m = t.match(/^-\s*(\d+(?:[.,]\d+)?)\s*%$/))) return { kind: 'percent', percent: parseFloat(m[1].replace(',', '.')), ...base };
-  // the group size is a whole number on its own: "5,99 voor €4,99" (a was-price) is not "99 for €4,99"
-  if ((m = t.match(/(?:^|[^\d.,])(\d{1,2})\s*voor\s*€?\s*(\d+(?:[.,]\d+)?)/))) return { kind: 'x_for_y', x: +m[1], yCents: cents(m[2]), ...base };
+  if ((m = t.match(X_FOR_Y))) { const yCents = cents(m[2]); return yCents == null ? unknown : { kind: 'x_for_y', x: +m[1], yCents, ...base }; }
   if (/2e\s+halve\s+prijs/.test(t)) return { kind: 'nth_half', ...base };
   if ((m = t.match(/(\d+)\s*\+\s*(\d+)\s*gratis/))) return { kind: 'n_plus_m', n: +m[1], m: +m[2], ...base };
-  if ((m = t.match(/^(?:nu|voor)\s*€?\s*(\d+(?:[.,]\d+)?)/))) return { kind: 'fixed_price', priceCents: cents(m[1]), ...base };
-  return { kind: 'unknown', ...base };
+  if ((m = t.match(FIXED))) { const priceCents = cents(m[1]); return priceCents == null ? unknown : { kind: 'fixed_price', priceCents, ...base }; }
+  return unknown;
 }
 
 interface PricedItem { cents: number; offerApplied: boolean; offerIgnored?: 'expired' | 'qty' | 'unknown' }
