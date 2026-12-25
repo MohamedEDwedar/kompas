@@ -31,7 +31,7 @@ function view(o: Partial<Omit<AffordReady, 'money' | 'ready'>> & Money = {}): Af
   const now = target.start <= today ? target : THIS, ahead = rest.ahead ?? AHEAD.filter((p) => p.start > now.start);
   return {
     ready: true, today, day: today, target, later: [NEXT, OCT, NOV], ahead, periods: [now, ...ahead], beyondDue: [], incomePendingCents: 0, payday: 24, buffer: null, balanceAsOf: '2026-09-12', unknown: [],
-    money: balance == null ? null : moneyAhead({ payments, today, incomes, balanceNowCents: balance, perDayCents: Math.round(Math.max(0, now.leftCents) / now.days), periodEnd: now.end, nextPerDayCents: 3071, openCents }),
+    money: balance == null ? null : moneyAhead({ payments, today, incomes, balanceNowCents: balance, perDayCents: Math.round(Math.max(0, now.leftCents) / Math.max(1, now.days)), periodEnd: now.end, nextPerDayCents: 3071, openCents }),
     ...rest,
   };
 }
@@ -268,7 +268,8 @@ describe('the periods in between go at their own pace (C-17)', () => {
     // 429,30 - 120 - 189,30 = 120; + 1.000 - 454 - 746 = -80 on 23 October. 24,87 a day: 666 - 26 x 24,87 = 19,38, and on the 21st -5,49.
     expect(ask(12000, o)).toMatchObject({ answer: 'yes', short: null, laterShort: { day: '2026-10-21', cents: 549, mostCents: 8000, mostDay: '2026-10-23', beyondDueCents: 0 } });
     expect(ask(12000, { ...o, balance: null }).laterShort).toBeNull();
-    expect(ask(24900, o)).toMatchObject({ answer: 'notYet', reason: 'tight', laterShort: null }); // only beside a yes
+    // Only beside a yes. In October it is -80 with the thing as well, and every period after it brings 1.000 for 1.055: no day to name.
+    expect(ask(24900, o)).toMatchObject({ answer: 'no', reason: 'tight', fitsOn: null, laterShort: null });
   });
   test('income that is not in yet is not what the line is about', () => {
     const o = { today: '2026-09-24', day: '2026-09-24', target: P('2026-09-24', '2026-10-23', 30, 100000, 3333), later: [OCT, NOV, REST[0]], payments: [], balance: 200000 };
