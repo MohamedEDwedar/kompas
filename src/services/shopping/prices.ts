@@ -5,20 +5,24 @@ import { products } from '@/data/schema';
 import { crossCheck, type CheckState } from '@/engine/crossCheck';
 import { priceFor } from '@/engine/offers';
 import { plans, type Plan, type PlanItem, type PlanKind } from '@/engine/plans';
+import type { ShopTotal } from '@/engine/basketTotals';
 import type { Quote } from '@/engine/priceTypes';
 import { priceStoreOf } from '@/integrations/prices';
 import config from '../../../config/prices.json';
-import type { Judged, Wanted } from './equivalence';
+import { readVerdicts, type Judged, type Wanted } from './equivalence';
 import { listPriceStores, toQuote } from './priceCheck';
+import { amsterdamDay } from '@/lib/dateMath';
 import { itemNorm } from '@/normalise/item';
 
 // What a list's prices are, as numbers: per item, per store, the counted quote (the app's before the file's, two sources
 // within a cent = confirmed; the owner's receipt only where the store has neither), its cost for the quantity on the shopping day (offers that ended are ignored), the products
 // that were found but are not counted (alternatives), and the three plans over the counted prices. Pure: the quotes and
 // their verdicts come in, so the screen, the sheets and the tests share one reading.
-export interface StoreLine { store: string; cents: number; chosen: Quote; state: CheckState; offerApplied: boolean; quotes: Quote[] }
+export interface StoreLine { store: string; cents: number; chosen: Quote; state: CheckState; offerApplied: boolean; quotes: Quote[]; estimated?: true }
 export interface ItemPrice { itemId: number; lines: StoreLine[]; best: StoreLine | null; alternatives: Quote[] }
-export interface PriceModel { items: Map<number, ItemPrice>; plans: Record<PlanKind, Plan>; usual: string | null; pricedAt: string | null }
+export interface PriceModel { items: Map<number, ItemPrice>; plans: Record<PlanKind, Plan>; usual: string | null; pricedAt: string | null; totals: ShopTotal[]; splitSavingCents: number | null }
+
+export const SHOW_WHOLE_LIST: boolean = false;
 
 /**
  * Which of one store's counted quotes is its price for the item, per source. A size wanted: the closest of the same unit,
@@ -49,7 +53,7 @@ export function pickPerSource(quotes: Quote[], wanted?: Pick<Wanted, 'unit' | 's
   return [...bySource.values()].map(pick);
 }
 
-export function buildPriceModel(items: { id: number; qty: number; unit?: Quote['unit'] }[], judged: Map<number, Judged[]>, usualKey: string | null, shoppingDay: string, wanted?: Map<number, Wanted>): PriceModel {
+export function buildPriceModel(items: { id: number; qty: number; unit?: Quote['unit'] }[], judged: Map<number, Judged[]>, usualKey: string | null, shoppingDay: string, wanted?: Map<number, Wanted>, _o: { whole?: boolean } = {}): PriceModel {
   const usual = usualKey != null ? priceStoreOf(usualKey) ?? usualKey : null;
   const out = new Map<number, ItemPrice>();
   const planItems: PlanItem[] = [];
@@ -77,7 +81,7 @@ export function buildPriceModel(items: { id: number; qty: number; unit?: Quote['
     out.set(id, { itemId: id, lines, best, alternatives: [...verdicts.filter((j) => j.verdict === 'alternative' && !spare(j.quote)).map((j) => j.quote), ...notPicked] });
     planItems.push({ itemId: id, perStore: new Map(lines.map((l) => [l.store, l.cents])) });
   }
-  return { items: out, plans: plans(planItems, usual), usual, pricedAt };
+  return { items: out, plans: plans(planItems, usual), usual, pricedAt, totals: [], splitSavingCents: null };
 }
 
 /** What the list wants and what the cache holds for it (quotes within their time to live), per item. */
@@ -107,6 +111,13 @@ export async function cachedListQuotes(db: Db, listId: number, now: Date, known?
   const found = new Map<number, Quote[]>();
   for (const i of items) { const qs = byQuery.get(queryOf.get(i.id)!); if (qs?.length) found.set(i.id, qs); }
   return { items, wanted, found };
+}
+
+export async function listPriceModel(db: Db, list: List, now: Date, usual: () => Promise<string | null>, _o: { whole?: boolean; skipped?: number } = {}): Promise<{ items: ItemRow[]; model: PriceModel | null; askedAt: string | null }> {
+  const { items, wanted, found } = await cachedListQuotes(db, list.id, now, list);
+  if (!found.size) return { items, model: null, askedAt: null };
+  const judged = await readVerdicts(db, wanted, found);
+  return { items, model: buildPriceModel(items.map((i) => ({ id: i.id, qty: i.qty, unit: i.unit })), judged, await usual(), list.shoppingDay ?? amsterdamDay(now), wanted), askedAt: null };
 }
 
 /** Choosing a plan: the list remembers it and each item its store, cost and source (items the plan leaves out lose theirs). */

@@ -15,6 +15,7 @@ export interface ItemView {
   id: number; text: string; productId: number | null; canonicalName: string | null; nameEn: string | null; nameAr: string | null; categoryKey: string | null;
   qty: number; unit: 'pc' | 'kg' | 'l' | null; always: boolean; checked: boolean;
   plannedStore: string | null; plannedCents: number | null; paidCents: number | null;
+  plannedSource?: string | null; plannedDay?: string | null;
   lastBought: string | null; lastStore: string | null;
   /** Sharing (the list is shared with a household): who added, ticked or changed the item, and whether it stays on this phone. */
   marker?: Marker; priv?: boolean;

@@ -1,6 +1,8 @@
-export interface PlanItem { itemId: number; perStore: ReadonlyMap<string, number> }
+import type { Limits } from './estimate';
+
+export interface PlanItem { itemId: number; perStore: ReadonlyMap<string, number>; estimated?: ReadonlyMap<string, Limits> }
 export type PlanKind = 'per_item' | 'one_store' | 'two_stores';
-export interface Plan { totalCents: number; priced: number; unpriced: number; savingCents: number | null; byStore: Record<string, number[]>; notHere: number[] }
+export interface Plan { totalCents: number; priced: number; unpriced: number; savingCents: number | null; byStore: Record<string, number[]>; notHere: number[]; estimatedItems: number }
 
 // Each priced item bought at its cheapest store within `stores`; the rest are notHere. A tie goes to the store that is
 // cheapest for the most items of the list (then the usual store, then the id), so a tie never adds a stop.
@@ -25,7 +27,7 @@ function build(priced: PlanItem[], unpriced: number, stores: string[], usual: st
     (byStore[pick] ??= []).push(it.itemId);
     baseline += (usual !== null ? it.perStore.get(usual) : undefined) ?? Math.min(...it.perStore.values());
   }
-  return { totalCents: total, priced: priced.length, unpriced, savingCents: usual === null ? null : baseline - total, byStore, notHere };
+  return { totalCents: total, priced: priced.length, unpriced, savingCents: usual === null ? null : baseline - total, byStore, notHere, estimatedItems: 0 };
 }
 
 // Among the candidate sets covering the most items: lowest total, then fewer stores actually used, then the ids.
@@ -38,7 +40,7 @@ function best(priced: PlanItem[], unpriced: number, sets: string[][], usual: str
     .sort((a, b) => a.p.totalCents - b.p.totalCents || used(a.p) - used(b.p) || (a.key < b.key ? -1 : a.key > b.key ? 1 : 0))[0].p;
 }
 
-export function plans(items: PlanItem[], usualStore: string | null): Record<PlanKind, Plan> {
+export function plans(items: PlanItem[], usualStore: string | null, _whole = true): Record<PlanKind, Plan> {
   const priced = items.filter((i) => i.perStore.size > 0);
   const unpriced = items.length - priced.length;
   const stores = [...new Set(priced.flatMap((i) => [...i.perStore.keys()]))].sort();
