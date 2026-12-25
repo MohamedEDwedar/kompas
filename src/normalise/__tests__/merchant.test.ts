@@ -1,4 +1,4 @@
-import { cardLine, paymentMethod, merchantKey, displayNameFrom, isBusinessName, isDirectDebit, isTransferNamed, storeKeyForName, stripPii } from '../merchant';
+import { cardLine, paymentMethod, merchantKey, displayNameFrom, isBusinessName, isCardPayment, isDirectDebit, storeKeyForName, stripPii } from '../merchant';
 const own = ['NL00ABNA0000001234', 'NL00ABNA0000005678'];
 const mk = (descriptionRaw: string, extra: Partial<Parameters<typeof merchantKey>[0]> = {}) => merchantKey({ counterpartyIban: null, counterpartyName: null, descriptionRaw, ownIbans: own, ...extra });
 
@@ -58,13 +58,14 @@ test('display name: title case of the bank\'s own spelling, no preset list', () 
   expect(displayNameFrom({ counterpartyIban: null, counterpartyName: 'Ziggo Services BV', descriptionRaw: '', ownIbans: own })).toBe('Ziggo Services BV');
   expect(displayNameFrom({ counterpartyIban: null, counterpartyName: null, descriptionRaw: 'GEA, Betaalpas   GELDMAAT VEGHEL,PAS123   NR:X, 12.09.26/09:12', ownIbans: own })).toBe('Geldautomaat');
 });
-test('isTransferNamed: a SEPA "Naam:" line is a transfer name; a card payment or a cash withdrawal is not', () => {
-  expect(isTransferNamed('SEPA Overboeking   Naam: J. de Vries   Omschrijving: fiets')).toBe(true);
-  expect(isTransferNamed('SEPA Incasso algemeen doorlopend   Incassant: NL12ZZZ1   Naam: Ziggo Services BV   Machtiging: 1')).toBe(true);
-  expect(isTransferNamed('BEA, Betaalpas   AH TO GO 4412,PAS1   NR:X, 1.1.26/1:00')).toBe(false);
-  expect(isTransferNamed('GEA, Betaalpas   GELDMAAT VEGHEL,PAS123   NR:X, 12.09.26/09:12')).toBe(false);
-  expect(isTransferNamed('/TRTP/iDEAL/WERO/IBAN/NL13ABNA0506417344/BIC/ABNANL2A/NAME/Kees Voorbeeld via Tikkie/REMI/x')).toBe(true);
-  expect(isTransferNamed('ECOM, BETAALPAS GIVLI, LLC NR:INUJPHLM, 21.05.26/13:00 NEWARK')).toBe(false);
+test('isCardPayment: a card line, or the type another bank puts in front; never what somebody typed', () => {
+  expect(isCardPayment('SEPA Overboeking   Naam: J. de Vries   Omschrijving: fiets')).toBe(false);
+  expect(isCardPayment('SEPA Incasso algemeen doorlopend   Incassant: NL12ZZZ1   Naam: Ziggo Services BV   Machtiging: 1')).toBe(false);
+  expect(isCardPayment('BEA, Betaalpas   AH TO GO 4412,PAS1   NR:X, 1.1.26/1:00')).toBe(true);
+  expect(isCardPayment('GEA, Betaalpas   GELDMAAT VEGHEL,PAS123   NR:X, 12.09.26/09:12')).toBe(true);
+  expect(isCardPayment('/TRTP/iDEAL/WERO/IBAN/NL13ABNA0506417344/BIC/ABNANL2A/NAME/Kees Voorbeeld via Tikkie/REMI/x')).toBe(false);
+  expect(isCardPayment('ECOM, BETAALPAS GIVLI, LLC NR:INUJPHLM, 21.05.26/13:00 NEWARK')).toBe(true);
+  for (const typed of ['', 'Bea, bedankt voor de fiets', 'Betaalautomaat voorgeschoten', 'Pinpas BEA', 'TRANSFER · To Bram Els', 'Overschrijving · Naam: Lisa Anker Omschrijving: huur']) expect(isCardPayment(typed)).toBe(false);
 });
 test('storeKeyForName keys a receipt or purchase name like a bank row', () => {
   expect(storeKeyForName('Lidl')).toBe('name:LIDL');

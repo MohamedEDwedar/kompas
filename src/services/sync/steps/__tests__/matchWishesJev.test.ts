@@ -28,7 +28,7 @@ async function setup(rows: { key: string; name: string; desc: string; cents: num
   const { inserted } = await insertTransactions(db, rows.map((r, i) => ({ accountId: acc, bookingDate: '2026-09-13', amountCents: r.cents, currency: 'EUR', descriptionRaw: r.desc, merchantKey: r.key, displayName: r.name, source: 'camt' as const, dedupeHash: `h${i}`, needsReview: 0, createdAt: 't' })));
   return { db, nike, inserted };
 }
-const ZALANDO = { key: 'name:ZALANDO', name: 'Zalando', desc: 'iDEAL Zalando SE bestelling 10442', cents: -12995 };
+const ZALANDO = { key: 'name:ZALANDO', name: 'Zalando', desc: 'ECOM, Betaalpas   ZALANDO SE,PAS1   NR:10442, 13.09.26/10:00', cents: -12995 };
 const yes = (yes: number): Pick => (id) => (/^w\d+$/.test(id) ? { yes } : undefined);
 const status = async (db: Awaited<ReturnType<typeof setup>>['db'], id: number) => (await listWishes(db)).find((w) => w.id === id)!;
 
@@ -37,7 +37,7 @@ test('"Nike Air Max" ↔ a Zalando debit is matched by Jev', async () => {
   const sent: any[] = [];
   expect(await matchWishes(db, inserted, now, { fetchImpl: classifierFetch(yes(0.9), sent) })).toBe(1);
   expect(await status(db, nike)).toMatchObject({ status: 'bought', transactionId: inserted[0] });
-  expect(sent[0].state.w0).toEqual({ payment: { payee: 'Zalando', description: 'iDEAL Zalando SE bestelling 10442', amount: 129.95, date: '2026-09-13' }, wish: { label: 'Nike Air Max', amount: 129.95, parkedOn: '2026-09-06' } });
+  expect(sent[0].state.w0).toEqual({ payment: { payee: 'Zalando', description: 'ECOM, Betaalpas ZALANDO SE,PAS1 NR:10442, 13.09.26/10:00', amount: 129.95, date: '2026-09-13' }, wish: { label: 'Nike Air Max', amount: 129.95, parkedOn: '2026-09-06' } });
   expect(sent[0].questions.w0.kind).toBe('yesno');
   expect((await db.select().from(llmCalls)).map((c) => [c.task, c.promptVersion])).toEqual([['wishMatch', 'wishMatch.jev@v1']]);
   expect(CLASSIFIER_TASKS).toContain('wishMatch');

@@ -49,6 +49,9 @@ const pickCost = (id: number | 'none', confidence: number): Pick => (qid) => (qi
 describe('H2: Review Focus 2', () => {
   test('Vattenfall Klantenservice, € 12 more than the fixed cost, at 0.60: a question first, the amount unchanged', async () => {
     const { db, energy } = await setup();
+    const accountId = await upsertAccount(db, { iban: 'NL00ABNA0000000001', provider: 'camt', currency: 'EUR' });
+    // The direct debit it was confirmed from: it shows that the name is a company's.
+    await insertTransactions(db, [{ accountId, bookingDate: '2026-08-06', amountCents: -8500, currency: 'EUR', descriptionRaw: 'SEPA Incasso algemeen doorlopend   Naam: Vattenfall Sales Nederland   Machtiging: 1', merchantKey: 'name:VATTENFALL SALES NEDERLAND', source: 'camt', dedupeHash: 'energy', needsReview: 0, createdAt: 't' }]);
     const sent: any[] = [];
     await applyInvoice(db, invoice(), 'Vattenfall', NOW, { classifierFetch: classifierFetch(pickCost(energy, 0.6), sent) });
     expect(await amount(db, energy)).toBe(8500);

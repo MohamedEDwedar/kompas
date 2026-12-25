@@ -20,7 +20,7 @@ import { MAX_REFUND_OPTIONS, NO_PURCHASE, REFUND_MATCH_VERSION, REFUND_WINDOW_DA
 import { addDays, daysBetween } from '@/lib/dateMath';
 import { debtMethods } from '@/lib/paylater';
 import { amsterdamDay } from '@/lib/dates';
-import { normaliseName, storeKeyForName } from '@/normalise/merchant';
+import { isBusinessName, normaliseName, storeKeyForName } from '@/normalise/merchant';
 import { INTERMEDIARIES, isIntermediary } from '@/normalise/intermediary';
 import { log } from '@/lib/log';
 import type { Extraction } from './extract';
@@ -315,10 +315,10 @@ export async function matchInvoice(db: Db, e: Extraction, senderDisplay: string,
   const active = (await db.select({ c: commitments, category: categories.key }).from(commitments).leftJoin(categories, eq(commitments.categoryId, categories.id)).where(eq(commitments.active, 1)).orderBy(desc(commitments.id)))
     .filter((r) => !refused.has(String(r.c.id))).slice(0, MAX_COMMITMENT_OPTIONS).reverse();
   if (!active.length) return null;
-  // A fixed cost named after a private person (rent paid to a landlord) never leaves the phone by name.
-  const byName = active.flatMap(({ c }) => (c.merchantKey?.startsWith('name:') ? [c.merchantKey] : []));
-  const people = personNamedKeys(await db.select({ merchantKey: transactions.merchantKey, descriptionRaw: transactions.descriptionRaw }).from(transactions).where(inArray(transactions.merchantKey, byName)));
-  const label = (c: CommitmentRow) => (c.merchantKey && withheldName(c.merchantKey, c.label, people) ? NAME_WITHHELD : c.label);
+  // A fixed cost named after a private person (rent paid to a landlord) never leaves the phone by name. Without a bank's key the owner typed the label: then only a company's name goes.
+  const people = await personNamedKeys(db, active.flatMap(({ c }) => c.merchantKey ?? []));
+  const banked = (key: string | null): key is string => !!key && /^(?:iban|name):/.test(key);
+  const label = (c: CommitmentRow) => ((banked(c.merchantKey) ? withheldName(c.merchantKey, c.label, people) : !isBusinessName(c.label)) ? NAME_WITHHELD : c.label);
   const options: Record<string, CommitmentOption> = Object.fromEntries(active.map(({ c, category }) => [`c${c.id}`, { label: label(c), category, amount: eur(c.amountCents), cadence: c.cadence }]));
   const period = e.subscription ? { from: e.subscription.period_start, to: e.subscription.period_end } : null;
   let a: ChoiceAnswer;

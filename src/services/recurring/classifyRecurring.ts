@@ -50,13 +50,13 @@ export async function classifyRecurring(db: Db, candidates: Candidate[], opts: {
   if (!ask.length) return out;
 
   const keys = [...new Set(ask.map((c) => c.merchantKey))];
-  const rows = await db.select({ merchantKey: transactions.merchantKey, descriptionRaw: transactions.descriptionRaw, displayName: transactions.displayName, amountCents: transactions.amountCents }).from(transactions).where(inArray(transactions.merchantKey, keys));
+  const rows = await db.select({ merchantKey: transactions.merchantKey, descriptionRaw: transactions.descriptionRaw, displayName: transactions.displayName, counterpartyName: transactions.counterpartyName, amountCents: transactions.amountCents }).from(transactions).where(inArray(transactions.merchantKey, keys));
   const catKey = new Map((await db.select({ id: categories.id, key: categories.key }).from(categories)).map((c) => [c.id, c.key]));
-  const people = personNamedKeys(rows);
+  const people = await personNamedKeys(db, keys);
   const items = ask.map((c) => {
     const direction = c.kind === 'commitment' ? 'out' : 'in';
     const mine = rows.filter((r) => r.merchantKey === c.merchantKey && (direction === 'out' ? r.amountCents < 0 : r.amountCents > 0));
-    // A private person's name never leaves the phone: only a business's of a payee known by its account, or by the name of a transfer.
+    // A private person's name never leaves the phone.
     const name = (c.merchantKey.startsWith('iban:') && !c.displayName) || withheldName(c.merchantKey, c.displayName, people) ? NAME_WITHHELD : c.displayName;
     return {
       c,

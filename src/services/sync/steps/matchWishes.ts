@@ -51,12 +51,12 @@ async function matchWithJev(db: Db, txs: TxRow[], open: WishRow[], now: Date, op
   if ((await engineFor(db, WISH_TASK)) !== 'classifier') return 0;
   // A pair the owner said No to is neither asked nor linked again.
   const refused = await saidNoUnder(db, 'wish:');
-  const people = personNamedKeys(txs);
+  const people = await personNamedKeys(db, txs.map((t) => t.merchantKey));
   const pairs = txs.flatMap((t) => {
-    // A private person's name never leaves the phone: only a business's of a payee known by its account, or by the name of a transfer.
+    // A private person's name never leaves the phone.
     const name = t.displayName ?? t.counterpartyName;
     const payee = !name || withheldName(t.merchantKey, name, people) ? NAME_WITHHELD : name;
-    const payment = { payee, description: descriptionSamples(t.merchantKey, [{ descriptionRaw: t.descriptionRaw, displayName: name }], people)[0] ?? '', amount: eur(-t.amountCents), date: t.bookingDate };
+    const payment = { payee, description: descriptionSamples(t.merchantKey, [{ descriptionRaw: t.descriptionRaw, displayName: name, counterpartyName: t.counterpartyName }], people)[0] ?? '', amount: eur(-t.amountCents), date: t.bookingDate };
     return wishesWithin(open, t).filter((w) => !refused.has(wishPair(w.id, t.id))).map((w) => ({ t, w, state: { payment, wish: { label: w.label, amount: eur(w.amountCents), parkedOn: w.createdAt.slice(0, 10) } }, questions: (path: string) => ({ [path]: wishQuestion(path) }) }));
   });
   const pathOf = (_: unknown, i: number) => `w${i}`;
