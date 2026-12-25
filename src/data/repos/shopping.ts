@@ -25,9 +25,10 @@ async function share(db: Db, type: SharedType, id: number, change: Record<string
 
 const toList = (r: ListRow): List => ({ ...r, storeKeys: JSON.parse(r.stores) as string[] });
 
-export async function createList(db: Db, l: { name: string; rhythm: Rhythm; startsOn: string; endsOn: string; stores: string[]; shoppingDay?: string | null }, now: Date): Promise<number> {
+/** `private` is written with the row: "created" is recorded for the household in the same call, so a switch set afterwards would come too late. */
+export async function createList(db: Db, l: { name: string; rhythm: Rhythm; startsOn: string; endsOn: string; stores: string[]; shoppingDay?: string | null; private?: boolean }, now: Date): Promise<number> {
   const at = now.toISOString();
-  const [row] = await db.insert(shoppingLists).values({ name: l.name, rhythm: l.rhythm, startsOn: l.startsOn, endsOn: l.endsOn, stores: JSON.stringify(l.stores), shoppingDay: l.shoppingDay ?? null, createdAt: at, updatedAt: at }).returning({ id: shoppingLists.id });
+  const [row] = await db.insert(shoppingLists).values({ name: l.name, rhythm: l.rhythm, startsOn: l.startsOn, endsOn: l.endsOn, stores: JSON.stringify(l.stores), shoppingDay: l.shoppingDay ?? null, private: l.private ? 1 : 0, createdAt: at, updatedAt: at }).returning({ id: shoppingLists.id });
   await share(db, 'list', row.id, 'created', now);
   return row.id;
 }
@@ -81,8 +82,9 @@ export async function listProgress(db: Db, ids: number[]): Promise<ListProgress[
   }).from(shoppingItems).where(inArray(shoppingItems.listId, ids)).groupBy(shoppingItems.listId);
 }
 
-export async function addItem(db: Db, i: { listId: number; text: string; productId: number | null; qty?: number; unit?: 'pc' | 'kg' | 'l' | null; origin: ItemRow['origin']; always?: boolean }, now: Date): Promise<number> {
-  const [row] = await db.insert(shoppingItems).values({ listId: i.listId, text: i.text, productId: i.productId, qty: i.qty ?? 1, unit: i.unit ?? null, origin: i.origin, always: i.always ? 1 : 0, updatedAt: now.toISOString() }).returning({ id: shoppingItems.id });
+/** `private` is written with the row, as createList does. */
+export async function addItem(db: Db, i: { listId: number; text: string; productId: number | null; qty?: number; unit?: 'pc' | 'kg' | 'l' | null; origin: ItemRow['origin']; always?: boolean; private?: boolean }, now: Date): Promise<number> {
+  const [row] = await db.insert(shoppingItems).values({ listId: i.listId, text: i.text, productId: i.productId, qty: i.qty ?? 1, unit: i.unit ?? null, origin: i.origin, always: i.always ? 1 : 0, private: i.private ? 1 : 0, updatedAt: now.toISOString() }).returning({ id: shoppingItems.id });
   await share(db, 'listItem', row.id, 'created', now); // recordLocalChange sends the list first when no phone has it yet
   return row.id;
 }

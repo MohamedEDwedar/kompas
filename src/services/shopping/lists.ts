@@ -18,18 +18,23 @@ function shiftedDay(old: List, startsOn: string, endsOn: string): string | null 
 /** A new open list for the period of `day`, same rhythm/stores, with the old list's items picked by `keep`, one row per product (text when unlinked).
  *  The name is copied as typed; an auto name ("Weekly 14–20 Sep") becomes the auto name of the new period, in its own language. */
 const itemKey = (i: ItemRow) => i.productId != null ? `p${i.productId}` : `t${i.text.trim().toLowerCase()}`;
-/** With `into` (a successor a crashed run left part-copied) only the items it does not have yet are added. */
+/**
+ * With `into` (a successor a crashed run left part-copied) only the items it does not have yet are added.
+ * What was Private stays Private: the list's switch and each item's go over with the row. A list that is there already and is not Private
+ * (made by hand, or by a version that lost the switch) gets the items of a Private one as Private items.
+ */
 async function copyList(db: Db, old: List, day: string, now: Date, keep: (i: ItemRow) => boolean, into?: number): Promise<number> {
   const { startsOn, endsOn } = periodFor(old.rhythm, day);
   const lang = autoNameLang(old);
   const name = lang ? autoListName(old.rhythm, startsOn, endsOn, lang) : old.name;
-  const id = into ?? await createList(db, { name, rhythm: old.rhythm, startsOn, endsOn, stores: old.storeKeys, shoppingDay: shiftedDay(old, startsOn, endsOn) }, now);
+  const id = into ?? await createList(db, { name, rhythm: old.rhythm, startsOn, endsOn, stores: old.storeKeys, shoppingDay: shiftedDay(old, startsOn, endsOn), private: !!old.private }, now);
+  const hide = !!old.private && into != null && !(await getList(db, into))?.private;
   const seen = new Set<string>(into != null ? (await listItems(db, id)).map(itemKey) : []);
   for (const i of (await listItems(db, old.id)).filter(keep)) {
     const k = itemKey(i);
     if (seen.has(k)) continue;
     seen.add(k);
-    await addItem(db, { listId: id, text: i.text, productId: i.productId, qty: i.qty, unit: i.unit, origin: i.always ? 'always' : 'carried', always: !!i.always }, now);
+    await addItem(db, { listId: id, text: i.text, productId: i.productId, qty: i.qty, unit: i.unit, origin: i.always ? 'always' : 'carried', always: !!i.always, private: hide || !!i.private }, now);
   }
   return id;
 }
