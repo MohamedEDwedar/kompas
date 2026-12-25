@@ -14,7 +14,7 @@ import { t, tr } from '@/i18n';
 import { backgroundSyncStatus, setBackgroundSyncEnabled } from '@/services/background/task';
 import { platformAdapter } from '@/services/notifications/Scheduler';
 import type { NotificationsAdapter } from '@/platform/notificationsTypes';
-import { aiCallsPerTask, aiCallsThisMonth, bankRequestsToday, lastSyncDuration, syncResult } from '@/i18n/compose';
+import { aiCallsPerTask, aiCallsThisMonth, bankRequestsToday, dotLine, lastSyncDuration, syncResult } from '@/i18n/compose';
 import { amsterdamDay, formatDay, formatTime } from '@/lib/dates';
 import { getClock, useClock } from '@/lib/clock';
 import { useEffect, useState } from 'react';
@@ -51,7 +51,7 @@ export function buildDiagnostics(runs: SyncRunRow[], bankToday: number, lang: La
       const time = formatTime(r.startedAt, lang);
       const error = r.status === 'error';
       // An error message is a technical log text (never translated, like the log lines themselves).
-      return { job: jobLabel(r.job, lang), sub: error ? `${time} · ${r.error ?? t('error', lang)}` : syncResult(time, r.inserted, r.skipped, lang), status: error ? 'error' : 'ok' };
+      return { job: jobLabel(r.job, lang), sub: error ? dotLine([time, r.error ?? t('error', lang)], lang) : syncResult(time, r.inserted, r.skipped, lang), status: error ? 'error' : 'ok' };
     }),
   };
 }

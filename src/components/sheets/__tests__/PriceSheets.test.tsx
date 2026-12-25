@@ -96,7 +96,7 @@ describe('three languages, dark', () => {
       }
     });
   }
-  // The line begins with the shop's own name for the product: left to right, the app's price stood beside the word for the price file.
+  // The line begins with the shop's own name for the product: left to right, the last price stood at the end, away from its own word.
   test('ar: a product, its prices and its offer are one right-to-left line', async () => {
     useSession.setState({ lang: 'ar' });
     const r = await mount(<ItemPrices />);
