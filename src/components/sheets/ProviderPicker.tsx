@@ -5,6 +5,7 @@ import { FieldShell, TextField } from '../primitives/Field';
 import { Segmented } from '../Segmented';
 import { Button } from '../Button';
 import { useSheetSticky } from '../Sheet';
+import { useTheme } from '@/lib/theme';
 import { useSession } from '@/state/session';
 import { useOverlay } from '@/state/overlay';
 import { aiSettingsModel, type AiSettingsModel } from '@/hooks/settings/ai';
@@ -24,6 +25,7 @@ import { log } from '@/lib/log';
 // display name still shows via the API-key field label below, same as the prototype.
 export function ProviderPicker({ task = 'default' }: { task?: AiSettingsModel['tasks'][number]['key'] | 'default' } = {}) {
   const lang = useSession((s) => s.lang);
+  const { color } = useTheme();
   const closeSheet = useOverlay((s) => s.closeSheet);
   const openSheet = useOverlay((s) => s.openSheet);
   const showToast = useOverlay((s) => s.showToast);
@@ -107,7 +109,10 @@ export function ProviderPicker({ task = 'default' }: { task?: AiSettingsModel['t
       </FieldShell>
       <TextField testID="provider-model-input" label={t('model', lang)} value={model} onChangeText={(v) => { setModel(v); setErrors((e) => ({ ...e, model: undefined })); }} error={errors.model} ltr />
       {provider.id === 'custom' && (
-        <TextField testID="provider-base-url-input" label={t('base-url', lang)} value={baseUrl} onChangeText={(v) => { setBaseUrl(v); setErrors((e) => ({ ...e, baseUrl: undefined })); }} placeholder="https://…" error={errors.baseUrl} ltr />
+        <>
+          <TextField testID="provider-base-url-input" label={t('base-url', lang)} value={baseUrl} onChangeText={(v) => { setBaseUrl(v); setErrors((e) => ({ ...e, baseUrl: undefined })); }} placeholder="https://…" error={errors.baseUrl} ltr />
+          <Txt style="meta" color={color['ink-2']} textStyle={{ marginTop: 6 }}>{t('only-an-address-with-https-works-in-the-app', lang)}</Txt>
+        </>
       )}
       {/* fix round 1 (security): `secure` is back on — a typed key must never render as plain text.
           The prototype's static "sk-••••••••••••••••4f2a" (5b-extra-sheets.html:140) becomes this

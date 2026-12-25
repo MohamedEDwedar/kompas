@@ -43,9 +43,10 @@
             <div class="field"><label>Model</label><label class="input"><input value="deepseek-chat"></label></div>
             <!-- Closeout C review I2 (kompas-ui-spec.md §5.27 states): "Anders" selected adds a Basis-URL field, and a
                  missing model or base URL shows the spec's `over` inline line under its field (the same pattern as
-                 "Sleutel niet geaccepteerd"). Both are hidden in this default DeepSeek state. -->
+                 "Sleutel niet geaccepteerd"). Both are hidden in this default DeepSeek state. The line about https is always under
+                 the address field: Android lets a released app reach no other address (K-21). -->
             <div class="t-meta c-over" hidden style="margin-top:6px">Enter a model.</div>
-            <div class="field" hidden><label>Base URL</label><label class="input"><input placeholder="https://…"></label><div class="t-meta c-over" style="margin-top:6px">Enter a base URL.</div></div>
+            <div class="field" hidden><label>Base URL</label><label class="input"><input placeholder="https://…"></label><div class="t-meta c-over" style="margin-top:6px">Enter a base URL.</div><div class="t-meta ink-2" style="margin-top:6px">Only an address with https works in the app.</div></div>
             <div class="field"><label>API key (DeepSeek)</label><label class="input"><input value="sk-••••••••••••••••4f2a"></label><div class="t-meta c-over" hidden style="margin-top:6px">Key not accepted.</div><div class="t-meta c-over" hidden style="margin-top:6px">Provider not reachable.</div></div>
           </div>
           <div class="sticky btn-row" style="margin-top:0"><button class="btn primary" onclick="closeSheet();toast('Saved')">Save</button><button class="btn secondary" onclick="closeSheet();openSheet('sh-ai-test')">Test</button></div>

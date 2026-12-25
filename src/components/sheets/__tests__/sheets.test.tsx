@@ -573,9 +573,9 @@ test('ProviderPicker outside demo refuses an unusable config: no model and no ke
 
 // K-21: Android lets a released app reach no address without https, so the sheet says so where such an address is typed.
 test.each([
-  ['en', 'Other', 'Only an address with https:// works in the app.'],
-  ['nl', 'Anders', 'Alleen een adres met https:// werkt in de app.'],
-  ['ar', 'أخرى', 'لا يعمل في التطبيق إلا عنوان يبدأ بـ https://.'],
+  ['en', 'Other', 'Only an address with https works in the app.'],
+  ['nl', 'Anders', 'Alleen een adres met https werkt in de app.'],
+  ['ar', 'أخرى', 'لا يعمل في التطبيق إلا عنوان يبدأ بـ https.'],
 ] as const)('ProviderPicker says that an address needs https, for "Other" only (%s)', async (lang, other, says) => {
   useSession.setState({ lang });
   const { getByText, queryByText } = await renderSheet(<ProviderPicker />);

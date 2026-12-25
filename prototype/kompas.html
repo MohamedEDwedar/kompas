@@ -2790,11 +2790,11 @@ button.kv{width:100%;text-align:start}
           <p class="t-meta ink-2" style="margin:8px 4px 0"><span>Answers your questions in the Assistant.</span> <span>Without a TypeSafe key, this model does the sorting too.</span></p>
           <div class="section-header"><span class="t-section">What is sent</span></div>
           <div class="list card">
-            <div class="row two"><div class="main"><div class="l1"><span class="name">TypeSafe</span></div><div class="l2">Shop and item names, cleaned-up descriptions and amounts</div></div></div>
+            <div class="row two"><div class="main"><div class="l1"><span class="name">TypeSafe</span></div><div class="l2">Shop and item names, cleaned-up descriptions and amounts, and your question to the Assistant</div></div></div>
             <div class="row two"><div class="main"><div class="l1"><span class="name">Your AI model</span></div><div class="l2">Shop and item names, receipt photos, the figures the Assistant needs and the mail you chose, and with the mail check on also mail that looks important</div></div></div>
           </div>
           <!-- 25 Dec 2026 (privacy review): what goes along is said as it is. The Assistant sends codes for the names of people (K-1). -->
-          <p class="t-meta ink-2" style="margin:8px 4px 0">Your AI model sees a code instead of the names of people you pay. A name you type yourself, or one inside a description, an e-mail or a receipt, can still go along.</p>
+          <p class="t-meta ink-2" style="margin:8px 4px 0">Your AI model sees a code instead of the names of people you pay. A name you type yourself, or one inside a description, an e-mail or a receipt, can still go along, also to TypeSafe.</p>
         </div>
       </section>
 
@@ -3132,7 +3132,7 @@ button.kv{width:100%;text-align:start}
         <div class="header sub"><button class="back" onclick="back()"><svg class="i"><use href="#i-chev-l"/></svg>Settings</button></div>
         <div class="scroll">
           <div style="display:flex;flex-direction:column;align-items:center;gap:12px;padding:32px 0 8px" data-component="AboutLockup"><span class="mark-sm" style="width:72px;height:72px;border-radius:20px;box-shadow:0 12px 28px rgba(30,63,152,.32)"><svg viewBox="0 0 24 24" style="width:44px;height:44px"><circle cx="12" cy="12" r="8.2" fill="none" stroke="#fff" stroke-width="1.5"/><path d="M12 1.8v2.6" stroke="var(--color-hero-glow)" stroke-width="2.2" stroke-linecap="round"/><path d="M22.2 12h-1.6M1.8 12h1.6M12 22.2v-1.6" stroke="rgba(255,255,255,.55)" stroke-width="1.5" stroke-linecap="round"/><path d="M12 6.6 13.9 12 12 17.4 10.1 12Z" fill="#fff"/></svg></span><div class="wordmark" style="font-size:28px;flex:none">Kompas</div><div class="t-meta ink-2">Know what you can spend today.</div></div>
-          <div class="card" style="margin-top:16px;padding:14px 16px;text-align:center"><div style="font-weight:500">Your data is stored on this phone, not on a server of Kompas.</div><div class="t-meta ink-2">What goes to services you switch on is listed under Assistant.</div></div>
+          <div class="card" style="margin-top:16px;padding:14px 16px;text-align:center"><div style="font-weight:500">Your data is stored on this phone, not on a server of Kompas.</div><div class="t-meta ink-2">What goes to the AI services you switch on is listed under Assistant.</div></div>
           <div class="list card" style="margin-top:16px">
             <div class="row"><div class="main">Version</div><span class="val">0.1 (build 42)</span></div>
             <button class="row"><div class="main">Licences</div><svg class="i chev"><use href="#i-chev-r"/></svg></button>
@@ -4158,9 +4158,10 @@ button.kv{width:100%;text-align:start}
             <div class="field"><label>Model</label><label class="input"><input value="deepseek-chat"></label></div>
             <!-- Closeout C review I2 (kompas-ui-spec.md §5.27 states): "Anders" selected adds a Basis-URL field, and a
                  missing model or base URL shows the spec's `over` inline line under its field (the same pattern as
-                 "Sleutel niet geaccepteerd"). Both are hidden in this default DeepSeek state. -->
+                 "Sleutel niet geaccepteerd"). Both are hidden in this default DeepSeek state. The line about https is always under
+                 the address field: Android lets a released app reach no other address (K-21). -->
             <div class="t-meta c-over" hidden style="margin-top:6px">Enter a model.</div>
-            <div class="field" hidden><label>Base URL</label><label class="input"><input placeholder="https://…"></label><div class="t-meta c-over" style="margin-top:6px">Enter a base URL.</div></div>
+            <div class="field" hidden><label>Base URL</label><label class="input"><input placeholder="https://…"></label><div class="t-meta c-over" style="margin-top:6px">Enter a base URL.</div><div class="t-meta ink-2" style="margin-top:6px">Only an address with https works in the app.</div></div>
             <div class="field"><label>API key (DeepSeek)</label><label class="input"><input value="sk-••••••••••••••••4f2a"></label><div class="t-meta c-over" hidden style="margin-top:6px">Key not accepted.</div><div class="t-meta c-over" hidden style="margin-top:6px">Provider not reachable.</div></div>
           </div>
           <div class="sticky btn-row" style="margin-top:0"><button class="btn primary" onclick="closeSheet();toast('Saved')">Save</button><button class="btn secondary" onclick="closeSheet();openSheet('sh-ai-test')">Test</button></div>
@@ -5530,7 +5531,7 @@ Object.assign(NL, {
 'Test the model':'Test het model',
 'What is sent':'Wat wordt verstuurd',
 'TypeSafe':'TypeSafe',
-'Shop and item names, cleaned-up descriptions and amounts':'Winkel- en productnamen, opgeschoonde omschrijvingen en bedragen',
+'Shop and item names, cleaned-up descriptions and amounts, and your question to the Assistant':'Winkel- en productnamen, opgeschoonde omschrijvingen en bedragen, en je vraag aan de assistent',
 'Your AI model':'Je AI-model',
 
 'Alerts':'Meldingen',
@@ -6021,7 +6022,7 @@ Object.assign(NL, {
 'noreply@bol.com · \'Your receipt 12345\' · 11 Sep':'noreply@bol.com · \'Jouw bon 12345\' · 11 sep',
 'no-reply@thuisbezorgd.nl · \'Confirmation #88213\' · 9 Sep':'no-reply@thuisbezorgd.nl · \'Bevestiging #88213\' · 9 sep',
 'Shop and item names, receipt photos, the figures the Assistant needs and the mail you chose, and with the mail check on also mail that looks important':'Winkel- en productnamen, bonfoto\'s, de cijfers die de assistent nodig heeft en de mail die je koos, en met de mailcontrole aan ook mail die belangrijk lijkt',
-'Your AI model sees a code instead of the names of people you pay. A name you type yourself, or one inside a description, an e-mail or a receipt, can still go along.':'Je AI-model ziet een code in plaats van de namen van mensen die je betaalt. Een naam die je zelf typt, of die in een omschrijving, een mail of een bon staat, kan nog wel mee.',
+'Your AI model sees a code instead of the names of people you pay. A name you type yourself, or one inside a description, an e-mail or a receipt, can still go along, also to TypeSafe.':'Je AI-model ziet een code in plaats van de namen van mensen die je betaalt. Een naam die je zelf typt, of die in een omschrijving, een mail of een bon staat, kan nog wel mee, ook naar TypeSafe.',
 'Transactions and receipts older than this are removed from this phone. Yearly costs need 3 years of history to be found.':'Transacties en bonnen die ouder zijn, worden van deze telefoon verwijderd. Voor jaarlijkse kosten is 3 jaar geschiedenis nodig.',
 'Fixed costs, income, budgets, goals and wishes':'Vaste lasten, inkomen, budgetten, doelen en wensen',
 'Mailboxes, senders, and receipts and to-dos from mail':'Mailboxen, afzenders, en bonnen en agenda-items uit mail',
@@ -6204,7 +6205,8 @@ Object.assign(NL, {
 'These accounts have no bank connection. A new statement updates them.':'Deze rekeningen hebben geen bankverbinding. Een nieuw afschrift werkt ze bij.',
 'Switch "Count" off for money that is not for daily life, such as savings. Your balance and Due then leave it out.':'Zet "Meetellen" uit voor geld dat niet voor elke dag is, zoals spaargeld. Je saldo en Te betalen laten het dan weg.',
 'Your data is stored on this phone, not on a server of Kompas.':'Je gegevens staan op deze telefoon, niet op een server van Kompas.',
-'What goes to services you switch on is listed under Assistant.':'Wat naar diensten gaat die jij aanzet, staat bij Assistent.',
+'What goes to the AI services you switch on is listed under Assistant.':'Wat naar de AI-diensten gaat die jij aanzet, staat bij Assistent.',
+'Only an address with https works in the app.':'Alleen een adres met https werkt in de app.',
 /* Clarity C11: where a shop's prices come from (the hints of SPAR and Poiesz are in config/prices.json), and a check that found none. */
 'price file and your receipts':'prijzenbestand en je bonnen','Prices checked. No current price was found for this list.':'Prijzen gecontroleerd. Er is geen actuele prijs gevonden voor deze lijst.',
 'Lidl Plus offers · prices from your own receipts':'Lidl Plus-aanbiedingen · prijzen van je eigen bonnen','from your receipts only':'alleen van je bonnen',
@@ -6661,7 +6663,7 @@ Object.assign(AR, {
 'Test the model':'اختبر النموذج',
 'What is sent':'ما الذي يُرسل',
 'TypeSafe':'TypeSafe',
-'Shop and item names, cleaned-up descriptions and amounts':'أسماء المتاجر والعناصر، والأوصاف المنظفة والمبالغ',
+'Shop and item names, cleaned-up descriptions and amounts, and your question to the Assistant':'أسماء المتاجر والعناصر، والأوصاف المنظفة والمبالغ، وسؤالك للمساعد',
 'Your AI model':'نموذج الذكاء الاصطناعي لديك',
 
 'Alerts':'التنبيهات',
@@ -7152,7 +7154,7 @@ Object.assign(AR, {
 'noreply@bol.com · \'Your receipt 12345\' · 11 Sep':'noreply@bol.com · \'إيصالك 12345\' · 11 سبتمبر',
 'no-reply@thuisbezorgd.nl · \'Confirmation #88213\' · 9 Sep':'no-reply@thuisbezorgd.nl · \'تأكيد #88213\' · 9 سبتمبر',
 'Shop and item names, receipt photos, the figures the Assistant needs and the mail you chose, and with the mail check on also mail that looks important':'أسماء المتاجر والأصناف وصور الإيصالات والأرقام التي يحتاجها المساعد والبريد الذي اخترته، ومع تفعيل فحص البريد أيضًا البريد الذي يبدو مهمًا',
-'Your AI model sees a code instead of the names of people you pay. A name you type yourself, or one inside a description, an e-mail or a receipt, can still go along.':'يرى نموذج الذكاء الاصطناعي الخاص بك رمزًا بدلًا من أسماء الأشخاص الذين تدفع لهم. ومع ذلك قد يُرسل اسم تكتبه بنفسك، أو اسم موجود في وصف أو بريد أو إيصال.',
+'Your AI model sees a code instead of the names of people you pay. A name you type yourself, or one inside a description, an e-mail or a receipt, can still go along, also to TypeSafe.':'يرى نموذج الذكاء الاصطناعي الخاص بك رمزًا بدلًا من أسماء الأشخاص الذين تدفع لهم. ومع ذلك قد يُرسل اسم تكتبه بنفسك، أو اسم موجود في وصف أو بريد أو إيصال، وإلى TypeSafe كذلك.',
 'Transactions and receipts older than this are removed from this phone. Yearly costs need 3 years of history to be found.':'تُحذف من هذا الهاتف المعاملات والإيصالات الأقدم من ذلك. يلزم سجل 3 سنوات لاكتشاف التكاليف السنوية.',
 'Fixed costs, income, budgets, goals and wishes':'التكاليف الثابتة والدخل والميزانيات والأهداف والأمنيات',
 'Mailboxes, senders, and receipts and to-dos from mail':'صناديق البريد والمرسلون والإيصالات والمهام من البريد',
@@ -7334,7 +7336,8 @@ Object.assign(AR, {
 'These accounts have no bank connection. A new statement updates them.':'هذه الحسابات غير مرتبطة ببنك. يحدّثها كشف حساب جديد.',
 'Switch "Count" off for money that is not for daily life, such as savings. Your balance and Due then leave it out.':'أوقف "احتساب" للمال غير المخصص للحياة اليومية، مثل المدخرات. عندها لا يُحسب في رصيدك ولا في "مستحق الدفع".',
 'Your data is stored on this phone, not on a server of Kompas.':'بياناتك محفوظة على هذا الهاتف، لا على خادم لـ Kompas.',
-'What goes to services you switch on is listed under Assistant.':'ما يُرسل إلى الخدمات التي تفعّلها مذكور في صفحة المساعد.',
+'What goes to the AI services you switch on is listed under Assistant.':'ما يُرسل إلى خدمات الذكاء الاصطناعي التي تفعّلها مذكور في صفحة المساعد.',
+'Only an address with https works in the app.':'لا يعمل في التطبيق إلا عنوان يبدأ بـ https.',
 /* Clarity C11: where a shop's prices come from, and a check that found none. */
 'price file and your receipts':'ملف الأسعار وإيصالاتك','Prices checked. No current price was found for this list.':'تم التحقق من الأسعار. لم يُعثر على سعر حالي لهذه القائمة.',
 'Lidl Plus offers · prices from your own receipts':'عروض Lidl Plus · الأسعار من إيصالاتك','from your receipts only':'من إيصالاتك فقط',

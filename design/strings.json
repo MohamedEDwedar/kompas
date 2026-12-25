@@ -1,8 +1,8 @@
 {
-  "generated": "2026-12-25T21:43:40.641Z",
+  "generated": "2026-12-25T22:59:13.432Z",
   "source": "prototype/parts/8-ar.html, 9-i18n.html, 10-extra-i18n.html",
   "note": "English is the source: each record is { en, nl, ar } and its key is a stable slug of the English (a second translation of the same English gets \"-2\"). Patterns match English composed sentences and give Dutch (nl) and Arabic (ar). Numbers and amounts are written in the source notation (Dutch's own, € 1.234,56); `numbers` holds each language's own notation (decimal and group marks, the currency label and its place, sign spacing, default digits), which the prototype's t() and the app's formatter show them in; Arabic wraps each amount in an LRI/PDI isolate at render time.",
-  "count": 1832,
+  "count": 1833,
   "missingNl": 0,
   "missingAr": 1,
   "strings": {
@@ -5467,9 +5467,9 @@
       "ar": "TypeSafe"
     },
     "shop-and-item-names-cleaned-up-descriptions-and-": {
-      "en": "Shop and item names, cleaned-up descriptions and amounts",
-      "nl": "Winkel- en productnamen, opgeschoonde omschrijvingen en bedragen",
-      "ar": "أسماء المتاجر والعناصر، والأوصاف المنظفة والمبالغ"
+      "en": "Shop and item names, cleaned-up descriptions and amounts, and your question to the Assistant",
+      "nl": "Winkel- en productnamen, opgeschoonde omschrijvingen en bedragen, en je vraag aan de assistent",
+      "ar": "أسماء المتاجر والعناصر، والأوصاف المنظفة والمبالغ، وسؤالك للمساعد"
     },
     "your-ai-model": {
       "en": "Your AI model",
@@ -8032,9 +8032,9 @@
       "ar": "أسماء المتاجر والأصناف وصور الإيصالات والأرقام التي يحتاجها المساعد والبريد الذي اخترته، ومع تفعيل فحص البريد أيضًا البريد الذي يبدو مهمًا"
     },
     "your-ai-model-sees-a-code-instead-of-the-names-o": {
-      "en": "Your AI model sees a code instead of the names of people you pay. A name you type yourself, or one inside a description, an e-mail or a receipt, can still go along.",
-      "nl": "Je AI-model ziet een code in plaats van de namen van mensen die je betaalt. Een naam die je zelf typt, of die in een omschrijving, een mail of een bon staat, kan nog wel mee.",
-      "ar": "يرى نموذج الذكاء الاصطناعي الخاص بك رمزًا بدلًا من أسماء الأشخاص الذين تدفع لهم. ومع ذلك قد يُرسل اسم تكتبه بنفسك، أو اسم موجود في وصف أو بريد أو إيصال."
+      "en": "Your AI model sees a code instead of the names of people you pay. A name you type yourself, or one inside a description, an e-mail or a receipt, can still go along, also to TypeSafe.",
+      "nl": "Je AI-model ziet een code in plaats van de namen van mensen die je betaalt. Een naam die je zelf typt, of die in een omschrijving, een mail of een bon staat, kan nog wel mee, ook naar TypeSafe.",
+      "ar": "يرى نموذج الذكاء الاصطناعي الخاص بك رمزًا بدلًا من أسماء الأشخاص الذين تدفع لهم. ومع ذلك قد يُرسل اسم تكتبه بنفسك، أو اسم موجود في وصف أو بريد أو إيصال، وإلى TypeSafe كذلك."
     },
     "transactions-and-receipts-older-than-this-are-re": {
       "en": "Transactions and receipts older than this are removed from this phone. Yearly costs need 3 years of history to be found.",
@@ -9056,10 +9056,15 @@
       "nl": "Je gegevens staan op deze telefoon, niet op een server van Kompas.",
       "ar": "بياناتك محفوظة على هذا الهاتف، لا على خادم لـ Kompas."
     },
-    "what-goes-to-services-you-switch-on-is-listed-un": {
-      "en": "What goes to services you switch on is listed under Assistant.",
-      "nl": "Wat naar diensten gaat die jij aanzet, staat bij Assistent.",
-      "ar": "ما يُرسل إلى الخدمات التي تفعّلها مذكور في صفحة المساعد."
+    "what-goes-to-the-ai-services-you-switch-on-is-li": {
+      "en": "What goes to the AI services you switch on is listed under Assistant.",
+      "nl": "Wat naar de AI-diensten gaat die jij aanzet, staat bij Assistent.",
+      "ar": "ما يُرسل إلى خدمات الذكاء الاصطناعي التي تفعّلها مذكور في صفحة المساعد."
+    },
+    "only-an-address-with-https-works-in-the-app": {
+      "en": "Only an address with https works in the app.",
+      "nl": "Alleen een adres met https werkt in de app.",
+      "ar": "لا يعمل في التطبيق إلا عنوان يبدأ بـ https."
     },
     "price-file-and-your-receipts": {
       "en": "price file and your receipts",

@@ -30,7 +30,7 @@ export function About() {
         <AboutLockup />
         <Card style={{ marginTop: 16, paddingVertical: 14, paddingHorizontal: 16, alignItems: 'center' }}>
           <Txt weight="500" textStyle={{ textAlign: 'center' }}>{t('your-data-is-stored-on-this-phone-not-on-a-serve', lang)}</Txt>
-          <Txt style="meta" color={color['ink-2']} textStyle={{ textAlign: 'center' }}>{t('what-goes-to-services-you-switch-on-is-listed-un', lang)}</Txt>
+          <Txt style="meta" color={color['ink-2']} textStyle={{ textAlign: 'center' }}>{t('what-goes-to-the-ai-services-you-switch-on-is-li', lang)}</Txt>
         </Card>
         <View style={{ marginTop: 16 }}>
           <List card>
