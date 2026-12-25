@@ -81,15 +81,37 @@ test('S6: stripPii masks the whole name and foreign or spaced IBANs', () => {
   expect(stripPii('nl91abna0417164300')).toBe('IBAN');
 });
 
-// A counterparty name goes to TypeSafe only when it is clearly a business: a legal-form token as a whole word.
+// A counterparty name leaves the phone only when it is surely a business's: it ends in a legal form. In doubt it is a person's (known problems, part two).
 test.each([
-  'Klarna Bank AB', 'Ziggo Services BV', 'Ziggo Services B.V.', 'Eneco b.v', 'Shell Nederland N.V.', 'Bakkerij Jansen V.O.F.', 'Stichting Woonzorg',
-  'Vereniging Eigen Huis', 'Coöperatie VGZ U.A.', 'Cooperatie Rabobank', 'Riverty GmbH', 'Adyen N.V.', 'Allianz SE', 'Foo S.A.R.L.', 'Foo SARL', 'Acme Ltd',
-  'Acme Limited', 'Acme LLC', 'Acme, Inc', 'Acme PLC', 'Wolt Oy', 'Norwegian AS', 'Pleo ApS', 'Nestlé SA', 'Siemens AG', 'Van Dijk C.V.', 'VOF De Hoek',
+  'Klarna Bank AB', 'KLARNA BANK AB', 'Ziggo Services BV', 'Ziggo Services B.V.', 'ziggo services b.v.', 'Eneco b.v', 'Shell Nederland N.V.', 'Bakkerij Jansen V.O.F.', 'Stichting Woonzorg',
+  'STICHTING WOONZORG', 'Vereniging Eigen Huis', 'Coöperatie VGZ U.A.', 'Cooperatie Rabobank', 'Riverty GmbH', 'Muster GmbH & Co. KG', 'Adyen N.V.', 'Foo S.A.R.L.', 'Foo SARL', 'Acme Ltd',
+  'Acme Limited', 'Acme LLC', 'Acme, Inc', 'Acme PLC', 'Van Dijk C.V.', 'Voorbeeld Payments AS', 'Voorbeeld Holding SA', 'Voorbeeld Versicherung AG', 'Voorbeeld Group SE',
+  'Winkel Noord b.v. via Mollie', 'Winkel Noord B.V. via Stichting Mollie Payments',
 ])('%s is a business name', (name) => { expect(isBusinessName(name)).toBe(true); });
-test.each(['J. de Vries', 'Jan de Vries', 'Abeba', 'A.B. Jansen', 'Woningstichting Zuid', 'Sabine Kas', 'Inge Vos', '', 'Bas'])('%s is not', (name) => {
-  expect(isBusinessName(name)).toBe(false);
-});
+
+// Made-up people. A surname, a first name or initials that read as a legal form made each of the first group a company.
+test.each([
+  // Dutch
+  'J. van As', 'J VAN AS', 'j. van as', 'Ab de Vries', 'AB DE VRIES', 'ab de vries', 'Ab', 'Hr B.V. Jansen', 'HR B.V. JANSEN', 'B.V. de Boer', 'Mw N.V. Bakker', 'C.V. Smit', 'BV Jansen', 'V.O.F. de Wit',
+  'Dhr J. van As', 'Mevr. S. van As-de Vries', 'J. van As en/of M. Bank', 'J. Bank van As', 'Fam. Jansen B.V.',
+  // Turkish
+  'Mehmet As', 'MEHMET AS', 'Ayşe Ağ', 'AYSE AG', 'Aydın Oy', 'Mustafa İnç',
+  // Portuguese
+  'Maria de Sá', 'MARIA DE SA', 'maria de sa', 'João Sá', 'Sá Pereira, João',
+  // Swedish, Danish
+  'Åsa As', 'Ab Lindqvist', 'Anna Se', 'Lars Aps',
+  // Arabic
+  'محمد السيد', 'سارة آس', 'Fatima As', 'ABU SA',
+  // Through somebody else, or for somebody else
+  'Kees Voorbeeld via Tikkie', 'Kees Voorbeeld via Tikkie B.V.', 'J. van As via Mollie', 'J. de Vries inz. Voorbeeld B.V.', 'J. de Vries namens Stichting Wonen', 'J. Jansen t/a Bakker B.V.', 'Penningmeester J. de Vries Stichting X',
+  // As before
+  'J. de Vries', 'Jan de Vries', 'Abeba', 'A.B. Jansen', 'Woningstichting Zuid', 'Sabine Kas', 'Inge Vos', '', 'Bas', 'B.V.', 'Stichting',
+])('%s is not', (name) => { expect(isBusinessName(name)).toBe(false); });
+
+// Real companies that are withheld since then: the price of the doubt. Their form is a name too, or it does not stand at the end.
+test.each([
+  'Allianz SE', 'Zalando SE', 'Nestlé SA', 'Siemens AG', 'Norwegian AS', 'Spotify AB', 'Wolt Oy', 'Pleo ApS', 'VOF De Hoek', 'N.V. Nederlandse Spoorwegen', 'Shell Nederland B.V. Rotterdam', 'Nederlandse Vereniging van Huiseigenaren',
+])('%s is withheld with them', (name) => { expect(isBusinessName(name)).toBe(false); });
 
 // The transaction detail's "source": how the row was paid, apart from the shop's name.
 test('paymentMethod: card method, the collecting service, iDEAL, direct debit or transfer', () => {

@@ -1,0 +1,124 @@
+import { addWish } from '@/data/repos/wishlist';
+import { transactions } from '@/data/schema';
+import { descriptionSamples, withheldName } from '@/integrations/ai/samples';
+import { categoriseMerchants } from '@/integrations/llm/tasks/categorise';
+import { runTool } from '@/integrations/llm/tools';
+import '@/integrations/llm/tools/read';
+import { setTaskConfig } from '@/integrations/model';
+import { detectRecurringCandidates } from '@/services/sync/steps/detectRecurring';
+import { matchWishes } from '@/services/sync/steps/matchWishes';
+import { classifierFetch } from '@/test-utils/classifierFetch';
+import { CYCLE, NOW, storeDb, TODAY } from '@/test-utils/storeFixture';
+import { findStore } from '../find';
+import { storeInsightInput } from '../insight';
+import { refineStores } from '../storeAi';
+
+// Known problems, part two: a word of a person's name can read as a legal form, and then the name left the phone. One test for every place that sends a payee's name,
+// to the classifier or to the owner's model. The people are made up.
+let mockKey: string | null = 'ts-key';
+jest.mock('@/integrations/llm/secrets', () => ({ getApiKey: async (id: string) => (id === 'typesafe' ? mockKey : 'sk') }));
+beforeEach(() => { mockKey = 'ts-key'; });
+
+const PEOPLE = ['J. van As', 'Ab de Vries', 'Maria de Sa', 'Hr B.V. Zwartkruis'];
+const LEAK = /van as|\bab\b|vries|maria|zwartkruis/i;
+const COMPANY = 'Ziggo Services B.V.';
+const nameKey = (name: string) => `name:${name.toUpperCase()}`;
+const ibanKey = (i: number) => `iban:NL0${i}TEST000000000${i}`;
+
+/** A transfer to each of them and to a company, keyed by its name (`name`) or by its account (`iban`). */
+async function transfers(by: 'name' | 'iban', o: { filed?: boolean } = {}) {
+  const s = await storeDb();
+  const payees = [...PEOPLE, COMPANY].map((name, i) => ({ name, key: by === 'name' ? nameKey(name) : ibanKey(i + 1) }));
+  for (const [i, p] of payees.entries()) {
+    if (o.filed) await s.rule(p.key, p.name, 'overig');
+    await s.bank(p.key, `2026-09-0${i + 1}`, -4500 - i, { descriptionRaw: `SEPA Overboeking   Naam: ${p.name}   Omschrijving: fiets`, displayName: p.name, counterpartyName: p.name });
+  }
+  return { ...s, payees, keys: payees.map((p) => p.key), people: payees.slice(0, -1) };
+}
+const kinds = ['name', 'iban'] as const;
+
+test.each(PEOPLE)('samples: %s is masked in a description, and as a label', (name) => {
+  expect(descriptionSamples(ibanKey(1), [{ descriptionRaw: `Betaling aan ${name} voor fiets`, displayName: name }])).toEqual(['Betaling aan [naam] voor fiets']);
+  expect(withheldName(ibanKey(1), name)).toBe(true); // what a fixed cost is called when an invoice is matched (mail/match.ts)
+  expect(withheldName(ibanKey(1), COMPANY)).toBe(false);
+});
+
+test.each(kinds)('categorise on the classifier (%s)', async (by) => {
+  const { db, keys } = await transfers(by);
+  const sent: unknown[] = [];
+  await categoriseMerchants(db, keys, { fetchImpl: classifierFetch(() => undefined, sent as never[]) });
+  const wire = JSON.stringify(sent);
+  expect(wire).not.toMatch(LEAK);
+  expect([wire.includes('(name withheld)'), wire.includes(COMPANY)]).toEqual([true, true]);
+});
+
+test.each(kinds)("categorise on the owner's model (%s)", async (by) => {
+  mockKey = null;
+  const { db, keys } = await transfers(by);
+  await setTaskConfig(db, 'default', { providerId: 'deepseek', baseUrl: 'https://x/v1', model: 'm' });
+  const bodies: unknown[] = [];
+  const fetchImpl = (async (_u: string, init: { body: string }) => {
+    bodies.push(JSON.parse(init.body));
+    return { ok: true, status: 200, json: async () => ({ choices: [{ message: { content: '[]' } }] }) };
+  }) as unknown as typeof fetch;
+  await categoriseMerchants(db, keys, { fetchImpl });
+  expect(bodies.length).toBeGreaterThan(0);
+  // The prompt itself has examples with words like these; what of the owner's rows goes out is in the last message.
+  const { messages } = bodies[0] as { messages: { content: string }[] };
+  expect(messages[messages.length - 1].content).toContain('ref:');
+  expect(messages[messages.length - 1].content).not.toMatch(LEAK);
+});
+
+test.each(kinds)('the shops: names, payee types and labels (%s)', async (by) => {
+  const { db } = await transfers(by, { filed: true });
+  const sent: unknown[] = [];
+  await refineStores(db, NOW, { fetch: classifierFetch(() => undefined, sent as never[]) });
+  const wire = JSON.stringify(sent);
+  expect(wire).toContain('(name withheld)');
+  expect(wire).not.toMatch(LEAK);
+});
+
+test.each(kinds)("a shop's sentence (%s)", async (by) => {
+  const { db, people, keys } = await transfers(by, { filed: true });
+  for (const p of people) expect((await storeInsightInput(db, p.key, { cycle: CYCLE, today: TODAY }))!.store).toBe('(name withheld)');
+  expect((await storeInsightInput(db, keys[keys.length - 1], { cycle: CYCLE, today: TODAY }))!.store).toBe(COMPANY);
+});
+
+test.each(kinds)('the suggestions for a shop that is not found (%s)', async (by) => {
+  const { db } = await transfers(by, { filed: true });
+  const r = await findStore(db, 'fgriesz', { cycle: CYCLE, today: TODAY });
+  expect(r).toEqual({ suggestions: [COMPANY] });
+});
+
+test.each(kinds)("the Assistant's question about one shop (%s)", async (by) => {
+  const { db } = await transfers(by, { filed: true });
+  for (const store of ['van as', 'ab de', 'maria', 'zwartkruis']) {
+    const r = await runTool('store_spend', JSON.stringify({ store }), { db, now: NOW, payday: 24, lang: 'nl' });
+    if (!r.ok) throw new Error(r.error);
+    expect(JSON.parse(r.json)).toMatchObject({ store: { key: null, name: '(name withheld)' }, link: null });
+    expect(r.json).not.toMatch(LEAK);
+  }
+});
+
+test('a payment that comes back every month', async () => {
+  const { db, bank } = await storeDb();
+  for (const [i, name] of PEOPLE.entries()) {
+    for (const m of [4, 5, 6, 7, 8, 9]) await bank(ibanKey(i + 1), `2026-0${m}-1${i}`, -50000 - i * 1000, { descriptionRaw: `SEPA Overboeking   Naam: ${name}   Omschrijving: huur ${m}`, displayName: name, counterpartyName: name });
+  }
+  const sent: unknown[] = [];
+  await detectRecurringCandidates(db, NOW, undefined, { fetchImpl: classifierFetch(() => undefined, sent as never[]) });
+  const wire = JSON.stringify(sent);
+  expect(wire).toContain('(name withheld)');
+  expect(wire).not.toMatch(LEAK);
+});
+
+test('a payment that can be a wish', async () => {
+  const { db } = await transfers('iban');
+  await addWish(db, { label: 'Lamp', amountCents: 4500 }, new Date('2026-08-20T10:00:00Z'));
+  const ids = (await db.select({ id: transactions.id }).from(transactions)).map((t) => t.id);
+  const sent: unknown[] = [];
+  await matchWishes(db, ids, NOW, { fetchImpl: classifierFetch(() => undefined, sent as never[]) });
+  const wire = JSON.stringify(sent);
+  expect(wire).toContain('(name withheld)');
+  expect(wire).not.toMatch(LEAK);
+});
