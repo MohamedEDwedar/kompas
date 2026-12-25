@@ -129,6 +129,13 @@ Shared fixed costs and purchases with split modes (equal, by income, custom), yo
 - Two phones on one Wi-Fi with a new dev build (zeroconf and tcp-socket; Android permissions `ACCESS_WIFI_STATE`, `CHANGE_WIFI_MULTICAST_STATE`, `NEARBY_WIFI_DEVICES`): edit on one, run Sync now nearby, watch the other converge, check a third phone sees nothing; then set `wifi.enabled` to true in `config/sharing.json` (the row stays hidden until then).
 - A local Android build needs `KOMPAS_NDK_PATH` set to a space-free copy of NDK 27.1.12297006 (`patches/react-native-zeroconf+0.17.3.patch`).
 - Two members sharing a fixed cost and a purchase, a settle-up on the creditor's phone, and a bank credit proposal on real data.
+- Known and not built (C8, review of 25 Dec 2026):
+  - "Reset everything" in a household ends no shared cost: the partner goes on paying a share. It has to go through Leave household first (with its text in C8's Tasks 10 and 12).
+  - A shared cost whose fixed cost an earlier version deleted with "Reset plan" stays shared. No repair: nobody shares yet.
+  - When the partner finishes a shared list, your Private items on it are not on the next one (nothing leaks).
+  - Pruned history leaves dead row ids in `share_settlements` (harmless: ids are never used twice).
+  - A pay-later order refunded in part before "Reset transactions" is not found again after the import: its row has the lower amount.
+  - A settle-up in cash: the debtor's cash withdrawal counts as spending next to their share. Too low for them, never too high.
 
 ## Parked
 Nothing. All other built work is in `main`.
