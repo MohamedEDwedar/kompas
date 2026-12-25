@@ -52,7 +52,8 @@ export interface Basis {
 }
 /**
  * The size an item is compared at: the one the list asks for, else the middle one of all shops' counted products. Only packs between half and
- * twice that are compared: 200 g of cheese is not cheaper than 500 g. One without a size counts. So does a single piece beside packs by weight,
+ * twice that are compared: 200 g of cheese is not cheaper than 500 g. But a list that asks for kilos or litres can have them in packs of any size
+ * (S-50). One without a size counts. So does a single piece beside packs by weight,
  * as one without a size, when it costs between half and twice what those cost: a loaf "per stuk" is a loaf, one banana is not a kilo of them. And
  * a pack by weight beside single pieces. `item`: the list asks for kilos or litres. Then a product sold so goes before any number of others that
  * are sold by the number, of which nobody knows how many it takes: 4,5 kg of apples is no five bags of six (S-48).
@@ -62,7 +63,7 @@ export function basisOf(want: Wanted | undefined, counted: Quote[], till: (q: Qu
   const sized = counted.filter(hasSize);
   const weighed = sized.some((q) => q.unit !== 'pc');
   const at = (pack: Pack | null): Basis => {
-    const near = (q: Quote) => q.unit === pack!.unit && q.sizeNorm! >= pack!.sizeNorm! / 2 && q.sizeNorm! <= pack!.sizeNorm! * 2;
+    const near = (q: Quote) => q.unit === pack!.unit && ((item != null && q.unit === item) || (q.sizeNorm! >= pack!.sizeNorm! / 2 && q.sizeNorm! <= pack!.sizeNorm! * 2));
     const price = pack ? middle(sized.filter(near).map((q) => till(q, pack)).sort((a, b) => a - b)) ?? null : null;
     const loose = (q: Quote) => (isPiece(q) ? pack!.unit !== 'pc' : isPiece(pack!) && q.unit !== 'pc') && price != null && till(q, pack) >= price / 2 && till(q, pack) <= price * 2;
     return { pack, price, counts: (q) => !pack || !hasSize(q) || near(q) || loose(q) };

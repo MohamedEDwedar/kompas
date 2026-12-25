@@ -2,7 +2,7 @@ import { inArray } from 'drizzle-orm';
 import type { Db } from '@/data/db';
 import { cachedQuotesFor, clearPlanned, getList, listItems, pastProductsFor, setPlanned, setPlannedDays, standingCheck, updateList, usualSizes, type ItemRow, type List, type Outcome } from '@/data/repos/shopping';
 import { products } from '@/data/schema';
-import { shopTotals, splitSaving, sureSaving, type Saving, type ShopTotal } from '@/engine/basketTotals';
+import { aboutSaving, shopTotals, splitSaving, sureSaving, type Saving, type ShopTotal } from '@/engine/basketTotals';
 import { crossCheck, type CheckState } from '@/engine/crossCheck';
 import { estimateMissing, type Guess, type Limits, type RealPrice } from '@/engine/estimate';
 import { buyingDay, priceFor } from '@/engine/offers';
@@ -98,8 +98,9 @@ export function buildPriceModel(items: { id: number; qty: number; unit?: Quote['
     };
     /** S-42: the owner asks where their own pack is cheapest, so beside that one another size is no reason to doubt the price. */
     const beside = (q: Quote, price: Quote): boolean => keeps(price) && sameSize(q, own!) === false;
-    // A product nobody judged yet can be the shop's cheapest (S-22), or the one it is not known to have.
-    const unjudged = whole ? verdicts.filter((j) => j.unjudged && compared(j.quote)).map((j) => j.quote) : [];
+    // A product nobody judged yet (S-22), or that is perhaps the one (S-49), can be the shop's cheapest, or the one it is not known to have. A receipt
+    // that does not say its size is the product, but is not compared (S-5).
+    const maybe = whole ? verdicts.filter((j) => j.verdict === 'alternative' && (j.unjudged || j.quote.kind !== 'receipt') && compared(j.quote)).map((j) => j.quote) : [];
     const lines: StoreLine[] = [];
     const rows: { store: string; cost: Cost; plain: Cost; rest: Cost[] }[] = []; // the whole-list form: the line, the same without an offer, and what else the shop has that could be cheaper
     const notPicked: Quote[] = []; // counted products of a store that are not its pick, or of another size: shown as alternatives
@@ -123,13 +124,13 @@ export function buildPriceModel(items: { id: number; qty: number; unit?: Quote['
       lines.push({ ...base, cents: price.shown, ...line });
       // So can one that counts and is not the price: nobody knows what is in it, or only the price file has it (an older price of a pack the app gave as well says nothing).
       const replaced = (q: Quote) => q.kind === 'file' && all.some((x) => x.kind === 'app' && itemNorm(x.title) === itemNorm(q.title) && x.unit === q.unit && x.sizeNorm === q.sizeNorm);
-      const others = [...unjudged.filter((q) => q.store === store), ...right.filter((q) => q !== c.chosen && !replaced(q))].filter((q) => !beside(q, c.chosen));
+      const others = [...maybe.filter((q) => q.store === store), ...right.filter((q) => q !== c.chosen && !replaced(q))].filter((q) => !beside(q, c.chosen));
       rows.push({ store, cost: price, plain: cost({ ...c.chosen, offer: undefined }), rest: others.map(cost).filter((x) => cheaper(x, price)) });
     }
     const priced = new Set(lines.map((l) => l.store));
     const spare = (q: Quote) => q.kind === 'receipt' && priced.has(q.store); // another size of an old receipt, at a shop that has a price
     lines.sort(cheapestFirst);
-    return { id, lines, rows, unjudged: unjudged.filter((q) => !priced.has(q.store)).map((q) => ({ store: q.store, cost: cost(q) })), best: lines[0] ?? null, alternatives: [...verdicts.filter((j) => j.verdict === 'alternative' && !spare(j.quote)).map((j) => j.quote), ...notPicked] };
+    return { id, lines, rows, maybe: maybe.filter((q) => !priced.has(q.store)).map((q) => ({ store: q.store, cost: cost(q) })), best: lines[0] ?? null, alternatives: [...verdicts.filter((j) => j.verdict === 'alternative' && !spare(j.quote)).map((j) => j.quote), ...notPicked] };
   });
   const stores = [...new Set(drafts.flatMap((d) => d.lines.map((l) => l.store)))].sort();
 
@@ -145,7 +146,7 @@ export function buildPriceModel(items: { id: number; qty: number; unit?: Quote['
       items: drafts.map((d, n) => {
         const guessed = guesses.get(d.id) ?? new Map<string, Guess>();
         const perhaps = new Map<string, number>();
-        for (const { store, cost } of d.unjudged) perhaps.set(store, Math.min(perhaps.get(store) ?? Infinity, range(cost, way).low));
+        for (const { store, cost } of d.maybe) perhaps.set(store, Math.min(perhaps.get(store) ?? Infinity, range(cost, way).low));
         return {
           itemId: d.id, estimated: new Set(guessed.keys()), perhaps,
           perStore: new Map([...known[n], ...guessed].map(([s, p]): [string, number] => [s, p.cents])),
@@ -178,13 +179,24 @@ export function buildPriceModel(items: { id: number; qty: number; unit?: Quote['
   const sure = o.complete !== false && ways.every((its) => shopTotals(its).find((t) => t.best)?.store === totals[0]?.store);
   const splits = o.complete === false ? [] : ways.map((its) => splitSaving(its, p)).filter((c) => c != null);
   const saves = (plan: Plan): Plan => (usual === null ? plan : { ...plan, savingCents: least((its) => savingOn(usual, its, plan.byStore)) });
+  const named = { per_item: saves(p.per_item), one_store: saves(p.one_store), two_stores: saves(p.two_stores) };
+  const splitSavingCents = splits.length === ways.length ? Math.min(...splits) : null, thirdStopCents = least((its) => sureSaving(its, p.two_stores, p.per_item) ?? 0);
+  /** Whether a shop surely asks this for a product: a real price, and no other product of it that can be cheaper. */
+  const certain = (n: number, store: string) => ways.every((its) => its[n].perStore.has(store) && !its[n].limits?.has(store));
+  const shopOf = (plan: Plan) => new Map(Object.entries(plan.byStore).flatMap(([s, ids]) => ids.map((id): [number, string] => [id, s])));
+  /** The amount of a saving may be said when that holds for every product that is bought elsewhere, at both shops (S-51). */
+  const about = (cents: number | null, from: Plan | null, plan: Plan): Saving => {
+    const was = from && shopOf(from), is = shopOf(plan);
+    return aboutSaving(cents, drafts.every((d, n) => {
+      const a = was ? was.get(d.id) : usual, b = is.get(d.id);
+      return b === undefined || a === b || (a != null && certain(n, a) && certain(n, b));
+    }));
+  };
+  const each = (kind: PlanKind) => about(named[kind].savingCents, null, named[kind]);
   return {
-    items: out, usual, pricedAt,
-    plans: { per_item: saves(p.per_item), one_store: saves(p.one_store), two_stores: saves(p.two_stores) },
+    items: out, usual, pricedAt, plans: named, splitSavingCents, thirdStopCents,
     totals: totals.map((t) => ({ ...t, best: t.best && sure })),
-    splitSavingCents: splits.length === ways.length ? Math.min(...splits) : null,
-    thirdStopCents: least((its) => sureSaving(its, p.two_stores, p.per_item) ?? 0),
-    savings: NO_SAVINGS,
+    savings: o.complete === false ? NO_SAVINGS : { split: about(splitSavingCents, p.one_store, p.two_stores), third: about(thirdStopCents, p.two_stores, p.per_item), plans: { one_store: each('one_store'), two_stores: each('two_stores'), per_item: each('per_item') } },
   };
 }
 

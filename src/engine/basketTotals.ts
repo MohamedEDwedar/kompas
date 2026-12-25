@@ -8,10 +8,11 @@ export const SPLIT_MIN_CENTS = 200;
 /** `cents` null: only that it is cheaper, without an amount. */
 export type Saving = { cents: number | null } | null;
 /**
- * What may be said of a saving, also of a split and a third stop (S-46): "about", in whole euros rounded down, and nothing under € 2. The sums are
- * right for the prices Kompas found, but it does not find every product, so a shop can be cheaper than Kompas knows.
+ * What may be said of a saving, also of a split and a third stop: nothing under € 2; "about" so many whole euros, rounded down (S-46), when the
+ * price of every product in it is `certain`; else only that it is cheaper (S-51). The sums are right for the prices Kompas found, but it does not
+ * find every product, so a shop can be cheaper than Kompas knows.
  */
-export const aboutSaving = (cents: number | null, _certain: boolean): Saving => (cents != null && cents >= SPLIT_MIN_CENTS ? { cents: Math.floor(cents / 100) * 100 } : null);
+export const aboutSaving = (cents: number | null, certain: boolean): Saving => (cents == null || cents < SPLIT_MIN_CENTS ? null : { cents: certain ? Math.floor(cents / 100) * 100 : null });
 
 /** `priced`: items with a real price there. `missing`: items another shop has a price for and this one has not. Items no shop has a price for are in neither. */
 export interface ShopTotal { store: string; totalCents: number; priced: number; estimated: number; missing: number; best: boolean }
