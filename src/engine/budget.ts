@@ -39,6 +39,7 @@ export interface CommitmentRow {
   // C6: a fixed cost may be a contract
   startDate?: string | null; endDate?: string | null; noticeDays?: number | null;
   reserveCents?: number | null; // the owner's own monthly reserve of a quarterly or yearly cost
+  reserveSince?: string | null; // the day from which its reserve is set aside; null: longer than its bill needs (unreservedOf)
   certain?: boolean;
   estimate?: boolean; // a yearly cost no bank payment can be matched to: set aside for, never a bill due
   matchable?: boolean; // the bank can link a debit to it: it has a bank's merchant key (not a typed, converted or seeded cost, nor a partner's line)
@@ -65,7 +66,8 @@ export interface CycleQuantities {
   fixedPaidCents: number;
   fixedRemainingCents: number;
   fixedForLeftCents: number; // what Left to spend takes off in full: the sum of fixedForLeft
-  fixedForLeft: { id: number; label: string; amountCents: number }[]; // the monthly costs due, and the quarterly and yearly ones that set nothing aside, by due date
+  fixedForLeft: { id: number; label: string; amountCents: number }[]; // the monthly costs due, and of the quarterly and yearly ones what no reserve covers, by due date
+  unreservedCents: number; // of fixedForLeftCents: what bills due in this period need beside their reserves (unreservedOf)
   reserveCents: number; // of the quarterly and yearly fixed costs
   setAsideCents: number; // reserveCents and provisionsMonthlyCents
   remaining: { id: number; label: string; amountCents: number; dueDate: string; categoryKey: string }[]; // unpaid, by due date
@@ -102,10 +104,33 @@ export function inContract(c: Pick<CommitmentRow, 'startDate' | 'endDate'>, day:
 const MONTHS = { monthly: 1, quarterly: 3, yearly: 12 } as const;
 
 /** What a quarterly or yearly fixed cost sets aside each period: the owner's figure, else its amount spread over its months. A monthly cost sets nothing aside, nor does a contract that does not touch `cycle`. */
-export function reserveOf(c: CommitmentRow, cycle?: Pick<Cycle, 'start' | 'end'>): number {
+export function reserveOf(c: Pick<CommitmentRow, 'cadence' | 'amountCents' | 'reserveCents' | 'startDate' | 'endDate'>, cycle?: Pick<Cycle, 'start' | 'end'>): number {
   if (c.cadence === 'monthly') return 0;
   if (cycle && ((c.endDate && c.endDate < cycle.start) || (c.startDate && c.startDate > cycle.end))) return 0;
   return c.reserveCents ?? Math.round(c.amountCents / MONTHS[c.cadence]);
+}
+
+/**
+ * The periods a reserve has been set aside in, this one included, when that began on `since`; `most` at most. The earlier periods are counted on the payday
+ * itself: one that began up to three days early with its salary (engine/cycle.ts) and in those days with `since` counts one period too many.
+ */
+function periodsSince(since: string, cycle: Cycle, most: number): number {
+  const [y, m, d] = cycle.nextPayday.split('-').map(Number);
+  let n = 1;
+  while (n < most && since < (n === 1 ? cycle.start : monthlyOn(y, m - n, d))) n++;
+  return n;
+}
+
+/**
+ * What a quarterly or yearly bill due in `cycle` needs beside its reserves, because it was not set aside for long enough: its amount less the reserves since it
+ * came into the plan, its contract began or the app was updated to set aside at all. Of those at most a whole interval counts, all of it without a day in
+ * `reserveSince`: then only an amount typed below the share leaves something, every year again. The share itself has covered the bill, whatever its rounding.
+ */
+function unreservedOf(c: CommitmentRow, cycle: Cycle): number {
+  const interval = MONTHS[c.cadence];
+  const n = c.reserveSince ? periodsSince(c.startDate && c.startDate > c.reserveSince ? c.startDate : c.reserveSince, cycle, interval) : interval;
+  const reserve = reserveOf(c, cycle);
+  return n === interval && reserve >= Math.round(c.amountCents / interval) ? 0 : Math.max(0, c.amountCents - reserve * n);
 }
 
 /** Whether a fixed cost has a due day in month `m`. A quarterly `dueMonth` is any month of its series. */
@@ -182,10 +207,15 @@ export function cycleQuantities(i: CycleInputs): CycleQuantities {
   }).sort((a, b) => a.d.localeCompare(b.d));
   const fixedDueCents = due.reduce((a, x) => a + x.c.amountCents, 0);
   // Left to spend takes a quarterly or yearly cost as its reserve. One that sets nothing aside this period (its contract
-  // is over, or the owner typed 0) counts in full instead, else it would be in no term at all.
-  const fixedForLeft = due
-    .filter((x) => x.c.cadence === 'monthly' || reserveOf(x.c, i.cycle) === 0)
-    .map((x) => ({ id: x.c.id, label: x.c.label, amountCents: x.c.amountCents }));
+  // is over, or the owner typed 0) counts in full instead, else it would be in no term at all. A bill also counts, in its own
+  // period, for what its reserves do not cover, in its first year or with less typed than its share: else Left to spend offers money that a known bill needs.
+  let unreservedCents = 0;
+  const fixedForLeft = due.flatMap(({ c }) => {
+    if (c.cadence === 'monthly' || reserveOf(c, i.cycle) === 0) return [{ id: c.id, label: c.label, amountCents: c.amountCents }];
+    const amountCents = unreservedOf(c, i.cycle);
+    unreservedCents += amountCents;
+    return amountCents > 0 ? [{ id: c.id, label: c.label, amountCents }] : [];
+  });
   const fixedForLeftCents = fixedForLeft.reduce((a, r) => a + r.amountCents, 0);
   const reserveCents = i.commitments.reduce((a, c) => a + reserveOf(c, i.cycle), 0);
   const setAsideCents = reserveCents + i.provisionsMonthlyCents;
@@ -205,6 +235,7 @@ export function cycleQuantities(i: CycleInputs): CycleQuantities {
     fixedRemainingCents,
     fixedForLeftCents,
     fixedForLeft,
+    unreservedCents,
     reserveCents,
     setAsideCents,
     remaining,

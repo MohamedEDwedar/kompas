@@ -1,4 +1,10 @@
 ALTER TABLE `commitments` ADD `reserve_cents` integer;--> statement-breakpoint
+ALTER TABLE `commitments` ADD `reserve_since` text;--> statement-breakpoint
+-- The quarterly and yearly costs already there are set aside from today on: until a whole interval has passed, the bill's own period also takes what was not (engine/budget.ts).
+-- The converted provisions below get no day: they were set aside before. A cost another member shares has no row here, so its day is a setting.
+UPDATE `commitments` SET `reserve_since` = date('now', 'localtime') WHERE `cadence` <> 'monthly';--> statement-breakpoint
+INSERT OR REPLACE INTO `settings` (`key`, `value`, `updated_at`)
+SELECT 'reserve.since', '"' || date('now', 'localtime') || '"', datetime('now') WHERE EXISTS (SELECT 1 FROM `share_splits` WHERE `kind` = 'commitment');--> statement-breakpoint
 -- Clarity C6: provisions become yearly fixed costs with a reserve (income ones a yearly income), and the seeded yearly calendar costs go. Provisions stay in the table, inactive.
 -- A quarterly or yearly cost without a month fell due in no period: it takes the month of its last payment, or the one next to it when that payment slipped over the month's end (its day 23 days or more away).
 -- With 8 to 22 days between them the day (a median) and the payment are not of one bill: no month, until the owner picks one. It sets its third or twelfth aside all the same.
@@ -7,6 +13,21 @@ UPDATE `commitments` SET `due_month` = (CAST(substr(`last_seen`, 6, 2) AS intege
   WHEN CAST(substr(`last_seen`, 9, 2) AS integer) - `due_day` > 15 THEN 1 ELSE 0 END) % 12 + 1
 WHERE `cadence` IN ('quarterly', 'yearly') AND `due_month` IS NULL AND `last_seen` GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]*' AND CAST(substr(`last_seen`, 6, 2) AS integer) BETWEEN 1 AND 12
   AND (`due_day` IS NULL OR abs(`due_day` - CAST(substr(`last_seen`, 9, 2) AS integer)) NOT BETWEEN 8 AND 22);--> statement-breakpoint
+-- A yearly cost of the detector had the month of its last booking, also of one that slipped over the month's end (the 1st, booked on 31 January): it moves to the month it is due in, by the same rule.
+CREATE TABLE `_c6_moved` (`id` integer PRIMARY KEY NOT NULL);--> statement-breakpoint
+INSERT INTO `_c6_moved` (`id`) SELECT `id` FROM `commitments`
+WHERE `cadence` = 'yearly' AND `last_seen` GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]*' AND `due_month` = CAST(substr(`last_seen`, 6, 2) AS integer)
+  AND abs(`due_day` - CAST(substr(`last_seen`, 9, 2) AS integer)) > 22
+  AND CASE WHEN json_valid(`detected_json`) THEN json_type(`detected_json`, '$.dates') = 'array' AND coalesce(json_extract(`detected_json`, '$.edited'), 0) = 0 ELSE 0 END;--> statement-breakpoint
+UPDATE `commitments` SET `due_month` = (`due_month` - 1 + CASE WHEN `due_day` > CAST(substr(`last_seen`, 9, 2) AS integer) THEN 11 ELSE 1 END) % 12 + 1 WHERE `id` IN (SELECT `id` FROM `_c6_moved`);--> statement-breakpoint
+-- What was said about its old month is out of date: an open "did not come through. Cancelled?" (Yes would end a living bill) and the reminders still to come.
+UPDATE `alerts` SET `acknowledged_at` = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')
+WHERE `acknowledged_at` IS NULL AND EXISTS (SELECT 1 FROM `_c6_moved` m WHERE `alerts`.`dedupe_key` GLOB 'commitment_missing:' || m.`id` || ':*');--> statement-breakpoint
+DELETE FROM `alerts` WHERE `acknowledged_at` IS NULL AND `scheduled_for` >= strftime('%Y-%m-%dT%H:%M:%S', 'now', 'localtime')
+  AND EXISTS (SELECT 1 FROM `_c6_moved` m WHERE `alerts`.`dedupe_key` GLOB 'commitment_due:' || m.`id` || ':*');--> statement-breakpoint
+DROP TABLE `_c6_moved`;--> statement-breakpoint
+-- The amounts of the coming mornings were worked out by the old rules; the first sync writes them again.
+DELETE FROM `alerts` WHERE `kind` = 'daily_allowance' AND `acknowledged_at` IS NULL AND `scheduled_for` >= strftime('%Y-%m-%dT%H:%M:%S', 'now', 'localtime');--> statement-breakpoint
 CREATE TABLE `_c6_seed` (`label` text PRIMARY KEY NOT NULL, `key` text NOT NULL, `category_key` text NOT NULL);--> statement-breakpoint
 INSERT INTO `_c6_seed` (`label`, `key`, `category_key`) VALUES
   ('Eigen risico', 'calendar:eigen-risico', 'gezondheid'),

@@ -54,12 +54,12 @@ export async function canShare(db: Db, t: ShareTarget): Promise<true | NotSharea
 }
 
 async function canShareCost(db: Db, id: number): Promise<true | NotShareable> {
-  const [c] = await db.select({ cents: commitments.amountCents, active: commitments.active, unknown: commitments.amountUnknown, key: commitments.merchantKey, detected: commitments.detectedJson, kind: categories.kind })
+  const [c] = await db.select({ cents: commitments.amountCents, active: commitments.active, unknown: commitments.amountUnknown, merchantKey: commitments.merchantKey, detectedJson: commitments.detectedJson, cadence: commitments.cadence, reserveCents: commitments.reserveCents, kind: categories.kind })
     .from(commitments).innerJoin(categories, eq(categories.id, commitments.categoryId)).where(eq(commitments.id, id));
   if (!c?.active) return 'gone';
   if (c.kind === 'savings') return 'savings';
   if (c.kind === 'transfer') return 'own-transfer';
-  if (estimateOf(c.key, c.detected)) return 'estimate';
+  if (estimateOf(c)) return 'estimate';
   return c.unknown || c.cents <= 0 ? 'no-amount' : true;
 }
 

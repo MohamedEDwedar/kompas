@@ -61,10 +61,17 @@ test('certain: the owner\'s own row, a contract, an edited row; likely: read fro
   expect(certainOf('{"seen":6}', { startDate: '2026-01-01' })).toBe(true);
 });
 
-test('an estimate is a converted potje or a seeded calendar cost the owner has not edited', () => {
-  expect(estimateOf('provision:5', null)).toBe(true);
-  expect(estimateOf('calendar:vakantie', '{"origin":"calendar"}')).toBe(true);
-  expect(estimateOf('calendar:vakantie', '{"edited":true}')).toBe(false);
-  expect(estimateOf('name:NETFLIX', null)).toBe(false);
-  expect(estimateOf(null, null)).toBe(false);
+test('an estimate is a converted potje or a seeded calendar cost until the bank shows it, edited or not; not a monthly one, nor one the owner sets nothing aside for', () => {
+  const of = (merchantKey: string | null, detectedJson: string | null, o: { cadence?: 'monthly' | 'quarterly'; reserveCents?: number } = {}) => estimateOf({ merchantKey, detectedJson, cadence: 'yearly', reserveCents: null, ...o });
+  const EDITED = '{"edited":true}';
+  expect(of('provision:5', null)).toBe(true);
+  expect(of('provision:5', 'not json')).toBe(true);
+  expect(of('calendar:vakantie', '{"origin":"calendar"}')).toBe(true);
+  expect(of('calendar:vakantie', EDITED)).toBe(true);
+  expect(of('calendar:vakantie', EDITED, { cadence: 'quarterly', reserveCents: 500 })).toBe(true);
+  expect(of('calendar:vakantie', EDITED, { cadence: 'monthly' })).toBe(false);
+  expect(of('calendar:vakantie', EDITED, { reserveCents: 0 })).toBe(false);
+  expect(of('provision:5', '{"origin":"provision"}', { reserveCents: 0 })).toBe(true); // it had no set-aside on main either, and was no bill
+  expect(of('name:NETFLIX', null)).toBe(false);
+  expect(of(null, null)).toBe(false);
 });

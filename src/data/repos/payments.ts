@@ -60,7 +60,8 @@ export async function loadDue(db: Db, now: Date, days = DUE_DAYS): Promise<{ ite
   const items = dueList({
     payments, today, days, incomes: inputs.incomes, balanceNowCents: inputs.balanceNowCents, perDayCents: q.perDayCents, openCents,
     periodEnd: cycle.end,
-    nextPerDayCents: ordinaryPerDayCents({ safeCents: q.safeCents - onlyThisPeriodCents(inputs.incomes, cycle), variableSpentCents: q.variableSpentCents }, cycle.days),
+    // Not what only this period has: its extra income, and the part of its bills that was not set aside yet.
+    nextPerDayCents: ordinaryPerDayCents({ safeCents: q.safeCents + q.unreservedCents - onlyThisPeriodCents(inputs.incomes, cycle), variableSpentCents: q.variableSpentCents }, cycle.days),
     received: main && { incomeId: main.id, until: addDays(cycle.start, 3) },
   });
   return { items, cycle, q, balanceNowCents: inputs.balanceNowCents, openCents };

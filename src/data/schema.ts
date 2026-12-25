@@ -232,6 +232,8 @@ export const commitments = sqliteTable('commitments', {
   amountUnknown: integer('amount_unknown').notNull().default(0), // a contract moved here with no amount seen: shows "amount unknown · Edit"
   // C6: what the owner sets aside a month for a quarterly or yearly cost; 0 = nothing; null = its amount spread over its months (engine/budget.ts reserveOf).
   reserveCents: integer('reserve_cents'),
+  // The day from which that is set aside: when the cost came into the plan, or the day of the update to C6. Null: also before it (a converted provision), or nothing is.
+  reserveSince: text('reserve_since'),
 }, (t) => [index('commitments_end_date_idx').on(t.endDate).where(sql`end_date is not null`)]);
 
 export const provisions = sqliteTable('provisions', {

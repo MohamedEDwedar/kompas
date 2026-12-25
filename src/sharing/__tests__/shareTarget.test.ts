@@ -169,11 +169,11 @@ describe('what cannot be shared', () => {
       .toEqual([true, 'private', 'refunded', 'no-amount', 'cash']);
   });
 
-  test('a fixed cost: an estimate, one without an amount, savings, one that ended', async () => {
+  test('a fixed cost: an estimate, also after the owner corrected it (C6, F-2), one without an amount, savings, one that ended', async () => {
     const t = await twoPhones();
     const of = async (o: Partial<typeof commitments.$inferInsert>) => may(t.a, { kind: 'commitment', id: await cost(t.a, o) });
-    expect([await of({}), await of({ merchantKey: 'provision:3' }), await of({ amountUnknown: 1 }), await of({ categoryId: (await categoryIdByKey(t.a.db, CATEGORY_KEY.savings))! }), await of({ active: 0 })])
-      .toEqual([true, 'estimate', 'no-amount', 'savings', 'gone']);
+    expect([await of({}), await of({ merchantKey: 'provision:3', cadence: 'yearly', dueMonth: 3 }), await of({ merchantKey: 'provision:4', cadence: 'yearly', dueMonth: 3, detectedJson: '{"edited":true}' }), await of({ amountUnknown: 1 }), await of({ categoryId: (await categoryIdByKey(t.a.db, CATEGORY_KEY.savings))! }), await of({ active: 0 })])
+      .toEqual([true, 'estimate', 'estimate', 'no-amount', 'savings', 'gone']);
   });
 
   test('with nobody to share with nothing is offered', async () => {

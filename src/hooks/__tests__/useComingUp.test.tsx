@@ -111,7 +111,7 @@ describe('the demo', () => {
 
   test('its two payments are those of the demo\'s own fixed costs', () => {
     const rows = [3, 1].map((id) => fixture.commitments!.find((c) => c.id === id)!)
-      .map((c) => commitmentOf([c.id!, c.label, c.amountCents, c.cadence, c.dueDay ?? null, c.dueMonth ?? null, 'wonen', c.startDate ?? null, c.endDate ?? null, c.noticeDays ?? null, c.reserveCents ?? null, c.detectedJson ?? null, c.merchantKey ?? null]));
+      .map((c) => commitmentOf([c.id!, c.label, c.amountCents, c.cadence, c.dueDay ?? null, c.dueMonth ?? null, 'wonen', c.startDate ?? null, c.endDate ?? null, c.noticeDays ?? null, c.reserveCents ?? null, c.detectedJson ?? null, c.merchantKey ?? null, c.reserveSince ?? null]));
     const pays = commitmentPayments({ commitments: rows, paidIds: new Set(), cycle: { start: '2026-08-24', end: '2026-09-23' }, today: '2026-09-13', to: '2026-09-24' });
     expect(DEMO_COMING_UP.filter((r) => r.target).map((r) => [r.key, r.day, r.amountCents, r.certain, r.target])).toEqual(pays.map((p) => [p.key, p.day, p.amountCents, p.certain, p.target]));
   });

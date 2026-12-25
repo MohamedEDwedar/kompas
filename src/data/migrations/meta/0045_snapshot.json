@@ -839,6 +839,13 @@
           "primaryKey": false,
           "notNull": false,
           "autoincrement": false
+        },
+        "reserve_since": {
+          "name": "reserve_since",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
         }
       },
       "indexes": {

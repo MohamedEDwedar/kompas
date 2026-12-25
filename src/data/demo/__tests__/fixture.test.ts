@@ -56,7 +56,7 @@ test('the yearly costs are estimates with a reserve of their own, outside the Fi
   expect(yearly.map((c) => [c.id, c.label, c.amountCents, c.dueMonth, c.reserveCents, c.showInFixed, c.merchantKey])).toEqual([
     [15, 'Vakantie', 120000, 7, 10000, 0, 'calendar:vakantie'], [16, 'Eigen risico', 38500, 1, 3200, 0, 'calendar:eigen-risico'], [17, 'APK & onderhoud', 40000, 4, 3300, 0, 'calendar:apk-onderhoud'],
   ]);
-  expect(yearly.every((c) => c.confirmed && c.active && estimateOf(c.merchantKey ?? null, c.detectedJson ?? null))).toBe(true);
+  expect(yearly.every((c) => c.confirmed && c.active && estimateOf(c))).toBe(true);
   expect(fixture.provisions).toEqual([]);
   expect(fixture.calendarEvents!.filter((e) => e.kind === 'cost')).toEqual([]);
 });
