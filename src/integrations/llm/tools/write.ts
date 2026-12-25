@@ -1,8 +1,10 @@
 import { z } from 'zod';
 import { acknowledge, alertExists } from '@/data/repos/alerts';
+import { loadAffordFacts } from '@/data/repos/afford';
 import { addCashLog, sameCashLogId } from '@/data/repos/cashLog';
 import { listCategories } from '@/data/repos/transactions';
 import { addWish, recentWishId } from '@/data/repos/wishlist';
+import { affordAnswer, affordView } from '@/engine/afford';
 import { defineTool } from '../tools';
 
 // Phase 8 Task 3 (phone spec §13.3): the only writes chat may make. The loop asks the owner before each one
@@ -12,7 +14,15 @@ defineTool({
   description: 'Park a wish on the wishlist (cooling-off before buying). label 1–80 characters, amount_cents integer cents > 0. Asks the owner first. Returns { done, id }.',
   input: z.object({ label: z.string().trim().min(1).max(80), amount_cents: z.number().int().positive() }).strip(),
   write: true,
-  run: async (a, ctx) => ({ done: true, id: (await recentWishId(ctx.db, a.label, a.amount_cents, ctx.now)) ?? (await addWish(ctx.db, { label: a.label, amountCents: a.amount_cents }, ctx.now)) }),
+  run: async (a, ctx) => {
+    const wish = { label: a.label, amountCents: a.amount_cents };
+    const again = await recentWishId(ctx.db, wish.label, wish.amountCents, ctx.now);
+    if (again != null) return { done: true, id: again };
+    // "Not yet" with a day gives the wish that day, as on the sheet (P-19).
+    const v = affordView(await loadAffordFacts(ctx.db, ctx.now), null);
+    const r = v.ready ? affordAnswer(v, { yourCents: wish.amountCents, fullCents: wish.amountCents }) : null;
+    return { done: true, id: await addWish(ctx.db, { ...wish, fitsOn: r?.answer === 'notYet' ? r.fitsOn : null }, ctx.now) };
+  },
 });
 
 defineTool({

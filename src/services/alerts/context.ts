@@ -95,10 +95,10 @@ async function judgeNewDebits(db: Db, today: string, newTx: (typeof transactions
 
 /**
  * Everything the alert rules read (Phase 6a Task 1), computed once per sync from the repos and the Phase 3
- * engine. `newTransactionIds` are this sync's new rows (unusual / large transaction). Sources no phase has
+ * engine. `newTransactionIds` are this sync's new rows (unusual / large transaction), `silentWishes` those that fit on no day that is known (services/wishes/reminders.ts). Sources no phase has
  * built yet stay empty: receipt sources (Phase 7).
  */
-export async function buildAlertContext(db: Db, now: Date, extras: { newTransactionIds: number[] }): Promise<AlertContext> {
+export async function buildAlertContext(db: Db, now: Date, extras: { newTransactionIds: number[]; silentWishes?: ReadonlySet<number> }): Promise<AlertContext> {
   const today = amsterdamDay(now);
   const settings = await getSettings(db, ['payday', 'lastSyncAt']);
   const payday = (settings.get('payday') as number | undefined) ?? null;
@@ -165,7 +165,7 @@ export async function buildAlertContext(db: Db, now: Date, extras: { newTransact
     beyondCost: beyondCost.has(t.id),
   }));
 
-  const wishes = (await listWishlist(db)).filter((w) => w.status === 'parked').map((w) => ({ id: w.id, label: w.label, amountCents: w.amountCents, decideAfter: w.decideAfter, fits: q.safeCents >= w.amountCents }));
+  const wishes = (await listWishlist(db)).filter((w) => w.status === 'parked' && !extras.silentWishes?.has(w.id)).map((w) => ({ id: w.id, label: w.label, amountCents: w.amountCents, decideAfter: w.decideAfter }));
 
   const contractRows = await db.select().from(commitments).where(and(eq(commitments.active, 1), or(isNotNull(commitments.endDate), eq(commitments.type, 'health_insurance'))));
 

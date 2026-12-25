@@ -4,6 +4,8 @@ import { addDays } from '@/lib/dateMath';
 // debit to a parked wish. Pure.
 export const COOLOFF_DAYS = 7;
 export const COOLOFF_LONG_DAYS = 14;
+/** When a wish comes up on its day (services/alerts/rules.ts), local time. */
+export const WISH_REMINDER_AT = '18:00';
 export const COOLOFF_LONG_FROM_CENTS = 25000; // "14 dagen vanaf € 250"
 
 export interface WishRow {

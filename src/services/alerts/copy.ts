@@ -82,7 +82,7 @@ export function alertCopy(kind: AlertKind, p: AlertPayload, lang: Lang): AlertCo
     case 'large_transaction':
       return { title: c.largeExpense(str(p.label), eur(p.amountCents, lang), lang), body: t('not-a-fixed-cost-check-the-category', lang), ...none };
     case 'wish_decide':
-      return { title: c.wishDecideNow(str(p.label), eur(p.amountCents, lang), lang), body: c.fitsDailyBudget(formatCents(num(p.perDayEuros) * 100, { lang, whole: true }), !!p.fits, lang), action: t('decide', lang) };
+      return { title: c.wishDecideNow(str(p.label), eur(p.amountCents, lang), lang), body: t('open-it-to-see-whether-it-fits-now', lang), action: t('decide', lang) };
     case 'weekly_review':
       return { title: t('weekly-look-ahead-ready', lang), body: c.reviewTodo(num(p.minutes) || 2, num(p.todo), lang), action: t('open', lang) };
     case 'contract_expiring':

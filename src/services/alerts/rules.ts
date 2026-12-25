@@ -2,6 +2,7 @@
 // the subject and its date or cycle, so a condition that persists raises its alert once per subject and period.
 import type { AlertContext, AlertDraft, AlertKind } from './types';
 import { addDays, daysBetween } from '@/lib/dateMath';
+import { WISH_REMINDER_AT } from '@/engine/wishlist';
 import { priceRiseKey } from './priceRise';
 
 export const at = (d: string, hhmm: string) => `${d}T${hhmm}:00`;
@@ -62,7 +63,7 @@ export const rules: Record<AlertKind, Rule> = {
   // A debit that raised a price rise is explained by that row.
   unusual_transaction: (c) => c.newTransactions.filter((t) => !c.priceRises.some((r) => r.transactionId === t.id) && t.amountCents < -5000 && t.merchantMedianCents !== null && -t.amountCents > 2 * t.merchantMedianCents).map((t) => draft({ kind: 'unusual_transaction', dedupeKey: `unusual_transaction:${t.id}`, route: `/money/transactions/${t.id}`, payload: { label: t.label, amountCents: t.amountCents, medianCents: t.merchantMedianCents! } })),
   large_transaction: (c) => c.newTransactions.filter((t) => t.amountCents < -25000 && (t.commitmentId === null || t.beyondCost)).map((t) => draft({ kind: 'large_transaction', dedupeKey: `large_transaction:${t.id}`, route: `/money/transactions/${t.id}`, payload: { label: t.label, amountCents: t.amountCents } })),
-  wish_decide: (c) => c.wishes.filter((w) => daysBetween(c.today, w.decideAfter) >= 0).map((w) => draft({ kind: 'wish_decide', dedupeKey: `wish_decide:${w.id}:${w.decideAfter}`, scheduleAt: at(w.decideAfter, '18:00'), route: '/plan/wishlist', payload: { label: w.label, amountCents: w.amountCents, fits: w.fits, perDayEuros: c.perDayEuros ?? 0 } })),
+  wish_decide: (c) => c.wishes.filter((w) => daysBetween(c.today, w.decideAfter) >= 0).map((w) => draft({ kind: 'wish_decide', dedupeKey: `wish_decide:${w.id}:${w.decideAfter}`, scheduleAt: at(w.decideAfter, WISH_REMINDER_AT), route: '/plan/wishlist', payload: { label: w.label, amountCents: w.amountCents } })),
   weekly_review: () => [], // kept so Record<AlertKind, Rule> is total and stored rows of this kind still read; C9's look-ahead replaces it
   contract_expiring: (c) => c.contracts.flatMap((k) => {
     if (!k.endDate) return [];

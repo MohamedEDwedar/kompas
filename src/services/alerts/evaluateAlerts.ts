@@ -3,6 +3,7 @@ import type { Db } from '@/data/db';
 import { amsterdamStamp } from '@/lib/dates';
 import { log } from '@/lib/log';
 import { linkRecurringTransactions } from '@/data/repos/planWrite';
+import { refreshWishReminders } from '@/services/wishes/reminders';
 import { buildAlertContext } from './context';
 import { evaluate } from './evaluate';
 import { settleFixedCostAlerts } from './settle';
@@ -14,7 +15,7 @@ import { settleFixedCostAlerts } from './settle';
 const lastRun = new WeakMap<Db, { changes: number; hour: string }>();
 const totalChanges = async (db: Db) => Number((await db.values<[number]>(sql`select total_changes()`))[0]?.[0] ?? -1);
 
-// Linking and settling only prepare: a throw there must not silence every alert. The error's name only is logged,
+// Linking, settling and the days of the wishes only prepare: a throw there must not silence every alert. The error's name only is logged,
 // its message can quote a row.
 async function guarded<T>(what: string, fn: () => Promise<T>): Promise<T | undefined> {
   try {
@@ -38,7 +39,8 @@ export async function evaluateAlerts(db: Db, now: Date, extras: { newTransaction
     await guarded('alerts.link failed', () => linkRecurringTransactions(db));
     if (await guarded('alerts.settle failed', () => settleFixedCostAlerts(db, now))) extras.onClosed?.();
   }
-  const inserted = (await evaluate(db, await buildAlertContext(db, now, extras))).inserted;
+  const silentWishes = await guarded('alerts.wishes failed', () => refreshWishReminders(db, now));
+  const inserted = (await evaluate(db, await buildAlertContext(db, now, { ...extras, silentWishes }))).inserted;
   lastRun.set(db, { changes: await totalChanges(db), hour });
   return inserted;
 }

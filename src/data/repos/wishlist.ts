@@ -63,6 +63,11 @@ export async function decideWish(db: Db, id: number, outcome: 'bought' | 'droppe
   return null;
 }
 
+/** The day a waiting wish is expected to fit has moved, and with it the day it comes up. Only this phone's, so the household is not told. */
+export async function moveWishDay(db: Db, id: number, day: string, now: Date): Promise<void> {
+  await db.update(wishlist).set({ fitsOn: day, decideAfter: day, updatedAt: now.toISOString() }).where(eq(wishlist.id, id));
+}
+
 export async function linkWishTransaction(db: Db, id: number, transactionId: number, now: Date): Promise<void> {
   await db.update(wishlist).set({ status: 'bought', transactionId, decidedAt: now.toISOString(), updatedAt: now.toISOString() }).where(eq(wishlist.id, id));
   await recordLocalChange(db, 'wish', id, { status: 'bought', decidedAt: now.toISOString() }, now); // the transaction id never leaves the phone
