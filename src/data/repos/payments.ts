@@ -47,7 +47,7 @@ export async function loadPayments(db: Db, now: Date, days: number): Promise<{ t
 }
 
 /** Plan → Due: loadPayments' list with what is left after each row, from the balance and the period's daily allowance. */
-export async function loadDue(db: Db, now: Date, days = DUE_DAYS): Promise<{ items: DueItem[]; cycle: Cycle; q: CycleQuantities; balanceNowCents: number | null }> {
+export async function loadDue(db: Db, now: Date, days = DUE_DAYS): Promise<{ items: DueItem[]; cycle: Cycle; q: CycleQuantities; balanceNowCents: number | null; openCents: number }> {
   const { today, cycle, salaryDates, inputs, debitDays, payments } = await loadPayments(db, now, days);
   const q = cycleQuantities(inputs);
   // A period that starts on a real salary date: that salary (up to 3 days early) is in the balance, its payday adds nothing.
@@ -59,5 +59,5 @@ export async function loadDue(db: Db, now: Date, days = DUE_DAYS): Promise<{ ite
     payments, today, days, incomes: inputs.incomes, balanceNowCents: inputs.balanceNowCents, perDayCents: q.perDayCents, openCents,
     received: main && { incomeId: main.id, until: addDays(cycle.start, 3) },
   });
-  return { items, cycle, q, balanceNowCents: inputs.balanceNowCents };
+  return { items, cycle, q, balanceNowCents: inputs.balanceNowCents, openCents };
 }

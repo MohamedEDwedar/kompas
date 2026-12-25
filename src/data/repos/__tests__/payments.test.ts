@@ -1,10 +1,12 @@
 import { makeTestDb } from '@/data/__tests__/testDb';
+import { eq } from 'drizzle-orm';
 import { seedTaxonomy } from '@/data/seed';
 import { accounts, calendarEvents, categories, commitments, incomeSources, liabilities, liabilityPurchases, shareSplits, transactions } from '@/data/schema';
 import { DUE_DAYS } from '@/engine/due';
 import { addMember, createHouseholdRow } from '@/sharing/repo';
 import { addDays } from '@/lib/dateMath';
 import { loadAgenda } from '@/services/agenda/load';
+import { addPurchase, setBalance } from '../liabilities';
 import { loadDue } from '../payments';
 import { setSetting } from '../settings';
 
@@ -215,5 +217,76 @@ describe('an unbooked quarterly or yearly bill', () => {
     expect(last.left).toBe(500000 - 100000 - 2900 - last.perDay * 24);
     const out = await left(cadence, '2026-11-08');
     expect(out.left).toBe(500000 - 2900 - out.perDay * 23);
+  });
+});
+
+// T5-f, in the list itself: a quarterly bill of 24 October and its debit.
+test.each([['13 days before: paid, nothing open', '2026-10-11', '2027-01-24', 0], ['15 days before: not its debit', '2026-10-09', '2026-10-24', 100000]] as const)('a quarterly debit %s', async (_name, debit, first, open) => {
+  const s = await setup();
+  const id = await s.cost('Water', 100000, 'quarterly', 24, 10, { merchantKey: 'name:water' });
+  await s.booked(debit, -100000, { commitmentId: id });
+  const before = await loadDue(s.db, at('2026-10-20'), 120);
+  expect(before.items[0].day).toBe(first);
+  const after = await loadDue(s.db, at('2026-10-25'), 120);
+  expect(after.openCents).toBe(open);
+});
+
+// T7-d through the database: the balance says nothing about a new order.
+describe('pay-later orders', () => {
+  const order = async (s: Awaited<ReturnType<typeof setup>>, merchant: string, firstDue: string) =>
+    addPurchase(s.db, { provider: 'klarna', merchant, amountCents: 10000, plan: 'pay_later_30', categoryId: null, firstDue, date: '2026-10-08' });
+  const owed = async (s: Awaited<ReturnType<typeof setup>>, today: string) => (await loadDue(s.db, at(today))).items.filter((x) => x.source === 'outstanding').map((x) => [x.day, x.amountCents]);
+
+  test('the owner typed a balance of 0 and a new order comes: listed', async () => {
+    const s = await setup();
+    await order(s, 'Coolblue', '2026-09-20');
+    const [l] = await s.db.select().from(liabilities);
+    await setBalance(s.db, l.id, 0, null, null);
+    await order(s, 'Zalando', '2026-11-07');
+    expect(await owed(s, '2026-10-08')).toContainEqual(['2026-11-07', 10000]);
+  });
+
+  // T7-e: rows after it still take it off while its order is open. Due Saturday 24 October.
+  const saturday = async (remainingCents: number) => {
+    const s = await setup();
+    await s.cost('Sport', 2900, 'monthly', 1, null);
+    const [{ id }] = await s.db.insert(liabilities).values({ label: 'Klarna', provider: 'klarna', openingBalanceCents: 10000, currentBalanceCents: remainingCents, updatedAt: 't' }).returning({ id: liabilities.id });
+    await s.db.insert(liabilityPurchases).values({ liabilityId: id, merchant: 'Zalando', amountCents: 10000, plan: 'pay_later_30', firstDue: '2026-10-24', instalments: 1, remainingCents, source: 'mail', createdAt: 't' });
+    const { items, q, openCents } = await loadDue(s.db, at('2026-10-25'));
+    return { days: items.map((x) => x.day).slice(0, 1), left: items[0].leftAfterCents, openCents, perDay: q.perDayCents };
+  };
+  test('a part due Saturday, seen on Sunday: off every left after', async () => {
+    const r = await saturday(10000);
+    expect(r.days).toEqual(['2026-11-01']);
+    expect([r.openCents, r.left]).toEqual([10000, 500000 - 10000 - 2900 - r.perDay * 7]);
+  });
+  test('paid on Monday: its order is closed, nothing comes off', async () => {
+    const r = await saturday(0);
+    expect([r.openCents, r.left]).toEqual([0, 500000 - 2900 - r.perDay * 7]);
+  });
+});
+
+// T7-h: 22 October with € 255 left and 2 days to go: the rows of the next period take that period's own amount per day.
+describe('the daily allowance past the period', () => {
+  const run = async (spent: number) => {
+    const s = await setup();
+    await s.income({ amountCents: 330000 });
+    await s.cost('Huur', 100000, 'monthly', 1, null);
+    const [cat] = await s.db.select({ id: categories.id }).from(categories).where(eq(categories.key, 'boodschappen'));
+    await s.booked('2026-10-05', -spent, { categoryId: cat.id });
+    const { items, q } = await loadDue(s.db, at('2026-10-22'));
+    expect(items[0].day).toBe('2026-11-01');
+    return { q, left: items[0].leftAfterCents };
+  };
+
+  test('€ 255 left: 127,50 a day to 23 October, then 76,67', async () => {
+    const r = await run(204500);
+    expect([r.q.safeCents, r.q.perDayCents]).toEqual([25500, 12750]);
+    expect(r.left).toBe(500000 + 330000 - 100000 - 12750 - 7667 * 9);
+  });
+  test('overspent: nothing for this period, the ordinary amount after it', async () => {
+    const r = await run(300000);
+    expect([r.q.safeCents < 0, r.q.perDayCents]).toEqual([true, 0]);
+    expect(r.left).toBe(500000 + 330000 - 100000 - 7667 * 9);
   });
 });

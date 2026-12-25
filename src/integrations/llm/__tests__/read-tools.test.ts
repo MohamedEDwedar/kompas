@@ -1,5 +1,7 @@
 import { makeTestDb } from '@/data/__tests__/testDb';
 import { seedDemo } from '@/data/demo/seed';
+import { seedTaxonomy } from '@/data/seed';
+import { accounts, categories, commitments } from '@/data/schema';
 import { DEMO_NOW } from '@/lib/clock';
 import { registry, runTool, type ToolCtx } from '../tools';
 import '../tools/read';
@@ -61,6 +63,17 @@ test('get_upcoming lists what is still due, soonest first, and the balance after
   expect(dates).toEqual([...dates].sort());
   expect(j.items.every((i: { kind: string }) => ['commitment', 'instalment'].includes(i.kind))).toBe(true);
   expect(typeof j.balance_after_cents).toBe('number');
+});
+
+// T7-g: a bill that has passed and is not booked yet is still in the balance, so the answer takes it off too.
+test('get_upcoming takes a bill that is not booked yet off the balance after', async () => {
+  const own = makeTestDb().db;
+  await seedTaxonomy(own);
+  const [cat] = await own.select().from(categories).limit(1);
+  await own.insert(accounts).values({ provider: 'camt', iban: 'NL00TEST0000000001', name: 'R', balanceCents: 500000, createdAt: 't' });
+  await own.insert(commitments).values({ label: 'Huur', amountCents: 100000, cadence: 'monthly', dueDay: 12, categoryId: cat.id, confirmed: 1, active: 1, merchantKey: 'name:huur' });
+  const r = await runTool('get_upcoming', '{"days":40}', { db: own, now: DEMO_NOW, payday: 24, lang: 'nl' }); // today 13 September, the rent of the 12th not booked
+  expect(r.ok && JSON.parse(r.json)).toMatchObject({ items: [{ date: '2026-10-12' }], balance_after_cents: 500000 - 100000 - 100000 });
 });
 
 test('every read tool answers on the demo data, with as_of and a cycle, and passes minimisation', async () => {

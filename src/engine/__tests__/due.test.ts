@@ -3,7 +3,7 @@ import { addDays } from '@/lib/dateMath';
 import { buildAgenda } from '../agenda';
 import { commitmentPayments, liabilityPayments, reminderPayments } from '../agendaPayments';
 import { incomeBetween, type CommitmentRow, type IncomeRow } from '../budget';
-import { DUE_DAYS, dueList } from '../due';
+import { DUE_DAYS, dueList, ordinaryPerDayCents } from '../due';
 import type { LiabilityFacts } from '../outstanding';
 
 const TODAY = '2026-09-13';
@@ -156,4 +156,29 @@ test('a bill that has passed and is not booked comes off every left after from t
 test('incomeBetween over New Year', () => {
   expect(incomeBetween([income({ amountCents: 100 })], '2026-12-01', '2027-01-31')).toBe(200);
   expect(incomeBetween([income({ cadence: 'yearly', month: 1, amountCents: 100 })], '2026-12-01', '2027-01-31')).toBe(100);
+});
+
+// T7-h: this period's amount per day up to its end, after it the ordinary amount of a period.
+describe('the daily allowance past the period', () => {
+  const pay = (day: string, amountCents: number, label = 'x') => ({ key: `${label}:${day}`, source: 'fixed_cost' as const, label, amountCents, day, target: { type: 'commitment' as const, id: 1 } });
+
+  test('the ordinary amount: what was left to spend and what is spent, over the period\'s days; never below 0', () => {
+    expect(ordinaryPerDayCents({ safeCents: 30930, variableSpentCents: 64270 }, 31)).toBe(3071); // the demo's
+    expect(ordinaryPerDayCents({ safeCents: -70000, variableSpentCents: 300000 }, 30)).toBe(7667);
+    expect(ordinaryPerDayCents({ safeCents: -70000, variableSpentCents: 60000 }, 30)).toBe(0);
+  });
+
+  test('the period\'s last day takes this period\'s amount, the day after it one ordinary day', () => {
+    const list = dueList({ payments: [pay('2026-10-23', 0, 'a'), pay('2026-10-24', 0, 'b')], today: '2026-10-22', incomes: [], balanceNowCents: 100000, perDayCents: 12750, periodEnd: '2026-10-23', nextPerDayCents: 3000 });
+    expect(list.map((x) => x.leftAfterCents)).toEqual([100000 - 12750, 100000 - 12750 - 3000]);
+  });
+
+  test('the demo\'s nine rows: 28,12 a day to 23 Sep, then 30,71', () => {
+    const next = ordinaryPerDayCents({ safeCents: 30930, variableSpentCents: 64270 }, 31);
+    const payments = ([['Odido', '2026-09-15', 2700], ['Rent', '2026-09-24', 115000], ['Health insurance', '2026-09-28', 14200], ['Klarna', '2026-09-28', 20600],
+      ['Energy', '2026-10-01', 14500], ['Gym', '2026-10-01', 2900], ['Car insurance', '2026-10-03', 6800], ['Klarna', '2026-10-05', 10300], ['Netflix', '2026-10-06', 1200]] as const)
+      .map(([label, day, cents]) => pay(day, cents, label));
+    const list = dueList({ payments, today: TODAY, incomes: [income({ amountCents: 330000 })], balanceNowCents: 205255, perDayCents: 2812, periodEnd: '2026-09-23', nextPerDayCents: next });
+    expect(list.map((x) => [x.label, x.leftAfterCents])).toEqual([['Odido', 196931], ['Rent', 386364], ['Health insurance', 359880], ['Klarna', 339280], ['Energy', 315567], ['Gym', 312667], ['Car insurance', 299725], ['Klarna', 283283], ['Netflix', 279012]]);
+  });
 });

@@ -131,3 +131,8 @@ test('By shop and By product are refreshed by every write that refreshes Money',
   expect(QUERY_READS.moneyShops).toEqual(QUERY_READS.money);
   expect(QUERY_READS.moneyProducts).toEqual(QUERY_READS.money);
 });
+
+// T7-f: an order mail alone brings a pay-later part, so Due reads the mail too.
+test('a mail that brings a pay-later order refreshes Due', () => {
+  expect(rootsReading(['mail'])).toContain('due');
+});

@@ -7,6 +7,9 @@ import { incomeBetween, type IncomeRow } from './budget';
 export const DUE_DAYS = 60;
 export interface DueItem extends AgendaPayment { certain: boolean; leftAfterCents: number | null; short: boolean }
 
+/** The ordinary amount per day of a later period. */
+export const ordinaryPerDayCents = (_q: { safeCents: number; variableSpentCents: number }, _days: number): number => 0;
+
 // Within a day. A calendar reminder carries no money and is not listed.
 const ORDER: Record<PaymentSource, number> = { fixed_cost: 0, outstanding: 1, contract_notice: 2, yearly_cost: 3 };
 
@@ -16,7 +19,7 @@ const ORDER: Record<PaymentSource, number> = { fixed_cost: 0, outstanding: 1, co
  * on a row without an amount. `received`: that income came early and is in the balance, so its paydays up to `until` add nothing.
  * `openCents`: bills that have passed and are not booked yet; they are still in the balance, so they come off from the start.
  */
-export function dueList(i: { payments: readonly AgendaPayment[]; today: string; days?: number; incomes: readonly IncomeRow[]; balanceNowCents: number | null; perDayCents: number; received?: { incomeId: number; until: string }; openCents?: number }): DueItem[] {
+export function dueList(i: { payments: readonly AgendaPayment[]; today: string; days?: number; incomes: readonly IncomeRow[]; balanceNowCents: number | null; perDayCents: number; received?: { incomeId: number; until: string }; openCents?: number; periodEnd?: string; nextPerDayCents?: number }): DueItem[] {
   const until = addDays(i.today, i.days ?? DUE_DAYS);
   const tomorrow = addDays(i.today, 1);
   const early = i.incomes.filter((x) => x.id === i.received?.incomeId);
