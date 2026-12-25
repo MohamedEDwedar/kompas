@@ -35,6 +35,11 @@ test('the Jev areas have their own labels in all three languages', () => {
   expect(aiCallsPerTask(n, 'en')).not.toContain('Other');
 });
 
+test('a translation and the check of its meaning count together', () => {
+  expect(aiCallsPerTask({ translate: 2, translateCheck: 3 }, 'en')).toBe('Per kind: Translation 5');
+  expect(aiCallsPerTask({ translate: 1 }, 'nl')).toBe('Per soort: Vertaling 1');
+});
+
 test('every classifier task counts under a label', () => {
   const { CLASSIFIER_TASKS } = require('@/integrations/ai/route') as typeof import('@/integrations/ai/route');
   for (const task of CLASSIFIER_TASKS) expect(aiCallsPerTask({ [task]: 1 }, 'en')).not.toBeNull();

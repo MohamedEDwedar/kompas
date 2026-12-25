@@ -101,3 +101,11 @@ describe('visionReady', () => {
     expect(await visionReady(db)).toEqual({ ok: true, suggestion: null });
   });
 });
+
+test('incoming texts: the check of a translation is the classifier’s alone, the better wording the model’s', async () => {
+  const { db } = makeTestDb();
+  await setTaskConfig(db, 'default', DEEPSEEK);
+  expect([await engineFor(db, 'translateCheck'), await engineFor(db, 'translate')]).toEqual(['rules', 'model']);
+  mockKeys.set('typesafe', 'ts-key');
+  expect([await engineFor(db, 'translateCheck'), await engineFor(db, 'translate')]).toEqual(['classifier', 'model']);
+});

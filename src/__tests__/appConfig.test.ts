@@ -15,3 +15,16 @@ test('the Android theme makes text break lines on the widths React Native measur
     { ...theme, item: [kept, { $: { name: 'android:useBoundsForWidth' }, _: 'false' }] },
   ]);
 });
+
+// Android draws a picture of the app in its list of recent apps, and keeps it: with the amounts, the names and the received
+// texts of the page that was open. That the picture is empty is seen on a phone, not here.
+test('Android keeps no picture of the app for the list of recent apps', () => {
+  const plugin = './plugins/withNoRecentsPicture';
+  expect(app.expo.plugins).toContain(plugin);
+  const { addNoRecentsPicture } = require('../../plugins/withNoRecentsPicture');
+  const activity = 'class MainActivity : ReactActivity() {\n  override fun onCreate(savedInstanceState: Bundle?) {\n    setTheme(R.style.AppTheme);\n    super.onCreate(null)\n  }\n}\n';
+  const once = addNoRecentsPicture(activity);
+  expect(once).toContain('    super.onCreate(null)\n    if (android.os.Build.VERSION.SDK_INT >= 33) setRecentsScreenshotEnabled(false)\n  }');
+  expect(addNoRecentsPicture(once)).toBe(once); // a second prebuild over the first
+  expect(() => addNoRecentsPicture('class MainActivity')).toThrow('MainActivity'); // a template that changed stops the build
+});

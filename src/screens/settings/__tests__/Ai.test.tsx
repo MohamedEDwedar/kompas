@@ -12,7 +12,8 @@ import type { Db } from '@/data/db';
 // "Slimme assistent (jouw AI-model)" sections. Header, back and the demo rows are also in Settings.test.tsx.
 let mockDb: Db;
 jest.mock('@/data/db', () => ({ getDb: () => mockDb }));
-jest.mock('expo-router', () => ({ useRouter: () => ({ push: jest.fn(), back: jest.fn(), canGoBack: () => true }) }));
+const mockPush = jest.fn();
+jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush, back: jest.fn(), canGoBack: () => true }) }));
 const mockKeys = new Map<string, string>();
 const mockSetApiKey = jest.fn(async (id: string, k: string | null) => { if (k) mockKeys.set(id, k); else mockKeys.delete(id); });
 jest.mock('@/integrations/llm/secrets', () => ({
@@ -222,4 +223,36 @@ test('the vision note reads in Dutch and Arabic', async () => {
   const r2 = await show();
   await waitFor(() => expect(r2.getByText('لا يستطيع هذا النموذج قراءة صور الإيصالات.')).toBeTruthy());
   expect(r2.getByText('استخدام')).toBeTruthy();
+});
+
+describe('Translation (kompas-ui-spec.md §5.56)', () => {
+  test('the row says off without a key, on once a test worked with one, off again as received; it opens the page', async () => {
+    let r = await show();
+    expect(r.getByText('Translation')).toBeTruthy();
+    expect(r.getByText('Bank and receipt texts in your language')).toBeTruthy();
+    await waitFor(() => expect(r.getByText('off')).toBeTruthy());
+    await act(async () => { fireEvent.press(r.getByText('Bank and receipt texts in your language')); });
+    expect(mockPush).toHaveBeenCalledWith('/settings/assistant/translation');
+    await r.unmount();
+    mockKeys.set('google-translate', 'AIza-made-up-key_1234');
+    for (const [state, mode, said] of [['new', 'mine', 'off'], ['works', 'mine', 'on'], ['works', 'original', 'off'], ['refused', 'mine', 'off']]) {
+      await setSetting(mockDb, 'translate.keyState', state);
+      await setSetting(mockDb, 'translate.mode', mode);
+      r = await show();
+      await waitFor(() => expect([state, mode, !!r.queryByText(said)]).toEqual([state, mode, true]));
+      await r.unmount();
+    }
+  });
+  test('the demo says on, as the prototype', async () => {
+    useSession.setState({ demo: true });
+    const r = await show();
+    expect(r.getByText('on')).toBeTruthy();
+  });
+  test('What is sent names all three receivers and what is taken out first', async () => {
+    const r = await show();
+    expect(r.getByText('Shop and item names, cleaned-up descriptions and amounts, and the words of a doubted translation')).toBeTruthy();
+    expect(r.getByText('Shop and item names, receipt photos, the mail you chose, the figures the Assistant needs, and short texts to translate')).toBeTruthy();
+    expect(r.getAllByText('Google Translate')).toHaveLength(2);
+    expect(r.getByText('Short bank and receipt texts. Numbers, addresses and the names Kompas recognises are taken out first.')).toBeTruthy();
+  });
 });

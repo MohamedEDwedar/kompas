@@ -11,7 +11,7 @@ jest.mock('@/integrations/llm/secrets', () => ({
   getApiKey: async (id: string) => mockKeys.get(id) ?? null,
   setApiKey: async (id: string, key: string | null) => { if (key) mockKeys.set(id, key); else mockKeys.delete(id); },
 }));
-import { packed, send, testKey, type Outgoing } from '../gate';
+import { modelRefused, packed, send, testKey, type Outgoing } from '../gate';
 import { keyState, setKeyState } from '../keys';
 import { prepare, toWire } from '../mask';
 import { addChars, charsThisMonth } from '../usage';
@@ -311,4 +311,20 @@ test('packed: the texts as the requests Google and the model accept', () => {
   expect(small.flat()).toEqual(texts);
   expect(small[0]).toHaveLength(25);
   for (const part of small) expect(part.reduce((n, t) => n + t.source.length + t.machine.length, 0)).toBeLessThanOrEqual(1500);
+});
+test('S-35: what the owner’s model refused with is kept as its number, never its words, until it answers or another model is chosen', async () => {
+  const db = await ready();
+  const o = (f: typeof fetch) => ({ target: 'en' as const, now: NOW, fetchImpl: f });
+  const answer = (status: number) => (async () => ({ ok: false, status, text: async () => 'No such model for: Huur september' })) as unknown as typeof fetch;
+  const ask = async (f: typeof fetch) => { await send(db, 'model', [text('Huur september')], o(f)); return modelRefused(db); };
+  expect(await modelRefused(db)).toBeNull();
+  // Too much traffic, a broken server and no network say nothing about the model.
+  for (const f of [answer(429), answer(500), (async () => { throw new TypeError('offline'); }) as unknown as typeof fetch]) expect(await ask(f)).toBeNull();
+  expect(await ask(answer(404))).toBe(404);
+  expect(await ask(answer(500))).toBe(404); // the server is busy: the last thing the provider said of the model stands
+  expect(JSON.stringify(await db.select().from(settings))).not.toMatch(/huur|such model/i);
+  expect(await ask(peers().f)).toBeNull();
+  expect(await ask(answer(401))).toBe(401);
+  await setTaskConfig(db, 'default', { providerId: 'deepseek', baseUrl: 'https://x/v1', model: 'm2' });
+  expect(await modelRefused(db)).toBeNull();
 });

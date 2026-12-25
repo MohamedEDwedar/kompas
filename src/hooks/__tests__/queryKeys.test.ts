@@ -151,3 +151,12 @@ test('a new translation, and what the owner sets about them, reach the pages tha
   expect(rootsReading(['translations'])).toEqual(['transaction', 'receipt']);
   expect(rootsReading(['settings'])).toEqual(expect.arrayContaining(['transaction', 'receipt']));
 });
+
+test('a change of the key, the names or the switch of the translation refreshes the pages that show received texts, and its own', async () => {
+  const keys: unknown[] = [];
+  const client = { invalidateQueries: async (f?: { queryKey?: readonly unknown[] }) => { keys.push(f?.queryKey?.[0]); } };
+  await invalidate(client, 'incomingText');
+  expect(keys.sort()).toEqual(['receipt', 'transaction', 'translationSettings']);
+  // The household is on the list of names, a sync counts characters, the model's last answer is on the page.
+  for (const area of ['settings', 'sharing', 'translations', 'ai'] as const) expect(rootsReading([area])).toContain('translationSettings');
+});

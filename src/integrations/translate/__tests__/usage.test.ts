@@ -1,6 +1,6 @@
 import { makeTestDb } from '@/data/__tests__/testDb';
 import { setSetting } from '@/data/repos/settings';
-import { addChars, canSpend, charsThisMonth, monthKey } from '../usage';
+import { addChars, canSpend, charsThisMonth, monthKey, monthUsedUp } from '../usage';
 
 const OCT = new Date('2026-10-10T09:00:00Z');
 
@@ -30,4 +30,11 @@ test('a damaged counter reads as zero and counts on', async () => {
   expect(await charsThisMonth(db, OCT)).toBe(0);
   await addChars(db, OCT, 5);
   expect(await charsThisMonth(db, OCT)).toBe(5);
+});
+test('the page and the gate agree on "the limit is reached": with fewer than 100 characters left nothing more goes', async () => {
+  const { db } = makeTestDb();
+  await addChars(db, OCT, 449_900);
+  expect([monthUsedUp(await charsThisMonth(db, OCT)), await canSpend(db, OCT, 100)]).toEqual([false, true]);
+  await addChars(db, OCT, 1);
+  expect([monthUsedUp(await charsThisMonth(db, OCT)), await canSpend(db, OCT, 5)]).toEqual([true, false]);
 });

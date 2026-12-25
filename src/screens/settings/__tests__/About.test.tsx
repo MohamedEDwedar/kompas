@@ -2,6 +2,8 @@ import { render, fireEvent } from '@testing-library/react-native';
 import { About } from '../About';
 import { aboutModel } from '@/hooks/settings/about';
 import { useSession } from '@/state/session';
+import { StyleSheet } from 'react-native';
+import { __setPlatformForTests } from '@/platform/registry';
 
 const mockBack = jest.fn();
 jest.mock('expo-router', () => ({ useRouter: () => ({ back: mockBack, canGoBack: () => true }) }));
@@ -54,4 +56,28 @@ test('outside demo the about model has no server and the Server row is absent', 
   expect(aboutModel(false).server).toBeNull();
   const { queryByText } = await render(<About />);
   expect(queryByText('Server')).toBeNull();
+});
+
+// Google's rules for an app that shows its translations: its name, a link and the disclaimer word for word (P-6).
+test('Google Translate: the link opens Google’s page, and the disclaimer stands word for word, in English in every language', async () => {
+  const open = jest.fn(async () => undefined);
+  __setPlatformForTests({ urlOpener: { open, canOpen: async () => true } });
+  const DISCLAIMER = 'THIS SERVICE MAY CONTAIN TRANSLATIONS POWERED BY GOOGLE. GOOGLE DISCLAIMS ALL WARRANTIES RELATED TO THE TRANSLATIONS, EXPRESS OR IMPLIED, INCLUDING ANY WARRANTIES OF ACCURACY, RELIABILITY, AND ANY IMPLIED WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.';
+  try {
+    for (const lang of ['en', 'nl', 'ar'] as const) {
+      useSession.setState({ lang, demo: false, theme: 'light' });
+      const r = await render(<About />);
+      expect(StyleSheet.flatten(r.getByText(DISCLAIMER).props.style)).toMatchObject({ writingDirection: 'ltr' });
+      await fireEvent.press(r.getByText('Google Translate'));
+      await r.unmount();
+    }
+    expect(open.mock.calls).toEqual(Array(3).fill(['https://translate.google.com']));
+  } finally {
+    __setPlatformForTests();
+  }
+});
+test('Google Translate: the sentence before the disclaimer', async () => {
+  useSession.setState({ lang: 'en', demo: false, theme: 'light' });
+  const { getByText } = await render(<About />);
+  expect(getByText('Google translates some texts in Kompas. A translation can be wrong; the received text stays under it.')).toBeTruthy();
 });
