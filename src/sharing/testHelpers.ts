@@ -6,6 +6,7 @@ import { ensurePurchaseForTransaction } from '@/data/repos/purchases';
 import { setSplit } from '@/data/repos/split';
 import { accounts, categories, purchases, receipts, shareSplits, transactions, wishlist, shareOutbox } from '@/data/schema';
 import { seedTaxonomy } from '@/data/seed';
+import { CATEGORY_KEY } from '@/lib/categoryKeys';
 import { registerAdapter } from './adapters';
 import { memoryCarrier } from './carriers/memory';
 import type { Carrier } from './carriers/types';
@@ -113,7 +114,7 @@ export async function sharePurchase(p: Phone, what: { transactionId: number } | 
     const mine = o.cents - Object.values(o.others).reduce((a, c) => a + c, 0);
     const id = await setSplit(p.db, {
       kind: 'purchase', attachedId, label: 'Shop', amountCents: o.cents, payerId: p.memberId!, mode: 'equal', shares: { [p.memberId!]: mine, ...o.others },
-      purchaseShareId: randomHex(16), since: o.day, categoryKey: o.category === undefined ? 'boodschappen' : o.category,
+      purchaseShareId: randomHex(16), since: o.day, categoryKey: o.category === undefined ? CATEGORY_KEY.groceries : o.category,
     }, now);
     return (await p.db.select({ s: shareSplits.shareId }).from(shareSplits).where(eq(shareSplits.id, id)))[0].s!;
   });
