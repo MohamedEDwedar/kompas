@@ -69,7 +69,7 @@ describe('a day of the week', () => {
       expect(names.map((row) => texts(row).map((t) => [today, t, on(t, `2026-10-${today}`)]))).toEqual(expected);
     }
   };
-  test('the word alone, this and coming: the first one from today on', () => {
+  test('the word alone and this: the first one from today on', () => {
     table({
       12: '12 13 14 15 16 17 18',
       13: '19 13 14 15 16 17 18',
@@ -78,7 +78,7 @@ describe('a day of the week', () => {
       16: '19 20 21 22 16 17 18',
       17: '19 20 21 22 23 17 18',
       18: '19 20 21 22 23 24 18',
-    }, ([en, nl, ar]) => [en, nl, ar, `this ${en}`, `deze ${nl}`, `هذا ${ar}`, `coming ${en}`, `komende ${nl}`, `aankomende ${nl}`, `aanstaande ${nl}`]);
+    }, ([en, nl, ar]) => [en, nl, ar, `this ${en}`, `deze ${nl}`, `هذا ${ar}`]);
   });
   test('next and volgende: that day in next week, and a week starts on Monday', () => {
     table({
@@ -91,7 +91,7 @@ describe('a day of the week', () => {
       18: '19 20 21 22 23 24 25',
     }, ([en, nl]) => [`next ${en}`, `volgende ${nl}`]);
   });
-  test('القادم and المقبل: the first one after today', () => {
+  test('coming, komende, القادم and المقبل: the first one after today, so on that day itself a week later (C-10)', () => {
     table({
       12: '19 13 14 15 16 17 18',
       13: '19 20 14 15 16 17 18',
@@ -100,7 +100,7 @@ describe('a day of the week', () => {
       16: '19 20 21 22 23 17 18',
       17: '19 20 21 22 23 24 18',
       18: '19 20 21 22 23 24 25',
-    }, ([, , ar]) => [`${ar} القادم`, `${ar} المقبل`, `يوم ${ar} القادم`]);
+    }, ([en, nl, ar]) => [`coming ${en}`, `komende ${nl}`, `aankomende ${nl}`, `aanstaande ${nl}`, `${ar} القادم`, `${ar} المقبل`, `يوم ${ar} القادم`]);
   });
   test('next to the end of a month and a year', () => {
     all('2026-10-17', ['next Saturday', 'volgende zaterdag'], SUNDAY); // the same day as "next weekend"
