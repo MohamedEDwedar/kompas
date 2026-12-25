@@ -5,6 +5,7 @@ import { test, expect } from '@playwright/test';
 import fs from 'node:fs';
 import path from 'node:path';
 import { PNG } from 'pngjs';
+import { createHash } from 'node:crypto';
 
 const root = path.resolve(__dirname, '../../..');
 const manifest = JSON.parse(fs.readFileSync(path.join(root, 'design/screens.json'), 'utf8'));
@@ -24,7 +25,13 @@ const ALL = process.env.KOMPAS_ALL === '1'; // also run planned screens (to see 
 // Task 12a (static-export decision): env-gated diagnostic only, never runs by default. Prints the actual
 // diff ratio (own pixel-compare, not playwright's internal pixelmatch — same method both runs, so the two
 // numbers are comparable to each other even though the exact count won't match toHaveScreenshot's).
-const RATIO_LOG = process.env.KOMPAS_RATIO_LOG === '1';
+const RATIO_LOG = true; // TEMPORARY (C6 Task 12, one run): the ratios of every frame, and the app's pictures of the C6 frames in the report. Taken out in the next commit.
+const KEEP = /^(today|plan|insights-category|sh-explain|sh-income|sh-candidate|sh-menu)/;
+async function keep(info: import('@playwright/test').TestInfo, lang: string, id: string, png: Buffer) {
+  if (!KEEP.test(id)) return;
+  await info.attach(`${lang}-${id}`, { body: png, contentType: 'image/png' });
+  console.log(`SHOT ${lang} ${id} ${createHash('sha1').update(png).digest('hex')}`);
+}
 function logRatio(lang: string, id: string, actualPng: Buffer, refPath: string) {
   if (!fs.existsSync(refPath)) return;
   const a = PNG.sync.read(actualPng);
@@ -94,14 +101,16 @@ for (const screen of manifest.screens) {
   if (entry.status !== 'done' && !ALL) { test.skip(`${screen.id} · planned, not implemented yet`, () => {}); continue; }
   const route = entry.route;
   for (const lang of LANGS) {
-    test(`${screen.id} · ${lang} matches the prototype`, async ({ page }) => {
+    test(`${screen.id} · ${lang} matches the prototype`, async ({ page }, info) => {
       await page.setViewportSize({ width: manifest.size.width, height: manifest.size.height });
       await page.goto(`${route}${route.includes('?') ? '&' : '?'}lang=${lang}&demo=1`);
       await page.waitForLoadState('networkidle');
       await waitForRender(page);
       await hideDevOverlay(page);
       if (RATIO_LOG) {
-        logRatio(lang, screen.id, await settledScreenshot(page), path.join(root, 'design/reference', lang, `${screen.id}.png`));
+        const png = await settledScreenshot(page);
+        logRatio(lang, screen.id, png, path.join(root, 'design/reference', lang, `${screen.id}.png`));
+        await keep(info, lang, screen.id, png);
       }
       if (entry.status === 'done') {
         // Planned screens render ScreenStub (no tab bar either way), so this only means something once
@@ -122,14 +131,16 @@ for (const sheet of manifest.sheets ?? []) {
   if (!entry || !entry.route) continue;
   if (entry.status !== 'done' && !ALL) { test.skip(`${sheet.id} · planned, not implemented yet`, () => {}); continue; }
   const route = entry.route;
-  test(`${sheet.id} · en matches the prototype`, async ({ page }) => {
+  test(`${sheet.id} · en matches the prototype`, async ({ page }, info) => {
     await page.setViewportSize({ width: manifest.size.width, height: manifest.size.height });
     await page.goto(`${route}${route.includes('?') ? '&' : '?'}lang=en&demo=1`);
     await page.waitForLoadState('networkidle');
     await waitForRender(page, true);
     await hideDevOverlay(page);
     if (RATIO_LOG) {
-      logRatio('en', sheet.id, await settledScreenshot(page), path.join(root, 'design/reference/en', `${sheet.id}.png`));
+      const png = await settledScreenshot(page);
+      logRatio('en', sheet.id, png, path.join(root, 'design/reference/en', `${sheet.id}.png`));
+      await keep(info, 'en', sheet.id, png);
     }
     await expect(page).toHaveScreenshot(['en', `${sheet.id}.png`], { maxDiffPixelRatio: thresholdFor('en'), animations: 'disabled' });
   });
