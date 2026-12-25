@@ -192,11 +192,11 @@ describe('a second look at the lines, after the first green run', () => {
   ]);
   // every label on its own, in front of a name in small letters that nothing else shows
   line([
-    'Doos voorletters noor', 'Doos adreslabel noor', 'Doos postcode noor', 'Doos woonplaats noor', 'Doos plaats noor', 'Doos location noor', 'Doos filialen noor', 'Doos reiziger noor', 'Doos
-    passagiers noor', 'Doos passenger noor', 'Doos travellers noor', 'Doos deelnemer noor', 'Doos deelneemster noor', 'Doos participants noor', 'Doos inzittenden noor', 'Doos gasten noor',
+    'Doos voorletters noor', 'Doos adreslabel noor', 'Doos postcode noor', 'Doos woonplaats noor', 'Doos plaats noor', 'Doos location noor', 'Doos filialen noor', 'Doos reiziger noor', 'Doos passagiers noor',
+    'Doos passenger noor', 'Doos travellers noor', 'Doos deelnemer noor', 'Doos deelneemster noor', 'Doos participants noor', 'Doos inzittenden noor', 'Doos gasten noor',
     'Doos guests noor', 'Doos family noor', 'Doos erven noor', 'Doos attn noor', 'Doos t.a.v. noor', 'Doos c/o noor', 'Doos p/a noor', 'Doos on behalf of noor', 'Doos in opdracht van noor',
-    'Doos ter attentie van noor', 'Doos ten behoeve van noor', 'Doos bezorging noor', 'Doos geleverd noor', 'Doos leveren noor', 'Doos aflevering noor', 'Doos afgeleverd noor', 'Doos verzonden
-    noor', 'Doos verzenden noor', 'Doos verstuurd noor', 'Doos opgestuurd noor', 'Doos afhalen noor', 'Doos afgehaald noor', 'Doos ophalen noor', 'Doos opgehaald noor', 'Doos shipped noor',
+    'Doos ter attentie van noor', 'Doos ten behoeve van noor', 'Doos bezorging noor', 'Doos geleverd noor', 'Doos leveren noor', 'Doos aflevering noor', 'Doos afgeleverd noor', 'Doos verzonden noor',
+    'Doos verzenden noor', 'Doos verstuurd noor', 'Doos opgestuurd noor', 'Doos afhalen noor', 'Doos afgehaald noor', 'Doos ophalen noor', 'Doos opgehaald noor', 'Doos shipped noor',
     'Doos delivered noor', 'Doos deliver noor', 'Doos gepersonaliseerd noor', 'Doos personalisatie noor',
     'Koffer JANSEN/LISAMR', 'Koffer الاسم احمد', 'Fotoboek v. Dijk', 'Fotoboek Van de Berg', "Fotoboek 's-Gravesande", 'Pakket Molenweg 8',
   ]);
