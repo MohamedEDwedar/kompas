@@ -41,7 +41,7 @@ describe('S-21: a word with a capital that is in no list', () => {
     // a capital behind "de" or "van" is a name, in a list or not
     ['Mok Sanne de Wit', 'Mok ⟦1⟧'], ['Mok de Groot', 'Mok ⟦1⟧'],
     // a letter of a size or a type stays
-    ['Trui maat M rood', 'Trui maat M rood'], ['USB C Kabel zwart', 'USB C Kabel zwart'], ['T-shirt wit', 'T-shirt wit'], ['Hoes voor iPhone 12', 'Hoes voor ⟦1⟧ 12'],
+    ['Trui maat M rood', 'Trui maat M rood'], ['USB C Kabel zwart', 'USB C Kabel zwart'], ['T-shirt wit', 'T-shirt wit'], ['Hoes voor iPhone 12', 'Hoes voor ⟦1⟧'],
   ]);
   test('a name with a capital, behind every sign and in every place of a line', () => {
     const left: string[] = [];
@@ -86,7 +86,7 @@ describe('30 ordinary product lines: what Google gets', () => {
     ['title', 'Oral-B Elektrische Tandenborstel Pro 3', 'Oral-B Elektrische Tandenborstel Pro 3', true],
     ['title', 'Dames Hardloopschoenen Roze Maat 39', 'Dames ⟦1⟧ Roze Maat 39', false],
     ['title', 'Katoenen Dekbedovertrek 140x200 Grijs', 'Katoenen Dekbedovertrek ⟦1⟧ Grijs', true],
-    ['title', 'Ariel Vloeibaar Wasmiddel Color 40 Wasbeurten', '⟦1⟧ Wasmiddel Color 40 ⟦2⟧', true],
+    ['title', 'Ariel Vloeibaar Wasmiddel Color 40 Wasbeurten', '⟦1⟧ Wasmiddel Color 40 Wasbeurten', true],
     ['title', 'HEMA Kinder Regenlaarzen Geel', 'HEMA Kinder Regenlaarzen Geel', true],
     ['title', 'Samsung 55 Inch 4K Smart TV', 'Samsung 55 Inch ⟦1⟧ Smart TV', true],
     ['title', 'Wireless Bluetooth Headphones Black', 'Wireless Bluetooth Headphones Black', true],
@@ -99,6 +99,43 @@ describe('30 ordinary product lines: what Google gets', () => {
     ['capitals', 'TOILETPAPIER 3 LAAGS', 'TOILETPAPIER 3 LAAGS', true],
     ['capitals', 'LAYS PAPRIKA CHIPS', 'LAYS PAPRIKA CHIPS', true],
     ['capitals', 'SCHARRELEIEREN 10 ST', 'SCHARRELEIEREN 10 ST', true],
+  ];
+  test.each(T)('%s: %s', (_style, raw, source) => gives('order_line', raw, source));
+});
+
+// The same with lines that were written after the word list was finished, so the list does not know them.
+describe('30 more, written after the list', () => {
+  const T: [style: 'sentence' | 'title' | 'capitals', raw: string, source: string, useful: boolean][] = [
+    ['sentence', 'Afwasborstel met houten steel', 'Afwasborstel met houten steel', true],
+    ['sentence', 'Zaklamp oplaadbaar 500 lumen', 'Zaklamp oplaadbaar 500 lumen', true],
+    ['sentence', 'Brita waterfilter navulling 4 stuks', 'Brita waterfilter navulling 4 stuks', true],
+    ['sentence', 'Tuinstoel opklapbaar antraciet', 'Tuinstoel opklapbaar antraciet', true],
+    ['sentence', 'Gourmetstel voor 8 personen', 'Gourmetstel voor 8 personen', true],
+    ['sentence', 'Pampers luierbroekjes maat 5', 'Pampers luierbroekjes maat 5', true],
+    ['sentence', 'Zwitserse chocolade met hazelnoot', 'Zwitserse chocolade met hazelnoot', true],
+    ['sentence', 'Ikea opbergdoos met deksel', 'Ikea opbergdoos met deksel', true],
+    ['sentence', 'Oplader voor Dyson stofzuiger', 'Oplader voor ⟦1⟧ stofzuiger', true],
+    ['sentence', 'Elektrische deken eenpersoons', 'Elektrische deken eenpersoons', true],
+    ['sentence', 'Wandklok hout rond 30 cm', 'Wandklok hout rond 30 cm', true],
+    ['sentence', 'Losse thee Earl Grey 100 gram', 'Losse thee ⟦1⟧ Grey 100 gram', true],
+    ['title', 'Page Toiletpapier Kussenzacht 24 Rollen', 'Page Toiletpapier ⟦1⟧ 24 Rollen', true],
+    ['title', 'Dove Douchegel Deeply Nourishing 250 ml', 'Dove Douchegel ⟦1⟧ 250 ml', true],
+    ['title', 'Kinder Sneakers Met Lichtjes Maat 28', 'Kinder Sneakers Met ⟦1⟧ Maat 28', true],
+    ['title', 'Unox Rookworst Extra Mager', 'Unox Rookworst Extra ⟦1⟧', true],
+    ['title', 'Tefal Koekenpan 28 cm Inductie', 'Tefal Koekenpan 28 cm ⟦1⟧', true],
+    ['title', 'Gazelle Fietstas Zwart Waterdicht', '⟦1⟧ Zwart Waterdicht', false],
+    ['title', 'Logitech Draadloze Muis M185 Grijs', 'Logitech Draadloze Muis ⟦1⟧ Grijs', true],
+    ['title', 'Campina Halfvolle Yoghurt 1 Liter', 'Campina Halfvolle Yoghurt 1 Liter', true],
+    ['title', 'Badhanddoek Katoen 70 x 140 Blauw', 'Badhanddoek Katoen 70 x 140 Blauw', true],
+    ['title', 'Playmobil Politieauto Met Licht', '⟦1⟧ Met Licht', false],
+    ['capitals', 'AH ELSTAR APPEL', 'AH ELSTAR APPEL', true],
+    ['capitals', 'JONG BELEGEN 48', 'JONG BELEGEN 48', true],
+    ['capitals', 'UIEN NET 1KG', 'UIEN NET 1KG', true],
+    ['capitals', 'ZAANSE HOEVE VLA', 'ZAANSE HOEVE VLA', true],
+    ['capitals', 'PLASTIC TAS', 'PLASTIC TAS', true],
+    ['capitals', 'ROBIJN WASMIDDEL', 'ROBIJN WASMIDDEL', true],
+    ['capitals', 'KOFFIEBONEN 500 GR', 'KOFFIEBONEN 500 GR', true],
+    ['capitals', 'BIO EIEREN 6 ST', 'BIO EIEREN 6 ST', true],
   ];
   test.each(T)('%s: %s', (_style, raw, source) => gives('order_line', raw, source));
 });

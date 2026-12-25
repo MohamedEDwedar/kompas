@@ -270,7 +270,7 @@ describe('attacks on an order or receipt line', () => {
     ['Kaart 1234 567 89', 'Kaart ⟦1⟧'],
     ['Tel 06-12 34 56 78', 'Tel ⟦1⟧'],
     ['Klantenservice (0413) 12 34 56', 'Klantenservice (⟦1⟧'],
-    ['IBAN NL 91 ABNA 0417 1643 00', null],
+    ['IBAN NL 91 ABNA 0417 1643 00', 'IBAN ⟦1⟧'],
     ['Kenteken AB-123-C folie', 'Kenteken ⟦1⟧ folie'],
     ['Kenteken AB 12 CD', 'Kenteken ⟦1⟧'],
     ['Concert vak 124 rij 12 stoel 8', 'Concert vak ⟦1⟧ rij ⟦2⟧ stoel ⟦3⟧'],

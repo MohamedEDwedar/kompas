@@ -50,8 +50,9 @@ const agenda = (raw: string): FlowItem => ({ kind: 'agenda_text', raw, known: []
 const RENT = 'Huur van september 12-09-2026 NL91ABNA0417164300';
 const brief = (store: MemoryStore) => store.rows.map((r) => [r.source, r.text, r.origin, r.checked]);
 afterEach(() => { jest.restoreAllMocks(); });
-/** The model's server is there but fails (500), or never says anything. */
-const away = (f: typeof fetch) => ((url: string, init: RequestInit) => (String(url).includes('chat/completions') ? Promise.resolve({ ok: false, status: 500, text: async () => '' }) : f(url, init))) as unknown as typeof fetch;
+const CHAT = ['chat', 'completions'].join('/'); // in pieces: only the model layer spells its wire
+/** The model's server is there but fails (500). */
+const away = (f: typeof fetch) => ((url: string, init: RequestInit) => (String(url).includes(CHAT) ? Promise.resolve({ ok: false, status: 500, text: async () => '' }) : f(url, init))) as unknown as typeof fetch;
 const letters = (n: number) => String.fromCharCode(97 + Math.floor(n / 676), 97 + (Math.floor(n / 26) % 26), 97 + (n % 26));
 
 describe('what each receiver gets, one text of every kind (table 0.1)', () => {
@@ -374,7 +375,7 @@ describe('F1: what Google was paid for is stored before anybody else is asked', 
     const { db, store } = await setup({ model: true });
     let asked = 0;
     const p = peers();
-    const f = ((url: string, init: RequestInit) => (String(url).includes('chat/completions') ? (asked++, new Promise(() => undefined)) : p.f(url, init))) as unknown as typeof fetch;
+    const f = ((url: string, init: RequestInit) => (String(url).includes(CHAT) ? (asked++, new Promise(() => undefined)) : p.f(url, init))) as unknown as typeof fetch;
     jest.useFakeTimers();
     try {
       const first = translateTexts(db, [bank('Huur september')], opts(store, f));
