@@ -81,6 +81,9 @@ describe('the usual day around the end of a month', () => {
   test('a salary paid on the 1st or on the working day before: the payday is the 1st', () => {
     expect(booked(['2026-10-01', '2026-10-30', '2026-12-01', '2026-12-31'], 300000)).toMatchObject({ role: 'primary-income', typicalDay: 1 });
   });
+  test('one salary paid far too late does not move the payday', () => {
+    expect(booked(['2026-08-25', '2026-09-25', '2026-10-25', '2026-12-01'], 300000).typicalDay).toBe(25);
+  });
   test('any other days: their median, as before', () => {
     expect(booked(['2026-01-14', '2026-02-16', '2026-03-16', '2026-04-14']).typicalDay).toBe(15);
     expect(booked(['2026-01-26', '2026-02-25', '2026-03-25', '2026-04-27']).typicalDay).toBe(26);

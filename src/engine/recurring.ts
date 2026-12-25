@@ -35,6 +35,29 @@ export type KnownIncome = 'salary' | 'vakantiegeld' | '13e-maand' | 'other'; // 
 
 const dayOf = (iso: string) => Number(iso.slice(8, 10));
 const monthOf = (iso: string) => Number(iso.slice(5, 7));
+/** Every date is near a month's end (from the 24th, or up to the 7th of the next month), with some on both sides of it. */
+export function aroundMonthEnd(dates: string[]): boolean {
+  const days = dates.map(dayOf);
+  return days.some((d) => d >= 24) && days.some((d) => d <= 7) && days.every((d) => d >= 24 || d <= 7);
+}
+
+/**
+ * The usual day of the month of a series: the median, but around a month's end that would be a day in the middle of the month on which
+ * nothing was ever booked (2, 2, 30, 31: the 16th). There 30, 31, 1 and 2 are neighbours, counted on from 31. A fixed cost has the middle
+ * one. An income has the latest one within three days of it: a salary comes on its day or earlier, and a period follows it up to three days
+ * early, never late (cycle.ts). One salary far off (25, 25, 25, 1) does not move it. A yearly series has a month: its day is one booked in
+ * that month.
+ */
+export function typicalDay(dates: string[], kind: Candidate['kind'], month: number | null = null): number {
+  if (!aroundMonthEnd(dates)) return median(dates.map(dayOf));
+  const inMonth = dates.filter((d) => monthOf(d) === month).map(dayOf);
+  if (inMonth.length) return median(inMonth);
+  const days = dates.map(dayOf).map((d) => (d <= 7 ? d + 31 : d));
+  const middle = median(days);
+  const day = kind === 'income' ? Math.max(...days.filter((d) => d <= middle + 3)) : middle;
+  return day > 31 ? day - 31 : day;
+}
+
 const isMonthlyGap = (g: number) => g >= 24 && g <= 36;
 const isSkippedGap = (g: number) => g >= 55 && g <= 65;
 
@@ -106,6 +129,7 @@ export function detectRecurring(txs: TxLite[], _now: Date): Candidate[] {
     if (!found) continue;
     const { sorted, cadence, amt, loose } = found;
     const dates = sorted.map((t) => t.bookingDate);
+    const typicalMonth = cadence === 'yearly' ? monthOf(dates[dates.length - 1]) : null;
     const confidence = loose ? 0.5 : Math.min(1, 0.5 + 0.1 * Math.min(sorted.length - 3, 3) + (amt.stableShare >= 0.8 ? 0.2 : 0));
     // The category most of its rows carry (ties: the newest row's).
     const counts = new Map<number, number>();
@@ -117,8 +141,8 @@ export function detectRecurring(txs: TxLite[], _now: Date): Candidate[] {
       displayName: sorted[sorted.length - 1].displayName,
       cadence,
       medianAmountCents: amt.cents,
-      typicalDay: median(dates.map(dayOf)),
-      typicalMonth: cadence === 'yearly' ? monthOf(dates[dates.length - 1]) : null,
+      typicalDay: typicalDay(dates, k[0] === 'd' ? 'commitment' : 'income', typicalMonth),
+      typicalMonth,
       occurrences: sorted.length,
       firstSeen: dates[0],
       lastSeen: dates[dates.length - 1],

@@ -141,6 +141,10 @@ export async function endCommitmentAlerts(db: Db, commitmentId: number, now: Dat
   await dropPendingAlerts(db, `contract_expiring:${commitmentId}:`, now);
   await closeOpenOfCost(db, ['commitment_missing', 'commitment_price_rise', 'invoice_match_question'], commitmentId, now);
 }
+/** A fixed cost's open "did not come through" rows were asked on a wrong day: all read; how many. No answer is kept. */
+export async function closeOpenMissing(db: Db, commitmentId: number, now: Date): Promise<number> {
+  return closeOpenOfCost(db, ['commitment_missing'], commitmentId, now);
+}
 /** A fixed cost's open price rises are out of date (a newer one, or its amount changed): all read, but `keep`; how many. */
 export async function closeOpenPriceRises(db: Db, commitmentId: number, now: Date, keep = ''): Promise<number> {
   return closeOpenOfCost(db, ['commitment_price_rise'], commitmentId, now, keep);
