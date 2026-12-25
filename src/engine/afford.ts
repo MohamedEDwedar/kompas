@@ -1,4 +1,5 @@
 import { monthlyOn } from '@/lib/dateMath';
+import type { MoneyAhead } from './due';
 import { shareOf } from './split';
 
 // Can I afford it? (Clarity C7, spec section 6). Pure, integer cents. This file holds the budget's half of the answer, your share of a shared
@@ -57,6 +58,21 @@ export function savingPlan(cents: number, later: readonly AffordPeriod[], payday
   }
   return null;
 }
+
+export interface AffordReady {
+  ready: true; today: string; day: string; target: AffordPeriod; later: AffordPeriod[]; ahead: AffordPeriod[]; money: MoneyAhead | null;
+  beyondDue: readonly { day: string; cents: number; returns: boolean }[]; incomePendingCents: number; payday: number;
+  buffer: { balanceCents: number; monthlyFixedCents: number } | null; balanceAsOf: string | null; unknown: string[];
+}
+export type AffordView = AffordReady | { ready: false; missing: 'income' | 'date' };
+export interface AffordRequest { yourCents: number; fullCents: number; savedCents?: number }
+export interface AffordResult {
+  answer: AffordAnswer; reason: AffordReason; period: { start: string; end: string; isLater: boolean };
+  sum: { leftCents: number; thisCents: number; remainingCents: number; days: number; perDayAfterCents: number; usualPerDayCents: number };
+  fullCents: number; takenOff: AffordPeriod['takenOff']; short: { day: string; cents: number; beyondDueCents: number } | null; fitsOn: string | null; plan: SavingPlan | null;
+  balance: 'known' | 'unknown'; balanceAsOf: string | null; unknown: string[];
+}
+export const affordAnswer = (_v: AffordReady, _r: AffordRequest): AffordResult | null => { throw new Error('not built yet'); };
 
 export type SplitChoice = { mode: 'equal' } | { mode: 'income' } | { mode: 'custom'; yourCents: number };
 export interface AffordSplit { me: string; members: { id: string; splitIncomeCents: number | null }[] }

@@ -19,6 +19,18 @@ export function onlyThisPeriodCents(incomes: readonly IncomeRow[], period: { sta
   }, 0);
 }
 
+/**
+ * The money of the coming days as Plan → Due counts it, the one base of Due and of "Can I afford it?". `allowance`: the amount per day for
+ * daily life up to and including `until`, ascending; the last one also holds after its day.
+ */
+export interface MoneyAhead {
+  today: string; payments: readonly AgendaPayment[]; incomes: readonly IncomeRow[]; balanceNowCents: number | null; openCents: number;
+  received?: { incomeId: number; until: string }; allowance: readonly { until: string; perDayCents: number }[];
+}
+type DueInput = Parameters<typeof dueList>[0];
+export const moneyAhead = (_i: Omit<DueInput, 'days'>): MoneyAhead => { throw new Error('not built yet'); };
+export const leftAfterOn = (_m: MoneyAhead, _day: string): number | null => { throw new Error('not built yet'); };
+
 // Within a day. A calendar reminder carries no money and is not listed.
 const ORDER: Record<PaymentSource, number> = { fixed_cost: 0, outstanding: 1, contract_notice: 2, yearly_cost: 3 };
 
