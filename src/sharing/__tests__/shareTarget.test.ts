@@ -21,6 +21,9 @@ jest.mock('@/integrations/secrets/registry', () => { const m = (() => ({
 
 // Clarity C8, Task 5: one switch for a payment, a receipt, a fixed cost and a list. a is my phone, b is Sara's.
 const LATER = new Date('2026-10-09T10:00:00Z');
+// What a repo dates by the phone's own clock (changeCategory) is of this day too: a record from the future is refused by the other phone.
+beforeAll(() => { jest.useFakeTimers({ now: NOW, doNotFake: ['hrtime', 'nextTick', 'performance', 'queueMicrotask', 'requestAnimationFrame', 'cancelAnimationFrame', 'requestIdleCallback', 'cancelIdleCallback', 'setImmediate', 'clearImmediate', 'setInterval', 'clearInterval', 'setTimeout', 'clearTimeout'] }); });
+afterAll(() => { jest.useRealTimers(); });
 type Two = Awaited<ReturnType<typeof twoPhones>>;
 const shares = (p: Phone, t: ShareTarget) => on(p, () => isShared(p.db, t));
 const may = (p: Phone, t: ShareTarget) => on(p, () => canShare(p.db, t));

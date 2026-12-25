@@ -419,7 +419,7 @@ describe('the reader', () => {
   test('a purchase from the partner without a category, or with one this phone does not know, is spending in no category', async () => {
     const t = await twoPhones();
     for (const category of [null, 'zeilen']) {
-      const tx = await bankRow(t.b, { day: '2026-10-02', cents: -2000, category: groceries });
+      const tx = await bankRow(t.b, { day: '2026-10-02', cents: -2000, category: null });
       await sharePurchase(t.b, { transactionId: tx }, { cents: 2000, others: { [t.A]: 1000 }, day: '2026-10-02', category });
     }
     await sync(t);

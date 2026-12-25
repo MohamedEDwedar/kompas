@@ -1,10 +1,11 @@
 import { eq } from 'drizzle-orm';
-import { shareOutbox, shareSplits } from '@/data/schema';
+import { shareOutbox, shareSplits, transactions } from '@/data/schema';
 import { CATEGORY_KEY } from '@/lib/categoryKeys';
 import type { ChangeRecord } from '@/sharing/records';
 import { loadBalance } from '@/sharing/settle';
 import { bankRow, NOW, on, receiptToShare, sharePurchase, syncAll, syncBoth, threePhones, twoPhones, type Phone } from '@/sharing/testHelpers';
 import { listSplits, loadPurchaseSplit, refundSplit, removeSplit, setSplit } from '../split';
+import { categoryIdByKey } from '../categories';
 import { getPurchaseByTransaction } from '../purchases';
 
 jest.mock('@/integrations/secrets/registry', () => { const m = (() => ({
@@ -106,10 +107,10 @@ test('the balance lists a purchase as it stands, with its corrections in it', as
   expect([v.yourShareCents, v.periodTotalCents, v.purchaseCount]).toEqual([3000, 6000, 1]);
 });
 
-test('a label and a category change in place, on the corrections too, and travel; the money does not move', async () => {
+test('the category of the payment changes in place, on the corrections too, and travels; the money does not move', async () => {
   const t = await shared();
   await on(t.a, () => refundSplit(t.a.db, { transactionId: t.tx }, { cents: 4000, day: '2026-10-08' }, LATER));
-  await sharePurchase(t.a, { transactionId: t.tx }, { cents: 6000, others: { [t.B]: 3000 }, day: '2026-10-02', category: CATEGORY_KEY.clothing }, LATER);
+  await t.a.db.update(transactions).set({ categoryId: (await categoryIdByKey(t.a.db, CATEGORY_KEY.clothing))! }).where(eq(transactions.id, t.tx));
   await syncBoth(t.a, t.b, t.carrier, LATER);
   for (const p of [t.a, t.b]) expect((await listSplits(p.db)).map((r) => [r.kind, r.categoryKey])).toEqual([['purchase', CATEGORY_KEY.clothing], ['correction', CATEGORY_KEY.clothing]]);
 });
