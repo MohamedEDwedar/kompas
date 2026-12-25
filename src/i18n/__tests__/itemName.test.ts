@@ -22,3 +22,12 @@ test('the shops own words (deposit, stamps, bonus, deposit return) follow the ap
 test('a product not translated yet falls back to the word list in English', () => {
   expect(itemName({ name: 'Halfvolle melk 1,5L', canonicalName: 'halfvolle melk', nameEn: null, nameAr: null }, 'en')).toEqual({ main: 'Semi-skimmed milk 1.5L', printed: null });
 });
+test('a line without a product: its translation with what was received; the owner can have every line as it was received', () => {
+  const lamp = { name: 'Bureaulamp', canonicalName: null, nameEn: null, nameAr: null };
+  const shown = { text: 'Desk lamp', original: 'Bureaulamp' };
+  expect(itemName(lamp, 'en', { shown })).toEqual({ main: 'Desk lamp', printed: 'Bureaulamp' });
+  expect(itemName(lamp, 'en', { shown: { text: 'Bureaulamp', original: null } })).toEqual({ main: 'Bureaulamp', printed: null });
+  expect(itemName(lamp, 'en', { shown, original: true })).toEqual({ main: 'Bureaulamp', printed: null });
+  expect(itemName(fig, 'en', { original: true })).toEqual({ main: 'Vijgen vers', printed: null });
+  expect(itemName(fig, 'en', { shown })).toEqual({ main: 'Fresh figs', printed: 'Vijgen vers' }); // the product's name goes first
+});

@@ -146,3 +146,8 @@ test('a cash note while Health is open reads it again, as do the other writes th
 test('an order mail while Outstanding is open reads the page again, with its explanation', () => {
   expect(rootsReading(syncAreas({ ...noChanges(), mail: true }))).toEqual(expect.arrayContaining(['liabilities', 'explain']));
 });
+
+test('a new translation, and what the owner sets about them, reach the pages that show a received text', () => {
+  expect(rootsReading(['translations'])).toEqual(['transaction', 'receipt']);
+  expect(rootsReading(['settings'])).toEqual(expect.arrayContaining(['transaction', 'receipt']));
+});

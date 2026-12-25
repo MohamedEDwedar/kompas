@@ -14,6 +14,9 @@ jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush, back: mock
 jest.mock('@/hooks/useTransaction', () => ({ useTransaction: jest.fn() }));
 jest.mock('@/hooks/useReceipt', () => ({ useReceipt: jest.fn() }));
 jest.mock('@/hooks/useMerchantCount', () => ({ useMerchantCount: jest.fn() }));
+// What the page asks to have translated (its own tests: services/translate/__tests__/lazy.test.ts, hooks/__tests__/useTranslateMissing.test.tsx).
+const mockMissing = jest.fn((_m: unknown) => undefined);
+jest.mock('@/hooks/useTranslateMissing', () => ({ useTranslateMissing: (m: unknown) => mockMissing(m) }));
 // Clearing the review flag writes to the database; the hook has its own test (useClearReview.test.tsx).
 jest.mock('@/hooks/useClearReview', () => ({ useClearReview: jest.fn() }));
 // Winkels Task 7: the store a row's name opens (its own test: src/hooks/__tests__/useStoreLink.test.tsx).
@@ -189,4 +192,28 @@ describe('outside demo', () => {
     expect(mockRelink).toHaveBeenCalledWith(2);
     expect(mockUnlink).not.toHaveBeenCalled();
   });
+});
+
+// Incoming text (UI spec §5.56).
+test('a translated bank text: the translation, what was received under it and Google’s badge; "Original" shows only what was received', async () => {
+  const missing = [{ key: 101 }] as unknown as TxDetailModel['missing'];
+  const r = await renderScreen(base({ description: { text: 'Rent September', original: 'Huur september', by: 'google' }, missing, descriptionRaw: 'SEPA Overboeking · Omschrijving: Huur september' }));
+  for (const text of ['Description', 'Rent September', 'Huur september', 'Bank description', 'SEPA Overboeking · Omschrijving: Huur september']) expect(r.getByText(text)).toBeTruthy();
+  expect(r.getByTestId('translated-by')).toBeTruthy();
+  expect(mockMissing).toHaveBeenLastCalledWith(missing);
+  await fireEvent.press(r.getByText('Original'));
+  expect([r.queryByText('Rent September'), r.queryByTestId('translated-by')]).toEqual([null, null]);
+  expect(r.getByText('Huur september')).toBeTruthy();
+  await fireEvent.press(r.getByText('Translated'));
+  expect(r.getByText('Rent September')).toBeTruthy();
+});
+test('no badge where Google had no part; no button where nothing is translated; no section for a card payment', async () => {
+  let r = await renderScreen(base({ description: { text: 'Groceries', original: 'Boodschappen', by: null } }));
+  expect([!!r.getByText('Original'), r.queryByTestId('translated-by')]).toEqual([true, null]);
+  await r.unmount();
+  r = await renderScreen(base({ description: { text: 'Contributie', original: null, by: null } }));
+  expect([!!r.getByText('Contributie'), r.queryByText('Original'), r.queryByTestId('translated-by')]).toEqual([true, null, null]);
+  await r.unmount();
+  r = await renderScreen(base({ description: null }));
+  expect(r.queryByText('Description')).toBeNull();
 });

@@ -199,6 +199,8 @@ describe('order and receipt lines', () => {
     await receipt(db, 'r2', 'ah', '2026-08-01', [line('Verse volle yoghurt')]);
     const edited = await receipt(db, 'r3', 'photo', '2026-10-03', [line('Verse sla')]);
     await db.update(receipts).set({ ownerEditedAt: 't' }).where(eq(receipts.id, edited.id));
+    const typed = await receipt(db, 'r4', 'photo', '2026-10-04', [line('Verse prei'), line('Verse bieslook')]); // a line typed before edits were marked on the receipt
+    await db.update(receiptItems).set({ kindSource: 'manual' }).where(eq(receiptItems.id, typed.itemIds[0]));
     expect(await run()).toEqual({ stored: 2 });
     expect(calls.google.map((c) => c.q)).toEqual([['Zwarte leren jas', 'Verse volle melk <span translate="no">⟦1⟧</span>']]);
     expect((await stored()).map(([kind, source]) => [kind, source])).toEqual([['order_line', 'Zwarte leren jas'], ['receipt_line', 'Verse volle melk ⟦1⟧']]);

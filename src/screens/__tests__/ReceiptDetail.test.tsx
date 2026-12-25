@@ -4,7 +4,7 @@ import { useReceipt } from '@/hooks/useReceipt';
 import { useTransaction, type TxDetailModel } from '@/hooks/useTransaction';
 import { useOverlay } from '@/state/overlay';
 import { useSession } from '@/state/session';
-import type { ReceiptDetail as ReceiptDetailModel } from '@/data/repos/receipts';
+import type { ReceiptModel as ReceiptDetailModel } from '@/hooks/useReceipt';
 
 const mockPush = jest.fn();
 const mockBack = jest.fn();
@@ -12,6 +12,8 @@ const mockReplace = jest.fn();
 jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush, back: mockBack, canGoBack: () => true, replace: mockReplace }) }));
 jest.mock('@/hooks/useReceipt', () => ({ useReceipt: jest.fn() }));
 jest.mock('@/hooks/useTransaction', () => ({ useTransaction: jest.fn() }));
+const mockMissing = jest.fn((_m: unknown) => undefined);
+jest.mock('@/hooks/useTranslateMissing', () => ({ useTranslateMissing: (m: unknown) => mockMissing(m) }));
 // Winkels Task 7: the shop's name opens its store.
 const mockUseStoreLink = jest.fn((_o: unknown) => '/shopping/shops/lidl' as string | null);
 jest.mock('@/hooks/useStoreLink', () => ({ useStoreLink: (o: unknown) => mockUseStoreLink(o) }));
@@ -27,7 +29,7 @@ beforeEach(() => jest.useFakeTimers());
 afterEach(() => jest.useRealTimers());
 
 // The Albert Heijn receipt (id 2): 14 products + 1 discount, prototype/parts/3-scan-plan.html:52-65.
-type LooseItem = { nameEn?: string; nameAr?: string; name: string; qty: number; kind: string | null; priceCents: number; discount: boolean; discountCents?: number };
+type LooseItem = { nameEn?: string; nameAr?: string; canonicalName?: string; name: string; qty: number; kind: string | null; priceCents: number; discount: boolean; discountCents?: number };
 type Overrides = Omit<Partial<ReceiptDetailModel>, 'items'> & { items?: LooseItem[] };
 function receipt(overrides: Overrides = {}): ReceiptDetailModel {
   const items = [
@@ -320,4 +322,42 @@ test('a pay-later-30 order shows its amount, not "1 ×"', async () => {
   const { getAllByText, queryByText } = await render(<ReceiptDetail id="4" />);
   expect(getAllByText('€103.00').length).toBeGreaterThan(0);
   expect(queryByText(/^1 ×/)).toBeNull();
+});
+
+// Incoming text (UI spec §5.56).
+describe('lines in the language of the app', () => {
+  const lamp = { name: 'Bureaulamp', qty: 1, kind: null, priceCents: 4650, discount: false };
+  const order = (over: Overrides = {}) => receipt({ source: 'mail', merchant: 'bol.com', store: null, transactionId: null, items: [lamp], shown: { 1: { text: 'Desk lamp', original: 'Bureaulamp', by: 'google' } }, ...over });
+  const show = async (data: ReceiptDetailModel) => {
+    useSession.setState({ lang: 'en' });
+    mockUseReceipt.mockReturnValue({ data });
+    mockUseTransaction.mockReturnValue({ data: undefined });
+    return render(<ReceiptDetail id="6" />);
+  };
+  test('the translation with what was received and Google’s badge; "Original" shows only what was received; the edit sheet opens with that', async () => {
+    useSession.setState({ demo: false });
+    const missing = [{ key: 1 }] as unknown as ReceiptDetailModel['missing'];
+    const r = await show(order({ missing }));
+    for (const text of ['Desk lamp', 'Bureaulamp']) expect(r.getByText(text)).toBeTruthy();
+    expect(r.getByTestId('translated-by')).toBeTruthy();
+    expect(mockMissing).toHaveBeenLastCalledWith(missing);
+    await fireEvent.press(r.getByText('Original'));
+    expect([r.queryByText('Desk lamp'), r.queryByTestId('translated-by'), r.getAllByText('Bureaulamp').length]).toEqual([null, null, 1]);
+    await fireEvent.press(r.getByText('Translated'));
+    await fireEvent.press(r.getByText('Desk lamp'));
+    expect(useOverlay.getState().sheet).toMatchObject({ id: 'item-edit', props: { name: 'Bureaulamp' } });
+  });
+  test('the frame with a note does the same', async () => {
+    const r = await show(order({ note: { reason: 'sum_mismatch', diffCents: 50 } as ReceiptDetailModel['note'] }));
+    expect(r.getByTestId('screen-receipt-detail-note')).toBeTruthy();
+    for (const text of ['Desk lamp', 'Bureaulamp', 'Original']) expect(r.getByText(text)).toBeTruthy();
+  });
+  test('a product’s name needs no badge, but has the print and the button; "As received" shows the print alone, without a button', async () => {
+    const fillet = { name: 'AH Kipfilet 500g', qty: 1, kind: 'fresh', priceCents: 649, discount: false, nameEn: 'Chicken fillet 500g', canonicalName: 'kipfilet 500g' };
+    let r = await show(receipt({ items: [fillet], shown: {} }));
+    expect([!!r.getByText('Chicken fillet 500g'), !!r.getByText('AH Kipfilet 500g'), !!r.getByText('Original'), r.queryByTestId('translated-by')]).toEqual([true, true, true, null]);
+    await r.unmount();
+    r = await show(receipt({ items: [fillet], shown: {}, asReceived: true }));
+    expect([r.queryByText('Chicken fillet 500g'), !!r.getByText('AH Kipfilet 500g'), r.queryByText('Original')]).toEqual([null, true, null]);
+  });
 });
