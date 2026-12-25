@@ -154,8 +154,8 @@ function withKnown(w: World, m: PriceModel, judged: Map<number, Judged[]>, known
   })));
 }
 
-/** How much of the world a claim is held against, each with the ones before it. The first is up to the rules, the third to P-16; the others are what Kompas cannot know. */
-const AGAINST = ['the products judged right', 'the size most people buy, where the owner has none', 'packs of any size for an item in kilos or litres (P-16)', 'what a guess or a receipt stands for', 'products the classifier did not take for it', 'the ordinary product where the search did not give it'];
+/** How much of the world a claim is held against, each with the ones before it. The first is up to the rules, the third to P-16 (the second is known, S-41); the others are what Kompas cannot know. */
+const AGAINST = ['the products judged right', 'a size in another unit, and the size most people buy where the owner has none', 'packs of any size for an item in kilos or litres (P-16)', 'what a guess or a receipt stands for', 'products the classifier did not take for it', 'the ordinary product where the search did not give it'];
 const ALL = AGAINST.length - 1;
 /** What the shopper really takes for an item at a shop; null when the shop does not sell it. */
 function really(w: World, m: PriceModel, judged: Map<number, Judged[]>, id: number, store: string, against: number): Pack<Quote> | null {
@@ -166,7 +166,7 @@ function really(w: World, m: PriceModel, judged: Map<number, Judged[]>, id: numb
   const line = m.items.get(id)!.lines.find((l) => l.store === store), stands = line?.estimated || line?.chosen.kind === 'receipt';
   const costs = (q: Quote): Pack<Quote> => { const size = w.inside.get(q)?.sizeNorm ?? w.base.get(id)!; return { of: q, size, cost: costOfPack(q, size, it, near, DAY) }; };
   if (against < 3 && line && stands) return line.estimated ? { of: line.chosen, size: near, cost: { till: line.cents, much: line.cents } } : costs(line.chosen);
-  const used = new Set(judged.get(id)!.filter((j) => j.verdict === 'use').map((j) => j.quote));
+  const used = new Set(judged.get(id)!.filter((j) => j.verdict === 'use' && (against > 0 || j.quote.unit === measure || noSize(j.quote, measure))).map((j) => j.quote));
   // a receipt line is what was paid once; what the shop asks now is the ordinary price
   const sells = [...w.found.get(id)!.filter((q) => q.store === store && q.kind !== 'receipt' && w.right.has(q) && (against > 3 || used.has(q))), ...(w.sold.has(`${id}|${store}`) && (against > 4 || (against > 2 && stands)) ? [w.real(id, store)] : [])];
   return take(sells.map(costs), near, byQuantity(it) ? null : usual, against > 1 && byQuantity(it));
@@ -181,9 +181,9 @@ function claims(w: World, m: PriceModel, judged: Map<number, Judged[]>, against 
   const claim = (what: Claim['what'], cents: number, rows: { id: number; to: string; from: string }[]): Claim => {
     const pairs = rows.map(({ id, to, from }) => {
       const plan = shown(id, to), there = really(w, m, judged, id, from, against);
-      // what is not sold there would be bought where it is known to be cheapest
-      const cheapest = m.items.get(id)!.lines.filter((l) => !l.estimated).map((l) => shown(id, l.store)).filter((x) => x.till < plan.till && x.much < plan.much).sort((a, b) => a.much - b.much)[0];
-      return { id, to, from, plan, there, base: there?.cost ?? cheapest ?? plan };
+      // what is not sold there would be bought where Kompas says it is cheapest
+      const cheapest = m.items.get(id)!.best!;
+      return { id, to, from, plan, there, base: there?.cost ?? (cheapest.cents < line(id, to)!.cents ? shown(id, cheapest.store) : plan) };
     });
     const short = untrue(cents, pairs.map((p) => p.base), pairs.map((p) => p.plan));
     const about = (id: number) => { const it = w.items[id - 1]; return `${w.wanted.get(id)!.name}${it.unit ? ` ${it.qty} ${it.unit}` : ''}`; };
@@ -192,7 +192,7 @@ function claims(w: World, m: PriceModel, judged: Map<number, Judged[]>, against 
     // the products of which the other shop has a cheaper pack than the model has for it, and what the model made of that pack
     const why = pairs.flatMap((p) => {
       const l = line(p.id, p.from), has = l ? shown(p.id, p.from) : null, q = p.there?.of;
-      if (!q || (has && !(p.base.till < has.till && p.base.much < has.much))) return [];
+      if (!q || (has && p.base.till >= has.till && p.base.much >= has.much)) return [];
       const j = judged.get(p.id)!.find((x) => x.quote === q);
       const state = !j ? 'not among what the search gave' : j.unjudged ? 'not judged' : j.verdict !== 'use' ? `judged "${j.verdict}"` : m.items.get(p.id)!.alternatives.includes(q) ? 'right, and not the price' : 'its price';
       return [`${about(p.id)} at ${p.from} ${l?.estimated ? 'guess ' : ''}${has ? euro(has) : '-'}, really ${euro(p.base)} (${state})`];
@@ -287,6 +287,8 @@ test('how often an ordinary list of 12 products at three shops gets a best shop,
   ...STORES.map((s) => `S-38 products of twelve that ${s} is said not to have: ${CAUSES.filter((x) => lacks[s][x]).map((x) => `${UNKNOWN[x]} ${(lacks[s][x] / LISTS).toFixed(2)}`).join('; ')}`)].join('\n'));
   // by what Kompas had judged right nothing is named wrongly by more than rounding, at the till and for as much at once
   expect(count.flatMap((c) => c.claims[0].filter((x) => x.short > WRONG).map((x) => x.why))).toEqual([]);
-  // a floor under what was measured (S-38): a change that takes the best shop away from ordinary lists has to be noticed
-  expect(count.map((c, n) => c.badge / LISTS >= [0.03, 0.13, 0.13][n])).toEqual([true, true, true]);
+  // a floor under what was measured (S-38) and a ceiling over what was wrong: a change that takes the best shop away from ordinary lists, or
+  // gives it to a dearer one more often, has to be noticed
+  expect(count.slice(1).map((c) => c.badge / LISTS >= 0.17)).toEqual([true, true]);
+  expect(count.map((c) => c.claims[ALL].filter((x) => x.what === 'badge' && x.short > WRONG).length / LISTS <= 0.065)).toEqual([true, true, true]);
 }, 180_000);

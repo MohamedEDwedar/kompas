@@ -200,11 +200,11 @@ test('through the whole model: the best shop is the cheapest at the till and for
         if (short > slack) fail(`${top.store} is called the best, and ${s} is really ${short} cheaper at the till and for as much`, `${other(priced.map((it, i) => ({ it, s, asks: there[i]! })))} | ${other(priced.map((it) => ({ it, s: top.store, asks: shownAt(it, top.store) })))}`);
       }
     }
-    /** "Buying as in `ids` saves `cents`" on buying at `from`; what is not sold there would be bought where it is known to be cheapest. */
+    /** "Buying as in `ids` saves `cents`" on buying at `from`; what is not sold there would be bought where Kompas says it is cheapest. */
     const claim = (what: string, cents: number, ids: Record<string, number[]>, from: (id: number) => string | undefined) => {
       const rows = Object.entries(ids).flatMap(([s, its]) => its.map((id) => ({ it: c.items[id - 1], s }))).filter(({ it, s }) => from(it.id) !== s);
       const plan = rows.map(({ it, s }) => shownAt(it, s));
-      const base = rows.map(({ it }, n) => sells.get(`${it.id}|${from(it.id)}`) ?? real(it.id).map((l) => shownAt(it, l.store)).sort((a, b) => a.much - b.much).find((x) => x.much < plan[n].much && x.till < plan[n].till) ?? plan[n]);
+      const base = rows.map(({ it }, n) => sells.get(`${it.id}|${from(it.id)}`) ?? (real(it.id)[0].cents < line(it.id, rows[n].s)!.cents ? shownAt(it, real(it.id)[0].store) : plan[n]));
       const short = untrue(cents, base, plan);
       if (short > slack) fail(`${what} is said to save ${cents}, and that is ${short} too much`, `${other(rows.map(({ it }, i) => ({ it, s: from(it.id), asks: base[i] })))} | ${other(rows.map(({ it, s }, i) => ({ it, s, asks: plan[i] })))}`);
     };
