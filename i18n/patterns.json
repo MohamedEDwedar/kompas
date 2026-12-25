@@ -1857,22 +1857,22 @@
   {
     "source": "/^Then (.+) owes you (€ [\\d.,]+)$/",
     "nl": "Dan is $1 je $2 schuldig",
-    "ar": "عندها يصبح لك عند $1 $2"
+    "ar": "عندها يصبح لك عند $1 مبلغ $2"
   },
   {
     "source": "/^Then you owe (.+) (€ [\\d.,]+)$/",
     "nl": "Dan ben je $1 $2 schuldig",
-    "ar": "عندها يصبح عليك لـ $1 $2"
+    "ar": "عندها يصبح عليك لـ $1 مبلغ $2"
   },
   {
     "source": "/^(.+) owes you (€ [\\d.,]+)$/",
     "nl": "$1 is je $2 schuldig",
-    "ar": "لك عند $1 $2"
+    "ar": "لك عند $1 مبلغ $2"
   },
   {
     "source": "/^You owe (.+) (€ [\\d.,]+)$/",
     "nl": "Je bent $1 $2 schuldig",
-    "ar": "عليك لـ $1 $2"
+    "ar": "عليك لـ $1 مبلغ $2"
   },
   {
     "source": "/^(.+) owes you$/",
@@ -2272,7 +2272,7 @@
   {
     "source": "/^(€ [\\d.,]+) came in, (.+) owed (€ [\\d.,]+)$/",
     "nl": "$1 ontvangen, $2 was $3 schuldig",
-    "ar": "وصل $1، وكان لك عند $2 $3"
+    "ar": "وصل $1، وكان لك عند $2 مبلغ $3"
   },
   {
     "source": "/^Is this from (.+) or (.+)\\?$/",

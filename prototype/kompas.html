@@ -4016,13 +4016,13 @@ button.kv{width:100%;text-align:start}
           <div class="sticky"><button class="btn primary" onclick="closeSheet();toast('Saved')">Save</button></div>
         </div>
 
-        <!-- A purchase you paid, split with the household: opens when the Shared switch goes on. What the partner gets to see and that it cannot be called back stand here, before anything is sent (rulings P-7, C8 4b).
+        <!-- A payment, split with the household: opens when the Shared switch goes on. What the partner gets to see and that it cannot be called back stand here, before anything is sent (rulings P-7, C8 4b).
              A payment to a person goes as "Payment", and the first line says that instead. -->
         <div class="sheet" id="sh-share-split-purchase" hidden data-component="Sheet/ShareSplit-Purchase">
           <div class="handle"></div>
           <div class="sheet-body">
             <div class="t-title" translate="no">Albert Heijn</div>
-            <div class="t-meta ink-2" style="margin-top:4px"><span>12 Sep</span> · <span>paid by you</span> <span class="money">€ 67,42</span></div>
+            <div class="t-meta ink-2" style="margin-top:4px"><span>12 Sep</span> · <span class="money">€ 67,42</span></div>
             <div class="field"><div class="seg" data-component="SplitPick"><button onclick="segPress(this)" aria-pressed="true">50 / 50</button><button onclick="segPress(this)" aria-pressed="false">By income</button><button onclick="segPress(this)" aria-pressed="false">Custom</button></div></div>
             <div class="card" style="margin-top:16px;padding:12px 16px;background:var(--color-paper);box-shadow:none">
               <div class="kv"><span class="k">Your share</span><span class="t-amount">€ 33,71</span></div>
@@ -7998,10 +7998,10 @@ AR_RULES.push([/^(€ [\d.,]+) per day on average$/, '$1 في اليوم في ا
   [/^More than (.+) owes you$/, 'أكثر مما لك عند $1'],
   [/^(€ [\d.,]+) came in on (\d{1,2} [A-Za-z]{3})$/, 'وصل $1 في $2'],
   [/^Mark the transfer from (.+) as settled\?$/, 'هل تريد تأكيد تسوية التحويل من $1؟'],
-  [/^Then (.+) owes you (€ [\d.,]+)$/, 'عندها يصبح لك عند $1 $2'],
-  [/^Then you owe (.+) (€ [\d.,]+)$/, 'عندها يصبح عليك لـ $1 $2'],
-  [/^(.+) owes you (€ [\d.,]+)$/, 'لك عند $1 $2'],
-  [/^You owe (.+) (€ [\d.,]+)$/, 'عليك لـ $1 $2'],
+  [/^Then (.+) owes you (€ [\d.,]+)$/, 'عندها يصبح لك عند $1 مبلغ $2'],
+  [/^Then you owe (.+) (€ [\d.,]+)$/, 'عندها يصبح عليك لـ $1 مبلغ $2'],
+  [/^(.+) owes you (€ [\d.,]+)$/, 'لك عند $1 مبلغ $2'],
+  [/^You owe (.+) (€ [\d.,]+)$/, 'عليك لـ $1 مبلغ $2'],
   [/^(.+) owes you$/, 'لك عند $1'],
   [/^shared with (\d+) members, your share (€ [\d.,]+)$/, 'مشترك مع $1 أفراد، حصتك $2'],
   [/^shared with (.+), your share (€ [\d.,]+)$/, 'مشترك مع $1، حصتك $2'],
@@ -8084,7 +8084,7 @@ AR_RULES.push([/^(€ [\d.,]+) per day on average$/, '$1 في اليوم في ا
   [/^(.+) is disconnected$/, 'تم فصل ⁨$1⁩'],
   [/^Consent until (\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec))$/, 'الإذن حتى $1'],
   /* Clarity C8: sharing in the flow. */
-  [/^(€ [\d.,]+) came in, (.+) owed (€ [\d.,]+)$/, 'وصل $1، وكان لك عند $2 $3'],
+  [/^(€ [\d.,]+) came in, (.+) owed (€ [\d.,]+)$/, 'وصل $1، وكان لك عند $2 مبلغ $3'],
   [/^Is this from (.+) or (.+)\?$/, 'هل هذا من $1 أم من $2؟'],
   [/^Is this from (.+)\?$/, 'هل هذا من $1؟'],
   [/^Not from (.+)$/, 'ليس من $1'],

@@ -276,13 +276,13 @@
           <div class="sticky"><button class="btn primary" onclick="closeSheet();toast('Saved')">Save</button></div>
         </div>
 
-        <!-- A purchase you paid, split with the household: opens when the Shared switch goes on. What the partner gets to see and that it cannot be called back stand here, before anything is sent (rulings P-7, C8 4b).
+        <!-- A payment, split with the household: opens when the Shared switch goes on. What the partner gets to see and that it cannot be called back stand here, before anything is sent (rulings P-7, C8 4b).
              A payment to a person goes as "Payment", and the first line says that instead. -->
         <div class="sheet" id="sh-share-split-purchase" hidden data-component="Sheet/ShareSplit-Purchase">
           <div class="handle"></div>
           <div class="sheet-body">
             <div class="t-title" translate="no">Albert Heijn</div>
-            <div class="t-meta ink-2" style="margin-top:4px"><span>12 Sep</span> · <span>paid by you</span> <span class="money">€ 67,42</span></div>
+            <div class="t-meta ink-2" style="margin-top:4px"><span>12 Sep</span> · <span class="money">€ 67,42</span></div>
             <div class="field"><div class="seg" data-component="SplitPick"><button onclick="segPress(this)" aria-pressed="true">50 / 50</button><button onclick="segPress(this)" aria-pressed="false">By income</button><button onclick="segPress(this)" aria-pressed="false">Custom</button></div></div>
             <div class="card" style="margin-top:16px;padding:12px 16px;background:var(--color-paper);box-shadow:none">
               <div class="kv"><span class="k">Your share</span><span class="t-amount">€ 33,71</span></div>
