@@ -17,6 +17,7 @@ import { band, classify, type Band, type ChoiceAnswer } from '@/integrations/cla
 import { INVOICE_MATCH_TASK, INVOICE_MATCH_VERSION, invoiceQuestion, MAX_COMMITMENT_OPTIONS, NO_COMMITMENT, type CommitmentOption } from './invoiceQuestions';
 import { MAX_REFUND_OPTIONS, NO_PURCHASE, REFUND_MATCH_VERSION, REFUND_WINDOW_DAYS, refundQuestion, type PurchaseOption } from './extractQuestions';
 import { addDays, daysBetween } from '@/lib/dateMath';
+import { debtMethods } from '@/lib/paylater';
 import { amsterdamDay } from '@/lib/dates';
 import { normaliseName, storeKeyForName } from '@/normalise/merchant';
 import { INTERMEDIARIES, isIntermediary } from '@/normalise/intermediary';
@@ -255,9 +256,11 @@ async function applyRefundMoney(db: Db, r: ReceiptRow, cents: number, day: strin
  * A mail whose subject says an order was cancelled (classify.ts isCancelledOrder); the model read which. By its number, the only live order
  * of that number at the shop; without one, the only order of that shop and amount, one that was cancelled before counted too. It is struck
  * when it was paid at once and nothing was charged for it (cancelWaitingOrder). In doubt nothing happens: a mail that states another amount
- * than the order, or lists only some of its lines, is about a part of it; and an order with a newer mail went on.
+ * than the order, or lists only some of its lines, is about a part of it; an order with a newer mail went on; and one that this mail itself
+ * says is paid later may be a debt.
  */
 export async function applyCancellation(db: Db, e: Extraction, mail: RefundMailRef): Promise<'changed' | 'known' | 'missing'> {
+  if (debtMethods().includes(e.payment_method)) return 'known';
   const day = amsterdamDay(new Date(mail.receivedAt));
   const number = orderNumber(e.order_id) ?? orderNumber(e.refund_of_order_id);
   const key = storeKeyForName(e.merchant);
