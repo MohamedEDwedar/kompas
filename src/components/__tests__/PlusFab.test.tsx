@@ -58,7 +58,7 @@ test('the plus sheet has the six entries, each doing what the prototype says', a
   await act(async () => { fireEvent.press(r.getByText('Fixed cost or income')); });
   expect(useOverlay.getState().sheet?.id).toBe('plus-plan');
   await act(async () => { fireEvent.press(r.getByText('Can I afford it?')); });
-  expect(useOverlay.getState().sheet?.id).toBe('check');
+  expect(useOverlay.getState().sheet?.id).toBe('afford');
   await act(async () => { fireEvent.press(r.getByText('Scan a receipt')); });
   expect(mockPush).toHaveBeenCalledWith('/scan');
 });

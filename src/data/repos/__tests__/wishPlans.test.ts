@@ -15,7 +15,7 @@ import { listGoals } from '../goals';
 import { loadDue } from '../payments';
 import { todayCounts } from '../today';
 import { buildGoals } from '@/hooks/useGoals';
-import { decideWish, linkWishTransaction, savePlannedWish } from '../wishlist';
+import { addWish, buyNow, buyWish, decideWish, linkWishTransaction, savePlannedWish, undoBought } from '../wishlist';
 
 // The saving plan that works (Clarity C7, P-5). Payday 24, salary 3.000, rent 2.300 on the 1st: 700 for every period. A weekend in Rome of 2.000 takes at most
 // half of that: five times 334 and once 330, from 24 October to 24 March.
@@ -222,6 +222,58 @@ describe('bought', () => {
     expect((await wish(h)).savedCents).toBe(66800);
     const c = cycleForDay(24, '2026-12-22', ['2026-12-22']);
     expect(cycleQuantities(await loadCycleInputs(h.db, c)).safeCents).toBe(70000 - (200000 - 66800));
+  });
+});
+
+describe('Undo of bought (C-59)', () => {
+  test('the wish waits again and its saving plan is whole: every period and the ready day as they were', async () => {
+    const h = await home();
+    const id = await rome(h);
+    const before = [await wish(h), await goal(h), await lefts(h)];
+    const bought = await buyWish(h.db, id, at('2027-01-14'));
+    expect(bought).toEqual({ id, wasWish: true, plan: { goalId: 1, deadline: '2027-03-24' } });
+    expect(await wish(h)).toMatchObject({ status: 'bought', savedCents: 100200 }); // October, November and December
+    expect(await lefts(h)).not.toEqual(before[2]);
+    await undoBought(h.db, bought, at('2027-01-14'));
+    expect([{ ...(await wish(h)), updatedAt: null }, { ...(await goal(h)), updatedAt: null }, await lefts(h)]).toEqual([{ ...(before[0] as object), updatedAt: null }, { ...(before[1] as object), updatedAt: null }, before[2]]);
+  });
+  test('without a plan, and in a household: the others hear both', async () => {
+    const h = await home();
+    await h.share({ id: null, label: 'Internet', cents: 5000, dueDay: 2, payer: 'sa' });
+    await setSharedType(h.db, 'wish', true);
+    const id = await addWish(h.db, { label: 'Lamp', amountCents: 4000 }, at(TODAY));
+    const bought = await buyWish(h.db, id, at(TODAY));
+    expect(bought).toEqual({ id, wasWish: true, plan: null });
+    await undoBought(h.db, bought, at(TODAY));
+    expect(await wish(h)).toMatchObject({ status: 'parked', decidedAt: null, savedCents: null });
+    expect((await h.db.select().from(shareOutbox)).map((o) => (JSON.parse(o.recordJson) as ChangeRecord).fields.status)).toEqual(['parked', 'bought', 'parked']);
+  });
+  test('once its debit came in, there is nothing to undo', async () => {
+    const h = await home();
+    const id = await rome(h);
+    const bought = await buyWish(h.db, id, at('2027-01-14'));
+    await h.booked('2027-01-14', -200000, { categoryId: h.cat.overig });
+    const [debit] = await h.db.select().from(transactions).where(eq(transactions.bookingDate, '2027-01-14'));
+    await linkWishTransaction(h.db, id, debit.id, at('2027-01-14'));
+    await undoBought(h.db, bought, at('2027-01-14'));
+    expect(await wish(h)).toMatchObject({ status: 'bought', transactionId: debit.id });
+    expect(await goal(h)).toMatchObject({ active: 0, deadline: '2026-12-23' });
+  });
+});
+
+describe('"I bought it" on a yes (C-39)', () => {
+  test('it comes off Left to spend at once and nobody else hears of it; its debit then takes its place; Undo removes it', async () => {
+    const h = await home();
+    await h.share({ id: null, label: 'Internet', cents: 5000, dueDay: 2, payer: 'sa' });
+    await setSharedType(h.db, 'wish', true);
+    const [left] = await lefts(h);
+    const bought = await buyNow(h.db, { label: 'Schoenen', amountCents: 12000, yourCents: null }, at(TODAY));
+    expect(bought).toEqual({ id: 1, wasWish: false, plan: null });
+    expect(await wish(h)).toMatchObject({ label: 'Schoenen', amountCents: 12000, status: 'bought', private: 1, fitsOn: null, goalId: null });
+    expect((await lefts(h))[0]).toBe(left - 12000);
+    expect(await h.db.select().from(shareOutbox)).toEqual([]);
+    await undoBought(h.db, bought, at(TODAY));
+    expect([await wish(h), (await lefts(h))[0]]).toEqual([undefined, left]);
   });
 });
 

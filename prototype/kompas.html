@@ -3847,7 +3847,7 @@ button.kv{width:100%;text-align:start}
             <div class="verdict"><div class="word c-fine">Yes, you can.</div><p>Then € 20 per day until payday.</p><p class="ink-2">Left to spend € 309,30 − this € 80,00 = € 229,30 for 11 days</p></div>
           </div>
           <div class="sticky">
-            <div class="btn-row" style="margin-top:0"><button class="btn primary" onclick="closeSheet();toast('Bought, recorded as Clothing')">Bought</button><button class="btn secondary" onclick="closeSheet();toast('Let it go')">Let it go</button></div>
+            <div class="btn-row" style="margin-top:0"><button class="btn primary" onclick="closeSheet();toast('Bought, recorded as Clothing','Undo')">Bought</button><button class="btn secondary" onclick="closeSheet();toast('Let it go')">Let it go</button></div>
             <button class="btn text" style="width:100%;margin-top:8px" onclick="closeSheet();toast('7 more days, until 20 Sep')">7 more days</button>
           </div>
         </div>
@@ -3861,7 +3861,7 @@ button.kv{width:100%;text-align:start}
             <div class="verdict"><div class="word c-tight">Not yet.</div><p>It fits on 24 Feb.</p><p>You are putting € 334 a period aside for this.</p><p class="ink-2">Left to spend € 309,30 − this € 2.000,00 = € 1.690,70 below zero</p></div>
           </div>
           <div class="sticky">
-            <div class="btn-row" style="margin-top:0"><button class="btn primary" onclick="closeSheet();toast('Bought')">Bought</button><button class="btn secondary" onclick="closeSheet();toast('Let it go')">Let it go</button></div>
+            <div class="btn-row" style="margin-top:0"><button class="btn primary" onclick="closeSheet();toast('Bought','Undo')">Bought</button><button class="btn secondary" onclick="closeSheet();toast('Let it go')">Let it go</button></div>
             <button class="btn text" style="width:100%;margin-top:8px" onclick="closeSheet();toast('Saving stopped')">Stop saving</button>
           </div>
         </div>
@@ -6469,6 +6469,7 @@ Object.assign(NL, {
 'Update now':'Nu bijwerken',
 'Thu 1 Oct':'do 1 okt',
 'Stop saving':'Stop met sparen',
+'If you stop or let it go, what you put aside stays on your account. It does not come back into Left to spend.':'Als je stopt of het laat gaan, blijft wat je opzijlegde op je rekening staan. Het komt niet terug in Vrij te besteden.',
 'Saving stopped':'Sparen gestopt',
 'Kompas could not work this out. Try again.':'Kompas kon dit niet uitrekenen. Probeer het opnieuw.',
 '− Savings':'− Sparen',
@@ -7677,6 +7678,7 @@ Object.assign(AR, {
 'Update now':'حدّث الآن',
 'Thu 1 Oct':'الخميس 1 أكتوبر',
 'Stop saving':'أوقف الادخار',
+'If you stop or let it go, what you put aside stays on your account. It does not come back into Left to spend.':'إذا أوقفت الادخار أو صرفت النظر عنه، يبقى ما وضعته جانبًا في حسابك ولا يعود إلى المتاح للإنفاق.',
 'Saving stopped':'توقّف الادخار',
 'Kompas could not work this out. Try again.':'لم يتمكن كومباس من حساب ذلك. حاول مرة أخرى.',
 '− Savings':'− الادخار',

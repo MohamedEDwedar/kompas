@@ -68,7 +68,7 @@ test('the nine rows in the frame\'s order (by rendered text order), the afford b
   expect(found).toEqual(titles);
   expect(getByText('Sara owes you € 86,40')).toBeTruthy();
   await fireEvent.press(getByText('Can I afford it?'));
-  expect(useOverlay.getState().sheet).toEqual(expect.objectContaining({ id: 'check' }));
+  expect(useOverlay.getState().sheet).toEqual(expect.objectContaining({ id: 'afford' }));
 });
 
 test('Shared opens Plan > Shared', async () => {

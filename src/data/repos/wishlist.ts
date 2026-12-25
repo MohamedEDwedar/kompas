@@ -120,3 +120,8 @@ export async function wishDecideAfter(db: Db, id: number): Promise<string> {
   if (!row) throw new Error(`unknown wish ${id}`);
   return row.decideAfter;
 }
+
+export interface Bought { id: number; wasWish: boolean; plan: { goalId: number; deadline: string } | null }
+export const buyNow = async (_db: Db, _w: { label: string; amountCents: number; yourCents: number | null }, _now: Date): Promise<Bought> => ({ id: 0, wasWish: false, plan: null });
+export const buyWish = async (_db: Db, id: number, _now: Date): Promise<Bought> => ({ id, wasWish: true, plan: null });
+export const undoBought = async (_db: Db, _b: Bought, _now: Date): Promise<void> => undefined;

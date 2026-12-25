@@ -1,8 +1,8 @@
 {
-  "generated": "2026-12-25T19:10:42.754Z",
+  "generated": "2026-12-25T19:20:55.038Z",
   "source": "prototype/parts/8-ar.html, 9-i18n.html, 10-extra-i18n.html",
   "note": "English is the source: each record is { en, nl, ar } and its key is a stable slug of the English (a second translation of the same English gets \"-2\"). Patterns match English composed sentences and give Dutch (nl) and Arabic (ar). Numbers and amounts are written in the source notation (Dutch's own, € 1.234,56); `numbers` holds each language's own notation (decimal and group marks, the currency label and its place, sign spacing, default digits), which the prototype's t() and the app's formatter show them in; Arabic wraps each amount in an LRI/PDI isolate at render time.",
-  "count": 1864,
+  "count": 1865,
   "missingNl": 0,
   "missingAr": 1,
   "strings": {
@@ -9245,6 +9245,11 @@
       "en": "Stop saving",
       "nl": "Stop met sparen",
       "ar": "أوقف الادخار"
+    },
+    "if-you-stop-or-let-it-go-what-you-put-aside-stay": {
+      "en": "If you stop or let it go, what you put aside stays on your account. It does not come back into Left to spend.",
+      "nl": "Als je stopt of het laat gaan, blijft wat je opzijlegde op je rekening staan. Het komt niet terug in Vrij te besteden.",
+      "ar": "إذا أوقفت الادخار أو صرفت النظر عنه، يبقى ما وضعته جانبًا في حسابك ولا يعود إلى المتاح للإنفاق."
     },
     "saving-stopped": {
       "en": "Saving stopped",

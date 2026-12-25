@@ -1,7 +1,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { getDb, type Db } from '@/data/db';
 import { categoryIdByKey } from '@/data/repos/categories';
-import { addWish, decideWish, wishDecideAfter } from '@/data/repos/wishlist';
+import { addWish, decideWish, savePlannedWish, wishDecideAfter, type Bought } from '@/data/repos/wishlist';
 import { addCashLog } from '@/data/repos/cashLog';
 import { blockSender, confirmSender } from '@/integrations/mail/senders';
 import { readSender } from '@/integrations/mail/sync';
@@ -69,7 +69,7 @@ export const useAddWish = () => usePlanWrite(async (db, v: { label: string; amou
   return { id, decideAfter };
 }, 'planAlerts');
 /** Returns the new decide day for 'wait'. */
-export const useDecideWish = () => usePlanWrite(async (db, v: { id: number; outcome: 'bought' | 'dropped' | 'wait' }) => {
+export const useDecideWish = () => usePlanWrite(async (db, v: { id: number; outcome: 'bought' | 'dropped' | 'wait' | 'stop' }) => {
   const next = await decideWish(db, v.id, v.outcome, new Date());
   await afterAlertInputChange(db);
   return next;
@@ -85,3 +85,8 @@ export const useAddCash = () => usePlanWrite(async (db, v: { amountCents: number
 // Phase 6c (§25.3): a proposed sender (Inbox → E-mail → Proposed) is read from now on, or never proposed again.
 export const useConfirmSender = () => usePlanWrite((db, id: number) => confirmSender(db, id, (senderId) => readSender(db, senderId, new Date())), 'senderConfirm');
 export const useBlockSender = () => usePlanWrite((db, id: number) => blockSender(db, id), 'senders');
+
+export const useSaveAffordWish = () => usePlanWrite(async (_db, _v: { label: string; amountCents: number; yourCents: number | null; fitsOn: string | null }) => 0);
+export const useSavePlannedWish = () => usePlanWrite(async (_db, _v: Parameters<typeof savePlannedWish>[1]) => 0);
+export const useBuy = () => usePlanWrite(async (_db, _v: { label: string; amountCents: number; yourCents: number | null } | { wishId: number }): Promise<Bought> => ({ id: 0, wasWish: false, plan: null }));
+export const useUndoBought = () => usePlanWrite(async (_db, _v: Bought) => undefined);

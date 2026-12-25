@@ -4,13 +4,15 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { makeTestDb } from '@/data/__tests__/testDb';
 import { seedTaxonomy } from '@/data/seed';
 import { eq } from 'drizzle-orm';
-import { alerts, commitments, goals, incomeSources } from '@/data/schema';
+import { alerts, commitments, goals, incomeSources, wishlist } from '@/data/schema';
 import { upsertCandidates } from '@/data/repos/planWrite';
 import { listRecorded } from '@/test-utils/recorded';
 import { listDismissedKeys } from '@/data/repos/planWrite';
 import type { Db } from '@/data/db';
 import { useAnswerQuestion } from '../useAlertWrites';
-import { useDeactivateCommitment, useDeleteCommitment, useDeleteIncome, useSaveCommitment, useSaveIncome, useSaveGoal } from '../usePlanWrites';
+import { setSetting } from '@/data/repos/settings';
+import type { Bought } from '@/data/repos/wishlist';
+import { useBuy, useDeactivateCommitment, useDecideWish, useDeleteCommitment, useDeleteIncome, useSaveAffordWish, useSaveCommitment, useSaveIncome, useSaveGoal, useSavePlannedWish, useUndoBought } from '../usePlanWrites';
 
 let mockDb: Db;
 jest.mock('@/data/db', () => ({ getDb: () => mockDb }));
@@ -102,4 +104,26 @@ test('deleting, ending or answering "Yes, end it" reschedules the notifications'
   const answer = (await renderHook(() => useAnswerQuestion(), { wrapper })).result;
   await act(() => answer.current.mutateAsync({ alertId: 1, yes: true }));
   expect(mockReschedule).toHaveBeenCalledTimes(3);
+});
+
+// Clarity C7: what the sheet "Can I afford it?" and a wish write. Every answer is worked out again, and the reminders follow.
+test('a wish, a saving plan and a thing bought at once are stored, and the answers and Today are read again', async () => {
+  await setSetting(mockDb, 'payday', 24);
+  const { invalidate, wrapper } = setup();
+  const { result } = await renderHook(() => ({ wish: useSaveAffordWish(), plan: useSavePlannedWish(), buy: useBuy(), undo: useUndoBought(), decide: useDecideWish() }), { wrapper });
+  const expectRead = () => { for (const r of ['afford', 'today', 'wishlist', 'goals', 'due', 'inbox']) expect([r, rootsOf(invalidate).has(r)]).toEqual([r, true]); invalidate.mockClear(); };
+  await act(() => result.current.wish.mutateAsync({ label: 'Tent', amountCents: 24000, yourCents: 12000, fitsOn: '2027-01-24' }));
+  expectRead();
+  await act(() => result.current.plan.mutateAsync({ label: 'Rome', fullCents: 200000, yourCents: 200000, plan: { perPeriodCents: 100000, periods: 2, lastCents: 100000, startsOn: '2027-01-24', readyOn: '2027-02-24' } }));
+  expectRead();
+  let bought: Bought | undefined;
+  await act(async () => { bought = await result.current.buy.mutateAsync({ label: 'Lamp', amountCents: 4000, yourCents: null }); });
+  expectRead();
+  await act(async () => { await result.current.undo.mutateAsync(bought!); });
+  expectRead();
+  await act(async () => { bought = await result.current.buy.mutateAsync({ wishId: 2 }); });
+  expect(bought).toMatchObject({ id: 2, wasWish: true, plan: { deadline: '2027-02-24' } });
+  await act(async () => { await result.current.decide.mutateAsync({ id: 1, outcome: 'stop' }); });
+  expect((await mockDb.select().from(wishlist)).map((w) => [w.label, w.status, w.amountCents, w.yourCents, w.fitsOn, w.goalId])).toEqual([['Tent', 'parked', 24000, 12000, '2027-01-24', null], ['Rome', 'bought', 200000, null, '2027-02-24', 1]]);
+  expect(mockReschedule).toHaveBeenCalled();
 });

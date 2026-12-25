@@ -111,7 +111,7 @@ export function Check({ categoryKey, amountText: amountTextProp, label, nameText
         }, true)}
       />
       <TextField label={t('name-optional', lang)} value={name} onChangeText={setName} placeholder={catKey && catLabel ? trStored(catLabel, lang) : undefined} />
-      {verdict && <Verdict word={verdict.word} lines={verdict.lines} />}
+      {verdict && <Verdict word={verdict.word as never} lines={verdict.lines as never} />}
     </>
   );
 }

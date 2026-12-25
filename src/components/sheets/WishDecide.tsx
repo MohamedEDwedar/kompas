@@ -25,7 +25,7 @@ import { log } from '@/lib/log';
 //
 // Outside demo (Phase 6b, §15.5) the sheet shows the pressed wish, when it was parked and a fresh check against
 // today's figures; Gekocht / Laten gaan / Nog 7 dagen store the choice (a bought wish's debit is linked at sync).
-export function WishDecide({ wishId, label, amountCents, categoryKey, createdAt }: { wishId?: number; label?: string; amountCents?: number; categoryKey?: string | null; createdAt?: string }) {
+export function WishDecide({ wishId, label, amountCents, categoryKey, createdAt }: { wishId?: number; label?: string; amountCents?: number; categoryKey?: string | null; createdAt?: string; yourCents?: number | null; goalId?: number | null; saving?: boolean }) {
   const lang = useSession((s) => s.lang);
   const demo = useSession((s) => s.demo);
   const { color } = useTheme();
@@ -69,19 +69,19 @@ export function WishDecide({ wishId, label, amountCents, categoryKey, createdAt 
           <Txt style="title">{wishTitle('Sneakers', 8000, lang)}</Txt>
           <Txt style="meta" color={color['ink-2']} textStyle={{ marginTop: 4 }}>{savedAsWishOn('6 Sep', lang)}</Txt>
           <Verdict
-            word="fits"
-            lines={[
+            word={"yes"}
+            lines={([
               t('that-s-3-5-days-of-left-to-spend', lang),
               t('clothing-would-then-be-at-eur-176-of-eur-150', lang),
               t('then-eur-16-per-day-until-payday', lang),
-            ]}
+            ]) as never}
           />
         </>
       ) : (
         <>
           <Txt style="title">{label != null && amountCents != null ? wishTitle(label, amountCents, lang) : t('wishes', lang)}</Txt>
           {createdAt && <Txt style="meta" color={color['ink-2']} textStyle={{ marginTop: 4 }}>{savedAsWishOn(formatDay(amsterdamDay(new Date(createdAt)), 'en'), lang)}</Txt>}
-          {verdict && <Verdict word={verdict.word} lines={verdict.lines} />}
+          {verdict && <Verdict word={verdict.word as never} lines={verdict.lines as never} />}
         </>
       )}
     </>
