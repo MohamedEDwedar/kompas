@@ -339,6 +339,7 @@ describe('screen queries', () => {
 
 // Clarity C6: contracts, reserves and a shared yearly cost ride on the statements loadCycleInputs already runs.
 test('loadCycleInputs (a shared yearly cost with a reserve): four statements', async () => {
+  await clearHousehold(seed.db); // the seed's demo data has a household of its own
   await createHouseholdRow(seed.db, { name: 'Thuis', myMemberId: 'me', now: NOW });
   await addMember(seed.db, { id: 'me', name: 'Mo', color: 'brand', publicKey: 'AAAA', joinedAt: '2021-01-01T00:00:00.000Z' });
   await addMember(seed.db, { id: 'sa', name: 'Sara', color: 'vers', publicKey: 'AAAA', joinedAt: '2021-01-01T00:00:00.000Z' });
