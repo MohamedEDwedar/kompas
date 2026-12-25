@@ -134,7 +134,7 @@ export function buildFixedDetail(i: FixedDetailInput, id: number): FixedDetailMo
       bankSeen: history.length > 0 || c.lastSeenIso != null || i.paidThisCycle != null,
     }),
     // The demo shows the section only in its own frames (?state=household and ?state=shared); a real phone when it has someone to share with. An estimate is no bill
-    // yet: the others would see one, and half of it would enter the balance although nobody paid (ruling T4-g). The owner's edit makes it a cost to share.
+    // yet: the others would see one, and half of it would enter the balance although nobody paid (ruling T4-g), also after the owner corrected it (F-2).
     household: (i.demo ? i.state === 'household' || i.state === 'shared' : !!((c.householdOn && !c.estimate) || c.share)) ? {
       shared: c.share ? { shareId: c.share.shareId, yourShareCents: c.share.yourShareCents, ratio: c.share.ratio, others: c.share.others.map((o) => ({ name: o.name, hue: o.color })) } : null,
       // A cost another member shared (a negative id) has no commitment here to split again.

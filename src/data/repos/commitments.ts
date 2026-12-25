@@ -132,7 +132,7 @@ export async function listCommitmentDetails(db: Db): Promise<CommitmentDetailRow
       amountUnknown: !!r.amountUnknown,
       ...(r.dueMonth != null && { dueMonth: r.dueMonth }),
       ...(r.reserveCents != null && { reserveCents: r.reserveCents }),
-      ...(estimateOf(r.merchantKey, r.detectedJson) && { estimate: true as const }),
+      ...(estimateOf(r) && { estimate: true as const }),
       ...(r.others && { householdOn: true as const }),
     };
   });
@@ -201,8 +201,8 @@ export async function fixedDueAndPaid(db: Db, cycle: Cycle): Promise<FixedDueAnd
 
 /** The "found" total with no payday set, so no cycle to place anything in: every active fixed cost once. An estimate is no bill (cycleQuantities leaves it out too): it is only set aside for. */
 export async function fixedFound(db: Db): Promise<FixedDueAndPaid> {
-  const rows = await db.select({ cents: commitments.amountCents, key: commitments.merchantKey, detected: commitments.detectedJson }).from(commitments).where(eq(commitments.active, 1));
-  return { dueCents: rows.reduce((a, r) => a + (estimateOf(r.key, r.detected) ? 0 : r.cents), 0), paidCents: 0, next: null };
+  const rows = await db.select({ cents: commitments.amountCents, merchantKey: commitments.merchantKey, detectedJson: commitments.detectedJson, cadence: commitments.cadence, reserveCents: commitments.reserveCents }).from(commitments).where(eq(commitments.active, 1));
+  return { dueCents: rows.reduce((a, r) => a + (estimateOf(r) ? 0 : r.cents), 0), paidCents: 0, next: null };
 }
 
 /** The booking day of the debit that paid each commitment in the cycle (the latest one), for the Fixed screen's "paid on". */

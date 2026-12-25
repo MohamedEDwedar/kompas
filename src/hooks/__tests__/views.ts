@@ -68,7 +68,7 @@ export function fixtureViews(f: Fixture) {
   const paidCommitmentIds = new Set(f.transactions!.filter((t) => t.commitmentId != null && inCycle(t.bookingDate!)).map((t) => t.commitmentId!));
   const activeCommitments = f.commitments!.filter((c) => c.active);
   // The yearly costs are estimates (Clarity C6): set aside for, never due, so not in the fixed sum.
-  const yearly = activeCommitments.filter((c) => c.cadence === 'yearly' && estimateOf(c.merchantKey ?? null, c.detectedJson ?? null));
+  const yearly = activeCommitments.filter((c) => c.cadence === 'yearly' && estimateOf(c));
   const dueTotal = activeCommitments.filter((c) => !yearly.includes(c)).reduce((a, c) => a + c.amountCents, 0);
   const paidCents = activeCommitments.filter((c) => paidCommitmentIds.has(c.id!)).reduce((a, c) => a + c.amountCents, 0);
   // Only Huur (id 1) has no matching in-cycle debit; its occurrence for *this* cycle is the next payday
@@ -125,7 +125,7 @@ export function fixtureViews(f: Fixture) {
         amountUnknown: !!c.amountUnknown,
         ...(c.dueMonth != null && { dueMonth: c.dueMonth }),
         ...(c.reserveCents != null && { reserveCents: c.reserveCents }),
-        ...(estimateOf(c.merchantKey ?? null, c.detectedJson ?? null) && { estimate: true as const }),
+        ...(estimateOf(c) && { estimate: true as const }),
       };
     });
 

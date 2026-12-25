@@ -32,7 +32,7 @@ function old(categories = TAXONOMY): Raw {
   return raw;
 }
 const costs = (raw: Raw) => q(raw, 'select * from commitments order by id');
-const asEngine = (r: Row): CommitmentRow => ({ id: r.id, label: r.label, amountCents: r.amount_cents, cadence: r.cadence, dueDay: r.due_day, dueMonth: r.due_month, categoryKey: '', startDate: r.start_date, endDate: r.end_date, reserveCents: r.reserve_cents, estimate: estimateOf(r.merchant_key, r.detected_json) });
+const asEngine = (r: Row): CommitmentRow => ({ id: r.id, label: r.label, amountCents: r.amount_cents, cadence: r.cadence, dueDay: r.due_day, dueMonth: r.due_month, categoryKey: '', startDate: r.start_date, endDate: r.end_date, reserveCents: r.reserve_cents, estimate: estimateOf({ merchantKey: r.merchant_key, detectedJson: r.detected_json, cadence: r.cadence, reserveCents: r.reserve_cents }) });
 // Left to spend as the engine gives it on the rows as they are stored, for the twelve periods of 2027 (payday the 24th).
 const leftToSpend = (raw: Raw): number[] => Array.from({ length: 12 }, (_, i) => {
   const day = (m: number, d: number) => `${2027 + Math.floor(m / 12)}-${String((m % 12) + 1).padStart(2, '0')}-${d}`;

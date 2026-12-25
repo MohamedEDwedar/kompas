@@ -56,7 +56,8 @@ export type FixedCostRow = [id: number, label: string, amountCents: number, cade
 /** One such row as the engine's fixed cost. */
 export function commitmentOf(row: readonly [...FixedCostRow, ...unknown[]]): CommitmentRow {
   const [id, label, amountCents, cadence, dueDay, dueMonth, categoryKey, startDate, endDate, noticeDays, reserveCents, detected, merchantKey, reserveSince] = row;
-  return { id, label, amountCents, cadence, dueDay, dueMonth, categoryKey, startDate, endDate, noticeDays, reserveCents, reserveSince, certain: certainOf(detected, { startDate, endDate }), estimate: estimateOf(merchantKey, detected), matchable: merchantKey != null && !ESTIMATE_KEY.test(merchantKey) };
+  const estimate = estimateOf({ merchantKey, detectedJson: detected, cadence, reserveCents }); // likely, whatever the owner corrected
+  return { id, label, amountCents, cadence, dueDay, dueMonth, categoryKey, startDate, endDate, noticeDays, reserveCents, reserveSince, certain: !estimate && certainOf(detected, { startDate, endDate }), estimate, matchable: merchantKey != null && !ESTIMATE_KEY.test(merchantKey) };
 }
 
 const inCycle = (c: Cycle) => and(gte(transactions.bookingDate, c.start), lte(transactions.bookingDate, c.end));
