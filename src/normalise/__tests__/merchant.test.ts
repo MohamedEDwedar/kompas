@@ -1,4 +1,4 @@
-import { cardLine, paymentMethod, merchantKey, displayNameFrom, isBusinessName, isTransferNamed, storeKeyForName, stripPii } from '../merchant';
+import { cardLine, paymentMethod, merchantKey, displayNameFrom, isBusinessName, isDirectDebit, isTransferNamed, storeKeyForName, stripPii } from '../merchant';
 const own = ['NL00ABNA0000001234', 'NL00ABNA0000005678'];
 const mk = (descriptionRaw: string, extra: Partial<Parameters<typeof merchantKey>[0]> = {}) => merchantKey({ counterpartyIban: null, counterpartyName: null, descriptionRaw, ownIbans: own, ...extra });
 
@@ -122,6 +122,15 @@ test.each([
 test.each([
   'Allianz SE', 'Zalando SE', 'Nestlé SA', 'Siemens AG', 'Norwegian AS', 'Spotify AB', 'Wolt Oy', 'Pleo ApS', 'VOF De Hoek', 'N.V. Nederlandse Spoorwegen', 'Shell Nederland B.V. Rotterdam', 'Nederlandse Vereniging van Huiseigenaren',
 ])('%s is withheld with them', (name) => { expect(isBusinessName(name)).toBe(false); });
+
+// Only the bank's own words say that a payment is a direct debit, never what the owner or a friend typed.
+test.each([
+  ['SEPA Incasso algemeen doorlopend   Incassant: NL12ZZZ1   Naam: Ziggo Services BV   Machtiging: 1', true], ['SEPA Incasso Naam: Netflix International B.V. Omschrijving: Netflix Monthly', true],
+  ['/TRTP/SEPA Incasso algemeen doorlopend/CSID/NL1/NAME/Vattenfall/REMI/x', true], ['SEPA INCASSO ALGEMEEN · /TRTP/SEPA INCASSO ALGEMEEN DOORLOPEND/NAME/X', true], ['Incasso · Naam: Odido Omschrijving: factuur', true],
+  ['Naam: Odido Omschrijving: factuur Incassant ID: NL34ZZZ111111111111', true], ['/EREF/1/CSID/NL12ZZZ000000000000/NAME/Vattenfall', true],
+  ['SEPA Overboeking   Naam: Q. Zwartkruis   Omschrijving: incasso huur', false], ['/TRTP/iDEAL/NAME/Kees Voorbeeld via Tikkie/REMI/incasso', false], ['SEPA Overboeking Naam: K Omschrijving: Incassant: ja', false],
+  ['BEA, Betaalpas   INCASSO CAFE,PAS1   NR:1, 01.01.26/10:00', false], ['', false],
+])('%s: a direct debit is %s', (description, is) => { expect(isDirectDebit(description)).toBe(is); });
 
 // The transaction detail's "source": how the row was paid, apart from the shop's name.
 test('paymentMethod: card method, the collecting service, iDEAL, direct debit or transfer', () => {

@@ -4,7 +4,7 @@ import type { Db } from '@/data/db';
 import { receipts, transactions } from '@/data/schema';
 import { resolveStore, setAlias } from '@/data/repos/stores';
 import { isIntermediary } from '@/normalise/intermediary';
-import { isBusinessName, isTransferNamed, storeKeyForName } from '@/normalise/merchant';
+import { isBusinessName, isDirectDebit, isTransferNamed, storeKeyForName } from '@/normalise/merchant';
 
 // Winkels (stores spec §2.1–§2.2): which merchant keys are stores, and the alias a link writes. Rules only — no
 // brand list; the ambiguous cases are for Jev's payee-type question (storeAi.ts).
@@ -56,6 +56,19 @@ export async function transferNamedKeys(db: Db, keys?: string[]): Promise<Set<st
   const transfer = new Set<string>();
   for (const r of rows) (isTransferNamed(r.description) ? transfer : card).add(r.key);
   return new Set([...transfer].filter((k) => !card.has(k)));
+}
+
+// The payment-request service alone names nobody: what is asked about such a payment may say so.
+const REQUEST_SERVICE = /^name:(?:AAB INZ )?TIKKIE$/;
+
+/**
+ * Of a payee known by name only (`name:`): the keys whose name may be a person's, for what is asked about recurring payments, wishes and invoices (K-2). A person
+ * cannot collect a direct debit and has no card terminal, so one such row makes it a company's; without one it is a transfer's or a payment request's.
+ * categorise and the shops go by transferNamedKeys, which withholds the names of direct debits too.
+ */
+export function personNamedKeys(rows: readonly { merchantKey: string; descriptionRaw: string }[]): Set<string> {
+  const company = new Set(rows.filter((r) => !isTransferNamed(r.descriptionRaw) || isDirectDebit(r.descriptionRaw)).map((r) => r.merchantKey));
+  return new Set(rows.flatMap((r) => (r.merchantKey.startsWith('name:') && !company.has(r.merchantKey) && !REQUEST_SERVICE.test(r.merchantKey) ? [r.merchantKey] : [])));
 }
 
 /**

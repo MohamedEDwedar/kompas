@@ -6,7 +6,7 @@ import type { Cycle } from '@/engine/cycle';
 import type { CycleInputs } from '@/engine/budget';
 import type { CategoryActual } from '@/engine/cycleClose';
 import { incomeSources } from '../schema';
-import { commitmentOf, debitedIn, debitRange, FIXED_COST_COLUMNS, VARIABLE_SPEND, type FixedCostRow } from './engineInputs';
+import { commitmentOf, debitedIn, debitRange, FIXED_COST_COLUMNS, SAVED, VARIABLE_SPEND, type FixedCostRow } from './engineInputs';
 import { loadInstalmentFacts } from './liabilities';
 import { instalmentsDue } from '@/engine/outstanding';
 import { applyShares, parseSplitData, settledToPayer, SPLIT_JSON } from '@/sharing/yourShare';
@@ -135,7 +135,7 @@ export async function savingsMovedMany(db: Db, cycles: Cycle[]): Promise<number[
   for (const [idx, cents] of await perChunk(cycles, async (cs, o) => rowsOf<[number, number]>(await db.values(sql`${periods(cs, o)}
     select c.idx, coalesce(-sum(t.amount_cents), 0)
     from c join transactions t on t.booking_date >= c.s and t.booking_date <= c.e
-    where t.amount_cents < 0 and t.counterparty_iban in (select iban from accounts where role = 'savings' and iban is not null)
+    where ${SAVED}
     group by c.idx`)))) moved.set(idx, Number(cents));
   return cycles.map((_c, i) => moved.get(i) ?? 0);
 }

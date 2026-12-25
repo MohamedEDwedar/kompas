@@ -13,6 +13,7 @@ import { listWishlist } from '@/data/repos/wishlist';
 import { cycleLeaks, RECEIPT_KINDS_LEAK } from '@/data/repos/leaks';
 import { cycleFor, cycleForDay } from '@/engine/cycle';
 import { commitmentRisks, cycleQuantities, projection, type CommitmentRow } from '@/engine/budget';
+import { EARLY_DAYS } from '@/engine/due';
 import { occurrenceFrom } from '@/engine/occurrence';
 import { debitPays, paidWindowDays } from '@/engine/paidWindow';
 import { addDays, consentDay, daysBetween, monthlyOn } from '@/lib/dateMath';
@@ -133,9 +134,9 @@ export async function buildAlertContext(db: Db, now: Date, extras: { newTransact
 
   const primary = inputs.incomes.find((i) => i.isPrimary) ?? null;
   // The main income's newest credit: the salary dates are its credits of the last 14 months, newest first (an older
-  // one cannot lie in this cycle). listSalaryDates reads the first active primary source, as this did.
+  // one cannot be of this cycle). It may have come up to EARLY_DAYS before the cycle, as Due has it: before Christmas it comes early (C-13).
   const primaryCredit = primary && salaryDates.length ? { d: salaryDates[0] } : undefined;
-  const receivedDate = primaryCredit && primaryCredit.d >= cycle.start && primaryCredit.d <= cycle.end ? primaryCredit.d : null;
+  const receivedDate = primaryCredit && primaryCredit.d >= addDays(cycle.start, -EARLY_DAYS) && primaryCredit.d <= cycle.end ? primaryCredit.d : null;
 
   const [buffer] = await db.select().from(goals).where(and(eq(goals.isBuffer, 1), eq(goals.active, 1))).limit(1);
 

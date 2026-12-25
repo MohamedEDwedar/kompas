@@ -10,21 +10,19 @@ import { cyclesAfter, type Cycle } from '@/engine/cycle';
 import type { LiabilityFacts } from '@/engine/outstanding';
 import { DUE_DAYS, dueInput, dueList, EARLY_DAYS, laterQuantities, type DueItem, type Received } from '@/engine/due';
 import { paidWindowDays } from '@/engine/paidWindow';
-import { CATEGORY_KEY } from '@/lib/categoryKeys';
 import { addDays, amsterdamDay } from '@/lib/dateMath';
 
 /**
  * What the bank has seen. `debitDays`: the booking days of each fixed cost's linked debits that can pay a day from 14 days ago on (a bill that passed and is
  * still open, and everything ahead). `received`: the incomes that came from EARLY_DAYS before the period on, each up to EARLY_DAYS after its newest credit.
- * `savedCents`: moved to savings in the period, to a savings account of the owner or, when Kompas does not have that account, filed under Savings.
+ * `savedCents`: moved to savings in the period.
  */
 async function bankSide(db: Db, today: string, cycle: Cycle): Promise<{ debitDays: Map<number, string[]>; received: Received[]; savedCents: number }> {
   const rows = await db.values<[kind: 'debit' | 'income' | 'saved', id: number, day: string, cents: number | null]>(sql`
     select 'debit', commitment_id, booking_date, null from transactions where commitment_id is not null and booking_date >= ${addDays(today, -2 * paidWindowDays('yearly'))} and amount_cents < 0
     union all select 'income', s.id, max(t.booking_date), null from income_sources s join transactions t on t.income_source_id = s.id
       where s.active = 1 and t.booking_date >= ${addDays(cycle.start, -EARLY_DAYS)} and t.booking_date <= ${today} and ${IS_INCOME} group by s.id
-    union all select 'saved', 0, '', -sum(amount_cents) from transactions where booking_date >= ${cycle.start} and booking_date <= ${cycle.end}
-      and (${SAVED} or (amount_cents < 0 and category_id = (select id from categories where key = ${CATEGORY_KEY.savings})))`);
+    union all select 'saved', 0, '', -sum(amount_cents) from transactions where booking_date >= ${cycle.start} and booking_date <= ${cycle.end} and ${SAVED}`);
   const debitDays = new Map<number, string[]>();
   const received: Received[] = [];
   let savedCents = 0;

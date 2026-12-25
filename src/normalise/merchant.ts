@@ -61,6 +61,12 @@ export function isTransferNamed(descriptionRaw: string): boolean {
   const d = descriptionRaw.replace(/\s+/g, ' ').trim();
   return !cardLine(d) && (/Naam:\s*\S/i.test(d) || /\/NAME\/\s*[^/\s]/.test(d));
 }
+/**
+ * The bank says that the payee collected it: the type it starts with ("SEPA Incasso …", "/TRTP/SEPA Incasso …/", ING's "Incasso · …"), or the collector's own number.
+ * Never the word anywhere: a transfer can say "incasso huur".
+ */
+export const isDirectDebit = (descriptionRaw: string): boolean =>
+  /^\s*(?:\/TRTP\/)?(?:SEPA\s+)?incasso\b|\s·\s\/TRTP\/SEPA\s+incasso\b|\bincassant(?:\s?ID)?:\s*[A-Z]{2}\d{2}|\/CSID\/[A-Z]{2}\d{2}/i.test(descriptionRaw);
 export function normaliseName(s: string): string {
   let n = s.toUpperCase().replace(/[^A-Z0-9&.\- ]/g, ' ').replace(/\s+/g, ' ').trim();
   n = n.split(' ').filter((tok) => !/^\d+$/.test(tok) && !/^\d{3,5}$/.test(tok)).join(' ');

@@ -5,6 +5,7 @@ import { CATEGORY_KEY } from '@/lib/categoryKeys';
 import { amsterdamWindow } from '@/lib/dateMath';
 import { scopeSql, type Scope } from '@/sharing/scope';
 import type { Db } from '../db';
+import { SAVED } from './engineInputs';
 
 // Money's In / Out / Kept (spec section 5, ruling in docs/superpowers/plans/2026-10-05-clarity-C5-money-outputs.md): what
 // came into and left the account, never counting transfers between own accounts or money moved to own savings. One
@@ -19,9 +20,8 @@ const REFUND = sql`coalesce(k.key, '') = ${CATEGORY_KEY.refund}`;
 // The last condition: money in that nobody has sorted is not a refund, so it does not lower Out.
 const COUNTED = sql`(${BANKED} and (coalesce(k.kind, 'variable') in ('fixed', 'variable') or ${REFUND}) and t.income_source_id is null and (t.counterparty_iban is null or t.counterparty_iban not in ${SAVINGS_IBAN}) and (t.category_id is not null or t.amount_cents < 0))`;
 const FIXED = sql`(t.commitment_id is not null or coalesce(k.kind, '') = 'fixed')`;
-// In is money in from an income source or category; Saved is money moved to an own savings account.
+// In is money in from an income source or category. Saved (engineInputs) is money moved to savings.
 const IN = sql`(t.amount_cents > 0 and (t.income_source_id is not null or (k.kind = 'income' and not ${REFUND})))`;
-const SAVED = sql`(t.amount_cents < 0 and t.counterparty_iban in ${SAVINGS_IBAN})`;
 const within = (w: PeriodWindow) => sql`(t.booking_date >= ${w.start} and t.booking_date <= ${w.end})`;
 const sumIf = (cond: SQL, expr: SQL) => sql`coalesce(sum(case when ${cond} then ${expr} end), 0)`;
 
