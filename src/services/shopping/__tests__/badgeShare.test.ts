@@ -186,7 +186,7 @@ function really(w: World, m: PriceModel, judged: Map<number, Judged[]>, id: numb
   const sells = [...w.found.get(id)!.filter((q) => q.store === store && q.kind !== 'receipt' && w.right.has(q) && (against > 2 || used.has(q))), ...(w.sold.has(`${id}|${store}`) && (against > 3 || (against > 1 && stands)) ? [w.real(id, store)] : [])];
   return take(sells.map((q) => costAt(w, judged, id, q, against)), near.size, byQuantity(it) ? null : w.wanted.get(id)!.sizeNorm, byQuantity(it) && near.unit === measure);
 }
-interface Claim { /** `anyShop`: "cheaper at two shops" once more, held also against a shop that the page says misses something, if it sells that after all. */ what: 'badge' | 'split' | 'anyShop' | 'third' | 'saves'; /** By how many cents it is untrue, at the till and for as much at once. */ short: number; why: string }
+interface Claim { /** `anyBadge`, `anyShop`: the cheapest found and "cheaper at two shops" once more, held also against a shop that the page says misses something, if it sells that after all. */ what: 'badge' | 'anyBadge' | 'split' | 'anyShop' | 'third' | 'saves'; /** By how many cents it is untrue, at the till and for as much at once. */ short: number; why: string }
 /** Everything the model names, held against the world: that it is cheaper, or (`toTheCent`) by the € 2 the rules ask for. */
 function claims(w: World, m: PriceModel, judged: Map<number, Judged[]>, against = ALL, toTheCent = false): Claim[] {
   const line = (id: number, s: string) => m.items.get(id)!.lines.find((l) => l.store === s);
@@ -221,6 +221,7 @@ function claims(w: World, m: PriceModel, judged: Map<number, Judged[]>, against 
   const top = best(m), worst = (cs: Claim[]) => cs.sort((a, b) => b.short - a.short)[0];
   // among the shops that Kompas can price, as the page says it: the others stand there as incomplete
   if (top) out.push(worst(m.totals.filter((t) => t.missing === 0 && t.store !== top).map((t) => claim('badge', 0, bought('one_store').map((b) => ({ ...b, to: top, from: t.store }))))));
+  if (top && against === ALL) out.push({ ...worst(m.totals.filter((t) => t.store !== top && bought('one_store').every((b) => really(w, m, judged, b.id, t.store, against))).map((t) => claim('badge', 0, bought('one_store').map((b) => ({ ...b, to: top, from: t.store }))))), what: 'anyBadge' });
   /** The products that are bought elsewhere than with another plan, or than at the usual shop. */
   const moved = (from: (typeof KINDS)[number] | null, to: (typeof KINDS)[number]) => { const at = new Map((from ? bought(from) : []).map((b) => [b.id, b.to])); return bought(to).map((b) => ({ ...b, from: from ? at.get(b.id)! : 'ah' })).filter((b) => b.from !== b.to); };
   const split = moved('one_store', 'two_stores'), third = moved('two_stores', 'per_item');
@@ -335,7 +336,7 @@ test('how often an ordinary list of 12 products at three shops gets a best shop,
   `S-38 ${rest.two} of them have two shops with the whole list: a best by the till alone ${rest.till}, for as much too (S-18) ${rest.unit}, with the shops' other packs that are cheaper both ways (S-27) ${rest.packs}, with sizes that are not known (S-35) 0`,
   ...count.flatMap((c, n) => [0, 1].flatMap((against) => c.claims[against].filter((x) => x.short > WRONG).map((x) => `S-44 wrong by ${['the rules', 'another size'][against]}, check ${n + 1}, list ${x.list}, € ${(x.short / 100).toFixed(2)}: ${x.why}`))),
   ...count[2].claims[ALL].filter((x) => x.what === 'badge' && x.short > WRONG).map((x) => `S-44 a dearer shop, list ${x.list}, € ${(x.short / 100).toFixed(2)}: ${x.why}`),
-  ...count[2].claims[ALL].filter((x) => x.what !== 'badge' && x.what !== 'anyShop' && x.short > WRONG).slice(0, 25).map((x) => `S-44 wrong, list ${x.list}, € ${(x.short / 100).toFixed(2)}: ${x.why}`),
+  ...count[2].claims[ALL].filter((x) => !['badge', 'anyBadge', 'anyShop'].includes(x.what) && x.short > WRONG).slice(0, 25).map((x) => `S-44 wrong, list ${x.list}, € ${(x.short / 100).toFixed(2)}: ${x.why}`),
   ...STORES.map((s) => `S-38 products of twelve that ${s} is said not to have: ${CAUSES.filter((x) => lacks[s][x]).map((x) => `${UNKNOWN[x]} ${(lacks[s][x] / LISTS).toFixed(2)}`).join('; ')}`)].join('\n'));
   // by what Kompas had judged right no claim is wrong by a single cent, at the till and for as much at once, before it is rounded (S-48)
   expect(count.flatMap((c) => c.byRules)).toEqual([]);
@@ -348,7 +349,8 @@ test('how often an ordinary list of 12 products at three shops gets a best shop,
 // 200 lists say too little about how often a claim is right: many more, with every question answered.
 test('how far off the claims are, on many lists', async () => {
   const MANY = 3000, next = random(20261225), { db } = makeTestDb();
-  const all: Claim[] = [], named = { badge: 0, split: 0, anyShop: 0, third: 0, saves: 0 };
+  const kind = { badge: { named: 0, wrong: 0 }, split: { named: 0, wrong: 0 } };
+  const all: Claim[] = [], named = { badge: 0, anyBadge: 0, split: 0, anyShop: 0, third: 0, saves: 0 };
   for (let n = 0; n < MANY; n++) {
     const w = ordinaryList(next);
     const judged = new Map([...await readVerdicts(db, w.wanted, w.found)].map(([id, rows]): [number, Judged[]] => [id, rows.map((j): Judged => {
@@ -358,15 +360,18 @@ test('how far off the claims are, on many lists', async () => {
     })]));
     const m = price(w, judged), mine = claims(w, m, judged);
     all.push(...mine);
-    for (const what of ['badge', 'split', 'anyShop', 'third', 'saves'] as const) if (mine.some((x) => x.what === what)) named[what]++;
+    const js = settled(w, judged, 'kind'), other = claims(w, price(w, js), js);
+    for (const what of ['badge', 'split'] as const) for (const x of other) if (x.what === what) { kind[what].named++; kind[what].wrong += Number(x.short > WRONG); }
+    for (const what of ['badge', 'anyBadge', 'split', 'anyShop', 'third', 'saves'] as const) if (mine.some((x) => x.what === what)) named[what]++;
   }
   const of = (what: Claim['what']) => all.filter((x) => x.what === what);
   const off = (xs: Claim[], by: number) => xs.filter((x) => x.short > by).map((x) => x.short).sort((a, b) => b - a);
   const percent = (x: number, y: number) => `${Math.round((x * 1000) / Math.max(1, y)) / 10} %`;
-  console.log((['badge', 'split', 'anyShop', 'third', 'saves'] as const).map((what) => {
+  console.log((['badge', 'anyBadge', 'split', 'anyShop', 'third', 'saves'] as const).map((what) => {
     const xs = of(what), wrong = off(xs, WRONG);
     return `S-51 on ${MANY} lists, ${what}: ${xs.length} on ${percent(named[what], MANY)} of them; ${percent(wrong.length, xs.length)} really more than € 0.10 dearer, by € ${(wrong.reduce((a, x) => a + x, 0) / Math.max(1, wrong.length) / 100).toFixed(2)} on average, ${((wrong[0] ?? 0) / 100).toFixed(2)} at worst`;
   }).join('\n'));
+  console.log(`S-52 on ${MANY} lists, asked about the product alone: ${JSON.stringify(kind)}`);
   // ceilings a little above what was measured: 7,5, 2,4 and 1,8 %
   const wrong = (what: Claim['what']) => off(of(what), WRONG).length / of(what).length;
   expect([of('badge').length > 200, wrong('badge') <= 0.09, wrong('split') <= 0.04, wrong('saves') <= 0.03]).toEqual([true, true, true, true]);

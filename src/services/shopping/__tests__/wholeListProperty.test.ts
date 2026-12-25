@@ -268,6 +268,7 @@ test('through the whole model: the best shop is the cheapest at the till and for
       return a + Math.min(...set.map((x) => {
         if (x === s) return 0;
         const less = (line(it.id, x) ? by[way].get(it.id)!.get(x)!.low : waiting(way, it, x)) - by[way].get(it.id)!.get(s)!.high;
+        if (less === Infinity) return less; // it has nothing for it, so nobody can buy everything there
         const sure = line(it.id, x)?.estimated || line(it.id, s)!.estimated ? Math.min(0, less) : less;
         return [...to.values()].includes(x) ? Math.max(0, sure) : sure;
       }));
