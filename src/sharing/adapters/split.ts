@@ -130,7 +130,7 @@ export const splitAdapter: Adapter = {
     };
     if (have) await db.update(shareSplits).set(set).where(eq(shareSplits.id, have.id));
     else {
-      const counted = v.kind === 'commitment' ? null : await countedOn(db, v.since ?? amsterdamDay(ctx.now), ctx.now); // arrived after its period closed: it counts today
+      const counted = await countedOn(db, v.since ?? amsterdamDay(ctx.now), ctx.now); // arrived after its period closed: it counts today, of a fixed cost the bills of closed periods (sharing/yourShare.ts)
       localId = (await db.insert(shareSplits).values({ ...set, shareId, attachedId: null, countedOn: counted }).returning({ id: shareSplits.id }))[0].id;
       await bindLink(db, 'split', localId, shareId); // a tombstone of an earlier delete gives way
     }

@@ -1,6 +1,6 @@
 import { sql } from 'drizzle-orm';
 import type { Db } from '@/data/db';
-import type { Cycle } from '@/engine/cycle';
+import { cycleForDay, type Cycle } from '@/engine/cycle';
 import { dueDate, type CommitmentRow } from '@/engine/budget';
 import { behind, renormalise, shareOf, type SplitMode } from '@/engine/split';
 import { amsterdamDay } from '@/lib/dateMath';
@@ -15,7 +15,19 @@ export interface SplitLine {
   shareId: string; payerId: string; label: string; amountCents: number; since: string; until?: string | null; mode: SplitMode; percents?: Record<string, number>;
   cadence: string; dueDay: number | null; dueMonth: number | null; categoryKey: string; attachedId: number | null;
   reserveSince?: string; // the day from which your share of it is set aside (parseSplitData)
+  late?: LateBills; // of what another member pays (parseSplitData)
 }
+/**
+ * The bills of a shared cost that fell due in periods which were closed when this phone heard of it (repos/countedOn.ts): those due from `from` on and before `before` count on the
+ * day `on` in what counts for me, so that a closed period stays as it was seen and no bill is lost (I-2). The balance has every bill on its own day.
+ */
+export interface LateBills { on: string; from: string; before: string }
+const isLate = (l: SplitLine, due: string): boolean => !!l.late && due >= l.late.from && due < l.late.before;
+/** The day a bill counts for me. */
+export const countsOn = (l: SplitLine, due: string): string => (isLate(l, due) ? l.late!.on : due);
+/** The late bills of `line`, each with everybody's part. */
+export const lateBills = (line: SplitLine, members: readonly SplitMember[], me: string): Occurrence[] => (line.late
+  ? occurrencesOf([{ ...line, late: undefined }], members, me, line.late.before, { start: line.since > line.late.from ? line.since : line.late.from, end: line.late.before }).filter((o) => isLate(line, o.due)).map((o) => ({ ...o, line })) : []);
 /** removedAt: when the member left the household (an ISO instant); a split they pay ends that day. */
 /** joinedAt: when the member joined (an ISO instant, the same on every phone); omitted: always a member. */
 export interface SplitMember { id: string; splitIncomeCents: number | null; removedAt?: string | null; joinedAt?: string | null }
@@ -67,6 +79,8 @@ export function syntheticIds(shareIds: readonly string[], hash: (s: string) => n
  * on the cycle's last day, so two windows of one cost never both do. It is not an occurrence: not in `labelled` (the balance), not paid by a settle-up.
  * A split whose payer has left ends the day they were removed: later occurrences (and a list) no longer have it. A line that cannot be applied
  * (an unknown payer, an invalid custom split) is skipped and logged, never its contents.
+ * What another member pays and this phone heard of late (LateBills) has its bills of closed periods in the cycle of the day it was heard of: beside the bill of that cycle, as something
+ * that was paid (`othersCents`), so nothing of it is still to come.
  */
 export function applyShares(
   commitments: CommitmentRow[], lines: readonly SplitLine[], members: readonly SplitMember[], me: string, cycle: Cycle | null,
@@ -97,8 +111,9 @@ export function applyShares(
     // The occurrence is the window's own (its cadence and due day), so a commitment edited later does not move an older window's dates.
     // The contract dates stay out of it: a cost past its contract that is still debited is still shared.
     const due = cycle ? dueDate({ ...row, cadence: line.cadence as CommitmentRow['cadence'], dueDay: line.dueDay, dueMonth: line.dueMonth, startDate: null, endDate: null }, cycle) : '';
-    const spread = !!cycle && due == null && line.cadence !== 'monthly' && line.since <= cycle.end && (end == null || end > cycle.end);
-    if (cycle && !spread && (due == null || due < line.since || (end != null && due >= end))) continue;
+    const unheard = !!cycle && !!line.late && cycle.start >= line.late.from && cycle.end < line.late.on; // a closed cycle that did not know of it
+    const spread = !!cycle && due == null && line.cadence !== 'monthly' && line.since <= cycle.end && (end == null || end > cycle.end) && !unheard;
+    if (cycle && !spread && (due == null || due < line.since || (end != null && due >= end) || isLate(line, due))) continue;
     let r;
     // Each occurrence is shared by the members who were in the household on its due day (a spread one: on the cycle's last day; a list: those in it now); the payer always is one.
     const ids = (cycle ? members.filter((m) => presentOn(m, due ?? cycle.end) || m.id === line.payerId) : active).map((m) => m.id);
@@ -119,7 +134,16 @@ export function applyShares(
     if (s.payerId === me) paidSyntheticIds.push(s.row.id);
     else if (left >= s.row.amountCents) { paidSyntheticIds.push(s.row.id); pool[s.payerId] = left - s.row.amountCents; }
   }
-  return { commitments: [...commitments.map((c) => out.get(c.id) ?? c), ...synthetic.map((s) => s.row), ...spreadRows], paidSyntheticIds, labelled };
+  const theirs = [...synthetic.map((s) => s.row), ...spreadRows];
+  for (const line of cycle ? lines.filter((l) => l.late && l.attachedId == null && l.late.on >= cycle.start && l.late.on <= cycle.end) : []) {
+    const cents = lateBills(line, members, me).reduce((a, o) => a + (o.shares[me] ?? 0), 0);
+    if (!cents) continue;
+    const id = sid.get(line.shareId)!, row = theirs.find((r) => r.id === id);
+    // Without a bill of its own in this cycle a line that never falls due: only what was paid counts.
+    if (row) row.othersCents = -cents;
+    else theirs.push({ id, label: line.label, amountCents: 0, cadence: 'monthly', dueDay: null, dueMonth: null, categoryKey: line.categoryKey, endDate: '2000-01-01', othersCents: -cents });
+  }
+  return { commitments: [...commitments.map((c) => out.get(c.id) ?? c), ...theirs], paidSyntheticIds, labelled };
 }
 
 const MAX_MONTHS = 120; // ten years back: a longer history is not read (and a peer cannot make the read spin, SEC3)
@@ -128,10 +152,12 @@ export interface Occurrence { line: SplitLine; due: string; amountCents: number;
 
 /**
  * Every occurrence of the shared fixed costs that is behind us (due before `today`), month by month through applyShares (its windows, cadences, payer-left rule and
- * shares): what the balance is made of, and what Money takes off the debits. `span`: only the months these days fall in.
+ * shares): what the balance is made of, and what Money takes off the debits. Each on its own day, also one that this phone heard of late (countsOn). `span`: only the months these
+ * days fall in.
  */
 export function occurrencesOf(lines: readonly SplitLine[], members: readonly SplitMember[], me: string, today: string, span?: { start: string; end: string }): Occurrence[] {
   if (!lines.length) return [];
+  const onTime = lines.some((l) => l.late) ? lines.map((l) => ({ ...l, late: undefined })) : lines;
   const stand = lines.flatMap((l) => (l.attachedId == null ? [] : [standIn(l)]));
   const byId = new Map(lines.map((l) => [l.shareId, l]));
   const month = (day: string): number => { const [y, m] = day.split('-').map(Number); return y * 12 + m - 1; };
@@ -141,7 +167,7 @@ export function occurrencesOf(lines: readonly SplitLine[], members: readonly Spl
     const y = Math.floor(k / 12), m = (k % 12) + 1, start = `${y}-${String(m).padStart(2, '0')}-01`;
     const end = `${start.slice(0, 8)}${String(new Date(y, m, 0).getDate()).padStart(2, '0')}`;
     const cycle = { start, end: end < today ? end : today } as Cycle; // an occurrence counts once it is due, today included
-    for (const l of applyShares(stand, lines, members, me, cycle, {}, today).labelled) if (behind(l.due!, today)) out.push({ line: byId.get(l.shareId)!, due: l.due!, amountCents: l.fullCents, shares: l.shares });
+    for (const l of applyShares(stand, onTime, members, me, cycle, {}, today).labelled) if (behind(l.due!, today)) out.push({ line: byId.get(l.shareId)!, due: l.due!, amountCents: l.fullCents, shares: l.shares });
   }
   return out;
 }
@@ -156,28 +182,53 @@ export interface SplitData {
  */
 export const SPLIT_JSON = sql`(select case when exists (select 1 from share_splits where kind = 'commitment') then json_object(
     'me', (select my_member_id from share_household limit 1),
-    'reserveSince', (select json_extract(value, '$') from settings where key = 'reserve.since'),
+    'reserveSince', (select json_extract(value, '$') from settings where key = 'reserve.since'), 'payday', (select json_extract(value, '$') from settings where key = 'payday'),
     'lines', (select json_group_array(json_object('shareId', share_id, 'payerId', payer_id, 'label', label, 'amountCents', amount_cents, 'since', since, 'until', until, 'mode', mode, 'percents', percents_json,
-      'cadence', cadence, 'dueDay', due_day, 'dueMonth', due_month, 'categoryKey', category_key, 'attachedId', attached_id)) from (select * from share_splits where kind = 'commitment' order by id)),
+      'cadence', cadence, 'dueDay', due_day, 'dueMonth', due_month, 'categoryKey', category_key, 'attachedId', attached_id, 'countedOn', counted_on, 'updatedAt', updated_at)) from (select * from share_splits where kind = 'commitment' order by id)),
     'members', (select json_group_array(json_object('id', id, 'name', name, 'color', color, 'splitIncomeCents', split_income_cents, 'removedAt', removed_at, 'joinedAt', joined_at)) from share_members),
     'settles', (select coalesce(json_group_array(json_object('fromId', from_id, 'toId', to_id, 'amountCents', amount_cents, 'day', day)), json('[]')) from share_settlements)) end)`;
 
 export function parseSplitData(json: unknown): SplitData | null {
   if (typeof json !== 'string') return null;
-  type Raw = Omit<SplitLine, 'percents'> & { percents: string | null };
-  const d = JSON.parse(json) as { me: string | null; reserveSince: string | null; lines: Raw[] | string; members: SplitData['members'] | string; settles: Settle[] | string };
+  type Raw = Omit<SplitLine, 'percents'> & { percents: string | null; countedOn: string | null; updatedAt: string | null };
+  const d = JSON.parse(json) as { me: string | null; reserveSince: string | null; payday: number | null; lines: Raw[] | string; members: SplitData['members'] | string; settles: Settle[] | string };
   if (!d.me) return null;
   // An older SQLite drops the JSON subtype through a subquery, so a nested array can arrive as its text.
   const arr = <T,>(v: T[] | string): T[] => (typeof v === 'string' ? (JSON.parse(v) as T[]) : v);
-  const lines = arr(d.lines).flatMap((l): SplitLine[] => l.shareId && l.since && l.cadence && l.categoryKey
-    ? [{ ...l, percents: l.percents ? (JSON.parse(l.percents) as Record<string, number>) : undefined }] : []);
-  if (!lines.length) return null;
+  const raw = arr(d.lines).filter((l) => l.shareId && l.since && l.cadence && l.categoryKey);
+  if (!raw.length) return null;
+  const late = lateOf(raw, d.payday);
+  const lines = raw.map(({ countedOn: _c, updatedAt: _u, ...l }): SplitLine => ({ ...l, percents: l.percents ? (JSON.parse(l.percents) as Record<string, number>) : undefined, ...(late.has(l.shareId) && { late: late.get(l.shareId) }) }));
   const members = arr(d.members);
-  // Set aside from the last of three days on: shared (an edit ends one line and starts the next that day, and the reserve goes on), you joined, the app began to set aside.
-  const first = (l: SplitLine): string => { const before = lines.find((x) => x.shareId !== l.shareId && x.until === l.since && x.since < l.since && x.label === l.label && x.payerId === l.payerId); return before ? first(before) : l.since; };
+  // Set aside from the last of three days on: shared, or heard of (an edit ends one line and starts the next that day, and the reserve goes on), you joined, the app began to set aside.
+  const first = (l: SplitLine): string => {
+    if (l.late) return l.late.on;
+    const before = lines.find((x) => x.shareId !== l.shareId && x.until === l.since && x.since < l.since && x.label === l.label && x.payerId === l.payerId);
+    return before ? first(before) : l.since;
+  };
   const joinedAt = members.find((m) => m.id === d.me)?.joinedAt;
   const from = [d.reserveSince ?? '', joinedAt ? amsterdamDay(new Date(joinedAt)) : ''];
   return { lines: lines.map((l) => (l.cadence === 'monthly' ? l : { ...l, reserveSince: [first(l), ...from].sort().at(-1) })), members, me: d.me, settles: arr(d.settles) };
+}
+
+/**
+ * Which bills of the lines were heard of late (`countedOn`), by share id. The same cost can have been shared here before: she changed its amount, or it ended and is shared again. Then this
+ * phone counted its bills until the period in which it heard of that end, and only the later ones are late. A change that comes in one file with the end it follows makes none late.
+ */
+function lateOf(lines: readonly { shareId: string; payerId: string; label: string; since: string; until?: string | null; countedOn: string | null; updatedAt: string | null }[], payday: number | null): Map<string, LateBills> {
+  type Line = (typeof lines)[number];
+  const startOf = (day: string) => cycleForDay(payday, day).start;
+  const from = (l: Line): string => {
+    const before = lines.filter((x) => x.payerId === l.payerId && x.label === l.label && x.since < l.since && x.until && x.until <= l.since).sort((a, b) => b.since.localeCompare(a.since))[0];
+    if (!before?.updatedAt) return '';
+    const heard = startOf(amsterdamDay(new Date(before.updatedAt)));
+    return before.countedOn && startOf(before.countedOn) === heard ? from(before) : heard; // its own bills were late in that same period
+  };
+  return new Map(lines.flatMap((l): [string, LateBills][] => {
+    if (!l.countedOn) return [];
+    const late = { on: l.countedOn, from: from(l), before: startOf(l.countedOn) };
+    return late.from < late.before ? [[l.shareId, late]] : [];
+  }));
 }
 
 /** The same, read on its own: one statement. */

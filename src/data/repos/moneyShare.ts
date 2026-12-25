@@ -5,7 +5,7 @@ import { billsOf, debitsOfBills, paidWindowDays } from '@/engine/paidWindow';
 import { CATEGORY_KEY } from '@/lib/categoryKeys';
 import { getClock } from '@/lib/clock';
 import { addDays, amsterdamDay } from '@/lib/dateMath';
-import { occurrencesOf, parseSplitData, SPLIT_JSON, type SplitLine } from '@/sharing/yourShare';
+import { countsOn, lateBills, occurrencesOf, parseSplitData, SPLIT_JSON, type SplitLine } from '@/sharing/yourShare';
 import type { Scope } from '@/sharing/scope';
 import type { Db } from '../db';
 import { arr, parseShareDeltas, parseSharedOrders, SHARED_ORDERS, shareDeltasJson, within } from './myShare';
@@ -55,9 +55,12 @@ function ofCosts(d: Raw, today: string): MoneyShare[] {
     for (const [b, debit] of debitsOfBills(debits.filter((x) => x.cost === cost), billsOf(windows, addDays(d.from, -BEFORE), to))) if (b.window && debit.day >= d.from && debit.day <= d.to) paid.set(`${b.window.shareId}|${b.due}`, debit);
   }
   const first = [addDays(d.from, -AROUND), ...[...paid.keys()].map((k) => k.slice(-10))].sort()[0];
-  return occurrencesOf(sp.lines, sp.members, sp.me, addDays(today, AROUND), { start: first, end: to }).flatMap(({ line, due, amountCents, shares }): MoneyShare[] => {
+  // What this phone heard of late counts on the day it did, whenever it fell due (I-2).
+  const late = sp.lines.filter((l) => l.late && l.late.on >= d.from && l.late.on <= d.to).flatMap((l) => lateBills(l, sp.members, sp.me));
+  const usual = occurrencesOf(sp.lines, sp.members, sp.me, addDays(today, AROUND), { start: first, end: to }).filter((o) => countsOn(o.line, o.due) === o.due);
+  return [...late, ...usual].flatMap(({ line, due, amountCents, shares }): MoneyShare[] => {
     const mine = shares[sp.me] ?? 0;
-    if (line.payerId !== sp.me) return mine && due < today ? [{ day: due, categoryKey: line.categoryKey, part: 'fixed', cents: mine, scope: 'shared' }] : [];
+    if (line.payerId !== sp.me) return mine && due < today ? [{ day: countsOn(line, due), categoryKey: line.categoryKey, part: 'fixed', cents: mine, scope: 'shared' }] : [];
     const debit = paid.get(`${line.shareId}|${due}`);
     if (!debit) return []; // not paid yet, or not by this account: nothing left it
     const others = Math.min(amountCents - mine, debit.cents);
