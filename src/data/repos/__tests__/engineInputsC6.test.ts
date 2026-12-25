@@ -1,14 +1,17 @@
 import { makeTestDb } from '@/data/__tests__/testDb';
 import { seedTaxonomy } from '@/data/seed';
-import { categories, commitments, goals, incomeSources, provisions, shareHousehold, shareMembers, shareSettlements, shareSplits, transactions } from '@/data/schema';
+import { budgets, categories, commitments, goals, incomeSources, provisions, shareHousehold, shareMembers, shareSettlements, shareSplits, transactions } from '@/data/schema';
 import { cycleQuantities, reserveOf, type CycleInputs } from '@/engine/budget';
 import { cycleFor } from '@/engine/cycle';
-import { simulatePlan } from '@/engine/plan';
+import { proposePlan, simulatePlan } from '@/engine/plan';
+import { rolloverCyclesIfNeeded } from '@/services/sync/rollover';
 import { syntheticIds } from '@/sharing/yourShare';
 import { loadCycleInputsMany } from '../cycleBatch';
+import { ensureCurrentCycle } from '../cycles';
 import { loadCycleInputs, loadPlanInputs } from '../engineInputs';
 import { upsertAccount } from '../import';
 import { addPurchase } from '../liabilities';
+import { setSetting } from '../settings';
 
 // Clarity C6: the readers hand the engine a fixed cost's contract, reserve and certainty, and a shared one's part of the reserve.
 const at = (d: string) => cycleFor(24, new Date(`${d}T12:00:00Z`));
@@ -92,6 +95,25 @@ test('a shared rent whose contract ended but is still debited counts your share,
   expect(cycleQuantities(await loadCycleInputs(db, OCT)).fixedForLeft).toEqual([{ id, label: 'Huur', amountCents: 50000 }]);
 });
 
+test('a shared cost changed from yearly to monthly: the periods of the old split hold your share of its reserve, the next your share of a month', async () => {
+  const { db, cost, debit, household, split } = await setup();
+  const id = await cost('Verzekering', 2000, 'monthly', 12, null); // was 24000 a year, due 12 March, until 15 March
+  await household();
+  await split('s1', 'Verzekering', 24000, 'yearly', 12, 3, { attachedId: id, until: '2027-03-15' });
+  await split('s2', 'Verzekering', 2000, 'monthly', 12, null, { attachedId: id, since: '2027-03-15' });
+  await debit('2027-03-12', 24000, { commitmentId: id });
+  const cycles = [OCT, at('2027-02-10'), MAR, at('2027-04-10')];
+  const many = await loadCycleInputsMany(db, cycles);
+  const left: number[][] = [];
+  for (const [k, cycle] of cycles.entries()) {
+    const one = await loadCycleInputs(db, cycle);
+    expect(many[k]).toEqual(one);
+    const q = cycleQuantities(one);
+    left.push([q.fixedForLeftCents, q.setAsideCents, q.fixedPaidCents]);
+  }
+  expect(left).toEqual([[0, 1000, 0], [0, 1000, 0], [0, 1000, 12000], [1000, 0, 0]]);
+});
+
 /** Monthly, quarterly, yearly, ended, shared and converted costs, paid and unpaid ones, with one of every other term of Left to spend. */
 async function everyKind() {
   const s = await setup();
@@ -159,19 +181,42 @@ test('the reader of one period and the reader of many give the same quantities, 
   }
 });
 
-test('the plan\'s inputs are Left to spend\'s terms, and its fixed costs add up to them', async () => {
+test('the plan\'s inputs are Left to spend\'s fixed terms without the instalments, and its fixed costs add up to them', async () => {
   const { db } = await everyKind();
   const i = await loadPlanInputs(db, OCT, SEP);
   const q = cycleQuantities(await loadCycleInputs(db, OCT));
-  expect([i.fixedDueCents, i.provisionsCents]).toEqual([124100 + 6667, 22300]);
+  expect([i.fixedDueCents, i.provisionsCents]).toEqual([124100, 22300]);
   expect(i.commitments.reduce((a, c) => a + c.amountCents, 0)).toBe(q.fixedForLeftCents + q.reserveCents);
+  expect(i.commitments.reduce((a, c) => a + c.amountCents, 0) + q.provisionsMonthlyCents).toBe(i.fixedDueCents + i.provisionsCents);
   expect(new Set(i.commitments.map((c) => c.id)).size).toBe(i.commitments.length);
   const by = Object.fromEntries(i.commitments.map((c) => [c.label, c]));
   expect(by.Verzekering.amountCents).toBe(2000); // due in the period, yet only its reserve is in the total
   expect(by.Fonds).toEqual({ id: syntheticIds(['s1', 's2', 's3', 's4']).get('s4'), label: 'Fonds', amountCents: 100 });
   expect(by.Sport).toBeUndefined();
-  // Without budgets the plan's free money is Left to spend before this period's variable spend.
+  // Without budgets the plan's free money is Left to spend before this period's variable spend and instalments: a budget holds a pay-later order on its day.
   const before = simulatePlan(i, [], []);
-  expect(before.freeCents).toBe(q.safeCents + q.variableSpentCents);
+  expect(before.freeCents).toBe(q.safeCents + q.variableSpentCents + q.instalmentsDueCents);
   expect(simulatePlan(i, [], [by.Verzekering.id]).freeCents - before.freeCents).toBe(2000);
+});
+
+test('a pay-later habit of 60 a month moves the proposal\'s gap once: through the category\'s median, not also through its instalments', async () => {
+  const run = async (habit: boolean) => {
+    const { db, cat, debit } = await setup();
+    await setSetting(db, 'payday', 24);
+    await db.insert(budgets).values({ categoryId: cat.kleding, limitCents: 20000, createdAt: 't' });
+    for (const m of ['04', '05', '06', '07', '08', '09']) {
+      await ensureCurrentCycle(db, at(`2026-${m}-10`), 330000);
+      await debit(`2026-${m}-05`, 1000, { categoryId: cat.kleding });
+      // Bought on the 11th, paid on the 11th of the next month: September's falls due in the current period.
+      if (habit) await addPurchase(db, { provider: 'klarna', merchant: 'Zalando', amountCents: 6000, plan: 'pay_later_30', categoryId: cat.kleding, date: `2026-${m}-11`, firstDue: `2026-${String(Number(m) + 1).padStart(2, '0')}-11` });
+    }
+    expect((await rolloverCyclesIfNeeded(db, new Date('2026-10-10T12:00:00Z'))).closed).toBe(6);
+    const i = await loadPlanInputs(db, OCT, SEP);
+    return { i, q: cycleQuantities(await loadCycleInputs(db, OCT)), gap: proposePlan(i).gapCents, free: simulatePlan(i, [], []).freeCents };
+  };
+  const without = await run(false), habit = await run(true);
+  expect([without.i.categories[0].medianCents, habit.i.categories[0].medianCents]).toEqual([1000, 7000]);
+  expect(habit.gap - without.gap).toBe(6000);
+  expect(habit.free).toBe(without.free); // the limits are the same, and they hold the order
+  expect(without.q.safeCents - habit.q.safeCents).toBe(6000); // Left to spend keeps its instalments
 });

@@ -87,7 +87,7 @@ test('simulate_plan: cancelling Netflix and eating out less frees exactly those 
   expect(gym.limits.find((l: { category: string }) => l.category === 'uiteten').limit_cents).toBe(base.limits.find((l: { category: string }) => l.category === 'uiteten').limit_cents - 2000);
   const water = await call('simulate_plan', { commitment_removals: ['Brabant Water'] });
   expect(water.free_cents - base.free_cents).toBe(967); // a quarterly cost frees what it sets aside each period, not its whole bill
-  expect(await runTool('simulate_plan', '{"commitment_removals":["Nope"]}', ctx)).toEqual({ ok: false, error: expect.stringContaining('unknown fixed cost Nope') });
+  expect(await runTool('simulate_plan', '{"commitment_removals":["Nope"]}', ctx)).toEqual({ ok: false, error: expect.stringMatching(/unknown fixed cost Nope; .*that counts in this cycle$/) });
 });
 
 test('get_plan_proposal returns the generator\'s rows and its explanation', async () => {

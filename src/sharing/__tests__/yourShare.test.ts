@@ -165,6 +165,66 @@ describe('C6: a quarterly or yearly split sets its reserve aside in every period
     expect(applyShares([tax], [windows[0]], members, 'a', OCT, {}).commitments).toEqual([tax]); // stopped: yours alone again
   });
 
+  test('a split edited on the period\'s last day still counts once: the new window; sharing that starts after the due date waits for the next period', () => {
+    const mine = (ls: SplitLine[], c: Cycle) => applyShares([], ls.map((l) => ({ ...l, attachedId: null })), members, 'b', c, {}).commitments.map((x) => x.amountCents);
+    const windows = [taxLine({ until: OCT.end }), taxLine({ shareId: 'T2', since: OCT.end, amountCents: 30000 })];
+    expect(mine(windows, OCT)).toEqual([15000]);
+    expect(applyShares([tax], windows, members, 'a', OCT, {}).commitments[0].amountCents).toBe(15000);
+    const late = taxLine({ dueMonth: 10, since: '2026-10-15' }); // due 12 Oct: the owner paid that bill alone
+    expect(mine([late], OCT)).toEqual([]);
+    expect(applyShares([tax], [late], members, 'a', OCT, {}).commitments).toEqual([tax]);
+    expect(mine([late], NOV)).toEqual([12000]);
+  });
+
+  test('a period without the due date is shared by who is in the household on its last day', () => {
+    const m = (id: string, o: object = {}) => ({ id, splitIncomeCents: 1, joinedAt: '2026-01-01T09:00:00.000Z', ...o });
+    const row = (c: object) => applyShares([tax], [taxLine()], [m('a'), m('b'), m('c', c)], 'a', OCT, {}).commitments[0];
+    expect(row({})).toMatchObject({ amountCents: 8000, reserveCents: 833 });
+    expect(row({ joinedAt: '2026-10-10T10:00:00.000Z' })).toMatchObject({ amountCents: 8000, reserveCents: 833 });  // joined in the middle of it
+    expect(row({ joinedAt: '2026-10-24T10:00:00.000Z' })).toMatchObject({ amountCents: 12000, reserveCents: 1250 }); // the day after it
+    expect(row({ removedAt: '2026-10-10T10:00:00.000Z' })).toMatchObject({ amountCents: 12000, reserveCents: 1250 }); // left in the middle of it
+    expect(row({ removedAt: '2026-10-24T10:00:00.000Z' })).toMatchObject({ amountCents: 8000, reserveCents: 833 });
+  });
+
+  describe('T4-d: a window from before a change of frequency keeps the frequency its amount is for', () => {
+    const MAR = { start: '2026-02-24', end: '2026-03-23', days: 28, elapsed: 1, left: 27 } as unknown as Cycle;
+    const FEB = { start: '2026-01-24', end: '2026-02-23', days: 31, elapsed: 1, left: 30 } as unknown as Cycle;
+    const APR = { start: '2026-03-24', end: '2026-04-23', days: 31, elapsed: 1, left: 30 } as unknown as Cycle;
+    const then = (o: Partial<SplitLine> = {}) => taxLine({ since: '2026-01-01', until: '2026-03-15', ...o });
+    const owner = (c: CommitmentRow, ls: SplitLine[], cycle: Cycle) => {
+      const [row] = applyShares([c], ls, members, 'a', cycle, {}).commitments;
+      const q = cycleQuantities({ ...demo, cycle, commitments: [row], paidCommitmentIds: [], provisionsMonthlyCents: 0 });
+      return { row, left: [q.fixedForLeftCents, q.setAsideCents] };
+    };
+
+    test('yearly to monthly on 15 March: the reserve in that period and before it, the monthly share after it', () => {
+      const now: CommitmentRow = { ...tax, amountCents: 2000, cadence: 'monthly', dueMonth: null, reserveCents: null };
+      const ls = [then(), taxLine({ shareId: 'T2', since: '2026-03-15', amountCents: 2000, cadence: 'monthly', dueMonth: null })];
+      for (const cycle of [FEB, MAR]) {
+        const r = owner(now, ls, cycle);
+        expect(r.row).toMatchObject({ id: 8, amountCents: 12000, cadence: 'yearly', dueDay: 12, dueMonth: 3 });
+        expect(r.left).toEqual([0, 1000]);
+        // A reserve the owner typed stays on the cost through the change: your part of it, as before the change; 0 is still "in full when due".
+        expect(owner({ ...now, reserveCents: 2500 }, ls, cycle).left).toEqual([0, 1250]);
+        expect(owner({ ...now, reserveCents: 0 }, ls, cycle).left).toEqual([cycle === MAR ? 12000 : 0, 0]);
+      }
+      expect(owner(now, ls, APR).left).toEqual([1000, 0]);
+      expect(owner({ ...now, reserveCents: 2500 }, ls, APR).left).toEqual([1000, 0]);
+    });
+
+    test('quarterly to yearly, and monthly to yearly', () => {
+      const now: CommitmentRow = { ...tax, amountCents: 36000, reserveCents: null };
+      const next = taxLine({ shareId: 'T2', since: '2026-03-15', amountCents: 36000 });
+      expect(owner(now, [then({ cadence: 'quarterly', amountCents: 9000 }), next], MAR).left).toEqual([0, 1500]);
+      expect(owner(now, [then({ cadence: 'monthly', amountCents: 3000, dueMonth: null }), next], MAR).left).toEqual([1500, 0]);
+      expect(owner(now, [next], APR).left).toEqual([0, 1500]);
+    });
+
+    test('the same frequency keeps the cost\'s own date: a split\'s month can be empty where the cost has one', () => {
+      expect(owner(tax, [then({ until: null, dueMonth: null })], MAR).row).toMatchObject({ amountCents: 12000, dueDay: 12, dueMonth: 3 });
+    });
+  });
+
   test('the split has its own window: a shared cost past its contract that is still debited counts the share', () => {
     const left = (c: CommitmentRow, l: SplitLine) => cycleQuantities({ ...demo, cycle: OCT, commitments: applyShares([c], [l], members, 'a', OCT, {}).commitments, paidCommitmentIds: [c.id] }).fixedForLeftCents;
     expect(left({ ...rent, amountCents: 100000, endDate: '2026-08-31' }, line({ amountCents: 100000 }))).toBe(50000);
