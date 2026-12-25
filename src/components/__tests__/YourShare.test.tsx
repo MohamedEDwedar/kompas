@@ -1,8 +1,6 @@
 import { render } from '@testing-library/react-native';
 import { useSession } from '@/state/session';
 import { buildFixed } from '@/hooks/useFixed';
-import { balanceValue } from '@/screens/settings/Sharing';
-import type { BalanceView } from '@/sharing/settle';
 import { MemberAvatarDot } from '../MemberAvatarDot';
 import { YourShareMarker } from '../SharedMarker';
 import { YourShare } from '../YourShare';
@@ -45,17 +43,3 @@ test('UI8: a shared cost whose other members have all left says so, with no empt
   expect(r.queryByText('100')).toBeNull();
 });
 
-describe('hub value (UI4, UI3)', () => {
-  const view = (rows: { memberId: string; name: string; cents: number }[], netted = false) => ({ rows, netted } as unknown as BalanceView);
-  test('one open balance reads as one sentence with the amount inside it', () => {
-    expect(balanceValue(view([{ memberId: 'a', name: 'Sara', cents: 8640 }]), 'en')).toBe('⁨Sara⁩ owes you €86.40');
-    expect(balanceValue(view([{ memberId: 'a', name: 'Sara', cents: -8640 }]), 'nl')).toBe('Je bent ⁨Sara⁩ € 86,40 schuldig');
-    expect(balanceValue(view([{ memberId: 'a', name: 'Sara', cents: 8640 }]), 'ar')).toMatch(/^لك عند ⁨Sara⁩ مبلغ ⁦/);
-  });
-  test('square, netted, or more than one open balance: no single name is shown', () => {
-    expect(balanceValue(view([{ memberId: 'a', name: 'Sara', cents: 0 }]), 'en')).toBeUndefined();
-    expect(balanceValue(view([{ memberId: 'a', name: 'Sara', cents: 2000 }, { memberId: 'b', name: 'Cas', cents: 5000 }]), 'en')).toBeUndefined();
-    expect(balanceValue(view([{ memberId: 'a', name: 'Sara', cents: 2000 }], true), 'en')).toBeUndefined();
-    expect(balanceValue(null, 'en')).toBeUndefined();
-  });
-});

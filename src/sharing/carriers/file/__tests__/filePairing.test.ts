@@ -151,11 +151,15 @@ test('an expired invite: the reply is not accepted and Yes cannot add the member
   const a = await owner(), b = phone();
   const { reply } = await join(a, b, 'Sara', at(1));
   const late = at(1 + 11);
-  expect(await on(a, () => openIncoming(a.db, reply.uri, late))).toEqual({ kind: 'stored' }); // no open invite any more
+  expect(await on(a, () => openIncoming(a.db, reply.uri, late))).toEqual({ kind: 'expired' }); // no open invite any more, and the owner hears why
+  await on(a, () => inviteCode(a.db, late));
+  expect(await on(a, () => openIncoming(a.db, reply.uri, late))).toEqual({ kind: 'expired' }); // an answer to the invite before this one
   expect(await on(a, () => pendingJoin(a.db, carrierOf(a), late))).toBeNull();
-  const ok = await on(a, () => openIncoming(a.db, reply.uri, at(2))) as { pendingId: string };
-  await expect(on(a, () => confirmJoin(a.db, ok.pendingId, carrierOf(a), late))).rejects.toBeInstanceOf(QrExpired);
   expect(await names(a)).toEqual(['Sam']);
+  const c0 = await owner(), d = phone(), late2 = (await join(c0, d, 'Sara', at(1))).reply;
+  const ok = await on(c0, () => openIncoming(c0.db, late2.uri, at(2))) as { pendingId: string };
+  await expect(on(c0, () => confirmJoin(c0.db, ok.pendingId, carrierOf(c0), late))).rejects.toBeInstanceOf(QrExpired);
+  expect(await names(c0)).toEqual(['Sam']);
   // and a scanned invite that is already old is refused on the joiner's side
   const inv = await on(a, () => inviteCode(a.db, NOW));
   const c = phone();

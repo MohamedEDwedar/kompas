@@ -1,5 +1,7 @@
 import { redirectSystemPath } from '../../../app/+native-intent';
 import { pendingShareUri } from '@/lib/shareOpen';
+import { inviteLink } from '@/sharing/inviteLink';
+import { usePairing } from '@/state/pairing';
 
 const go = (path: string) => redirectSystemPath({ path, initial: true });
 
@@ -21,6 +23,19 @@ describe('redirectSystemPath', () => {
   it('leaves a new path unchanged', () => {
     expect(go('/agenda?state=empty')).toBe('/agenda?state=empty');
     expect(go('kompas://agenda')).toBe('kompas://agenda');
+  });
+  it('an invite link waits for the question on the join page, and is not in the address', () => {
+    const payload = JSON.stringify({ householdId: 'a'.repeat(32), inviterPublicKey: btoa('k'.repeat(32)), nonce: btoa('n'.repeat(16)), expiresAt: '2026-10-05T12:10:00.000Z' });
+    for (const link of [inviteLink(payload), inviteLink(payload).replace('kompas://', '/'), inviteLink(payload).replace('kompas://', 'kompas:///')]) {
+      usePairing.setState({ invite: null });
+      expect(go(link)).toBe('/settings/household/join');
+      expect(usePairing.getState().invite).toBe(payload);
+    }
+  });
+  it('a join address that is no invite opens Today and keeps nothing', () => {
+    usePairing.setState({ invite: null });
+    for (const link of ['kompas://join?p=abc', 'kompas://join', '/join?p=%3Cscript%3E', `kompas://join?p=${'A'.repeat(5000)}`]) expect(go(link)).toBe('/');
+    expect(usePairing.getState().invite).toBeNull();
   });
   it('parks a content:// share and opens share-open', () => {
     expect(go('content://x/y.kompas')).toBe('/share-open');

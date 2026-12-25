@@ -11,6 +11,8 @@ import { color } from '@theme';
 import { addMember, createHouseholdRow, getHousehold, sharedTypes, setSharedType } from '@/sharing/repo';
 import { noteProblem } from '@/sharing/problems';
 import { registry } from '@/sharing/carriers/registry';
+import { setSplit } from '@/data/repos/split';
+import { settleQueries } from '@/test-utils/query';
 import { Sharing } from '../Sharing';
 
 const mockPush = jest.fn();
@@ -63,7 +65,9 @@ test('no household: the instruction with Create a household, and a way in for th
   expect(r.getByText('Household')).toBeTruthy();
   await fireEvent.press(r.getByText('Create a household'));
   expect(useOverlay.getState().sheet?.id).toBe('share-create');
-  await fireEvent.press(r.getByText('Join with a code'));
+  expect(r.queryByText('Join with a code')).toBeNull(); // there is no code to type
+  expect(r.getByText('No account and no server. What you share goes from phone to phone, encrypted.')).toBeTruthy();
+  await fireEvent.press(r.getByText('Scan the code on the other phone'));
   expect(mockPush).toHaveBeenCalledWith('/settings/household/join');
   expect(r.queryByText('Leave household')).toBeNull();
 });
@@ -98,11 +102,32 @@ test('Leave household asks first, and only the dialog\'s Leave leaves', async ()
   const d = useOverlay.getState().dialog!;
   expect(d.id).toBe('share-leave');
   expect(d.props!.title).toBe('Leave household?');
+  expect(d.props!.body).toBe('What you owe each other is then no longer on this phone, only on the other phones. You get no new changes.');
+  expect(d.props!.lead).toBeUndefined(); // nothing was ever shared
   expect((d.props!.actions as { label: string; autofocus?: boolean }[]).map((a) => [a.label, !!a.autofocus])).toEqual([['Cancel', true], ['Leave', false]]);
   expect(await getHousehold(mockDb)).not.toBeNull();
   await act(async () => { await (d.props!.actions as { onPress: () => Promise<void> }[])[1].onPress(); });
   await waitFor(async () => expect(await getHousehold(mockDb)).toBeNull());
   expect(useOverlay.getState().toast?.text).toMatch(/You left/);
+});
+
+test('Leave household starts with what is owed, one line for each member with a balance', async () => {
+  const ME = 'a'.repeat(32), SARA = 'b'.repeat(32), CAS = 'c'.repeat(32);
+  await createHouseholdRow(mockDb, { name: 'Thuis', myMemberId: ME, now: NOW });
+  for (const [id, name, day] of [[ME, 'Mohamed', '01'], [SARA, 'Sara', '02']] as const) await addMember(mockDb, { id, name, color: 'vers', publicKey: 'AAAA', joinedAt: `2026-08-${day}T00:00:00.000Z` });
+  await setSplit(mockDb, { kind: 'commitment', attachedId: 7, label: 'Rent', amountCents: 120000, payerId: ME, mode: 'equal', since: '2026-10-01', cadence: 'monthly', dueDay: 1, dueMonth: null, categoryKey: 'wonen' }, NOW);
+  const lead = async () => {
+    client.clear();
+    const r = await renderScreen();
+    await settleQueries(client);
+    await fireEvent.press(r.getByText('Leave household'));
+    const said = useOverlay.getState().dialog!.props!.lead;
+    await r.unmount();
+    return said;
+  };
+  expect(await lead()).toBe('⁨Sara⁩ owes you €600.00');
+  await addMember(mockDb, { id: CAS, name: 'Cas', color: 'koffie', publicKey: 'AAAA', joinedAt: '2026-08-03T00:00:00.000Z' });
+  expect(await lead()).toBe('⁨Sara⁩ owes you €400.00\n⁨Cas⁩ owes you €400.00');
 });
 
 // R-G (U3): over the share file the rotation goes out first; nothing is wiped until the Send sheet has exported.

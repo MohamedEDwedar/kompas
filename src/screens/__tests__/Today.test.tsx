@@ -27,6 +27,8 @@ jest.mock('@/data/db', () => ({ getDb: () => ({}) }));
 // Coming up is the Agenda's own read (useComingUp has its own tests); a test gives its rows.
 let mockNext: ComingUpRow[] = [];
 jest.mock('@/hooks/useAgenda', () => ({ useComingUp: () => mockNext }));
+let mockNoHousehold = false;
+jest.mock('@/hooks/useBalanceLine', () => ({ useBalanceLine: () => ({ line: null, noHousehold: mockNoHousehold }) }));
 const mockUseToday = useToday as unknown as jest.Mock;
 // Phase 5: pull-to-refresh runs a manual sync (the orchestrator has its own tests).
 const mockRunSync = jest.fn(async (_t: string) => ({ startedAt: '', finishedAt: '', steps: [] as { name: string; status: string }[] }));
@@ -167,6 +169,22 @@ test('first run shows the welcome, the step ring and the checklist; no empty her
   expect(queryByText('Left to spend')).toBeNull();
   expect(queryByText('Balance')).toBeNull();
   expect(queryByText('Can I afford it?')).toBeNull();
+});
+
+// C8: an offer, not a step: outside the ring and the count, and gone once there is a household.
+test('first run offers to share with a partner under the checklist, and opens the sheet with the ways to do it', async () => {
+  mockNoHousehold = true;
+  const r = await renderState('setup', setupModel());
+  expect(r.getByText('Optional. No account needed.')).toBeTruthy();
+  expect(r.getByText('1 of 3')).toBeTruthy();
+  await fireEvent.press(r.getByText('Do you share costs with a partner?'));
+  expect(useOverlay.getState().sheet?.id).toBe('share-pair');
+  await r.unmount();
+  mockNoHousehold = false;
+  expect((await renderState('setup', setupModel())).queryByText('Do you share costs with a partner?')).toBeNull();
+  mockNoHousehold = true;
+  expect((await renderState(null, baseModel())).queryByText('Do you share costs with a partner?')).toBeNull(); // only on the first run
+  mockNoHousehold = false;
 });
 
 test('first run: the next step is one row (no button); rows and done rows open their screen or sheet', async () => {

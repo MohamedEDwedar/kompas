@@ -15,6 +15,8 @@ jest.mock('@/hooks/usePlan', () => ({ ...jest.requireActual('@/hooks/usePlan'), 
 jest.mock('@/hooks/useUnreadAlertCount', () => ({ useUnreadAlertCount: () => 0 }));
 jest.mock('@/hooks/useDue', () => ({ useDue: jest.fn() }));
 jest.mock('@/hooks/useToday', () => ({ useToday: jest.fn() }));
+let mockLine: { kind: string; text: string } | null = null;
+jest.mock('@/hooks/useBalanceLine', () => ({ useBalanceLine: () => ({ line: mockLine, noHousehold: false }) }));
 const mockUsePlan = usePlan as unknown as jest.Mock;
 const mockUseDue = useDue as unknown as jest.Mock;
 const mockUseToday = useToday as unknown as jest.Mock;
@@ -30,7 +32,7 @@ function baseModel(overrides: Partial<PlanHubModel> = {}): PlanHubModel {
       { key: 'liabilities', label: 'Outstanding', icon: 'tx', colorKey: 'openstaand', value: '€ 412', route: '/plan/outstanding' },
       { key: 'budgets', label: 'Budgets', icon: 'scale', colorKey: 'brand', value: '€ 1.120 per period', route: '/plan/budgets' },
       { key: 'savings', label: 'Savings', icon: 'star', colorKey: 'sparen', value: 'Buffer 32 %', route: '/plan/savings' },
-      { key: 'shared', label: 'Shared', icon: 'users', colorKey: 'vers', value: 'Sara owes you € 86,40', route: '/plan/shared' },
+      { key: 'shared', label: 'Shared', icon: 'users', colorKey: 'vers', value: '', route: '/plan/shared' },
       { key: 'wishlist', label: 'Wishes', icon: 'bookmark', colorKey: 'bezorgd', value: '€ 384 in wishes', route: '/plan/wishlist' },
     ],
     empty: false,
@@ -47,6 +49,7 @@ function renderScreen(model: PlanHubModel | undefined, state: string | null = nu
   return render(<Plan />);
 }
 
+beforeEach(() => { mockLine = { kind: 'owed', text: 'Sara owes you € 86,40' }; });
 afterEach(() => {
   useSession.setState({ state: null, lang: 'en', demo: false });
   mockPush.mockClear();
@@ -69,6 +72,17 @@ test('the nine rows in the frame\'s order (by rendered text order), the afford b
   expect(getByText('Sara owes you € 86,40')).toBeTruthy();
   await fireEvent.press(getByText('Can I afford it?'));
   expect(useOverlay.getState().sheet).toEqual(expect.objectContaining({ id: 'check' }));
+});
+
+test('Shared has the sentence of the balance as its value; nothing before anything was shared, and no net without its amount', async () => {
+  const value = async () => { const r = await renderScreen(baseModel()); const found = r.queryByText(/owes you|even|Net/); await r.unmount(); return found?.children[0] ?? null; };
+  expect(await value()).toBe('Sara owes you € 86,40');
+  mockLine = { kind: 'even', text: "You're even" };
+  expect(await value()).toBe("You're even");
+  mockLine = { kind: 'net', text: 'Net balance' };
+  expect(await value()).toBeNull();
+  mockLine = null;
+  expect(await value()).toBeNull();
 });
 
 test('Shared opens Plan > Shared', async () => {

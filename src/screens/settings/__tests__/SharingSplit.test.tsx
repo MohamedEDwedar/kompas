@@ -202,9 +202,13 @@ test('UI3: a member who left still owing next to an active one owing: every row 
   expect(r.getByText('Net balance')).toBeTruthy();
 });
 
-test('UI5: without a household the screen keeps its header and shows the empty state', async () => {
+test('UI5: without a household the screen keeps its header, asks the question of the setup page and has one button', async () => {
   const r = await render(wrap(<SharingSplit />));
-  await waitFor(() => expect(r.getByTestId('screen-sharing-split-empty')).toBeTruthy(), { timeout: 8000 });
+  await waitFor(() => expect(r.getByTestId('screen-sharing-split-nohousehold')).toBeTruthy(), { timeout: 8000 });
+  expect(r.getByText('Do you share costs with a partner?')).toBeTruthy();
+  expect(r.getByText('No account and no server. What you share goes from phone to phone, encrypted.')).toBeTruthy();
+  await fireEvent.press(r.getByText('Set up'));
+  expect(useOverlay.getState().sheet?.id).toBe('share-pair');
   expect(r.getByText('Plan')).toBeTruthy(); // the way back
   expect(r.queryByText('Mark a fixed cost as shared')).toBeNull(); // nobody to share with
 });

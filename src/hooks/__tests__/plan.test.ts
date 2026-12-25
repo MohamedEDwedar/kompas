@@ -14,15 +14,15 @@ import { fixtureViews } from './views';
 import { arText } from '@/test-utils/arabic';
 
 test('plan hub rows carry the prototype values', () => {
-  // Left to spend and Due come without a value: Plan.tsx takes theirs from Today and from the Due page (Clarity C6).
+  // Left to spend, Due and Shared come without a value: Plan.tsx takes theirs from Today, the Due page and the balance.
   const m = buildPlanHub({ ...fixtureViews(fixture), now: DEMO_NOW, lang: 'nl' });
-  expect(m.rows.map((r) => r.value)).toEqual(['', '', '€ 3.300 op de 24e', '€ 1.830 per maand, 14 posten', '€ 412', '€ 1.120 per periode', 'Buffer 32 %', '⁨Sara⁩ is je € 86,40 schuldig', '€ 384 in wensen']);
+  expect(m.rows.map((r) => r.value)).toEqual(['', '', '€ 3.300 op de 24e', '€ 1.830 per maand, 14 posten', '€ 412', '€ 1.120 per periode', 'Buffer 32 %', '', '€ 384 in wensen']);
   // R3 fix #2.
   const en = buildPlanHub({ ...fixtureViews(fixture), now: DEMO_NOW, lang: 'en' });
-  expect(en.rows.map((r) => r.value)).toEqual(['', '', '€3,300 on the 24th', '€1,830 per month, 14 items', '€412', '€1,120 per period', 'Buffer 32 %', '⁨Sara⁩ owes you €86.40', '€384 in wishes']);
+  expect(en.rows.map((r) => r.value)).toEqual(['', '', '€3,300 on the 24th', '€1,830 per month, 14 items', '€412', '€1,120 per period', 'Buffer 32 %', '', '€384 in wishes']);
   // task-5-fix3.md item 1.
   const ar = buildPlanHub({ ...fixtureViews(fixture), now: DEMO_NOW, lang: 'ar' });
-  expect(ar.rows.map((r) => r.value)).toEqual(['', '', arText('⁦٣٬٣٠٠ يورو⁩ في يوم ٢٤'), arText('⁦١٬٨٣٠ يورو⁩ شهريًا، ١٤ بندًا'), arText('٤١٢ يورو'), arText('⁦١٬١٢٠ يورو⁩ في الفترة'), 'الاحتياطي ٣٢ %', arText('لك عند ⁨Sara⁩ مبلغ ⁦٨٦٫٤٠ يورو⁩'), arText('⁦٣٨٤ يورو⁩ في الأمنيات')]);
+  expect(ar.rows.map((r) => r.value)).toEqual(['', '', arText('⁦٣٬٣٠٠ يورو⁩ في يوم ٢٤'), arText('⁦١٬٨٣٠ يورو⁩ شهريًا، ١٤ بندًا'), arText('٤١٢ يورو'), arText('⁦١٬١٢٠ يورو⁩ في الفترة'), 'الاحتياطي ٣٢ %', '', arText('⁦٣٨٤ يورو⁩ في الأمنيات')]);
 });
 test('fixed costs grouped by category with paid/expected labels, every row in the prototype order (3-scan-plan.html:113-131)', () => {
   const m = buildFixed({ ...fixtureViews(fixture), now: DEMO_NOW, lang: 'nl' });
@@ -280,7 +280,7 @@ test('every provider unknown: the meta and the card say balance unknown; one kno
   expect(buildLiabilities({ now: DEMO_NOW, lang: 'en', demo: true, liabilities: [DEMO_LIABILITY_UNKNOWN, known], purchases: [] }).meta).toBe('€200 at 2 providers · next instalment 8 Oct');
 });
 
-test('plan rows after Clarity C6: Left to spend and Due first, no yearly costs or Health, Shared has a value only in demo', () => {
+test('plan rows after Clarity C6: Left to spend and Due first, no yearly costs or Health, Shared takes its value from the balance', () => {
   const v = fixtureViews(fixture);
   const rows = buildPlanHub({ ...v, now: DEMO_NOW, lang: 'en' }).rows;
   expect(rows.map((r) => r.key)).toEqual(['left', 'due', 'income', 'fixed', 'liabilities', 'budgets', 'savings', 'shared', 'wishlist']);

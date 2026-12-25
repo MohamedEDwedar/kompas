@@ -19,6 +19,7 @@ import { ShareImport } from '../ShareImport';
 import { ShareItem } from '../ShareItem';
 import { MemberRow } from '../../MemberRow';
 import { ShareMember } from '../ShareMember';
+import { SharePair } from '../SharePair';
 import { ShareSend } from '../ShareSend';
 import { ShareTypes } from '../ShareTypes';
 
@@ -35,7 +36,8 @@ jest.mock('@/integrations/secrets/registry', () => ({ secretStore: () => ({
 }) }));
 jest.mock('expo-file-system', () => ({ Directory: class {}, File: class {}, Paths: {} }));
 jest.mock('expo-sharing', () => ({ shareAsync: jest.fn() }));
-jest.mock('expo-document-picker', () => ({ getDocumentAsync: jest.fn() }));
+const mockPick = jest.fn();
+jest.mock('expo-document-picker', () => ({ getDocumentAsync: (...a: unknown[]) => mockPick(...a) }));
 const mockExport = jest.fn();
 const mockImport = jest.fn();
 jest.mock('@/sharing/carriers/registry', () => ({ ...jest.requireActual('@/sharing/carriers/registry'), exportChanges: (...a: unknown[]) => mockExport(...a), importFile: (...a: unknown[]) => mockImport(...a) }));
@@ -80,6 +82,35 @@ test('Create waits for both names, then makes the household and goes on to Choos
   await waitFor(async () => expect((await getHousehold(mockDb))?.name).toBe('Thuis'));
   expect((await mockDb.select().from(shareMembers))[0].name).toBe('Mohamed');
   expect(useOverlay.getState().sheet?.id).toBe('share-types');
+});
+
+describe('Share with a partner', () => {
+  test('without a household "Show my code" asks for the two names first, and then shows the code; nothing to type a code in, and no link to send', async () => {
+    const r = await renderSheet(<SharePair />);
+    for (const text of ['Share with a partner', 'No account and no server. What you share goes from phone to phone, encrypted.', 'Your partner scans it', 'Both phones need the newest version of Kompas.']) expect(r.getByText(text)).toBeTruthy();
+    expect([r.queryByText('Type a code'), r.queryByText('Send a link')]).toEqual([null, null]);
+    await fireEvent.press(r.getByText('Show my code'));
+    expect(useOverlay.getState().sheet).toMatchObject({ id: 'share-create', props: { invite: true } });
+    await r.unmount();
+    const c = await renderSheet(<ShareCreate invite />);
+    await fireEvent.changeText(c.getByLabelText('Household name'), 'Thuis');
+    await fireEvent.changeText(c.getByLabelText('Your name here'), 'Mohamed');
+    await fireEvent.press(c.getByText('Create'));
+    await waitFor(() => expect(mockPush).toHaveBeenCalledWith('/settings/household/invite'));
+    expect(useOverlay.getState().sheet).toBeNull(); // no "Choose what to share" in between
+  });
+
+  test('in a household it goes to the code at once; the other two choices are the scanner and a file', async () => {
+    await createHousehold(mockDb, 'Thuis', 'Mohamed', NOW);
+    const r = await renderSheet(<SharePair />);
+    await fireEvent.press(r.getByText('Show my code'));
+    expect(mockPush).toHaveBeenLastCalledWith('/settings/household/invite');
+    await fireEvent.press(r.getByText('Scan the code on the other phone'));
+    expect(mockPush).toHaveBeenLastCalledWith('/settings/household/join');
+    mockPick.mockResolvedValue({ canceled: true, assets: null });
+    await fireEvent.press(r.getByText('Open an invite file'));
+    await waitFor(() => expect(mockPick).toHaveBeenCalled());
+  });
 });
 
 test('the switches start off, Save stores the ones switched on, and they are still on after reopening', async () => {

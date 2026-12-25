@@ -11,6 +11,7 @@ import { withQueryClient } from '@/test-utils/query';
 import { makeTestDb } from '@/data/__tests__/testDb';
 import { settings } from '@/data/schema';
 import { getSetting } from '@/data/repos/settings';
+import { createHouseholdRow } from '@/sharing/repo';
 import type { Db } from '@/data/db';
 
 let mockDb: Db;
@@ -363,6 +364,19 @@ describe('Backup outside demo', () => {
     const confirm = (useOverlay.getState().dialog?.props as { actions: { onPress: () => void }[] }).actions[1];
     await act(() => confirm.onPress());
     expect(useOverlay.getState().sheet).toEqual({ id: 'passphrase', props: { mode: 'restore', fileUri: 'content://dl/kompas-backup-20250301-0915.enc' }, instant: undefined });
+  });
+
+  test('Restore in a household says what goes with it: a backup never holds the household', async () => {
+    await createHouseholdRow(mockDb, { name: 'Thuis', myMemberId: 'me', now: new Date('2026-10-04T10:00:00.000Z') });
+    mockActions.pickRestoreFile.mockResolvedValue({ uri: 'content://dl/kompas-backup-20250301-0915.enc', createdAt: '2025-03-01T08:15:00.000Z' });
+    const { findByText, getByText } = await render(withQueryClient(<Backup />));
+    await findByText('Folder');
+    await act(async () => { fireEvent.press(getByText('Restore')); });
+    await waitFor(() => expect(useOverlay.getState().dialog?.id).toBe('restore'));
+    expect(useOverlay.getState().dialog?.props).toMatchObject({
+      body: 'This replaces all data on this phone with the backup from 1 Mar 09:15.',
+      more: 'Your household is not in a backup. What you owe each other is then no longer on this phone, only on the other phones.',
+    });
   });
 
   test('Restore with the picker closed does nothing', async () => {

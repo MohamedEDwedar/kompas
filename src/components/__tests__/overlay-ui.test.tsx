@@ -151,6 +151,12 @@ test('Dialog shows title, body and its actions in order', async () => {
   expect(onConfirm).toHaveBeenCalled();
 });
 
+// C8: what the owner is asked to decide on stands first (what is owed), and a second paragraph may follow the body.
+test('Dialog reads its lead, its body and what comes with it, in that order', async () => {
+  const { getAllByText } = await render(<Dialog title="Leave?" lead="Sara owes you" body="It is gone." more="Not in a backup." actions={[{ label: 'Cancel', variant: 'secondary', onPress: () => {} }]} />);
+  expect(getAllByText(/^(Leave\?|Sara owes you|It is gone\.|Not in a backup\.)$/).map((n) => n.children[0])).toEqual(['Leave?', 'Sara owes you', 'It is gone.', 'Not in a backup.']);
+});
+
 // task-5-brief.md: Dialog gains an optional `children` slot, rendered between body and actions
 // (dlg-mail's Gmail/Outlook/IMAP row picker).
 test('Dialog renders its children between the body and the actions', async () => {

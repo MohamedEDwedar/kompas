@@ -9,6 +9,7 @@ import { useSession, type Lang } from '@/state/session';
 import { withSafeArea } from '@/test-utils/safeArea';
 import { memoryCarrier } from '@/sharing/carriers/memory';
 import { confirmJoin, confirmPairing, createHousehold, joinFromQr, pendingJoin, inviteCode } from '@/sharing/household';
+import { inviteLink, parseInviteLink } from '@/sharing/inviteLink';
 import { getHousehold } from '@/sharing/repo';
 import { SharingInvite } from '../SharingInvite';
 import { SharingJoin } from '../SharingJoin';
@@ -63,14 +64,15 @@ beforeEach(async () => {
   client = new QueryClient({ defaultOptions: { queries: { retry: 0, gcTime: Infinity }, mutations: { gcTime: Infinity } } });
   useSession.setState({ lang: 'en', demo: false, state: null, theme: 'light' });
   useOverlay.setState({ sheet: null, dialog: null, toast: null });
-  usePairing.setState({ current: null });
+  usePairing.setState({ current: null, invite: null });
   mockReplace.mockClear(); mockBack.mockClear(); mockScan = undefined; mockSkew = 0; mockExport.mockClear(); mockInvite.mockClear(); mockOpen.mockReset(); mockPick.mockReset();
 });
 afterEach(() => useOverlay.getState().hideToast());
 afterAll(() => useSession.setState({ lang: 'en', demo: false, state: null }));
 
 const shell = (ui: React.ReactNode) => <QueryClientProvider client={client}>{withSafeArea(ui)}</QueryClientProvider>;
-const payloadOf = (r: { getByTestId: (id: string) => { children: unknown[] } }) => String(r.getByTestId('qr').children[0]);
+// The code on the screen is the invite as a link (C8, P-14), so that the phone's own camera opens Kompas with it.
+const payloadOf = (r: { getByTestId: (id: string) => { children: unknown[] } }) => { const link = String(r.getByTestId('qr').children[0]); expect(link).toMatch(/^kompas:\/\/join\?p=/); return parseInviteLink(link)!; };
 
 test('the invite shows the QR and the code to compare; after its ten minutes it greys out and New invite replaces it', async () => {
   const r = await render(shell(<SharingInvite />));
@@ -110,10 +112,69 @@ test('the scanner hands a scanned invite to the pairing and goes to Check the co
   await waitFor(() => expect(useOverlay.getState().toast?.text).toBe("This isn't a Kompas invite."));
   expect(mockReplace).not.toHaveBeenCalled();
   await new Promise((d) => setTimeout(d, 1600)); // the cool-down after a refused code
-  await act(async () => { mockScan!({ data: inv.qrPayload }); });
+  await act(async () => { mockScan!({ data: inviteLink(inv.qrPayload) }); });
   await waitFor(() => expect(mockReplace).toHaveBeenCalledWith('/settings/household/confirm'));
   expect(usePairing.getState().current).toMatchObject({ role: 'joiner' });
   expect(usePairing.getState().current!.code).toMatch(/^\d{6}$/);
+});
+
+test('the code of a phone on an older version, the bare payload, is read too', async () => {
+  const inv = await inviteCode(owner.db, NOW());
+  on(guest);
+  await render(shell(<SharingJoin />));
+  await act(async () => { mockScan!({ data: inv.qrPayload }); });
+  await waitFor(() => expect(mockReplace).toHaveBeenCalledWith('/settings/household/confirm'));
+});
+
+// An invite that was opened (the phone's own camera, a file) asks first: any web page can open a kompas:// address (P-14).
+describe('an invite that was opened', () => {
+  const opened = async () => { const inv = await inviteCode(owner.db, NOW()); on(guest); usePairing.getState().open(inv.qrPayload); return inv; };
+
+  test('it asks, and nothing is made or queued before Join; Join tapped twice joins once', async () => {
+    await opened();
+    const r = await render(shell(<SharingJoin />));
+    expect(r.getByTestId('screen-sharing-join-ask')).toBeTruthy();
+    expect(r.getByText('Join this household?')).toBeTruthy();
+    expect(r.getByText('Only go on when you know whose invite this is.')).toBeTruthy();
+    expect(mockScan).toBeUndefined(); // no camera behind it
+    expect([[...mockCarrier.files.keys()], guest.store.size]).toEqual([[], 0]);
+    const join = r.getByText('Join');
+    await act(async () => { fireEvent.press(join); fireEvent.press(join); });
+    await waitFor(() => expect(mockReplace).toHaveBeenCalledWith('/settings/household/confirm'));
+    expect([...mockCarrier.files.keys()].filter((k) => k.startsWith('pair-join-'))).toHaveLength(1);
+    expect(usePairing.getState()).toMatchObject({ invite: null, current: { role: 'joiner' } });
+  });
+
+  test('Cancel forgets it', async () => {
+    await opened();
+    const r = await render(shell(<SharingJoin />));
+    await fireEvent.press(r.getByText('Cancel'));
+    expect(usePairing.getState().invite).toBeNull();
+    expect([[...mockCarrier.files.keys()], guest.store.size]).toEqual([[], 0]);
+  });
+
+  test('one that is older than ten minutes says so, and is forgotten', async () => {
+    await opened();
+    mockSkew = 11 * 60_000;
+    const r = await render(shell(<SharingJoin />));
+    await fireEvent.press(r.getByText('Join'));
+    await waitFor(() => expect(useOverlay.getState().toast?.text).toBe('This invite expired.'));
+    expect(usePairing.getState().invite).toBeNull();
+    expect(mockReplace).not.toHaveBeenCalledWith('/settings/household/confirm');
+  });
+
+  test('on a phone that is in a household there is no question, only the way there', async () => {
+    const inv = await inviteCode(owner.db, NOW());
+    usePairing.getState().open(inv.qrPayload);
+    const r = await render(shell(<SharingJoin />));
+    await waitFor(() => expect(r.getByTestId('screen-sharing-join-ask-member')).toBeTruthy());
+    expect(r.getByText('You are already in a household.')).toBeTruthy();
+    expect(r.getByText('To join another one, leave this one first.')).toBeTruthy();
+    expect(r.queryByText('Join')).toBeNull();
+    await fireEvent.press(r.getByText('To your household'));
+    expect(mockReplace).toHaveBeenCalledWith('/settings/household');
+    expect(usePairing.getState().invite).toBeNull();
+  });
 });
 
 test('both phones: Yes, it matches seals the key; the joiner then joins and sets their name', async () => {
@@ -247,7 +308,7 @@ test('the invite as a file is written from the open invite', async () => {
   expect(useOverlay.getState().toast?.text).not.toBe('Not available yet');
 });
 
-test("the scanner's file button opens an invite file and starts the join from it", async () => {
+test("the scanner's file button opens an invite file, and that asks before it joins", async () => {
   manual();
   on(owner);
   const inv = await inviteCode(owner.db, NOW());
@@ -256,6 +317,9 @@ test("the scanner's file button opens an invite file and starts the join from it
   mockOpen.mockResolvedValue({ kind: 'invite', payload: inv.qrPayload });
   const r = await render(shell(<SharingJoin />));
   await fireEvent.press(r.getByLabelText('Invite file'));
+  await waitFor(() => expect(r.getByText('Join this household?')).toBeTruthy());
+  expect(usePairing.getState().current).toBeNull();
+  await fireEvent.press(r.getByText('Join'));
   await waitFor(() => expect(mockReplace).toHaveBeenCalledWith('/settings/household/confirm'));
   expect(usePairing.getState().current).toMatchObject({ role: 'joiner' });
   expect(useOverlay.getState().toast?.text).not.toBe('Not available yet');
@@ -270,6 +334,10 @@ test("a reply file opened on the inviter's phone goes straight to Check the code
   expect(usePairing.getState().current).toEqual({ role: 'inviter', code: '123456', pendingId: 'p', name: 'Sara' });
   handleIncoming({ kind: 'stored' }, router as never, 'en');
   expect(useOverlay.getState().toast?.text).toBe('Nothing new.');
+  handleIncoming({ kind: 'expired' }, router as never, 'en'); // the answer came after the ten minutes
+  expect(useOverlay.getState().toast).toMatchObject({ text: 'This invite expired.', action: { label: 'New invite' } });
+  useOverlay.getState().toast!.action!.onPress();
+  expect(router.replace).toHaveBeenCalledWith('/settings/household/invite');
   handleIncoming({ error: 'unreadable' }, router as never, 'en');
   expect(useOverlay.getState().sheet?.id).toBe('share-import-error');
 });
