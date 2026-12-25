@@ -4,8 +4,8 @@ import type { Db } from '@/data/db';
 
 // Money's Mine / Shared / All (spec section 5). Today a transaction is shared when its fixed cost has a split window
 // covering its booking date (the window ends on `until` or the day the payer was removed, as in yourShare.ts), or when it
-// is the debit of a purchase with a split. C8 adds the switch on a transaction and a receipt: it extends SHARED_TX here
-// and nothing else. Amounts stay full (your share is C8's arithmetic).
+// is the bank row of a purchase with a split: its own debit, or the one its receipt is linked to. Amounts stay full here;
+// your share of them is in data/repos/myShare.ts.
 export type Scope = 'all' | 'mine' | 'shared';
 
 // The Amsterdam day of `m.removed_at` (a UTC instant), as amsterdamDay gives it: UTC+2 from the last Sunday of March 01:00 UTC to the
@@ -15,11 +15,18 @@ const REMOVED_DAY: SQL = sql.raw(`date(m.removed_at, case
     and datetime(m.removed_at) < datetime(m.removed_at, 'start of year', '+9 months', '+24 days', 'weekday 0', '+1 hour')
   then '+2 hours' else '+1 hour' end)`);
 
+/**
+ * The bank row of the purchase `p`: its own, else the debit its receipt is linked to. Worked out when it is read, so a debit that comes after the
+ * receipt was shared, and a link the owner moves, need no write. The one place that says it, for Money's Shared below and for
+ * your share (data/repos/myShare.ts); getPurchaseByTransaction (data/repos/purchases.ts) is the way back.
+ */
+export const BANK_ROW = sql`coalesce(p.transaction_id, (select r.transaction_id from receipts r where r.id = p.receipt_id))`;
+
 /** A condition on a transaction aliased `t`. */
 export const SHARED_TX: SQL = sql`(
   exists (select 1 from share_splits s where s.kind = 'commitment' and s.attached_id = t.commitment_id and s.since <= t.booking_date and (s.until is null or t.booking_date < s.until)
     and not exists (select 1 from share_members m where m.id = s.payer_id and m.removed_at is not null and t.booking_date >= ${REMOVED_DAY}))
-  or exists (select 1 from purchases p join share_splits s on s.kind = 'purchase' and s.attached_id = p.id where p.transaction_id = t.id))`;
+  or t.id in (select ${BANK_ROW} from share_splits s join purchases p on p.id = s.attached_id where s.kind = 'purchase' and ${BANK_ROW} is not null))`; // a null in the list would empty Mine
 
 export function scopeSql(scope: Scope): SQL {
   return scope === 'shared' ? sql`and ${SHARED_TX}` : scope === 'mine' ? sql`and not ${SHARED_TX}` : sql``;

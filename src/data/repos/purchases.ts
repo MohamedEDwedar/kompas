@@ -26,10 +26,15 @@ export async function ensurePurchaseForTransaction(db: Db, transactionId: number
   return row.id;
 }
 
-/** The purchase behind a bank row (the split anchor), if there is one. */
+/**
+ * The purchase behind a bank row (the split anchor), if there is one. A debit can have two: its own, and the one of the receipt linked to it. The
+ * one that is shared comes first, so the same payment is never shared a second time; then its own.
+ */
 export async function getPurchaseByTransaction(db: Db, transactionId: number): Promise<{ id: number } | null> {
-  const [r] = await db.select({ id: purchases.id }).from(purchases).where(and(ownPurchases, eq(purchases.transactionId, transactionId)));
-  return r ?? null;
+  const [r] = (await db.values<[number]>(sql`select p.id from purchases p
+    where p.origin = 'own' and (p.transaction_id = ${transactionId} or (p.transaction_id is null and p.receipt_id in (select id from receipts where transaction_id = ${transactionId})))
+    order by exists (select 1 from share_splits s where s.kind = 'purchase' and s.attached_id = p.id) desc, p.transaction_id is null, p.id limit 1`)) as unknown as [number][];
+  return r ? { id: Number(r[0]) } : null;
 }
 
 /** The newest purchases a member shared for one shop (matched by its name), one statement: id, day and amount only. */
