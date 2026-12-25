@@ -34,8 +34,7 @@ export function spreadOver(table: Instalment[], cents: number): Instalment[] {
 export function tableAsOrdered(totalCents: number, bnplJson: string | null, day: string): Instalment[] {
   type Said = { plan?: string; instalments?: { due: string; amount_cents: number }[] } | null;
   let b: Said;
-  try { b = JSON.parse(bnplJson ?? 'null') as Said; } catch { b = null; } // unreadable: pay later| null = null;
-  try { b = JSON.parse(bnplJson ?? 'null') as typeof b; } catch { /* unreadable: pay later */ }
+  try { b = JSON.parse(bnplJson ?? 'null') as Said; } catch { b = null; } // unreadable: pay later
   if (b?.instalments?.length) return b.instalments.map((i) => ({ due: i.due, amountCents: i.amount_cents }));
   const plan = b?.plan === 'pay_in_3' ? 'in_3' : b?.plan === 'financing' ? 'financing' : 'pay_later_30';
   return scheduleOf({ amountCents: totalCents, plan, firstDue: plan === 'pay_later_30' ? addDays(day, 30) : day, scheduleJson: null });
