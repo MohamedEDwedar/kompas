@@ -1,15 +1,12 @@
 
-        <!-- Check's category field (decision 2026-09-23, docs/DECISIONS.md): a phone has no <select>, so the
-             field opens the category sheet in pick mode — "—" plus the variable categories, no "apply to
-             earlier transactions" switch; picking (or dismissing) returns to Check with the amount kept.
-             The candidate sheet's "Wijzig" (2026-09-27) opens the same sheet with the fixed-cost categories
-             under "Vaste lasten" and no "—"; picking (or dismissing) returns to the candidate. -->
+        <!-- The category of a fixed cost ("Change" on Sheet/Candidate, 2026-09-27): the category sheet in pick mode, with the
+             fixed-cost categories only; picking, or dismissing, returns to the candidate. -->
         <div class="sheet" id="sh-category-pick" hidden data-component="Sheet/CategoryPicker-Pick">
           <div class="handle"></div>
           <div class="sheet-body">
             <div class="t-title">Category</div>
             <label class="input" style="margin-top:12px"><svg class="i ink-3"><use href="#i-search"/></svg><input placeholder="Search category"></label>
-            <div class="section-header" style="margin-top:20px"><span class="t-section" id="cat-pick-head">Variable</span></div>
+            <div class="section-header" style="margin-top:20px"><span class="t-section">Fixed costs</span></div>
             <div class="list" id="cat-pick-list"></div>
           </div>
         </div>

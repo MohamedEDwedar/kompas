@@ -1,5 +1,5 @@
 {
-  "generated": "2026-12-25T14:59:56.245Z",
+  "generated": "2026-12-25T17:25:38.883Z",
   "size": {
     "width": 412,
     "height": 915
@@ -591,6 +591,28 @@
         "en": "reference/en/plan-wishlist.png",
         "nl": "reference/nl/plan-wishlist.png",
         "ar": "reference/ar/plan-wishlist.png"
+      }
+    },
+    {
+      "id": "plan-wishlist-saving",
+      "label": "Wishes — saving plan",
+      "group": "Plan",
+      "component": "Screen/PlanWishlist-Saving",
+      "files": {
+        "en": "reference/en/plan-wishlist-saving.png",
+        "nl": "reference/nl/plan-wishlist-saving.png",
+        "ar": "reference/ar/plan-wishlist-saving.png"
+      }
+    },
+    {
+      "id": "plan-wishlist-empty",
+      "label": "Wishes — empty",
+      "group": "Plan",
+      "component": "Screen/PlanWishlist-Empty",
+      "files": {
+        "en": "reference/en/plan-wishlist-empty.png",
+        "nl": "reference/nl/plan-wishlist-empty.png",
+        "ar": "reference/ar/plan-wishlist-empty.png"
       }
     },
     {
@@ -1388,11 +1410,6 @@
   ],
   "sheets": [
     {
-      "id": "sh-check",
-      "component": "Sheet/Check",
-      "file": "reference/en/sh-check.png"
-    },
-    {
       "id": "sh-cash",
       "component": "Sheet/Cash",
       "file": "reference/en/sh-cash.png"
@@ -1626,6 +1643,101 @@
       "id": "sh-plus-plan",
       "component": "Sheet/PlusPlan",
       "file": "reference/en/sh-plus-plan.png"
+    },
+    {
+      "id": "sh-afford",
+      "component": "Sheet/Afford",
+      "file": "reference/en/sh-afford.png"
+    },
+    {
+      "id": "sh-afford-later",
+      "component": "Sheet/Afford-Later",
+      "file": "reference/en/sh-afford-later.png"
+    },
+    {
+      "id": "sh-afford-notyet",
+      "component": "Sheet/Afford-NotYet",
+      "file": "reference/en/sh-afford-notyet.png"
+    },
+    {
+      "id": "sh-afford-since",
+      "component": "Sheet/Afford-Since",
+      "file": "reference/en/sh-afford-since.png"
+    },
+    {
+      "id": "sh-afford-both",
+      "component": "Sheet/Afford-Both",
+      "file": "reference/en/sh-afford-both.png"
+    },
+    {
+      "id": "sh-afford-bill",
+      "component": "Sheet/Afford-Bill",
+      "file": "reference/en/sh-afford-bill.png"
+    },
+    {
+      "id": "sh-afford-income",
+      "component": "Sheet/Afford-Income",
+      "file": "reference/en/sh-afford-income.png"
+    },
+    {
+      "id": "sh-afford-short",
+      "component": "Sheet/Afford-Short",
+      "file": "reference/en/sh-afford-short.png"
+    },
+    {
+      "id": "sh-afford-no",
+      "component": "Sheet/Afford-No",
+      "file": "reference/en/sh-afford-no.png"
+    },
+    {
+      "id": "sh-afford-noplan",
+      "component": "Sheet/Afford-NoPlan",
+      "file": "reference/en/sh-afford-noplan.png"
+    },
+    {
+      "id": "sh-afford-day",
+      "component": "Sheet/Afford-Day",
+      "file": "reference/en/sh-afford-day.png"
+    },
+    {
+      "id": "sh-afford-nobalance",
+      "component": "Sheet/Afford-NoBalance",
+      "file": "reference/en/sh-afford-nobalance.png"
+    },
+    {
+      "id": "sh-afford-statement",
+      "component": "Sheet/Afford-Statement",
+      "file": "reference/en/sh-afford-statement.png"
+    },
+    {
+      "id": "sh-afford-reconnect",
+      "component": "Sheet/Afford-Reconnect",
+      "file": "reference/en/sh-afford-reconnect.png"
+    },
+    {
+      "id": "sh-afford-nopayday",
+      "component": "Sheet/Afford-NoPayday",
+      "file": "reference/en/sh-afford-nopayday.png"
+    },
+    {
+      "id": "sh-afford-baddate",
+      "component": "Sheet/Afford-BadDate",
+      "file": "reference/en/sh-afford-baddate.png"
+    },
+    {
+      "id": "sh-afford-shared",
+      "component": "Sheet/Afford-Shared",
+      "file": "reference/en/sh-afford-shared.png"
+    },
+    {
+      "id": "sh-afford-shared-even",
+      "component": "Sheet/Afford-SharedEven",
+      "file": "reference/en/sh-afford-shared-even.png"
+    },
+    {
+      "id": "sh-afford-shared-own",
+      "component": "Sheet/Afford-SharedOwn",
+      "file": "reference/en/sh-afford-shared-own.png"
     },
     {
       "id": "sh-menu",

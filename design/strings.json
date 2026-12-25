@@ -1,8 +1,8 @@
 {
-  "generated": "2026-12-25T14:59:56.245Z",
+  "generated": "2026-12-25T17:25:38.883Z",
   "source": "prototype/parts/8-ar.html, 9-i18n.html, 10-extra-i18n.html",
   "note": "English is the source: each record is { en, nl, ar } and its key is a stable slug of the English (a second translation of the same English gets \"-2\"). Patterns match English composed sentences and give Dutch (nl) and Arabic (ar). Numbers and amounts are written in the source notation (Dutch's own, € 1.234,56); `numbers` holds each language's own notation (decimal and group marks, the currency label and its place, sign spacing, default digits), which the prototype's t() and the app's formatter show them in; Arabic wraps each amount in an LRI/PDI isolate at render time.",
-  "count": 1822,
+  "count": 1855,
   "missingNl": 0,
   "missingAr": 1,
   "strings": {
@@ -9046,6 +9046,171 @@
       "nl": "Dit budget telt ook contant geld mee, en wat je nog moet betalen volledig op de dag dat je het kocht. Geld laat zien wat er van je rekening ging.",
       "ar": "تشمل هذه الميزانية المدفوعات النقدية، وكل ما لم تسدده بعد بكامل مبلغه في يوم شرائه. أما صفحة المال فتعرض ما خرج من حسابك."
     },
+    "what-is-it": {
+      "en": "What is it?",
+      "nl": "Wat is het?",
+      "ar": "ما هو؟"
+    },
+    "how-much": {
+      "en": "How much?",
+      "nl": "Hoeveel?",
+      "ar": "كم السعر؟"
+    },
+    "when-optional": {
+      "en": "When? (optional)",
+      "nl": "Wanneer? (optioneel)",
+      "ar": "متى؟ (اختياري)"
+    },
+    "this-saturday-in-march": {
+      "en": "This Saturday, in March",
+      "nl": "Aanstaande zaterdag, in maart",
+      "ar": "هذا السبت، في مارس"
+    },
+    "sun-1-nov": {
+      "en": "Sun 1 Nov",
+      "nl": "zo 1 nov",
+      "ar": "الأحد 1 نوفمبر"
+    },
+    "shared-with-my-partner": {
+      "en": "Shared with my partner",
+      "nl": "Gedeeld met mijn partner",
+      "ar": "مشترك مع شريكي"
+    },
+    "yes-you-can": {
+      "en": "Yes, you can.",
+      "nl": "Ja, dat kan.",
+      "ar": "نعم، يمكنك ذلك."
+    },
+    "not-yet-3": {
+      "en": "Not yet.",
+      "nl": "Nog niet.",
+      "ar": "ليس بعد."
+    },
+    "no-not-now": {
+      "en": "No, not now.",
+      "nl": "Nee, nu niet.",
+      "ar": "لا، ليس الآن."
+    },
+    "left-to-spend-has-room-for-this-but-the-money-is": {
+      "en": "Left to spend has room for this, but the money is not on your accounts.",
+      "nl": "In Vrij te besteden is er ruimte voor, maar het geld staat niet op je rekeningen.",
+      "ar": "المتاح للإنفاق يسمح بذلك، لكن المال ليس في حساباتك."
+    },
+    "kompas-found-no-saving-plan-that-fits": {
+      "en": "Kompas found no saving plan that fits.",
+      "nl": "Kompas vond geen spaarplan dat past.",
+      "ar": "لم يجد كومباس خطة ادخار مناسبة."
+    },
+    "it-would-take-your-buffer-below-one-month-of-fix": {
+      "en": "It would take your Buffer below one month of fixed costs.",
+      "nl": "Je Buffer zakt dan onder één maand vaste lasten.",
+      "ar": "سينخفض احتياطيك إلى أقل من شهر من التكاليف الثابتة."
+    },
+    "your-income-for-this-period-is-not-in-yet": {
+      "en": "Your income for this period is not in yet.",
+      "nl": "Je inkomen van deze periode is er nog niet.",
+      "ar": "لم يصل دخل هذه الفترة بعد."
+    },
+    "kompas-does-not-know-your-balance-so-it-cannot-s": {
+      "en": "Kompas does not know your balance, so it cannot see whether the money is there.",
+      "nl": "Kompas kent je saldo niet en kan dus niet zien of het geld er is.",
+      "ar": "لا يعرف كومباس رصيدك، فلا يمكنه معرفة ما إذا كان المال متاحًا."
+    },
+    "the-day-of-your-balance-is-not-known": {
+      "en": "The day of your balance is not known.",
+      "nl": "De dag van je saldo is niet bekend.",
+      "ar": "يوم رصيدك غير معروف."
+    },
+    "not-every-income-is-known-so-the-price-is-split-": {
+      "en": "Not every income is known, so the price is split equally.",
+      "nl": "Niet elk inkomen is bekend, dus de prijs is gelijk verdeeld.",
+      "ar": "ليست كل المداخيل معروفة، لذلك قُسّم السعر بالتساوي."
+    },
+    "we-could-not-read-that-date-try-12-dec-or-next-s": {
+      "en": "We could not read that date. Try 12 Dec or next Saturday.",
+      "nl": "We konden die datum niet lezen. Probeer 12 dec of volgende zaterdag.",
+      "ar": "تعذّرت قراءة هذا التاريخ. جرّب 12 ديسمبر أو السبت القادم."
+    },
+    "choose-a-date-within-a-year": {
+      "en": "Choose a date within a year.",
+      "nl": "Kies een datum binnen een jaar.",
+      "ar": "اختر تاريخًا خلال سنة."
+    },
+    "that-day-has-passed-so-this-is-for-today": {
+      "en": "That day has passed, so this is for today.",
+      "nl": "Die dag is voorbij, dus dit geldt voor vandaag.",
+      "ar": "مضى ذلك اليوم، لذلك هذا الجواب لليوم."
+    },
+    "add-your-income-and-payday-first-then-kompas-can": {
+      "en": "Add your income and payday first. Then Kompas can answer this.",
+      "nl": "Voeg eerst je inkomen en salarisdag toe. Dan kan Kompas dit beantwoorden.",
+      "ar": "أضف دخلك ويوم راتبك أولًا، ثم يمكن لكومباس الإجابة."
+    },
+    "add-your-income": {
+      "en": "Add your income",
+      "nl": "Voeg je inkomen toe",
+      "ar": "أضف دخلك"
+    },
+    "we-remind-you-when-it-fits": {
+      "en": "We remind you when it fits.",
+      "nl": "We herinneren je eraan als het past.",
+      "ar": "سنذكّرك عندما يناسب."
+    },
+    "save-as-a-savings-goal": {
+      "en": "Save as a savings goal",
+      "nl": "Bewaar als spaardoel",
+      "ar": "احفظ كهدف ادخار"
+    },
+    "saved-as-a-wish": {
+      "en": "Saved as a wish",
+      "nl": "Bewaard als wens",
+      "ar": "تم الحفظ كأمنية"
+    },
+    "saved-as-a-savings-goal": {
+      "en": "Saved as a savings goal",
+      "nl": "Bewaard als spaardoel",
+      "ar": "تم الحفظ كهدف ادخار"
+    },
+    "i-bought-it": {
+      "en": "I bought it",
+      "nl": "Ik heb het gekocht",
+      "ar": "اشتريته"
+    },
+    "taken-off-left-to-spend": {
+      "en": "Taken off Left to spend",
+      "nl": "Van Vrij te besteden afgehaald",
+      "ar": "خُصم من المتاح للإنفاق"
+    },
+    "fits-now": {
+      "en": "Fits now",
+      "nl": "Past nu",
+      "ar": "يناسب الآن"
+    },
+    "weekend-in-rome": {
+      "en": "Weekend in Rome",
+      "nl": "Weekend Rome",
+      "ar": "عطلة نهاية أسبوع في روما"
+    },
+    "used-car": {
+      "en": "Used car",
+      "nl": "Tweedehands auto",
+      "ar": "سيارة مستعملة"
+    },
+    "not-in-sight-yet": {
+      "en": "Not in sight yet",
+      "nl": "Nog niet in zicht",
+      "ar": "ليس في الأفق بعد"
+    },
+    "nothing-saved-yet-check-what-you-want-to-buy-and": {
+      "en": "Nothing saved yet. Check what you want to buy and save what is not possible yet.",
+      "nl": "Nog niets bewaard. Check wat je wilt kopen en bewaar wat nog niet kan.",
+      "ar": "لا شيء محفوظ بعد. افحص ما تريد شراءه واحفظ ما لا يمكن الآن."
+    },
+    "open-it-to-see-whether-it-fits-now": {
+      "en": "Open it to see whether it fits now.",
+      "nl": "Open het om te zien of het nu past.",
+      "ar": "افتحه لترى إن كان يناسب الآن."
+    },
     "paid-1-sep": {
       "en": "paid 1 Sep",
       "nl": "betaald 1 sep",
@@ -11372,6 +11537,166 @@
       "source": "/^Consent until (\\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec))$/",
       "nl": "Toestemming tot $1",
       "ar": "الإذن حتى $1"
+    },
+    {
+      "source": "/^It fits on (\\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)(?: \\d{4})?)\\.$/",
+      "nl": "Het past op $1.",
+      "ar": "يناسب في $1."
+    },
+    {
+      "source": "/^Fits on (\\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)(?: \\d{4})?)$/",
+      "nl": "Past op $1",
+      "ar": "يناسب في $1"
+    },
+    {
+      "source": "/^Then (€ [\\d.,]+) per day until payday, less than half of your usual (€ [\\d.,]+)\\.$/",
+      "nl": "Daarna $1 per dag tot salaris, minder dan de helft van je gewone $2.",
+      "ar": "بعدها $1 في اليوم حتى الراتب، أقل من نصف المعتاد $2."
+    },
+    {
+      "source": "/^Then (€ [\\d.,]+) per day in that period\\.$/",
+      "nl": "Daarna $1 per dag in die periode.",
+      "ar": "بعدها $1 في اليوم في تلك الفترة."
+    },
+    {
+      "source": "/^Then (€ [\\d.,]+) per day in that period, less than half of your usual (€ [\\d.,]+)\\.$/",
+      "nl": "Daarna $1 per dag in die periode, minder dan de helft van je gewone $2.",
+      "ar": "بعدها $1 في اليوم في تلك الفترة، أقل من نصف المعتاد $2."
+    },
+    {
+      "source": "/^Left to spend is already (€ [\\d.,]+) below zero\\.$/",
+      "nl": "Vrij te besteden is al $1 onder nul.",
+      "ar": "المتاح للإنفاق أقل من الصفر بالفعل بمقدار $1."
+    },
+    {
+      "source": "/^Left to spend (€ [\\d.,]+) − this (€ [\\d.,]+) = (€ [\\d.,]+) below zero$/",
+      "nl": "Vrij te besteden $1 − dit $2 = $3 onder nul",
+      "ar": "المتاح للإنفاق $1 − هذا $2 = $3 دون الصفر"
+    },
+    {
+      "source": "/^Left to spend (€ [\\d.,]+) − this (€ [\\d.,]+) = (€ [\\d.,]+) for 1 day$/",
+      "nl": "Vrij te besteden $1 − dit $2 = $3 voor 1 dag",
+      "ar": "المتاح للإنفاق $1 − هذا $2 = $3 ليوم واحد"
+    },
+    {
+      "source": "/^Left to spend (€ [\\d.,]+) − this (€ [\\d.,]+) = (€ [\\d.,]+) for 2 days$/",
+      "nl": "Vrij te besteden $1 − dit $2 = $3 voor 2 dagen",
+      "ar": "المتاح للإنفاق $1 − هذا $2 = $3 ليومين"
+    },
+    {
+      "source": "/^Left to spend (€ [\\d.,]+) − this (€ [\\d.,]+) = (€ [\\d.,]+) for ([3-9]|10) days$/",
+      "nl": "Vrij te besteden $1 − dit $2 = $3 voor $4 dagen",
+      "ar": "المتاح للإنفاق $1 − هذا $2 = $3 لمدة $4 أيام"
+    },
+    {
+      "source": "/^Left to spend (€ [\\d.,]+) − this (€ [\\d.,]+) = (€ [\\d.,]+) for (\\d+) days$/",
+      "nl": "Vrij te besteden $1 − dit $2 = $3 voor $4 dagen",
+      "ar": "المتاح للإنفاق $1 − هذا $2 = $3 لمدة $4 يومًا"
+    },
+    {
+      "source": "/^Already taken off, still to pay before payday: (€ [\\d.,]+) \\((.+)\\)$/",
+      "nl": "Al afgetrokken, nog te betalen voor je salaris: $1 ($2)",
+      "ar": "مخصوم بالفعل وما زال مستحق الدفع قبل الراتب: $1 (⁨$2⁩)"
+    },
+    {
+      "source": "/^You pay (€ [\\d.,]+) at the till, and (€ [\\d.,]+) of it is your share\\.$/",
+      "nl": "Je betaalt $1 aan de kassa, en $2 daarvan is jouw deel.",
+      "ar": "تدفع $1 عند الصندوق، و$2 منها حصتك."
+    },
+    {
+      "source": "/^Save (€ [\\d.,]+) a period from (\\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)(?: \\d{4})?) and you have it on (\\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)(?: \\d{4})?)\\.$/",
+      "nl": "Spaar vanaf $2 $1 per periode, dan heb je het op $3.",
+      "ar": "ادّخر $1 كل فترة من $2، فيكتمل المبلغ في $3."
+    },
+    {
+      "source": "/^The last time (€ [\\d.,]+) is enough\\.$/",
+      "nl": "De laatste keer is $1 genoeg.",
+      "ar": "في المرة الأخيرة يكفي $1."
+    },
+    {
+      "source": "/^Saving (€ [\\d.,]+) a period, ready on (\\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)(?: \\d{4})?)$/",
+      "nl": "Spaart $1 per periode, klaar op $2",
+      "ar": "ادخار $1 كل فترة، جاهز في $2"
+    },
+    {
+      "source": "/^From (\\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)(?: \\d{4})?) you would be short on your accounts, by (€ [\\d.,]+) on (\\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)(?: \\d{4})?)\\.$/",
+      "nl": "Vanaf $1 kom je tekort op je rekeningen: $2 op $3.",
+      "ar": "من $1 لن يكفي ما في حساباتك، وستنقصك $2 في $3."
+    },
+    {
+      "source": "/^On (\\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)(?: \\d{4})?) you would be (€ [\\d.,]+) short on your accounts\\.$/",
+      "nl": "Op $1 kom je $2 tekort op je rekeningen.",
+      "ar": "في $1 ستنقصك $2 في حساباتك."
+    },
+    {
+      "source": "/^If you spend all that is left, you are (€ [\\d.,]+) short on your accounts on (\\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)(?: \\d{4})?)\\.$/",
+      "nl": "Als je alles uitgeeft wat over is, kom je op $2 $1 tekort op je rekeningen.",
+      "ar": "إذا أنفقت كل ما تبقّى، ستنقصك $1 في حساباتك في $2."
+    },
+    {
+      "source": "/^On (\\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)(?: \\d{4})?) you would be (€ [\\d.,]+) short on your accounts, with or without this\\.$/",
+      "nl": "Op $1 kom je $2 tekort op je rekeningen, met of zonder dit.",
+      "ar": "في $1 ستنقصك $2 في حساباتك، بهذا أو بدونه."
+    },
+    {
+      "source": "/^Counted from (\\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)(?: \\d{4})?), when that period starts\\.$/",
+      "nl": "Gerekend vanaf $1, als die periode begint.",
+      "ar": "محسوب من $1، حين تبدأ تلك الفترة."
+    },
+    {
+      "source": "/^Your balance is from (\\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)(?: \\d{4})?)\\.$/",
+      "nl": "Je saldo is van $1.",
+      "ar": "رصيدك بتاريخ $1."
+    },
+    {
+      "source": "/^Your statement ends on (\\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)(?: \\d{4})?): (€ [\\d.,]+) is counted as spent since\\.$/",
+      "nl": "Je afschrift loopt tot $1: sindsdien telt $2 als uitgegeven.",
+      "ar": "كشف حسابك ينتهي في $1: حُسب $2 كمصروف منذ ذلك الحين."
+    },
+    {
+      "source": "/^Your bank was last updated on (\\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)(?: \\d{4})?): (€ [\\d.,]+) is counted as spent since\\.$/",
+      "nl": "Je bank is voor het laatst bijgewerkt op $1: sindsdien telt $2 als uitgegeven.",
+      "ar": "آخر تحديث لحسابك البنكي في $1: حُسب $2 كمصروف منذ ذلك الحين."
+    },
+    {
+      "source": "/^Bring in the statement of (.+) first\\.$/",
+      "nl": "Importeer eerst het afschrift van $1.",
+      "ar": "استورد كشف حساب ⁨$1⁩ أولًا."
+    },
+    {
+      "source": "/^Connect (.+) again first\\.$/",
+      "nl": "Koppel eerst $1 opnieuw.",
+      "ar": "أعد ربط ⁨$1⁩ أولًا."
+    },
+    {
+      "source": "/^Its balance is from (\\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)(?: \\d{4})?)\\. Kompas cannot see what you paid after that day\\.$/",
+      "nl": "Het saldo is van $1. Kompas ziet niet wat je daarna betaalde.",
+      "ar": "الرصيد بتاريخ $1. لا يرى كومباس ما دفعته بعد ذلك اليوم."
+    },
+    {
+      "source": "/^Not counted, because the amount or the day is not known: (.+)$/",
+      "nl": "Niet meegeteld, omdat het bedrag of de dag niet bekend is: $1",
+      "ar": "غير محسوب، لأن المبلغ أو اليوم غير معروف: ⁨$1⁩"
+    },
+    {
+      "source": "/^(.+): (€ [\\d.,]+) leaves your account on (\\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)(?: \\d{4})?)\\. (€ [\\d.,]+) of it is not yours, and counts once you have it back\\.$/",
+      "nl": "$1: $2 gaat op $3 van je rekening. $4 daarvan is niet van jou en telt als je het terug hebt.",
+      "ar": "⁨$1⁩: يخرج $2 من حسابك في $3. منه $4 ليس لك، ويُحسب عندما تستعيده."
+    },
+    {
+      "source": "/^(.+): your share of (€ [\\d.,]+) is not settled yet, so it still comes off\\.$/",
+      "nl": "$1: jouw deel van $2 is nog niet verrekend en gaat er dus nog af.",
+      "ar": "⁨$1⁩: حصتك $2 لم تُسوَّ بعد، لذلك ما زالت تُخصم."
+    },
+    {
+      "source": "/^Your income of (\\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)(?: \\d{4})?) is in your balance already, so it is not counted again\\.$/",
+      "nl": "Je inkomen van $1 zit al in je saldo en telt dus niet nog eens mee.",
+      "ar": "دخلك بتاريخ $1 موجود في رصيدك بالفعل، لذلك لا يُحسب مرة أخرى."
+    },
+    {
+      "source": "/^(.+) of (\\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)(?: \\d{4})?) is not seen on your bank yet, so it still comes off\\.$/",
+      "nl": "$1 van $2 is nog niet op je bank gezien en gaat er dus nog af.",
+      "ar": "⁨$1⁩ بتاريخ $2 لم يظهر في بنكك بعد، لذلك ما زال يُخصم."
     }
   ],
   "brands": [

@@ -9,7 +9,7 @@
               <button class="row" onclick="openSheet('sh-agenda-item');setAgendaKind('appointment')"><span class="tile" style="--c:var(--cat-vers)"><svg class="i"><use href="#i-calendar"/></svg></span><div class="main"><div class="l1"><span class="name">Appointment</span></div></div><svg class="i chev"><use href="#i-chev-r"/></svg></button>
               <button class="row" onclick="openSheet('sh-agenda-item');setAgendaKind('reminder')"><span class="tile" style="--c:var(--cat-bezorgd)"><svg class="i"><use href="#i-flag"/></svg></span><div class="main"><div class="l1"><span class="name">Reminder or to-do</span></div></div><svg class="i chev"><use href="#i-chev-r"/></svg></button>
               <button class="row" onclick="openSheet('sh-plus-plan')"><span class="tile" style="--c:var(--cat-wonen)"><svg class="i"><use href="#i-bank"/></svg></span><div class="main"><div class="l1"><span class="name">Fixed cost or income</span></div></div><svg class="i chev"><use href="#i-chev-r"/></svg></button>
-              <button class="row" onclick="openSheet('sh-check')"><span class="tile" style="--c:var(--color-brand)"><svg class="i"><use href="#i-scale"/></svg></span><div class="main"><div class="l1"><span class="name">Can I afford it?</span></div></div><svg class="i chev"><use href="#i-chev-r"/></svg></button>
+              <button class="row" onclick="openSheet('sh-afford')"><span class="tile" style="--c:var(--color-brand)"><svg class="i"><use href="#i-scale"/></svg></span><div class="main"><div class="l1"><span class="name">Can I afford it?</span></div></div><svg class="i chev"><use href="#i-chev-r"/></svg></button>
             </div>
           </div>
         </div>
@@ -23,6 +23,237 @@
               <button class="row two" onclick="openSheet('sh-income')"><span class="tile" style="--c:var(--cat-inkomen)"><svg class="i"><use href="#i-cash"/></svg></span><div class="main"><div class="l1"><span class="name">Income</span></div><div class="l2">Regular money in</div></div><svg class="i chev"><use href="#i-chev-r"/></svg></button>
             </div>
           </div>
+        </div>
+
+        <!-- Can I afford it? (Clarity C7; UI spec 5.12). What, how much, when (optional); then the answer, with one sentence for the amount or the day and one for the reason. How it is worked out stands under it in quiet ink. The word has the colour of a budget status. -->
+        <div class="sheet" id="sh-afford" hidden data-component="Sheet/Afford">
+          <div class="handle"></div>
+          <div class="sheet-body">
+            <div class="t-title">Can I afford it?</div>
+            <div class="field"><label>What is it?</label><label class="input"><input value="Sneakers"></label></div>
+            <div class="field"><label>How much?</label><div class="amount-input" data-component="AmountInput"><span class="euro">€</span><input inputmode="decimal" value="120"></div></div>
+            <div class="field"><label>When? (optional)</label><label class="input"><input placeholder="This Saturday, in March"></label></div>
+            <div class="verdict" data-component="Verdict"><div class="word c-fine">Yes, you can.</div><p>Then € 17 per day until payday.</p><p class="ink-2">Left to spend € 309,30 − this € 120,00 = € 189,30 for 11 days</p><p class="ink-2">Already taken off, still to pay before payday: € 27,00 (Odido)</p></div>
+          </div>
+          <div class="sticky btn-row"><button class="btn primary" onclick="closeSheet();toast('Taken off Left to spend','Undo')">I bought it</button><button class="btn secondary" onclick="closeSheet()">Close</button></div>
+        </div>
+
+        <div class="sheet" id="sh-afford-later" hidden data-component="Sheet/Afford-Later">
+          <div class="handle"></div>
+          <div class="sheet-body">
+            <div class="t-title">Can I afford it?</div>
+            <div class="field"><label>What is it?</label><label class="input"><input value="Sneakers"></label></div>
+            <div class="field"><label>How much?</label><div class="amount-input" data-component="AmountInput"><span class="euro">€</span><input inputmode="decimal" value="120"></div></div>
+            <div class="field"><label>When? (optional)</label><label class="input"><input placeholder="This Saturday, in March"></label></div>
+            <div class="verdict" data-component="Verdict"><div class="word c-fine">Yes, you can.</div><p>Then € 17 per day until payday.</p><p class="ink-2">Left to spend € 309,30 − this € 120,00 = € 189,30 for 11 days</p><p class="ink-2">Already taken off, still to pay before payday: € 27,00 (Odido)</p><p class="ink-2">On 23 Oct you would be € 85 short on your accounts, with or without this.</p></div>
+          </div>
+          <div class="sticky btn-row"><button class="btn primary" onclick="closeSheet();toast('Taken off Left to spend','Undo')">I bought it</button><button class="btn secondary" onclick="closeSheet()">Close</button></div>
+        </div>
+
+        <div class="sheet" id="sh-afford-notyet" hidden data-component="Sheet/Afford-NotYet">
+          <div class="handle"></div>
+          <div class="sheet-body">
+            <div class="t-title">Can I afford it?</div>
+            <div class="field"><label>What is it?</label><label class="input"><input value="Headphones"></label></div>
+            <div class="field"><label>How much?</label><div class="amount-input" data-component="AmountInput"><span class="euro">€</span><input inputmode="decimal" value="249"></div></div>
+            <div class="field"><label>When? (optional)</label><label class="input"><input placeholder="This Saturday, in March"></label></div>
+            <div class="verdict" data-component="Verdict"><div class="word c-tight">Not yet.</div><p>It fits on 24 Sep.</p><p>Then € 5 per day until payday, less than half of your usual € 30.</p><p class="ink-2">Left to spend € 309,30 − this € 249,00 = € 60,30 for 11 days</p><p class="ink-2">Already taken off, still to pay before payday: € 27,00 (Odido)</p></div>
+            <div class="t-meta ink-2" style="margin:12px 4px 0">We remind you when it fits.</div>
+          </div>
+          <div class="sticky btn-row"><button class="btn primary" onclick="closeSheet();toast('Saved as a wish')">Save as wish</button><button class="btn secondary" onclick="closeSheet()">Close</button></div>
+        </div>
+
+        <div class="sheet" id="sh-afford-since" hidden data-component="Sheet/Afford-Since">
+          <div class="handle"></div>
+          <div class="sheet-body">
+            <div class="t-title">Can I afford it?</div>
+            <div class="field"><label>What is it?</label><label class="input"><input value="Sneakers"></label></div>
+            <div class="field"><label>How much?</label><div class="amount-input" data-component="AmountInput"><span class="euro">€</span><input inputmode="decimal" value="120"></div></div>
+            <div class="field"><label>When? (optional)</label><label class="input"><input placeholder="This Saturday, in March"></label></div>
+            <div class="verdict" data-component="Verdict"><div class="word c-tight">Not yet.</div><p>It fits on 24 Sep.</p><p>Then € 6 per day until payday, less than half of your usual € 30.</p><p class="ink-2">Your statement ends on 8 Sep: € 122,84 is counted as spent since.</p><p class="ink-2">Left to spend € 186,46 − this € 120,00 = € 66,46 for 11 days</p><p class="ink-2">Already taken off, still to pay before payday: € 27,00 (Odido)</p></div>
+            <div class="t-meta ink-2" style="margin:12px 4px 0">We remind you when it fits.</div>
+          </div>
+          <div class="sticky btn-row"><button class="btn primary" onclick="closeSheet();toast('Saved as a wish')">Save as wish</button><button class="btn secondary" onclick="closeSheet()">Close</button></div>
+        </div>
+
+        <div class="sheet" id="sh-afford-both" hidden data-component="Sheet/Afford-Both">
+          <div class="handle"></div>
+          <div class="sheet-body">
+            <div class="t-title">Can I afford it?</div>
+            <div class="field"><label>What is it?</label><label class="input"><input value="Headphones"></label></div>
+            <div class="field"><label>How much?</label><div class="amount-input" data-component="AmountInput"><span class="euro">€</span><input inputmode="decimal" value="249"></div></div>
+            <div class="field"><label>When? (optional)</label><label class="input"><input placeholder="This Saturday, in March"></label></div>
+            <div class="verdict" data-component="Verdict"><div class="word c-tight">Not yet.</div><p>It fits on 24 Sep.</p><p>Then € 5 per day until payday, less than half of your usual € 30.</p><p>From 14 Sep you would be short on your accounts, by € 84 on 23 Sep.</p><p class="ink-2">Left to spend € 309,30 − this € 249,00 = € 60,30 for 11 days</p><p class="ink-2">Already taken off, still to pay before payday: € 27,00 (Odido)</p></div>
+            <div class="t-meta ink-2" style="margin:12px 4px 0">We remind you when it fits.</div>
+          </div>
+          <div class="sticky btn-row"><button class="btn primary" onclick="closeSheet();toast('Saved as a wish')">Save as wish</button><button class="btn secondary" onclick="closeSheet()">Close</button></div>
+        </div>
+
+        <div class="sheet" id="sh-afford-bill" hidden data-component="Sheet/Afford-Bill">
+          <div class="handle"></div>
+          <div class="sheet-body">
+            <div class="t-title">Can I afford it?</div>
+            <div class="field"><label>What is it?</label><label class="input"><input value="Sneakers"></label></div>
+            <div class="field"><label>How much?</label><div class="amount-input" data-component="AmountInput"><span class="euro">€</span><input inputmode="decimal" value="120"></div></div>
+            <div class="field"><label>When? (optional)</label><label class="input"><input placeholder="This Saturday, in March"></label></div>
+            <div class="verdict" data-component="Verdict"><div class="word c-tight">Not yet.</div><p>It fits on 24 Sep.</p><p>From 20 Sep you would be short on your accounts, by € 84 on 23 Sep.</p><p>Left to spend has room for this, but the money is not on your accounts.</p><p class="ink-2">Water: € 240,00 leaves your account on 20 Sep. € 120,00 of it is not yours, and counts once you have it back.</p></div>
+            <div class="t-meta ink-2" style="margin:12px 4px 0">We remind you when it fits.</div>
+          </div>
+          <div class="sticky btn-row"><button class="btn primary" onclick="closeSheet();toast('Saved as a wish')">Save as wish</button><button class="btn secondary" onclick="closeSheet()">Close</button></div>
+        </div>
+
+        <div class="sheet" id="sh-afford-income" hidden data-component="Sheet/Afford-Income">
+          <div class="handle"></div>
+          <div class="sheet-body">
+            <div class="t-title">Can I afford it?</div>
+            <div class="field"><label>What is it?</label><label class="input"><input value="Sneakers"></label></div>
+            <div class="field"><label>How much?</label><div class="amount-input" data-component="AmountInput"><span class="euro">€</span><input inputmode="decimal" value="120"></div></div>
+            <div class="field"><label>When? (optional)</label><label class="input"><input placeholder="This Saturday, in March"></label></div>
+            <div class="verdict" data-component="Verdict"><div class="word c-tight">Not yet.</div><p>Your income for this period is not in yet.</p></div>
+          </div>
+          <div class="sticky"><button class="btn secondary" onclick="closeSheet()">Close</button></div>
+        </div>
+
+        <div class="sheet" id="sh-afford-short" hidden data-component="Sheet/Afford-Short">
+          <div class="handle"></div>
+          <div class="sheet-body">
+            <div class="t-title">Can I afford it?</div>
+            <div class="field"><label>What is it?</label><label class="input"><input value="Sneakers"></label></div>
+            <div class="field"><label>How much?</label><div class="amount-input" data-component="AmountInput"><span class="euro">€</span><input inputmode="decimal" value="120"></div></div>
+            <div class="field"><label>When? (optional)</label><label class="input"><input placeholder="This Saturday, in March"></label></div>
+            <div class="verdict" data-component="Verdict"><div class="word c-over">No, not now.</div><p>From 20 Sep you would be short on your accounts, by € 84 on 23 Sep.</p><p>Left to spend has room for this, but the money is not on your accounts.</p><p class="ink-2">Your balance is from 9 Sep.</p></div>
+          </div>
+          <div class="sticky"><button class="btn secondary" onclick="closeSheet()">Close</button></div>
+        </div>
+
+        <div class="sheet" id="sh-afford-no" hidden data-component="Sheet/Afford-No">
+          <div class="handle"></div>
+          <div class="sheet-body">
+            <div class="t-title">Can I afford it?</div>
+            <div class="field"><label>What is it?</label><label class="input"><input value="Weekend in Rome"></label></div>
+            <div class="field"><label>How much?</label><div class="amount-input" data-component="AmountInput"><span class="euro">€</span><input inputmode="decimal" value="2.000"></div></div>
+            <div class="field"><label>When? (optional)</label><label class="input"><input placeholder="This Saturday, in March"></label></div>
+            <div class="verdict" data-component="Verdict"><div class="word c-over">No, not now.</div><p>Save € 334 a period from 24 Sep and you have it on 24 Feb.</p><p class="ink-2">The last time € 330 is enough.</p><p class="ink-2">Left to spend € 309,30 − this € 2.000,00 = € 1.690,70 below zero</p><p class="ink-2">Already taken off, still to pay before payday: € 27,00 (Odido)</p></div>
+          </div>
+          <div class="sticky btn-row"><button class="btn primary" onclick="closeSheet();toast('Saved as a savings goal')">Save as a savings goal</button><button class="btn secondary" onclick="closeSheet()">Close</button></div>
+        </div>
+
+        <div class="sheet" id="sh-afford-noplan" hidden data-component="Sheet/Afford-NoPlan">
+          <div class="handle"></div>
+          <div class="sheet-body">
+            <div class="t-title">Can I afford it?</div>
+            <div class="field"><label>What is it?</label><label class="input"><input value="Used car"></label></div>
+            <div class="field"><label>How much?</label><div class="amount-input" data-component="AmountInput"><span class="euro">€</span><input inputmode="decimal" value="5.000"></div></div>
+            <div class="field"><label>When? (optional)</label><label class="input"><input placeholder="This Saturday, in March"></label></div>
+            <div class="verdict" data-component="Verdict"><div class="word c-over">No, not now.</div><p>Kompas found no saving plan that fits.</p><p class="ink-2">Left to spend € 309,30 − this € 5.000,00 = € 4.690,70 below zero</p><p class="ink-2">Already taken off, still to pay before payday: € 27,00 (Odido)</p></div>
+          </div>
+          <div class="sticky"><button class="btn secondary" onclick="closeSheet()">Close</button></div>
+        </div>
+
+        <div class="sheet" id="sh-afford-day" hidden data-component="Sheet/Afford-Day">
+          <div class="handle"></div>
+          <div class="sheet-body">
+            <div class="t-title">Can I afford it?</div>
+            <div class="field"><label>What is it?</label><label class="input"><input value="Winter coat"></label></div>
+            <div class="field"><label>How much?</label><div class="amount-input" data-component="AmountInput"><span class="euro">€</span><input inputmode="decimal" value="350"></div></div>
+            <div class="field"><label>When? (optional)</label><label class="input"><input value="in November"></label><div class="t-meta ink-2" style="margin:6px 4px 0">Sun 1 Nov</div></div>
+            <div class="verdict" data-component="Verdict"><div class="word c-fine">Yes, you can.</div><p>Then € 22 per day in that period.</p><p>Counted from 24 Oct, when that period starts.</p><p class="ink-2">Left to spend € 1.055,00 − this € 350,00 = € 705,00 for 31 days</p><p class="ink-2">Not counted, because the amount or the day is not known: Water</p></div>
+          </div>
+          <div class="sticky"><button class="btn secondary" onclick="closeSheet()">Close</button></div>
+        </div>
+
+        <div class="sheet" id="sh-afford-nobalance" hidden data-component="Sheet/Afford-NoBalance">
+          <div class="handle"></div>
+          <div class="sheet-body">
+            <div class="t-title">Can I afford it?</div>
+            <div class="field"><label>What is it?</label><label class="input"><input value="Sneakers"></label></div>
+            <div class="field"><label>How much?</label><div class="amount-input" data-component="AmountInput"><span class="euro">€</span><input inputmode="decimal" value="120"></div></div>
+            <div class="field"><label>When? (optional)</label><label class="input"><input placeholder="This Saturday, in March"></label></div>
+            <div class="verdict" data-component="Verdict"><div class="word c-fine">Yes, you can.</div><p>Then € 17 per day until payday.</p><p>Kompas does not know your balance, so it cannot see whether the money is there.</p><p class="ink-2">Left to spend € 309,30 − this € 120,00 = € 189,30 for 11 days</p><p class="ink-2">Already taken off, still to pay before payday: € 27,00 (Odido)</p></div>
+          </div>
+          <div class="sticky btn-row"><button class="btn primary" onclick="closeSheet();toast('Taken off Left to spend','Undo')">I bought it</button><button class="btn secondary" onclick="closeSheet()">Close</button></div>
+        </div>
+
+        <!-- No answer: a yes or a no would be a guess. One instruction and the button that solves it; the fields are not shown. -->
+        <div class="sheet" id="sh-afford-statement" hidden data-component="Sheet/Afford-Statement">
+          <div class="handle"></div>
+          <div class="sheet-body">
+            <div class="t-title">Can I afford it?</div>
+            <div class="verdict" data-component="Verdict-Need"><div class="t-section">Bring in the statement of bunq first.</div><p>Its balance is from 4 Sep. Kompas cannot see what you paid after that day.</p></div>
+          </div>
+          <div class="sticky btn-row"><button class="btn primary" onclick="closeSheet();go('settings-import')">Import bank statement</button><button class="btn secondary" onclick="closeSheet()">Close</button></div>
+        </div>
+
+        <div class="sheet" id="sh-afford-reconnect" hidden data-component="Sheet/Afford-Reconnect">
+          <div class="handle"></div>
+          <div class="sheet-body">
+            <div class="t-title">Can I afford it?</div>
+            <div class="verdict" data-component="Verdict-Need"><div class="t-section">Connect ABN again first.</div><p>Its balance is from 4 Sep. Kompas cannot see what you paid after that day.</p></div>
+          </div>
+          <div class="sticky btn-row"><button class="btn primary" onclick="closeSheet();go('settings-bank')">Reconnect</button><button class="btn secondary" onclick="closeSheet()">Close</button></div>
+        </div>
+
+        <div class="sheet" id="sh-afford-nopayday" hidden data-component="Sheet/Afford-NoPayday">
+          <div class="handle"></div>
+          <div class="sheet-body">
+            <div class="t-title">Can I afford it?</div>
+            <p style="margin-top:12px">Add your income and payday first. Then Kompas can answer this.</p>
+          </div>
+          <div class="sticky btn-row"><button class="btn primary" onclick="openSheet('sh-income')">Add your income</button><button class="btn secondary" onclick="closeSheet()">Close</button></div>
+        </div>
+
+        <div class="sheet" id="sh-afford-baddate" hidden data-component="Sheet/Afford-BadDate">
+          <div class="handle"></div>
+          <div class="sheet-body">
+            <div class="t-title">Can I afford it?</div>
+            <div class="field"><label>What is it?</label><label class="input"><input value="Sneakers"></label></div>
+            <div class="field"><label>How much?</label><div class="amount-input" data-component="AmountInput"><span class="euro">€</span><input inputmode="decimal" value="120"></div></div>
+            <div class="field"><label>When? (optional)</label><label class="input"><input value="soon"></label><div class="t-meta c-over" style="margin:6px 4px 0">We could not read that date. Try 12 Dec or next Saturday.</div></div>
+          </div>
+          <div class="sticky"><button class="btn secondary" onclick="closeSheet()">Close</button></div>
+        </div>
+
+        <div class="sheet" id="sh-afford-shared" hidden data-component="Sheet/Afford-Shared">
+          <div class="handle"></div>
+          <div class="sheet-body">
+            <div class="t-title">Can I afford it?</div>
+            <div class="field"><label>What is it?</label><label class="input"><input value="Sofa"></label></div>
+            <div class="field"><label>How much?</label><div class="amount-input" data-component="AmountInput"><span class="euro">€</span><input inputmode="decimal" value="240"></div></div>
+            <div class="field"><label>When? (optional)</label><label class="input"><input placeholder="This Saturday, in March"></label></div>
+            <button class="toggle" style="margin-top:8px" onclick="toggleSwitch(this.querySelector('.switch'))"><span>Shared with my partner</span><span class="switch" role="switch" aria-checked="true"></span></button>
+            <div class="seg" style="margin-top:4px" data-component="SplitPick"><button onclick="segPress(this)" aria-pressed="true">50 / 50</button><button onclick="segPress(this)" aria-pressed="false">By income</button><button onclick="segPress(this)" aria-pressed="false">Your share</button></div>
+            <div class="verdict" data-component="Verdict"><div class="word c-fine">Yes, you can.</div><p>Then € 17 per day until payday.</p><p>You pay € 240,00 at the till, and € 120,00 of it is your share.</p><p class="ink-2">Left to spend € 309,30 − this € 120,00 = € 189,30 for 11 days</p><p class="ink-2">Already taken off, still to pay before payday: € 27,00 (Odido)</p></div>
+          </div>
+          <div class="sticky btn-row"><button class="btn primary" onclick="closeSheet();toast('Taken off Left to spend','Undo')">I bought it</button><button class="btn secondary" onclick="closeSheet()">Close</button></div>
+        </div>
+
+        <div class="sheet" id="sh-afford-shared-even" hidden data-component="Sheet/Afford-SharedEven">
+          <div class="handle"></div>
+          <div class="sheet-body">
+            <div class="t-title">Can I afford it?</div>
+            <div class="field"><label>What is it?</label><label class="input"><input value="Sofa"></label></div>
+            <div class="field"><label>How much?</label><div class="amount-input" data-component="AmountInput"><span class="euro">€</span><input inputmode="decimal" value="240"></div></div>
+            <div class="field"><label>When? (optional)</label><label class="input"><input placeholder="This Saturday, in March"></label></div>
+            <button class="toggle" style="margin-top:8px" onclick="toggleSwitch(this.querySelector('.switch'))"><span>Shared with my partner</span><span class="switch" role="switch" aria-checked="true"></span></button>
+            <div class="seg" style="margin-top:4px" data-component="SplitPick"><button onclick="segPress(this)" aria-pressed="false">50 / 50</button><button onclick="segPress(this)" aria-pressed="true">By income</button><button onclick="segPress(this)" aria-pressed="false">Your share</button></div>
+            <div class="verdict" data-component="Verdict"><div class="word c-fine">Yes, you can.</div><p>Then € 17 per day until payday.</p><p>You pay € 240,00 at the till, and € 120,00 of it is your share.</p><p>Not every income is known, so the price is split equally.</p><p class="ink-2">Left to spend € 309,30 − this € 120,00 = € 189,30 for 11 days</p><p class="ink-2">Already taken off, still to pay before payday: € 27,00 (Odido)</p></div>
+          </div>
+          <div class="sticky btn-row"><button class="btn primary" onclick="closeSheet();toast('Taken off Left to spend','Undo')">I bought it</button><button class="btn secondary" onclick="closeSheet()">Close</button></div>
+        </div>
+
+        <div class="sheet" id="sh-afford-shared-own" hidden data-component="Sheet/Afford-SharedOwn">
+          <div class="handle"></div>
+          <div class="sheet-body">
+            <div class="t-title">Can I afford it?</div>
+            <div class="field"><label>What is it?</label><label class="input"><input value="Sofa"></label></div>
+            <div class="field"><label>How much?</label><div class="amount-input" data-component="AmountInput"><span class="euro">€</span><input inputmode="decimal" value="240"></div></div>
+            <div class="field"><label>When? (optional)</label><label class="input"><input placeholder="This Saturday, in March"></label></div>
+            <button class="toggle" style="margin-top:8px" onclick="toggleSwitch(this.querySelector('.switch'))"><span>Shared with my partner</span><span class="switch" role="switch" aria-checked="true"></span></button>
+            <div class="seg" style="margin-top:4px" data-component="SplitPick"><button onclick="segPress(this)" aria-pressed="false">50 / 50</button><button onclick="segPress(this)" aria-pressed="false">By income</button><button onclick="segPress(this)" aria-pressed="true">Your share</button></div>
+            <div class="field"><label>Your share</label><div class="amount-input"><span class="euro">€</span><input inputmode="decimal" value="100"></div></div>
+            <div class="verdict" data-component="Verdict"><div class="word c-fine">Yes, you can.</div><p>Then € 19 per day until payday.</p><p>You pay € 240,00 at the till, and € 100,00 of it is your share.</p><p class="ink-2">Left to spend € 309,30 − this € 100,00 = € 209,30 for 11 days</p><p class="ink-2">Already taken off, still to pay before payday: € 27,00 (Odido)</p></div>
+          </div>
+          <div class="sticky btn-row"><button class="btn primary" onclick="closeSheet();toast('Taken off Left to spend','Undo')">I bought it</button><button class="btn secondary" onclick="closeSheet()">Close</button></div>
         </div>
 
         <!-- Side navigation (owner, 10 Oct 2026): opened by the menu button on every area root. Only destinations the tab bar and

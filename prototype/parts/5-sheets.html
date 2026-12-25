@@ -14,18 +14,6 @@
       <div class="sheet-layer" id="sheets">
         <div class="scrim" onclick="dismissSheet()"></div>
 
-        <div class="sheet" id="sh-check" hidden data-component="Sheet/Check">
-          <div class="handle"></div>
-          <div class="sheet-body">
-            <div class="t-title">Can I afford it?</div>
-            <div class="amount-input" style="margin-top:16px" data-component="AmountInput"><span class="euro">€</span><input id="check-amt" inputmode="decimal" value="80" oninput="runCheck()"></div>
-            <div class="field"><label for="check-cat">Category (optional)</label><button class="input" id="check-cat" data-value="kleding" onclick="openSheet('sh-category-pick')" style="gap:6px"><span id="check-cat-label">Clothing</span><svg class="i ink-2" style="width:18px;height:18px"><use href="#i-chev-d"/></svg></button></div>
-            <div class="field"><label for="check-name">Name (optional)</label><label class="input"><input id="check-name" placeholder="Clothing"></label></div>
-            <div class="verdict" id="check-verdict" data-component="Verdict"></div>
-          </div>
-          <div class="sticky btn-row"><button class="btn primary" onclick="closeSheet();toast('Saved as a wish until 20 Sep')">Save as wish</button><button class="btn secondary" onclick="closeSheet()">Close</button></div>
-        </div>
-
         <div class="sheet" id="sh-cash" hidden data-component="Sheet/Cash">
           <div class="handle"></div>
           <div class="sheet-body">
