@@ -51,7 +51,6 @@ Object.assign(NOTES, {
   'sharing-split-waiting':'Everything was sent. “Synced” only comes when a file from the other phone says that it has it.',
   'sharing-split-proposal':'A payment of what is owed from an account that is not known yet: asked once. The balance has no Settle up button while the question is open.',
   'sharing-split-proposal-other':'Another amount than owed is recorded as it came in; the balance can turn.',
-  'plan-due-shared':'The row says your share, the sum takes what leaves the account.',
   'inbox-settled':'The first payment from an account asks; later ones of exactly what is owed are recorded by themselves, with the way back.',
   'inbox-share-ended':'A shared cost that ran out stops being shared, one line says so; a bill that comes after all asks.',
   'inbox-missing':'A fixed cost not seen 5 days after its due day asks once: “Yes, end it” ends it, “No, wait” leaves it.',
@@ -268,9 +267,8 @@ function dueRows(rows, { balance, perDay, perDayLater, income }){
   return rows.map(r => {
     paid += r.a || 0;
     const left = balance + (r.in >= 11 ? income : 0) - paid - perDay * Math.min(r.in, DUE_DAYS_LEFT) - perDayLater * Math.max(0, r.in - DUE_DAYS_LEFT);
-    /* A shared cost you pay (Clarity C8, ruling P-5): the row says your share, the sum takes what the bank takes, and the third line says that amount. */
     const after = left < 0 ? '<span class="chip over sm">Not enough</span>' : `<div class="t-meta ink-2"><span>Left after</span> <span class="money">${eur(left)}</span></div>`;
-    return `<button class="row two" data-component="DueRow" onclick="go('${r.go}')"><div class="main"><div class="l1"><span class="name" dir="auto">${r.n}</span></div><div class="l2"><span><span>${r.d}</span>${r.notice ? ' · <span>Notice deadline</span>' : ''}</span><span class="chip sm">${r.likely ? 'Likely' : 'Certain'}</span></div>${r.share ? `<div class="l3">${eur(r.a)} leaves your account</div>` : ''}</div>${r.notice ? '' : `<div class="end"><div class="t-amount">${eur(r.share || r.a)}</div>${after}</div>`}</button>`;
+    return `<button class="row two" data-component="DueRow" onclick="go('${r.go}')"><div class="main"><div class="l1"><span class="name" dir="auto">${r.n}</span></div><div class="l2"><span><span>${r.d}</span>${r.notice ? ' · <span>Notice deadline</span>' : ''}</span><span class="chip sm">${r.likely ? 'Likely' : 'Certain'}</span></div></div>${r.notice ? '' : `<div class="end"><div class="t-amount">${eur(r.a)}</div>${after}</div>`}</button>`;
   }).join('');
 }
 $('#due-list').innerHTML = dueRows(DUE_ROWS, { balance:2052.55, perDay:28.12, perDayLater:DUE_PER_DAY_LATER, income:3300 });
@@ -352,25 +350,12 @@ s2Done(todayShared('today-shared-even', "You're even"));
 /* The explanation says the same: the amount under Income, outside the sum. */
 { const s = $('#sh-explain-question'); s.innerHTML = $('#sh-explain').innerHTML; const income = s.querySelector('.explain .kv');
   income.outerHTML = `<div>${income.outerHTML}<button class="kv part t-meta ink-2" onclick="closeSheet();go('sharing-split-inplan')"><span>From Sara, not counted until you choose</span><span class="money">€ 500,00</span></button></div>`; }
-/* Money's lists with Shared chosen: the whole amount, your share under it. Shops and products stay whole; What changed and Groceries say so in one line (ruling G-5). */
-const scopeShared = () => { const e = $('#s-money [data-component="ScopeChips"]').cloneNode(true); $$('button', e).forEach((b, i) => { if (i === 2) b.setAttribute('aria-pressed', 'true'); else b.removeAttribute('aria-pressed'); }); return e.outerHTML; };
-const shareUnder = cents => `<div class="t-small ink-2" data-component="YourShareMarker"><span>your share</span> <span class="money">${eur(cents)}</span></div>`;
-{ const d = s2Clone('transactions-shared', 'transactions'), share = { 'Albert Heijn':33.71, 'Jumbo':11.95, 'Rent · Housing association':575 };
-  d.querySelector('.search').insertAdjacentHTML('afterend', scopeShared());
-  d.querySelector('#tx-list').innerHTML = TX.map(g => ({ d:g.d, rows:g.rows.filter(r => share[r.m]) })).filter(g => g.rows.length).map(g => `<div class="day-head"><span>${g.d}</span><span class="money">${eur(g.rows.reduce((a, r) => a + r.amt, 0))}</span></div><div class="list card">${g.rows.map(r => txRow(r).replace(/<span class="t-amount">([^<]*)<\/span><\/button>$/, (m, a) => `<div class="end"><div class="t-amount">${a}</div>${shareUnder(share[r.m])}</div></button>`)).join('')}</div>`).join('');
-  s2Done(d); }
-{ const d = s2Clone('money-receipts-shared', 'money-receipts'), share = { 'bol.com':30.75, 'Albert Heijn':33.71, 'Jumbo':11.95 };
-  d.querySelector('.search').insertAdjacentHTML('afterend', scopeShared());
-  d.querySelector('#receipts-list').innerHTML = MONEY_RECEIPTS.filter(r => share[r.n]).map(r => receiptRow(r).replace(/(<div class="t-amount">[^<]*<\/div>)/, (m) => m + shareUnder(share[r.n]))).join('');
-  s2Done(d); }
+/* Shops and products stay whole; What changed and Groceries say so in one line (ruling G-5). */
 { const d = s2Clone('money-changed-shared', 'money-changed');
   d.querySelector('.cycle-note').insertAdjacentHTML('afterend', '<p class="t-meta ink-2" data-component="ShareNote" style="margin:4px 0 0;text-align:center">Categories count your share. Shops and products show the whole amount.</p>');
   s2Done(d); }
 { const d = s2Clone('insights-groceries-shared', 'insights-groceries');
   $$('.kv', d)[1].insertAdjacentHTML('afterend', '<p class="t-meta ink-2" data-component="ShareNote" style="margin:4px 0 0">The total counts your share. The rows show the whole amount.</p>');
-  s2Done(d); }
-{ const d = s2Clone('plan-due-shared', 'plan-due');
-  d.querySelector('#due-list').innerHTML = dueRows(DUE_ROWS.map(r => r.n === 'Rent' ? { ...r, share:575 } : r), { balance:2052.55, perDay:28.12, perDayLater:DUE_PER_DAY_LATER, income:3300 });
   s2Done(d); }
 /* A yearly income or cost whose month is not known (Clarity C6): the same words in both places. */
 { const d = s2Clone('plan-income-nomonth', 'plan-income');

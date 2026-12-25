@@ -1,5 +1,5 @@
 {
-  "generated": "2026-12-25T23:03:49.524Z",
+  "generated": "2026-12-25T23:50:27.104Z",
   "size": {
     "width": 412,
     "height": 915
@@ -220,17 +220,6 @@
       }
     },
     {
-      "id": "money-receipts-shared",
-      "label": "Receipts — shared",
-      "group": "Money",
-      "component": "Screen/MoneyReceipts-Shared",
-      "files": {
-        "en": "reference/en/money-receipts-shared.png",
-        "nl": "reference/nl/money-receipts-shared.png",
-        "ar": "reference/ar/money-receipts-shared.png"
-      }
-    },
-    {
       "id": "money-product",
       "label": "Product prices",
       "group": "Money",
@@ -272,17 +261,6 @@
         "en": "reference/en/transactions-empty.png",
         "nl": "reference/nl/transactions-empty.png",
         "ar": "reference/ar/transactions-empty.png"
-      }
-    },
-    {
-      "id": "transactions-shared",
-      "label": "Transactions — shared",
-      "group": "Money",
-      "component": "Screen/Transactions-Shared",
-      "files": {
-        "en": "reference/en/transactions-shared.png",
-        "nl": "reference/nl/transactions-shared.png",
-        "ar": "reference/ar/transactions-shared.png"
       }
     },
     {
@@ -481,17 +459,6 @@
         "en": "reference/en/plan-due-empty.png",
         "nl": "reference/nl/plan-due-empty.png",
         "ar": "reference/ar/plan-due-empty.png"
-      }
-    },
-    {
-      "id": "plan-due-shared",
-      "label": "Due — shared",
-      "group": "Plan",
-      "component": "Screen/PlanDue-Shared",
-      "files": {
-        "en": "reference/en/plan-due-shared.png",
-        "nl": "reference/nl/plan-due-shared.png",
-        "ar": "reference/ar/plan-due-shared.png"
       }
     },
     {

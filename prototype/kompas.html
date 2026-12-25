@@ -1518,15 +1518,6 @@ button.kv{width:100%;text-align:start}
         </div>
       </section>
 
-      <!-- Transactions, Receipts and What changed in a household with Shared chosen (Clarity C8): the choice of the Money page, one for all of Money; a shared row says your share under the whole amount. Filled in 7b. -->
-      <section class="screen" id="s-transactions-shared" data-tab="money" data-component="Screen/Transactions-Shared">
-        <div class="header sub"><button class="back" onclick="back()"><svg class="i"><use href="#i-chev-l"/></svg>Money</button></div>
-        <div class="scroll"></div>
-      </section>
-      <section class="screen" id="s-money-receipts-shared" data-tab="money" data-component="Screen/MoneyReceipts-Shared">
-        <div class="header sub"><button class="back" onclick="back()"><svg class="i"><use href="#i-chev-l"/></svg>Money</button></div>
-        <div class="scroll"></div>
-      </section>
       <!-- What changed with something shared in the period: one line says which amounts are your share and which are whole (ruling G-5). -->
       <section class="screen" id="s-money-changed-shared" data-tab="money" data-component="Screen/MoneyChanged-Shared">
         <div class="header sub"><button class="back" onclick="back()"><svg class="i"><use href="#i-chev-l"/></svg>Money</button></div>
@@ -2092,12 +2083,6 @@ button.kv{width:100%;text-align:start}
 <div class="t-title" style="margin-top:4px">Shared</div>
 <div class="empty" style="padding-top:96px" data-component="EmptyState"><svg class="i"><use href="#i-users"/></svg><div>Do you share costs with a partner?</div><button class="btn secondary" onclick="openSheet('sh-share-pair')">Set up</button><p class="t-meta ink-2" style="margin:0;max-width:280px">No account and no server. What you share goes from phone to phone, encrypted.</p></div>
         </div>
-      </section>
-
-      <!-- Due with a shared cost (ruling P-5): the row shows your share, its third line what the bank takes; "Left after" goes by what leaves the account. Filled in 7b. -->
-      <section class="screen" id="s-plan-due-shared" data-tab="plan" data-component="Screen/PlanDue-Shared">
-        <div class="header sub"><button class="back" onclick="back()"><svg class="i"><use href="#i-chev-l"/></svg>Plan</button></div>
-        <div class="scroll"></div>
       </section>
 
       <!-- Fixed cost detail of a cost another member pays: your share, and no switch, because only the one who pays can change it. -->
@@ -4668,8 +4653,8 @@ const HEALTH = [
 ];
 const SCREENS = [
   ['Today', [['today','Today — data'],['today-setup','Today — first run'],['today-payday','Today — payday'],['today-negative','Today — negative + stale'],['today-nopayday','Today — no payday'],['today-outstanding-unknown','Today — outstanding unknown'],['today-consent-soon','Today — bank consent ends soon'],['today-consent-expired','Today — bank disconnected'],['today-shared','Today — shared'],['today-shared-owe','Today — you owe'],['today-shared-even','Today — even'],['today-shared-question','Today — a payment to choose'],['startup-error','Start-up error']]],
-  ['Money', [['money','Money'],['money-changed','What changed'],['money-changed-empty','What changed — empty'],['money-changed-shared','What changed — shared'],['money-receipts','Receipts'],['money-receipts-empty','Receipts — empty'],['money-receipts-shared','Receipts — shared'],['money-product','Product prices'],['money-product-empty','Product prices — none'],['transactions','Transactions'],['transactions-empty','Transactions — empty'],['transactions-shared','Transactions — shared'],['tx-detail','Transaction detail'],['tx-detail-commit','Transaction — fixed cost'],['tx-detail-notfound','Transaction — not found'],['tx-detail-household','Transaction — not shared'],['tx-detail-split','Transaction — shared'],['tx-detail-settled','Transaction — settled up'],['receipt-detail','Receipt detail'],['receipt-detail-share','Receipt — shared'],['receipt-detail-note','Receipt — with a note'],['receipt-detail-mail','Receipt — e-mail'],['receipt-detail-paylater','Receipt — outstanding'],['insights-category','Category'],['insights-category-differs','Category — differs from Money']]],
-  ['Plan', [['plan','Plan hub'],['plan-empty','Plan — empty'],['plan-due','Due'],['plan-due-short','Due — not enough'],['plan-due-empty','Due — empty'],['plan-due-shared','Due — shared'],['plan-income','Income'],['plan-income-nomonth','Income — month unknown'],['plan-fixed','Fixed costs'],['plan-fixed-ending','Fixed costs — ending'],['plan-fixed-yearly','Fixed costs — yearly and quarterly'],['plan-fixed-shared','Fixed costs — shared'],['plan-fixed-detail','Fixed cost detail'],['plan-fixed-detail-contract','Fixed cost — contract'],['plan-fixed-detail-yearly','Fixed cost — yearly'],['plan-fixed-detail-nomonth','Fixed cost — month unknown'],['plan-fixed-detail-household','Fixed cost — not shared'],['plan-fixed-detail-shared','Fixed cost — shared'],['plan-fixed-detail-theirs','Fixed cost — paid by the other'],['plan-savings','Savings and health'],['plan-savings-shared','Savings and health — shared'],['plan-savings-nopayday','Savings and health — no payday'],['plan-savings-empty','Savings and health — empty'],['plan-budgets','Budgets'],['plan-proposal','Budget suggestion'],['plan-wishlist','Wishes'],['plan-wishlist-shared','Wishes — shared'],['plan-liabilities','Outstanding'],['plan-liabilities-unknown','Outstanding — unknown'],['plan-liabilities-shared','Outstanding — shared'],['sharing-split','Shared'],['sharing-split-empty','Shared — empty'],['sharing-split-owe','Shared — you owe'],['sharing-split-group','Shared — household'],['sharing-split-proposal','Shared — proposal'],['sharing-split-proposal-other','Shared — another amount'],['sharing-split-even','Shared — even'],['sharing-split-waiting','Shared — waiting'],['sharing-split-inplan','Shared — a payment in the plan'],['sharing-split-nohousehold','Shared — no household']]],
+  ['Money', [['money','Money'],['money-changed','What changed'],['money-changed-empty','What changed — empty'],['money-changed-shared','What changed — shared'],['money-receipts','Receipts'],['money-receipts-empty','Receipts — empty'],['money-product','Product prices'],['money-product-empty','Product prices — none'],['transactions','Transactions'],['transactions-empty','Transactions — empty'],['tx-detail','Transaction detail'],['tx-detail-commit','Transaction — fixed cost'],['tx-detail-notfound','Transaction — not found'],['tx-detail-household','Transaction — not shared'],['tx-detail-split','Transaction — shared'],['tx-detail-settled','Transaction — settled up'],['receipt-detail','Receipt detail'],['receipt-detail-share','Receipt — shared'],['receipt-detail-note','Receipt — with a note'],['receipt-detail-mail','Receipt — e-mail'],['receipt-detail-paylater','Receipt — outstanding'],['insights-category','Category'],['insights-category-differs','Category — differs from Money']]],
+  ['Plan', [['plan','Plan hub'],['plan-empty','Plan — empty'],['plan-due','Due'],['plan-due-short','Due — not enough'],['plan-due-empty','Due — empty'],['plan-income','Income'],['plan-income-nomonth','Income — month unknown'],['plan-fixed','Fixed costs'],['plan-fixed-ending','Fixed costs — ending'],['plan-fixed-yearly','Fixed costs — yearly and quarterly'],['plan-fixed-shared','Fixed costs — shared'],['plan-fixed-detail','Fixed cost detail'],['plan-fixed-detail-contract','Fixed cost — contract'],['plan-fixed-detail-yearly','Fixed cost — yearly'],['plan-fixed-detail-nomonth','Fixed cost — month unknown'],['plan-fixed-detail-household','Fixed cost — not shared'],['plan-fixed-detail-shared','Fixed cost — shared'],['plan-fixed-detail-theirs','Fixed cost — paid by the other'],['plan-savings','Savings and health'],['plan-savings-shared','Savings and health — shared'],['plan-savings-nopayday','Savings and health — no payday'],['plan-savings-empty','Savings and health — empty'],['plan-budgets','Budgets'],['plan-proposal','Budget suggestion'],['plan-wishlist','Wishes'],['plan-wishlist-shared','Wishes — shared'],['plan-liabilities','Outstanding'],['plan-liabilities-unknown','Outstanding — unknown'],['plan-liabilities-shared','Outstanding — shared'],['sharing-split','Shared'],['sharing-split-empty','Shared — empty'],['sharing-split-owe','Shared — you owe'],['sharing-split-group','Shared — household'],['sharing-split-proposal','Shared — proposal'],['sharing-split-proposal-other','Shared — another amount'],['sharing-split-even','Shared — even'],['sharing-split-waiting','Shared — waiting'],['sharing-split-inplan','Shared — a payment in the plan'],['sharing-split-nohousehold','Shared — no household']]],
   ['Agenda', [['agenda','Agenda'],['agenda-empty','Agenda — empty'],['agenda-past','Agenda — past'],['agenda-shared','Agenda — shared']]],
   ['Shopping', [['shopping','Shopping'],['shopping-empty','Shopping — empty'],['list-detail','List'],['list-detail-empty','List — empty'],['list-detail-checking','List — checking prices'],['list-detail-prices','List — prices'],['list-detail-offline','List — offline'],['list-detail-plan','List — plan'],['list-detail-shopped','List — shopped'],['list-detail-closed','List — closed'],['list-detail-household','List — not shared'],['list-detail-shared','List — shared'],['stores','Shops'],['stores-empty','Shops — empty'],['store-detail','Shop detail'],['store-detail-shared','Shop detail — household'],['insights-groceries','Products'],['insights-groceries-shared','Products — shared'],['insights-subcategory','Product category'],['insights-product','Product']]],
   ['Inbox and Assistant', [['inbox','Inbox'],['inbox-empty','Inbox — empty'],['inbox-missing','Inbox — missing payment'],['inbox-price-rise','Inbox — price rise'],['inbox-budget','Inbox — budget'],['inbox-settled','Inbox — settled up'],['inbox-share-ended','Inbox — sharing ended'],['chat','Assistant'],['chat-empty','Assistant — empty'],['chat-live','Assistant — live'],['scan-camera','Scan — camera'],['scan-processing','Scan — processing'],['scan-failed','Scan — failed']]],
@@ -5015,7 +5000,6 @@ Object.assign(NOTES, {
   'sharing-split-waiting':'Everything was sent. “Synced” only comes when a file from the other phone says that it has it.',
   'sharing-split-proposal':'A payment of what is owed from an account that is not known yet: asked once. The balance has no Settle up button while the question is open.',
   'sharing-split-proposal-other':'Another amount than owed is recorded as it came in; the balance can turn.',
-  'plan-due-shared':'The row says your share, the sum takes what leaves the account.',
   'inbox-settled':'The first payment from an account asks; later ones of exactly what is owed are recorded by themselves, with the way back.',
   'inbox-share-ended':'A shared cost that ran out stops being shared, one line says so; a bill that comes after all asks.',
   'inbox-missing':'A fixed cost not seen 5 days after its due day asks once: “Yes, end it” ends it, “No, wait” leaves it.',
@@ -5232,9 +5216,8 @@ function dueRows(rows, { balance, perDay, perDayLater, income }){
   return rows.map(r => {
     paid += r.a || 0;
     const left = balance + (r.in >= 11 ? income : 0) - paid - perDay * Math.min(r.in, DUE_DAYS_LEFT) - perDayLater * Math.max(0, r.in - DUE_DAYS_LEFT);
-    /* A shared cost you pay (Clarity C8, ruling P-5): the row says your share, the sum takes what the bank takes, and the third line says that amount. */
     const after = left < 0 ? '<span class="chip over sm">Not enough</span>' : `<div class="t-meta ink-2"><span>Left after</span> <span class="money">${eur(left)}</span></div>`;
-    return `<button class="row two" data-component="DueRow" onclick="go('${r.go}')"><div class="main"><div class="l1"><span class="name" dir="auto">${r.n}</span></div><div class="l2"><span><span>${r.d}</span>${r.notice ? ' · <span>Notice deadline</span>' : ''}</span><span class="chip sm">${r.likely ? 'Likely' : 'Certain'}</span></div>${r.share ? `<div class="l3">${eur(r.a)} leaves your account</div>` : ''}</div>${r.notice ? '' : `<div class="end"><div class="t-amount">${eur(r.share || r.a)}</div>${after}</div>`}</button>`;
+    return `<button class="row two" data-component="DueRow" onclick="go('${r.go}')"><div class="main"><div class="l1"><span class="name" dir="auto">${r.n}</span></div><div class="l2"><span><span>${r.d}</span>${r.notice ? ' · <span>Notice deadline</span>' : ''}</span><span class="chip sm">${r.likely ? 'Likely' : 'Certain'}</span></div></div>${r.notice ? '' : `<div class="end"><div class="t-amount">${eur(r.a)}</div>${after}</div>`}</button>`;
   }).join('');
 }
 $('#due-list').innerHTML = dueRows(DUE_ROWS, { balance:2052.55, perDay:28.12, perDayLater:DUE_PER_DAY_LATER, income:3300 });
@@ -5316,25 +5299,12 @@ s2Done(todayShared('today-shared-even', "You're even"));
 /* The explanation says the same: the amount under Income, outside the sum. */
 { const s = $('#sh-explain-question'); s.innerHTML = $('#sh-explain').innerHTML; const income = s.querySelector('.explain .kv');
   income.outerHTML = `<div>${income.outerHTML}<button class="kv part t-meta ink-2" onclick="closeSheet();go('sharing-split-inplan')"><span>From Sara, not counted until you choose</span><span class="money">€ 500,00</span></button></div>`; }
-/* Money's lists with Shared chosen: the whole amount, your share under it. Shops and products stay whole; What changed and Groceries say so in one line (ruling G-5). */
-const scopeShared = () => { const e = $('#s-money [data-component="ScopeChips"]').cloneNode(true); $$('button', e).forEach((b, i) => { if (i === 2) b.setAttribute('aria-pressed', 'true'); else b.removeAttribute('aria-pressed'); }); return e.outerHTML; };
-const shareUnder = cents => `<div class="t-small ink-2" data-component="YourShareMarker"><span>your share</span> <span class="money">${eur(cents)}</span></div>`;
-{ const d = s2Clone('transactions-shared', 'transactions'), share = { 'Albert Heijn':33.71, 'Jumbo':11.95, 'Rent · Housing association':575 };
-  d.querySelector('.search').insertAdjacentHTML('afterend', scopeShared());
-  d.querySelector('#tx-list').innerHTML = TX.map(g => ({ d:g.d, rows:g.rows.filter(r => share[r.m]) })).filter(g => g.rows.length).map(g => `<div class="day-head"><span>${g.d}</span><span class="money">${eur(g.rows.reduce((a, r) => a + r.amt, 0))}</span></div><div class="list card">${g.rows.map(r => txRow(r).replace(/<span class="t-amount">([^<]*)<\/span><\/button>$/, (m, a) => `<div class="end"><div class="t-amount">${a}</div>${shareUnder(share[r.m])}</div></button>`)).join('')}</div>`).join('');
-  s2Done(d); }
-{ const d = s2Clone('money-receipts-shared', 'money-receipts'), share = { 'bol.com':30.75, 'Albert Heijn':33.71, 'Jumbo':11.95 };
-  d.querySelector('.search').insertAdjacentHTML('afterend', scopeShared());
-  d.querySelector('#receipts-list').innerHTML = MONEY_RECEIPTS.filter(r => share[r.n]).map(r => receiptRow(r).replace(/(<div class="t-amount">[^<]*<\/div>)/, (m) => m + shareUnder(share[r.n]))).join('');
-  s2Done(d); }
+/* Shops and products stay whole; What changed and Groceries say so in one line (ruling G-5). */
 { const d = s2Clone('money-changed-shared', 'money-changed');
   d.querySelector('.cycle-note').insertAdjacentHTML('afterend', '<p class="t-meta ink-2" data-component="ShareNote" style="margin:4px 0 0;text-align:center">Categories count your share. Shops and products show the whole amount.</p>');
   s2Done(d); }
 { const d = s2Clone('insights-groceries-shared', 'insights-groceries');
   $$('.kv', d)[1].insertAdjacentHTML('afterend', '<p class="t-meta ink-2" data-component="ShareNote" style="margin:4px 0 0">The total counts your share. The rows show the whole amount.</p>');
-  s2Done(d); }
-{ const d = s2Clone('plan-due-shared', 'plan-due');
-  d.querySelector('#due-list').innerHTML = dueRows(DUE_ROWS.map(r => r.n === 'Rent' ? { ...r, share:575 } : r), { balance:2052.55, perDay:28.12, perDayLater:DUE_PER_DAY_LATER, income:3300 });
   s2Done(d); }
 /* A yearly income or cost whose month is not known (Clarity C6): the same words in both places. */
 { const d = s2Clone('plan-income-nomonth', 'plan-income');
@@ -6898,7 +6868,6 @@ RULES.push([/^(€ [\d.,]+) per day on average$/, '$1 per dag gemiddeld'], [/^Fo
   [/^(.+) sees "Payment", not the name, with the amount, day and category\.$/, '$1 ziet "Betaling" in plaats van de naam, met het bedrag, de dag en de categorie.'],
   [/^(.+) sees the name, amount, day and category\.$/, '$1 ziet de naam, het bedrag, de dag en de categorie.'],
   [/^(.+) pays this\. The split is changed on (.+)'s phone\.$/, '$1 betaalt dit. De verdeling wijzigen kan op de telefoon van $2.'],
-  [/^(€ [\d.,]+) leaves your account$/, '$1 gaat van je rekening'],
   [/^From your default for (.+)$/, 'Uit je standaard voor $1'],
   [/^At most (€ [\d.,]+)$/, 'Hoogstens $1'],
   [/^(€ [\d.,]+) a month from (.+) is in your plan as income$/, '$1 per maand van $2 staat in je plan als inkomen'],
@@ -8110,7 +8079,6 @@ AR_RULES.push([/^(€ [\d.,]+) per day on average$/, '$1 في اليوم في ا
   [/^(.+) sees "Payment", not the name, with the amount, day and category\.$/, 'يظهر لدى $1 "دفعة" بدل الاسم، مع المبلغ واليوم والفئة.'],
   [/^(.+) sees the name, amount, day and category\.$/, 'يظهر لدى $1 الاسم والمبلغ واليوم والفئة.'],
   [/^(.+) pays this\. The split is changed on (.+)'s phone\.$/, 'هذه التكلفة على $1، وتغيير القسمة يكون من هاتف $2.'],
-  [/^(€ [\d.,]+) leaves your account$/, 'يُخصم $1 من حسابك'],
   [/^From your default for (.+)$/, 'من إعدادك الافتراضي لـ $1'],
   [/^At most (€ [\d.,]+)$/, '$1 على الأكثر'],
   [/^(€ [\d.,]+) a month from (.+) is in your plan as income$/, '$1 شهريًا من $2 في خطتك كدخل'],

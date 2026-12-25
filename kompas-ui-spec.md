@@ -495,7 +495,7 @@ Every payment of the next 60 days in day order: fixed costs, instalments and not
 - Nothing in 60 days: EmptyState "Nothing due soon" with `To fixed costs`.
 - Demo (balance € 2.052,55; € 28,12 a day to 23 Sep, then € 952,00 ÷ 31 = € 30,71; € 3.300 on the 24th): Odido 15 Sep 27,00 → 1.969,31 · Rent 24 Sep 1.150,00 → 3.866,23 · Health insurance 28 Sep 142,00 → 3.601,39 · Klarna 28 Sep 206,00 → 3.395,39 · Energy 1 Oct 145,00 → 3.158,26 · Gym 1 Oct 29,00 (likely) → 3.129,26 · Car insurance 3 Oct 68,00 → 2.999,84 · Klarna 5 Oct 103,00 → 2.835,42 · Netflix 6 Oct 12,00 → 2.792,71. The short frame is the negative Today: € 940 on the accounts, nothing per day, the income not in; Odido leaves 913,00 and every later row says "Not enough".
 
-- **A shared cost** (`plan-due-shared`, C8): the row shows your share, its third line what the bank takes ("€ 1.150,00 leaves your account"). Left after goes by what leaves the account, and what you owe the other member is taken off from the start: too low, never too high. Demo: Rent € 575,00; every Left after as above.
+- **A shared cost** (C8, not built and not drawn yet): the row will show your share, its third line what the bank takes ("€ 1.150,00 leaves your account"); Left after goes by what leaves the account. See `docs/superpowers/handoffs/2026-12-26-sharing.md`.
 
 ### 5.10 Plan — To confirm (queue)
 Full list of ConfirmCards, newest first. Header count "14 te bevestigen". Filter chips: Vaste lasten / Inkomen. Bulk action "Bevestig alles met hoge zekerheid" (candidates with amount CV < 5%). Empty: "Alles bevestigd. Nieuwe posten verschijnen hier vanzelf."
@@ -593,7 +593,7 @@ PeriodPicker, search, two chip rows (All sources · Email · Shop · Scan · Add
 ### 5.18c Money — Product prices (`money-product`, `money-product-empty`; demo: Milk)
 The product and its category chip, over this period and the twelve before it whatever period the other pages show. **Price per shop**: per shop its latest price in the unit that shop sells it by ("per kg", "per litre", "per piece") and "Price on 10 Sep"; the chip "Cheapest now" only among the shops that sell it by the product's main unit. A row opens the shop. **Price over time**: per shop the first price with its month, a sparkline and the latest price. **Bought**: "4× per period". A shop whose price has no unit shows no unit word. With no price at any shop, one quiet line takes the place of both price cards: "No prices yet. They appear when a receipt lists this product."
 
-**Money's lists in a household** (C8; `transactions-shared`, `money-receipts-shared`): ScopeChips under the search field, the same choice as on Money. A shared row keeps the whole amount and has "your share € 33,71" under it. In, Out and Kept count your share; `sh-explain-money` has "Paid for Sara" after the total, like Saved, and says "Out counts only your share."
+**Money in a household** (C8). In, Out and Kept count your share; `sh-explain-money` has "Paid for Sara" after the total, like Saved, and says "Out counts only your share."
 
 ### 5.19 Insights — Category explorer (three levels)
 Purpose: "where did the money go, and what's the pattern" — one screen pattern reused at every level.

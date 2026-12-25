@@ -2345,11 +2345,6 @@
     "ar": "هذه التكلفة على $1، وتغيير القسمة يكون من هاتف $2."
   },
   {
-    "source": "/^(€ [\\d.,]+) leaves your account$/",
-    "nl": "$1 gaat van je rekening",
-    "ar": "يُخصم $1 من حسابك"
-  },
-  {
     "source": "/^From your default for (.+)$/",
     "nl": "Uit je standaard voor $1",
     "ar": "من إعدادك الافتراضي لـ $1"

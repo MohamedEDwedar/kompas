@@ -745,18 +745,6 @@
       "group": "Delen",
       "label": "Receipt — shared"
     },
-    "transactions-shared": {
-      "route": "/money/transactions?state=shared",
-      "status": "planned",
-      "group": "Delen",
-      "label": "Transactions — shared"
-    },
-    "money-receipts-shared": {
-      "route": "/money/receipts?state=shared",
-      "status": "planned",
-      "group": "Delen",
-      "label": "Receipts — shared"
-    },
     "money-changed-shared": {
       "route": "/money/changed?state=shared",
       "status": "done",
@@ -768,12 +756,6 @@
       "status": "done",
       "group": "Delen",
       "label": "Products — shared"
-    },
-    "plan-due-shared": {
-      "route": "/plan/due?state=shared",
-      "status": "planned",
-      "group": "Delen",
-      "label": "Due — shared"
     },
     "plan-fixed-detail-theirs": {
       "route": "/plan/fixed/demo-huur?state=theirs",
