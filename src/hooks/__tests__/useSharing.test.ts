@@ -1,6 +1,8 @@
 import { renderHook, waitFor, act } from '@testing-library/react-native';
 import { makeTestDb } from '@/data/__tests__/testDb';
 import type { Db } from '@/data/db';
+import { eq } from 'drizzle-orm';
+import { setSetting } from '@/data/repos/settings';
 import { addItem, createList } from '@/data/repos/shopping';
 import { shareMembers, shareOutbox, wishlist } from '@/data/schema';
 import { useSession } from '@/state/session';
@@ -31,7 +33,7 @@ const outbox = (entity: { type: string; shareId: string }, field: string, i: num
   mockDb.insert(shareOutbox).values({ id: `r${i}`, record: JSON.stringify({ id: `r${i}`, entity, field }), createdAt: 'x' });
 
 test('without a household: nothing, every switch off', async () => {
-  expect(await loadSharing(mockDb)).toEqual({ household: null, members: [], types: { list: false, wish: false, purchase: false, goal: false, task: false }, waiting: 0, counts: { list: 0, wish: 0, one: null }, problems: { file: false, carrier: null } });
+  expect(await loadSharing(mockDb)).toEqual({ household: null, members: [], types: { list: false, wish: false, purchase: false, goal: false, task: false }, counts: { list: 0, wish: 0, one: null }, problems: { file: false, carrier: null }, sync: null });
 });
 
 test('a household: its name, the active members in join order with who is me, and the carrier defaulting to the file', async () => {
@@ -42,6 +44,17 @@ test('a household: its name, the active members in join order with who is me, an
   expect(m.members.map((x) => [x.name, x.isMe])).toEqual([['Mohamed', true], ['Sara', false]]);
 });
 
+test('what is known of the other phones: my last file, and what each of theirs named and when it was opened', async () => {
+  await household();
+  expect((await loadSharing(mockDb)).sync).toEqual({ manual: true, problem: null, waiting: 0, sent: null, lastSyncAt: null, peers: [{ name: 'Sara', got: null, openedAt: null, wroteAt: null }] });
+  await setSetting(mockDb, 'share.sent', { ids: ['b1'], at: '2026-10-04T08:00:00.000Z' });
+  await setSetting(mockDb, 'share.peer.sara', { got: ['b1'], at: '2026-10-04T09:00:00.000Z' });
+  await setSetting(mockDb, 'share.problem.file', true);
+  expect((await loadSharing(mockDb)).sync).toMatchObject({ problem: 'file', sent: { ids: ['b1'], at: '2026-10-04T08:00:00.000Z' }, peers: [{ name: 'Sara', got: ['b1'], openedAt: '2026-10-04T09:00:00.000Z' }] });
+  await mockDb.update(shareMembers).set({ removedAt: '2026-10-04T09:30:00.000Z' }).where(eq(shareMembers.id, 'sara'));
+  expect((await loadSharing(mockDb)).sync!.peers).toEqual([]); // somebody who left is waited for no longer
+});
+
 test('changes waiting count items, not their fields; lists and their items are one switch', async () => {
   await household();
   await outbox({ type: 'wish', shareId: 'w1' }, 'label', 1);
@@ -49,7 +62,7 @@ test('changes waiting count items, not their fields; lists and their items are o
   await outbox({ type: 'listItem', shareId: 'i1' }, 'name', 3);
   await outbox({ type: 'list', shareId: 'l1' }, 'name', 4);
   await outbox({ type: 'member', shareId: 'sara' }, 'name', 5);
-  expect((await loadSharing(mockDb)).waiting).toBe(4);
+  expect((await loadSharing(mockDb)).sync!.waiting).toBe(4);
   expect(await pendingByKind(mockDb)).toEqual({ wish: 1, list: 2 });
 });
 
@@ -73,15 +86,15 @@ test('C8: a switch that was just turned on counts what it will send, once, in bo
   await setSharedType(mockDb, 'list', true);
   await setSharedType(mockDb, 'goal', true); // nothing to send
   expect(await pendingByKind(mockDb)).toEqual({ wish: 2, list: 2 });
-  expect((await loadSharing(mockDb)).waiting).toBe(4);
+  expect((await loadSharing(mockDb)).sync!.waiting).toBe(4);
   await addItem(mockDb, { listId: list, text: 'bread', productId: null, origin: 'typed' }, NOW); // recorded by itself, with its list
   expect(await pendingByKind(mockDb)).toEqual({ wish: 2, list: 3 });
   await backfillStep(mockDb, NOW, 1); // half way: one is in the outbox, the others are still to come
-  expect((await loadSharing(mockDb)).waiting).toBe(5);
+  expect((await loadSharing(mockDb)).sync!.waiting).toBe(5);
   await backfillStep(mockDb, NOW, 100);
   expect(await pendingByKind(mockDb)).toEqual({ wish: 2, list: 3 });
   await mockDb.delete(shareOutbox); // sent
-  expect((await loadSharing(mockDb)).waiting).toBe(0);
+  expect((await loadSharing(mockDb)).sync!.waiting).toBe(0);
 });
 
 test('the switches persist across a refetch and a write refreshes the screen', async () => {
