@@ -66,9 +66,8 @@ export async function postProcessNew(db: Db, newIds: number[], opts: { fetchImpl
   const open: { id: number; key: string }[] = [];
   for (const r of rows) {
     const input = { counterpartyIban: r.counterpartyIban, counterpartyName: r.counterpartyName, descriptionRaw: r.descriptionRaw, ownIbans };
-    // A linked row without a key was never named (an order took it before this step did). One that a refund struck stays as it is until
-    // Today takes a credit filed under Refund off the variable spend, as Money does: named, it would count in full there (DECISIONS, 24 Dec 2026).
-    if (named.has(r.id) && (r.merchantKey || r.refundedAt)) { open.push({ id: r.id, key: r.merchantKey }); continue; }
+    // A linked row without a key was never named (an order took it before this step did).
+    if (named.has(r.id) && r.merchantKey) { open.push({ id: r.id, key: r.merchantKey }); continue; }
     const key = merchantKey(input);
     ident.push([r.id, key, displayNameFrom(input)]);
     // Winkels: the bank's own spelling of the store, kept for the store's Names list and Jev's best name. It

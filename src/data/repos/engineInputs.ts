@@ -41,6 +41,14 @@ export async function currentCycle(db: Db, now: Date, o: { payday?: number | nul
   return { cycle: cycleFor(payday, now, salaryDates), payday, salaryDates };
 }
 
+/**
+ * The rows (`transactions t`, category `k`) whose sum is the variable spend, for loadCycleInputs and loadCycleInputsMany: of the variable categories, and
+ * of Refund, whose stored kind is `income` but which is money a shop gives back (P-11: it lowers the spend of the period it arrives in, as it
+ * lowers Money's Out). Not a fixed cost, and not an order paid later, whose instalments count instead.
+ */
+export const VARIABLE_SPEND = sql`(k.kind = 'variable' or k.key = ${CATEGORY_KEY.refund}) and (k.kind = 'variable' or t.income_source_id is null) and t.commitment_id is null
+      and t.id not in (select transaction_id from liability_purchases where transaction_id is not null)`;
+
 /** The columns of `FixedCostRow`, in its order, from `commitments c` joined to its category `k`: loadCycleInputs and loadCycleInputsMany read the same. */
 export const FIXED_COST_COLUMNS = sql`c.id, c.label, c.amount_cents, c.cadence, c.due_day, c.due_month, k.key, c.start_date, c.end_date, c.notice_days, c.reserve_cents, c.detected_json, c.merchant_key`;
 export type FixedCostRow = [id: number, label: string, amountCents: number, cadence: CommitmentRow['cadence'], dueDay: number | null, dueMonth: number | null, categoryKey: string,
@@ -68,7 +76,7 @@ export async function loadCycleInputs(db: Db, cycle: Cycle): Promise<CycleInputs
     where c.confirmed = 1 and c.active = 1`);
   const [v] = await db.values<(number | null)[]>(sql`select
     (select coalesce(sum(amount_cents), 0) from transactions where booking_date >= ${s} and booking_date <= ${e} and income_source_id is not null),
-    (select coalesce(-sum(t.amount_cents), 0) from transactions t join categories k on k.id = t.category_id where t.booking_date >= ${s} and t.booking_date <= ${e} and k.kind = 'variable' and t.commitment_id is null and t.id not in (select transaction_id from liability_purchases where transaction_id is not null)),
+    (select coalesce(-sum(t.amount_cents), 0) from transactions t join categories k on k.id = t.category_id where t.booking_date >= ${s} and t.booking_date <= ${e} and ${VARIABLE_SPEND}),
     (select coalesce(sum(amount_cents), 0) from cash_log where spent_at >= ${w.from} and spent_at < ${w.to}),
     (select coalesce(-sum(t.amount_cents), 0) from transactions t join categories k on k.id = t.category_id where t.booking_date >= ${s} and t.booking_date <= ${e} and k.key = ${CATEGORY_KEY.cash} and t.commitment_id is null),
     (select coalesce(sum(amount_cents), 0) from wishlist where status = 'bought' and transaction_id is null and decided_at >= ${w.from} and decided_at < ${w.to}),
@@ -95,7 +103,7 @@ export async function loadCycleInputs(db: Db, cycle: Cycle): Promise<CycleInputs
     receivedIncomeCents: received ?? 0,
     provisionsMonthlyCents: provisionsMonthly ?? 0,
     savingsTargetCents: savingsMonthly ?? 0,
-    // Variable spend: debits in variable categories that are not a fixed cost; a refund there lowers it. §15.14: once
+    // Variable spend: debits in variable categories that are not a fixed cost; a refund there, or one filed under Refund, lowers it. §15.14: once
     // the cycle has cash logs, the ATM withdrawals (category contant) that paid for them leave variable spend — the
     // logs say where the cash went; without logs the withdrawal is the only trace and stays.
     variableSpentCents: Math.max(0, (variable ?? 0) - (cash ? atm ?? 0 : 0)),
