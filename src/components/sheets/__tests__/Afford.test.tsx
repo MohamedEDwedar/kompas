@@ -179,6 +179,9 @@ describe('without figures there is no answer', () => {
     await press(r, 'Update now');
     expect(mockSync.mock.calls).toEqual([['manual']]);
     expect(useOverlay.getState()).toMatchObject({ sheet: { id: 'afford' }, toast: { text: 'Bank limit reached, again tomorrow' } });
+    mockSync.mockRejectedValueOnce(new Error('offline'));
+    await press(r, 'Update now');
+    expect(useOverlay.getState()).toMatchObject({ sheet: { id: 'afford' }, toast: { text: 'Kompas could not work this out. Try again.' } });
   });
   test('no payday or income: the income sheet', async () => {
     mockView.mockReturnValue({ status: 'ready', split: null, retry, view: { ready: false, missing: 'income' } });

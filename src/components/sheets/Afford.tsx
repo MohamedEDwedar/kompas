@@ -135,6 +135,9 @@ function Form({ label, amountText, frame }: AffordProps) {
     try {
       const s = await runAppSync('manual');
       if (s.steps.find((x) => x.name === 'bank')?.status === 'cap') showToast(t('bank-limit-reached-again-tomorrow', lang));
+    } catch (e) {
+      log.error('afford.update failed', e instanceof Error ? e.name : 'Error');
+      showToast(t('kompas-could-not-work-this-out-try-again', lang));
     } finally {
       busy.current = false;
       setUpdating(false);
