@@ -2,6 +2,7 @@ import { makeTestDb } from '@/data/__tests__/testDb';
 import { seedDemo } from '@/data/demo/seed';
 import { alerts, cashLog, wishlist } from '@/data/schema';
 import { DEMO_NOW } from '@/lib/clock';
+import { affordHome, at } from '@/test-utils/affordHome';
 import { registry, runTool, type ToolCtx } from '../tools';
 import '../tools/write';
 
@@ -29,6 +30,17 @@ test('add_to_wishlist parks the wish and is idempotent within a minute', async (
   expect((await db.select().from(wishlist)).length).toBe(before + 1);
   const c = await run('add_to_wishlist', { label: 'Koptelefoon', amount_cents: 24900 }, later(90));
   expect(c.id).not.toBe(a.id);
+});
+
+test('add_to_wishlist gives a wish the day it fits, as the sheet does (P-19); what fits now or never gets the cooling-off', async () => {
+  const h = await affordHome({ balance: 120000 });
+  await h.paid('2026-09-24');
+  await h.cost('Huur', 100000, 1, {}, '2026-10-01');
+  await h.groceries('2026-10-05', 100000);
+  const c: ToolCtx = { db: h.db, now: at('2026-10-14'), payday: 24, lang: 'nl' };
+  for (const amount_cents of [70000, 20000, 600000]) await run('add_to_wishlist', { label: 'Bank', amount_cents }, c);
+  // 1.000 left for 10 days: 700 is too much of it, and fits from payday on. 200 fits today. 6.000 fits nowhere.
+  expect((await h.db.select().from(wishlist)).map((w) => [w.fitsOn, w.decideAfter])).toEqual([['2026-10-24', '2026-10-24'], [null, '2026-10-21'], [null, '2026-10-28']]);
 });
 
 test('log_cash is once per run (same instant); a second identical purchase later is a new one', async () => {

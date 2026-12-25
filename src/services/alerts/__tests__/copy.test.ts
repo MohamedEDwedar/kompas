@@ -15,7 +15,7 @@ const P: Record<string, Record<string, string | number | boolean | null>> = {
   commitment_missing: { label: 'Ziggo', amountCents: 5200, expectedDate: '2026-09-10' },
   unusual_transaction: { label: 'Albert Heijn', amountCents: -12000, medianCents: 4500 },
   large_transaction: { label: 'Garage', amountCents: -30000 },
-  wish_decide: { label: 'Sneakers', amountCents: 8000, fits: true, perDayEuros: 23 },
+  wish_decide: { label: 'Sneakers', amountCents: 8000, fits: true, perDayEuros: 23 }, // stored before C7: what it says of that moment is not shown
   weekly_review: { todo: 4, minutes: 2 },
   contract_expiring: { label: 'Energie · Eneco', kind: 'energie', endDate: '2027-03-01', deadline: '2027-01-30' },
   liability_due: { label: 'Klarna', amountCents: 3433, date: '2026-10-05' },
@@ -45,7 +45,7 @@ test('§10 designs in Dutch and English', () => {
   expect(alertCopy('commitment_due', P.commitment_due, 'nl').title).toBe('Huur € 1.150 op donderdag');
   expect(alertCopy('commitment_risk', P.commitment_risk, 'nl')).toEqual({ title: 'Huur komt in de knel', body: 'Op donderdag kom je € 210 tekort. Open Kompas voor opties.', action: 'Open' });
   expect(alertCopy('payday_save', P.payday_save, 'nl')).toEqual({ title: 'Inkomen verwacht vandaag', body: 'Zet € 250 apart voor Buffer.', action: 'Open ABN AMRO' });
-  expect(alertCopy('wish_decide', P.wish_decide, 'nl')).toEqual({ title: 'Sneakers € 80 — beslis nu', body: 'Past binnen wat je vandaag kunt uitgeven (€ 23).', action: 'Beslissen' });
+  expect(alertCopy('wish_decide', P.wish_decide, 'nl')).toEqual({ title: 'Sneakers € 80 — beslis nu', body: 'Open het om te zien of het nu past.', action: 'Beslissen' });
   expect(alertCopy('weekly_review', P.weekly_review, 'nl').body).toBe('2 minuten. 4 transacties om in te delen.');
   expect(alertCopy('stale_data', { days: 3 }, 'nl').title).toBe('Kompas is 3 dagen niet bijgewerkt');
 });
