@@ -2,7 +2,7 @@ import { and, asc, count, desc, eq, gte, inArray, isNull, like, lt, lte, ne, sql
 import { allDescriptors, descriptorOf, isSourceId } from '@/integrations/receipts/descriptors';
 import type { Db } from '../db';
 import { atomic } from '../atomic';
-import { accounts, alerts, liabilities, liabilityPurchases, products, receiptItems, receipts, transactions } from '../schema';
+import { accounts, alerts, liabilities, liabilityPurchases, priceQuotes, products, receiptItems, receipts, transactions } from '../schema';
 import { getClock } from '@/lib/clock';
 import { amsterdamDay } from '@/lib/dates';
 import { addDays, daysBetween } from '@/lib/dateMath';
@@ -463,6 +463,7 @@ export async function deleteReceipt(db: Db, id: number): Promise<{ imagePath: st
     await db.update(transactions).set({ receiptId: null }).where(eq(transactions.receiptId, id));
     await db.delete(receiptItems).where(eq(receiptItems.receiptId, id));
     await db.delete(receipts).where(eq(receipts.id, id));
+    await db.delete(priceQuotes).where(eq(priceQuotes.kind, 'receipt')); // the lines a price check kept: the next check reads what is left
     for (const l of new Set(debts.map((d) => d.liabilityId))) await afterLiabilityChange(db, l, getClock()());
   });
   return { imagePath: r.imagePath };

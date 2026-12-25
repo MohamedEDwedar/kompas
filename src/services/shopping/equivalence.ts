@@ -3,7 +3,7 @@ import { saveVerdicts, verdictsFor } from '@/data/repos/shopping';
 import { engineFor } from '@/integrations/ai/route';
 import { band, classifyBatched, partialAnswers, type Answer, type YesNoAnswer } from '@/integrations/classifier';
 import { log } from '@/lib/log';
-import { itemNorm } from '@/normalise/item';
+import { extractQuantity, itemNorm } from '@/normalise/item';
 import type { Quote } from '@/engine/priceTypes';
 import { EQUIVALENCE_VERSION, MAX_EQUIVALENCE_PAIRS, PRODUCT_EQUIVALENCE_TASK, equivalenceQuestion } from './shoppingQuestions';
 
@@ -15,9 +15,12 @@ export interface Wanted { name: string; unit: 'kg' | 'l' | 'pc' | null; sizeNorm
 export type Judged = { quote: Quote; verdict: 'use' | 'alternative' | 'drop'; yes: number | null };
 
 export const exact = (w: Wanted, q: Quote) => itemNorm(w.name) === itemNorm(q.title) && w.unit === q.unit && w.sizeNorm === q.sizeNorm;
-/** A receipt line was found by the list's own product or name, so it is that product. Its size still has to fit (within 2 %) when the usual one is known. */
-const paid = (w: Wanted, q: Quote): Judged['verdict'] =>
-  w.sizeNorm == null || (q.unit === w.unit && q.sizeNorm != null && Math.abs(q.sizeNorm - w.sizeNorm) <= w.sizeNorm * 0.02) ? 'use' : 'alternative';
+/** A receipt line was found by the list's own product or name, so it is that product. Its size still has to fit (within 2 %): the usual
+ * one, else the one in the words on the list ("Cola 1,5 L" finds "COLA 0,5L" too, because a name is matched without its size). */
+function paid(w: Wanted, q: Quote): Judged['verdict'] {
+  const size = w.sizeNorm != null ? { quantity: w.sizeNorm, unit: w.unit } : extractQuantity(w.name);
+  return !size || (q.unit === size.unit && q.sizeNorm != null && Math.abs(q.sizeNorm - size.quantity) <= size.quantity * 0.02) ? 'use' : 'alternative';
+}
 /** What needs no question, or null. A receipt line never gets one: its text does not leave the phone, and no verdict is kept for it. */
 const settled = (w: Wanted, q: Quote): Judged['verdict'] | null => (q.kind === 'receipt' ? paid(w, q) : exact(w, q) ? 'use' : null);
 const ruled = (quote: Quote, w: Wanted): Judged => ({ quote, verdict: settled(w, quote) ?? 'drop', yes: null });
