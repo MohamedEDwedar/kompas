@@ -173,6 +173,6 @@ test('Today: the rows of the sheet as data, with their links, and the instalment
 
 test("Today: the costs behind its two fixed terms are parts, each with its page; another member's opens Shared costs", () => {
   const m = leftModel({ ...terms, fixedParts: [{ id: 4, label: 'Huur', cents: 182000 }, { id: -1, label: 'Alarm', cents: 1000 }], yearlyParts: [] }, 'en');
-  expect(byId(m, 'fixed').parts).toEqual([{ label: 'Huur', cents: 182000, link: { route: '/plan/fixed/4' } }, { label: 'Alarm', cents: 1000, link: { route: '/plan/shared' } }]);
+  expect(byId(m, 'fixed').parts).toEqual([{ label: 'Rent', cents: 182000, link: { route: '/plan/fixed/4' } }, { label: 'Alarm', cents: 1000, link: { route: '/plan/shared' } }]);
   expect(byId(m, 'provisions').parts).toBeUndefined();
 });

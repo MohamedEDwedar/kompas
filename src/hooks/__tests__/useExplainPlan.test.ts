@@ -117,7 +117,7 @@ describe.each<[string, Variant]>([
 test('the parts are the fixed costs, the largest first, each with its own page', async () => {
   const { db, rent } = await leftWorld({ yearly: true });
   const m = leftModel((await loadToday(db, { now: NOW, lang: 'en', demo: false, state: null })).explain!, 'en');
-  expect(named(line(m, 'fixed').parts)).toEqual([['Huur', 100000], ['Odido', 2700]]);
+  expect(named(line(m, 'fixed').parts)).toEqual([['Rent', 100000], ['Odido', 2700]]);
   expect(line(m, 'fixed').parts![0].link).toEqual(route(`/plan/fixed/${rent}`));
   expect(named(line(m, 'provisions').parts)).toEqual([['Waterschap', 2000]]);
 });
@@ -126,7 +126,7 @@ test('more than four fixed costs: four are drawn and the rest counted', async ()
   const { db } = await leftWorld({ many: true });
   const m = leftModel((await loadToday(db, { now: NOW, lang: 'en', demo: false, state: null })).explain!, 'en');
   const { shown, more } = visibleParts(line(m, 'fixed'));
-  expect([shown.map((p) => p.label), more]).toEqual([['Huur', 'Odido', 'Ziggo', 'Sport'], 3]);
+  expect([shown.map((p) => p.label), more]).toEqual([['Rent', 'Odido', 'Ziggo', 'Sport'], 3]);
 });
 
 test("a member's shared cost counts your part and opens Shared costs", async () => {
