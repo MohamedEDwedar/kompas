@@ -1,4 +1,4 @@
-import { and, asc, eq, inArray, isNotNull, isNull, lt, sql, type SQL } from 'drizzle-orm';
+import { and, asc, eq, gte, inArray, isNotNull, isNull, lt, lte, sql, type SQL } from 'drizzle-orm';
 import type { Db } from '../db';
 import { categories, commitments, incomeSources, shareFields, shareMembers, shareOutbox, shareSettlements, shareSplits, transactions } from '../schema';
 import { countedOn } from './countedOn';
@@ -15,8 +15,7 @@ import { getHousehold, linkFor } from '@/sharing/repo';
 import { withShareLock } from '@/sharing/sync';
 import { addDays, amsterdamDay } from '@/lib/dateMath';
 import { dueDate, type CommitmentRow } from '@/engine/budget';
-import { occurrencesBetween } from '@/engine/occurrence';
-import { debitOfBill, paidWindowDays } from '@/engine/paidWindow';
+import { billsOf, debitsOfBills } from '@/engine/paidWindow';
 import { behind, inRatio, othersPart, sumSplits, type SplitSum } from '@/engine/split';
 import { incomeMonthlyCents } from '@/engine/income';
 import type { Cycle } from '@/engine/cycle';
@@ -283,20 +282,22 @@ export async function endPaymentsOfCosts(db: Db, now: Date): Promise<number> {
     where p.origin = 'own' and t.commitment_id in (select s.attached_id from share_splits s where s.kind = 'commitment' and s.attached_id is not null and s.payer_id = (select my_member_id from share_household limit 1)) order by p.id`)) as unknown as Paid[];
   let ended = 0;
   for (const [purchaseId, transactionId, commitmentId, day] of rows) {
-    const windows = await db.select().from(shareSplits).where(and(eq(shareSplits.kind, 'commitment'), eq(shareSplits.attachedId, Number(commitmentId))));
-    const debits = (await db.select({ id: transactions.id, day: transactions.bookingDate, cents: transactions.amountCents }).from(transactions)
-      .where(and(eq(transactions.commitmentId, Number(commitmentId)), lt(transactions.amountCents, 0))).orderBy(asc(transactions.bookingDate), asc(transactions.id))).map((t) => ({ ...t, cents: -t.cents }));
-    const paysOne = windows.some((w) => {
-      if (!w.since || !w.cadence) return false;
-      const cadence = w.cadence, around = paidWindowDays(cadence);
-      return occurrencesBetween(billOf(w), addDays(day, -around), addDays(day, around))
-        .some((due) => due >= w.since! && (!w.until || due < w.until) && debitOfBill(debits, { due, cents: w.amountCents, cadence })?.id === Number(transactionId));
-    });
-    if (!paysOne) continue;
+    if (!(await paysSharedBill(db, { transactionId: Number(transactionId), commitmentId: Number(commitmentId), day }))) continue;
     await stopPurchase(db, Number(purchaseId), now);
     ended++;
   }
   return ended;
+}
+
+const YEAR_AND_DAYS = 380; // a yearly bill can be paid until the days of the next one begin
+/** Whether this debit of a cost paid a bill that fell due while the cost was shared (engine/paidWindow.ts debitsOfBills). */
+async function paysSharedBill(db: Db, t: { transactionId: number; commitmentId: number; day: string }): Promise<boolean> {
+  const [from, to] = [addDays(t.day, -YEAR_AND_DAYS), addDays(t.day, YEAR_AND_DAYS)];
+  const windows = (await db.select().from(shareSplits).where(and(eq(shareSplits.kind, 'commitment'), eq(shareSplits.attachedId, t.commitmentId))))
+    .flatMap((w) => (w.since && w.cadence ? [{ ...w, since: w.since, cadence: w.cadence }] : []));
+  const debits = (await db.select({ id: transactions.id, day: transactions.bookingDate, cents: transactions.amountCents }).from(transactions)
+    .where(and(eq(transactions.commitmentId, t.commitmentId), lt(transactions.amountCents, 0), gte(transactions.bookingDate, from), lte(transactions.bookingDate, to))).orderBy(asc(transactions.bookingDate), asc(transactions.id))).map((d) => ({ ...d, cents: -d.cents }));
+  return [...debitsOfBills(debits, billsOf(windows, from, to))].some(([bill, d]) => !!bill.window && d.id === t.transactionId);
 }
 
 /**

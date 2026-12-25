@@ -2,7 +2,7 @@ import { and, eq, sql } from 'drizzle-orm';
 import type { Db } from '../db';
 import { categories, commitments, shareMembers, shareSplits } from '../schema';
 import { occurrencesBetween } from '@/engine/occurrence';
-import { paidWindowDays } from '@/engine/paidWindow';
+import { billOpens, paidWindowDays } from '@/engine/paidWindow';
 import { renormalise } from '@/engine/split';
 import { addDays, amsterdamDay } from '@/lib/dateMath';
 import { getHousehold } from '@/sharing/repo';
@@ -24,9 +24,9 @@ const KEPT = 'share.kept.'; // `share.kept.<cost>`: the end date the owner said 
 const BEHIND_DAYS = 31;
 
 interface EndedCost { until: string; mode: SplitRow['mode']; percents: Record<string, number> | null }
-/** The bills after the last day that no debit came for: every one whose days begin after the newest debit. A debit that was tried again later has paid the bill before it. */
+/** The bills after the last day that no debit came for: every one whose days begin after the newest debit, which has paid the last bill before that (engine/paidWindow.ts debitsOfBills). */
 const unpaid = (row: SplitRow, endDate: string, last: string | null, today: string): string[] =>
-  occurrencesBetween(billOf(row), addDays(endDate, 1), today).filter((d) => d >= row.since! && (last == null || addDays(d, -paidWindowDays(row.cadence!)) > last));
+  occurrencesBetween(billOf(row), addDays(endDate, 1), today).filter((d) => d >= row.since! && (last == null || billOpens(d, row.cadence!) > last));
 
 /** Looks at each shared cost past its last day. `said`: the rows it put in the Inbox. For a caller that holds the lock. One select when there is none. */
 export async function endExpiredSplits(db: Db, now: Date): Promise<{ ended: number; said: number }> {
