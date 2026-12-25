@@ -241,3 +241,27 @@ test('hardware back (browser back): Settings > Sources > Banks > a bank', async 
   await page.goBack(); await at(page, '/settings');
   await page.goBack(); await at(page, '/');
 });
+
+// Clarity C7: "Can I afford it?" is a sheet over the page it was opened from. Back closes it and stays there.
+const sheet = (page: Page) => page.getByTestId('sheet-panel');
+test('Today > Can I afford it? > back: the sheet closes, Today stays', async ({ page }) => {
+  await start(page);
+  await page.getByText('Can I afford it?', { exact: true }).first().click();
+  await expect(sheet(page).getByText('Yes, you can.')).toBeVisible();
+  await page.goBack();
+  await expect(sheet(page)).toHaveCount(0);
+  await at(page, '/');
+});
+
+test('Plan > Wishes > a wish > back, back', async ({ page }) => {
+  await start(page);
+  await tab(page, 'Plan');
+  await page.getByText('Wishes', { exact: true }).first().click();
+  await at(page, '/plan/wishlist');
+  await vis(page, 'screen-plan-wishlist').getByText('Sneakers', { exact: true }).click();
+  await expect(sheet(page).getByText('Let it go')).toBeVisible();
+  await page.goBack();
+  await expect(sheet(page)).toHaveCount(0);
+  await at(page, '/plan/wishlist');
+  await back(page); await at(page, '/plan');
+});

@@ -25,6 +25,8 @@ interface Asked { name: string; amountCents: number; when?: string; split?: Spli
 type Frame = Asked & { change?: Changed; none?: Exclude<AffordView, { ready: true }>; incomeUnknown?: true };
 
 const bill = (label: string, amountCents: number, day: string) => ({ key: `pay:fixed_cost:99:${day}`, source: 'fixed_cost' as const, label, amountCents, day, target: { type: 'commitment' as const, id: 99 }, certain: true });
+/** The fixed costs of the periods after Due's 60 days, or their accounts would seem full. */
+const LATER_BILLS = LATER.slice(1).map((p) => bill('Vaste lasten', 183000, addDays(p.start, 7)));
 const old = (account: string, bank: 'none' | 'live' | 'ended') => ({ ready: false as const, missing: 'balance' as const, balanceAsOf: '2026-09-04', account, bank, old: 1, total: 2 });
 const SNEAKERS: Asked = { name: 'Sneakers', amountCents: 12000 }, HEADPHONES: Asked = { name: 'Headphones', amountCents: 24900 }, SOFA: Asked = { name: 'Sofa', amountCents: 24000 };
 const FRAMES: Record<AffordFrame, Frame> = {
@@ -37,7 +39,7 @@ const FRAMES: Record<AffordFrame, Frame> = {
   income: { ...SNEAKERS, change: { balanceCents: 10000, view: { incomePendingCents: 330000 } } },
   short: { ...SNEAKERS, change: { balanceCents: 25230, payments: [...PAYMENTS, bill('Water', 150000, '2026-10-15')] } },
   no: { name: 'Weekend in Rome', amountCents: 200000 },
-  noplan: { name: 'Used car', amountCents: 500000 },
+  noplan: { name: 'Used car', amountCents: 500000, change: { balanceCents: 550000 } },
   day: { name: 'Winter coat', amountCents: 35000, when: 'in November', change: { view: { unknown: [{ label: 'Water', day: null }] } } },
   nobalance: { ...SNEAKERS, change: { balanceCents: null } },
   statement: { ...SNEAKERS, none: old('bunq', 'none') },
@@ -70,7 +72,7 @@ export function demoAffordView(on: string | null, frame?: AffordFrame): AffordVi
   return {
     ready: true, today: TODAY, day, target: periods[at], later: periods.slice(at + 1, at + 4), ahead: periods.slice(1), periods, payday: PAYDAY, buffer: null, incomePendingCents: 0, movedCents: 0, plans,
     money: balanceCents == null ? null : moneyAhead({
-      payments: [...payments].sort((a, b) => a.day.localeCompare(b.day)), today: TODAY, incomes: [SALARY], balanceNowCents: balanceCents, perDayCents: 2812, periodEnd: DEMO_DUE_END, nextPerDayCents: NOW.ordinaryPerDayCents,
+      payments: [...payments, ...LATER_BILLS].sort((a, b) => a.day.localeCompare(b.day)), today: TODAY, incomes: [SALARY], balanceNowCents: balanceCents, perDayCents: 2812, periodEnd: DEMO_DUE_END, nextPerDayCents: NOW.ordinaryPerDayCents,
     }),
     beyondDue: [
       ...beyondDue,

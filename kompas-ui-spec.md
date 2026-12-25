@@ -513,7 +513,7 @@ Opened from Today, Plan, Wishes, the + button and a price shared from a shop. It
 | … spending counted since the statement | `sh-afford-since` | as the answer | Your statement of bunq ends on 8 Sep: € 122,84 is counted as spent since. (a connected bank: ABN AMRO was last updated on 8 Sep: …) |
 | … the income is not in | `sh-afford-income` | Your income for this period is not in yet. | – |
 | **No, not now.** (`over`), with a plan | `sh-afford-no` | Save € 334 a period from 24 Sep and you have it on 24 Feb. | The last time € 330 is enough. · the sum |
-| … without a plan | `sh-afford-noplan` | Kompas found no saving plan that fits. | the sum. Never "it cannot be saved for" |
+| … without a plan | `sh-afford-noplan` | Kompas found no saving plan that fits. (· the short sentence, when the accounts are short too) | the sum. Never "it cannot be saved for" |
 | … the accounts are short | `sh-afford-short` | the short sentence | Left to spend has room for this, … |
 
 - **The sum** is one line: `Left to spend € 309,30 − this € 120,00 = € 189,30 for 11 days`, or `… = € 1.690,70 below zero`. It always shows cents. When Left to spend is below zero already: `Left to spend is already € 84,10 below zero.` Amounts per day are rounded down to whole euros, as Today's; the usual one, a shortage and the last amount of a plan are rounded up.

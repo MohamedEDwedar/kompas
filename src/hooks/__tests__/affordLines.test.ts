@@ -77,7 +77,8 @@ describe('at the edges, where no frame is', () => {
   });
   test('two reasons and more: the accounts, then the plan that is in the way, the Buffer, the pace; one stands in ink', () => {
     const all = { ...short('2026-09-20', 8400), answer: 'no' as const, fitsOn: null, reason: 'buffer_low' as const, budget: 'tight' as const, blockedBy: { name: 'Rome', cents: 33000 } };
-    expect(ink(all)).toEqual(['On 20 Sep you would be €84 short on your accounts.']);
+    expect(ink(all)).toEqual(['Kompas found no saving plan that fits.', 'On 20 Sep you would be €84 short on your accounts.']);
+    expect(ink({ ...all, budget: 'fits', blockedBy: null })).toEqual(['On 20 Sep you would be €84 short on your accounts.']); // only the accounts are in the way
     expect(quiet(all).slice(0, 3)).toEqual(['You are putting €330 a period aside for Rome.', 'It would take your Buffer below one month of fixed costs.', 'If you buy it now, €17 per day is left until payday, less than half of your usual €31.']);
     expect(ink({ ...all, short: null })).toEqual(['Kompas found no saving plan that fits.', 'You are putting €330 a period aside for Rome.']);
   });

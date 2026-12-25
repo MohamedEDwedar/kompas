@@ -64,8 +64,8 @@ test('after a change the old answer is gone until the new figures are there', as
   await waitFor(() => expect(result.current.state.status).toBe('loading'));
   expect(result.current.answer).toBeNull();
   await act(async () => go());
-  await waitFor(() => expect(result.current.answer?.result.answer).not.toBe('yes'));
-  expect(result.current.state.status).toBe('ready');
+  await waitFor(() => expect(result.current.state.status).toBe('ready'));
+  expect(result.current.answer?.result.answer).not.toBe('yes');
 });
 
 test('figures that cannot be read: no answer, also not the one of before; Try again reads them again', async () => {
