@@ -49,3 +49,21 @@ test('an offer never makes the item dearer; nth_half on an odd price charges the
   expect(priceFor(q(250, parseOffer('nu € 3,00', null, null)), 1, '2026-10-03')).toEqual({ cents: 250, offerApplied: false });
   expect(priceFor(q(199, parseOffer('2e halve prijs', null, null)), 2, '2026-10-03').cents).toBe(299); // 199 + (199 - floor(199 / 2))
 });
+// Clarity C11: "voor €1.299,00" was read as € 1,30, and that is a price which makes a shop the cheapest.
+test.each([
+  ['nu € 1.299,00', { kind: 'fixed_price', priceCents: 129900 }],
+  ['voor €1,299.00', { kind: 'fixed_price', priceCents: 129900 }],
+  ['nu 1.299', { kind: 'fixed_price', priceCents: 129900 }],
+  ['voor € 1,299', { kind: 'fixed_price', priceCents: 129900 }],
+  ['nu € 1.299,-', { kind: 'fixed_price', priceCents: 129900 }],
+  ['2 voor € 2.499,-', { kind: 'x_for_y', x: 2, yCents: 249900 }],
+  ['nu 12,50', { kind: 'fixed_price', priceCents: 1250 }],
+  ['voor 3', { kind: 'fixed_price', priceCents: 300 }],
+])('%s: an amount of a thousand or more is read whole, in the Dutch and the English notation', (text, want) => {
+  expect(parseOffer(text, null, null)).toMatchObject(want);
+});
+test('an amount that cannot be read with certainty makes an offer that is shown and not counted', () => {
+  for (const text of ['nu € 0.999', 'voor 1.29.99', '2 voor € 1,2345']) expect(parseOffer(text, null, null)).toMatchObject({ kind: 'unknown', text });
+  expect(priceFor(q(149900, parseOffer('nu € 1.299,00', null, null)), 1, '2026-10-03')).toEqual({ cents: 129900, offerApplied: true });
+  expect(priceFor(q(149900, parseOffer('nu € 0.999', null, null)), 1, '2026-10-03')).toEqual({ cents: 149900, offerApplied: false, offerIgnored: 'unknown' });
+});

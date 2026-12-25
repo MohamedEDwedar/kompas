@@ -29,6 +29,8 @@ const hdr = (c: Call) => c.init.headers as Record<string, string>;
 
 test('parseEuro reads the amounts the API and the receipt print', () => {
   expect([parseEuro('12,34'), parseEuro('12.34'), parseEuro(14.93), parseEuro('-0.90'), parseEuro('1.234,50')]).toEqual([1234, 1234, 1493, -90, 123450]);
+  // Clarity C11: a dot with three digits after it groups thousands ("1.299" was read as € 1,30).
+  expect([parseEuro('1.299'), parseEuro('1.299,00'), parseEuro('1,299.00'), parseEuro('€ 1.299'), parseEuro('0')]).toEqual([129900, 129900, 129900, 129900, 0]);
 });
 
 test('listTickets walks the pages until it passes `since`, with the app headers and the bearer', async () => {
@@ -184,6 +186,16 @@ test('decode reads hex and decimal entities; a name ending in a non-article numb
   expect(oneLine('Rock&#39;n roll').items[0].name).toBe("Rock'n roll");
   expect(oneLine('Kaarsen-1234567').items[0].name).toBe('Kaarsen-1234567');
   expect(oneLine('Kaarsen-1234567', '1234567').items[0].name).toBe('Kaarsen');
+});
+
+// Clarity C11: of a printed "1.299,00" only the last "9,00" was read.
+test('a printed line of a thousand euros or more is read whole, as its unit price and the total are', () => {
+  const r = normaliseLidl({
+    id: 'x', date: '2026-10-01', totalAmount: '1.249,00',
+    htmlPrintedReceipt: '<div class="purchase_list"><span id="purchase_list_line_1" class="article" data-art-id="1" data-art-quantity="1" data-unit-price="1.299,00" data-art-description="E-bike">E-bike </span><span id="purchase_list_line_1">1.299,00</span><span id="purchase_list_line_2" class="discount">Korting -50,00</span></div><div class="purchase_summary">',
+  });
+  expect(brief(r)).toEqual([{ name: 'E-bike', qty: 1, unit: null, unit_price_cents: 129900, line_total_cents: 129900, discount_cents: 5000 }]);
+  expect(r.total_cents).toBe(124900);
 });
 
 test('S13: a server that ignores pageNumber and omits size ends after the repeated page', async () => {
