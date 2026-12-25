@@ -167,7 +167,7 @@ function plannedJson(kinds: readonly PlanKind[], alsoKept = false): SQL {
   const [me, member] = [sql`(select my_member_id from share_household limit 1)`, sql`substr(x.key, ${PAYER.length + 1})`];
   const kept = (kind: PlanKind) => (alsoKept ? sql`1` : sql`not exists (select 1 from settings z where z.key = ${`${KEEP}${kind}:`} || i.merchant_key)`);
   // Paid from a joint account, or coming in on it: no payment between two members, whoever is at the other end.
-  const ofJoint = (kind: PlanKind) => newestRow(kind === 'income' ? 'income_source_id' : 'commitment_id', sql`i.id`, onJoint('y'));
+  const ofJoint = (kind: PlanKind) => newestRow(kind === 'income' ? 'income_source_id' : 'commitment_id', sql`i.id`, onJoint('newest'));
   const known = (kind: PlanKind, table: SQL) => sql`select ${kind} as kind, i.id as id, i.label as label, i.amount_cents as cents, i.cadence as cadence, ${member} as member, m.name as name, null as payee from settings x, json_each(x.value) j
       join ${table} i on i.merchant_key = 'iban:' || json_extract(j.value, '$.iban') join share_members m on m.id = ${member} where ${under('x', PAYER)} and i.active = 1 and ${kept(kind)} and not ${ofJoint(kind)}`;
   const fits = (kind: PlanKind, table: SQL, link: SQL, mine: SQL, other: SQL, cents: SQL, before: number, after: number) => sql`select ${kind}, i.id, i.label, i.amount_cents, i.cadence, ${other}, m.name, t.counterparty_name
