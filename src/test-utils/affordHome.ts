@@ -29,6 +29,7 @@ export async function affordHome(o: { balance?: number | null; payday?: number |
   };
   const income = async (i: Partial<typeof incomeSources.$inferInsert> = {}) =>
     (await db.insert(incomeSources).values({ label: 'Salaris', amountCents: 300000, cadence: 'monthly', dayOfMonth: 24, isPrimary: 1, confirmed: 1, active: 1, ...i }).returning({ id: incomeSources.id }))[0].id;
+  let shares = 0;
   const salaryId = salary == null ? null : await income({ amountCents: salary });
   return {
     db, raw, cat, booked, income,
@@ -41,9 +42,9 @@ export async function affordHome(o: { balance?: number | null; payday?: number |
     /** The salary, booked on these days. */
     paid: async (...days: string[]) => { for (const d of days) await booked(d, salary!, { incomeSourceId: salaryId }); },
     groceries: (day: string, cents: number) => booked(day, -cents, { categoryId: cat.boodschappen }),
-    /** A fixed cost the bank knows, with its debits. */
+    /** A fixed cost the bank knows, with its debits. A quarterly or yearly one is set aside from the update on, 1 October; `reserveSince: null`: for a whole year already. */
     cost: async (label: string, cents: number, dueDay: number, c: Cost = {}, ...debits: string[]) => {
-      const [{ id }] = await db.insert(commitments).values({ label, amountCents: cents, cadence: 'monthly', dueDay, dueMonth: null, categoryId: cat.wonen, confirmed: 1, active: 1, merchantKey: `name:${label}`, ...c }).returning({ id: commitments.id });
+      const [{ id }] = await db.insert(commitments).values({ label, amountCents: cents, cadence: 'monthly', dueDay, dueMonth: null, categoryId: cat.wonen, confirmed: 1, active: 1, merchantKey: `name:${label}`, reserveSince: (c.cadence ?? 'monthly') === 'monthly' ? null : '2026-10-01', ...c }).returning({ id: commitments.id });
       for (const d of debits) await booked(d, -cents, { commitmentId: id });
       return id;
     },
@@ -53,10 +54,12 @@ export async function affordHome(o: { balance?: number | null; payday?: number |
       await db.insert(liabilityPurchases).values({ liabilityId: id, merchant: 'Zalando', amountCents: cents, plan: 'pay_later_30', firstDue: due, instalments: 1, remainingCents: cents, source: 'mail', createdAt: 't' });
     },
     /** A household with a partner; `cost` shared in half, paid by `payer`. */
-    share: async (cost: { id: number | null; label: string; cents: number; dueDay: number; payer: 'me' | 'sa'; since?: string; until?: string }) => {
-      await createHouseholdRow(db, { name: 'Thuis', myMemberId: 'me', now: at('2026-01-01') });
-      for (const id of ['me', 'sa']) await addMember(db, { id, name: id, color: 'brand', publicKey: 'AAAA', joinedAt: '2026-01-01T09:00:00.000Z' });
-      await db.insert(shareSplits).values({ shareId: 's1', kind: 'commitment', label: cost.label, amountCents: cost.cents, payerId: cost.payer, attachedId: cost.id, mode: 'equal', since: cost.since ?? '2026-02-01', until: cost.until ?? null, cadence: 'monthly', dueDay: cost.dueDay, dueMonth: null, categoryKey: 'wonen' });
+    share: async (cost: { id: number | null; label: string; cents: number; dueDay: number; payer: 'me' | 'sa'; since?: string; until?: string; cadence?: 'monthly' | 'quarterly' | 'yearly'; dueMonth?: number }) => {
+      if (!shares++) {
+        await createHouseholdRow(db, { name: 'Thuis', myMemberId: 'me', now: at('2026-01-01') });
+        for (const id of ['me', 'sa']) await addMember(db, { id, name: id, color: 'brand', publicKey: 'AAAA', joinedAt: '2026-01-01T09:00:00.000Z' });
+      }
+      await db.insert(shareSplits).values({ shareId: `s${shares}`, kind: 'commitment', label: cost.label, amountCents: cost.cents, payerId: cost.payer, attachedId: cost.id, mode: 'equal', since: cost.since ?? '2026-02-01', until: cost.until ?? null, cadence: cost.cadence ?? 'monthly', dueDay: cost.dueDay, dueMonth: cost.dueMonth ?? null, categoryKey: 'wonen' });
     },
   };
 }

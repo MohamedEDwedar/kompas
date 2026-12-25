@@ -92,9 +92,21 @@ describe('check_purchase', () => {
     expect(await purchase(await ordinary(), { amount_cents: 60000, on: '2026-11-30' })).toMatchObject({ answer: 'yes', period: { start: '2026-11-24', end: '2026-12-23' }, cycle: { start: '2026-09-24' }, sum: { left_cents: 200000, days: 30 } });
   });
   test('it fits, and the next period ends short: that is said too', async () => {
-    const h = await ordinary();
-    await h.cost('Autoverzekering', 60000, 5, { cadence: 'yearly', dueMonth: 11 }); // 50 a period: 950 left. 500 leaves 450 of the 1.200, 250 over; + 3.000 - 1.600 - 1.950 = -300
-    expect(await purchase(h, { amount_cents: 50000 })).toMatchObject({ answer: 'yes', later_short: { most_cents: 30000, most_day: '2026-11-23' } });
+    const insured = async (balance: number, c = {}) => {
+      const h = await ordinary(balance);
+      await h.cost('Autoverzekering', 60000, 5, { cadence: 'yearly', dueMonth: 11, ...c }); // 50 a period: 950 left
+      return h;
+    };
+    // Set aside for a year already. 500 leaves 450 of the 1.200, 250 over; + 3.000 - 1.600 - 1.950 = -300
+    expect(await purchase(await insured(120000, { reserveSince: null }), { amount_cents: 50000 })).toMatchObject({ answer: 'yes', later_short: { most_cents: 30000, most_day: '2026-11-23' } });
+    // Since 1 October (C6, F-1): 500 of it counts in that period, 1.450 is left there. 250 + 3.000 - 1.600 - 1.450 = 200; with 950 on the account 0 - 50 = -50.
+    expect(await purchase(await insured(120000), { amount_cents: 50000 })).toMatchObject({ answer: 'yes', later_short: null });
+    expect(await purchase(await insured(95000), { amount_cents: 50000 })).toMatchObject({ answer: 'yes', later_short: { most_cents: 5000, most_day: '2026-11-23' } });
+  });
+  test('due_cents is what Left to spend took off, not the whole bill (C6, F-1)', async () => {
+    const h = await ordinary(200000);
+    await h.cost('Autoverzekering', 60000, 20, { cadence: 'yearly', dueMonth: 10 }); // 3.000 - 1.000 - 1.000 - 50 - 550 = 400
+    expect(await purchase(h, { amount_cents: 10000 })).toMatchObject({ answer: 'yes', sum: { left_cents: 40000, due_cents: 55000 } });
   });
   // C-16: the model does not know what day it is, so the words are the owner's and the day is read here, as in the sheet.
   test('the day in the owner\'s words, and the day that was read', async () => {

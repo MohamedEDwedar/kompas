@@ -1,7 +1,9 @@
 import { eq } from 'drizzle-orm';
-import { accounts, bankConnections, goals, liabilities, shareMembers } from '@/data/schema';
+import { accounts, bankConnections, commitments, goals, liabilities, shareMembers } from '@/data/schema';
 import { affordView, yourShare, type AffordReady } from '@/engine/afford';
 import { cycleQuantities } from '@/engine/budget';
+import { cycleFor } from '@/engine/cycle';
+import { ordinaryPerDayCents } from '@/engine/due';
 import { monthlyOn } from '@/lib/dateMath';
 import { affordHome, ask, at, viewOf, type AffordHome } from '@/test-utils/affordHome';
 import { loadAffordFacts } from '../afford';
@@ -79,10 +81,42 @@ describe('a later period has its own terms', () => {
     await h.cost('Vakantiehuis', 60000, 10, { cadence: 'yearly', dueMonth: 12, reserveCents: 0 });
     expect(lefts(await viewOf(h, TODAY))).toEqual([['2026-10-24', 200000], ['2026-11-24', 140000], ['2026-12-24', 200000], ['2027-01-24', 200000]]);
   });
-  test('a yearly bill with a reserve: the same amount in every period', async () => {
+  test('a yearly bill with a reserve: the same amount in every period, and in its own one what was not set aside yet (C6, F-1)', async () => {
     const h = await home();
-    await h.cost('Verzekering', 60000, 10, { cadence: 'yearly', dueMonth: 12 });
+    const id = await h.cost('Verzekering', 60000, 10, { cadence: 'yearly', dueMonth: 12 });
+    // Set aside since 1 October, 10 December is in the third period: 600 - 3 x 50 = 450
+    expect(lefts(await viewOf(h, TODAY)).map((x) => x[1])).toEqual([195000, 150000, 195000, 195000]);
+    await h.db.update(commitments).set({ reserveSince: null }).where(eq(commitments.id, id)); // for a year already
     expect(lefts(await viewOf(h, TODAY)).map((x) => x[1])).toEqual([195000, 195000, 195000, 195000]);
+  });
+  test.each(['me', 'sa'] as const)('a yearly bill of 1.200 shared in half, paid by %s: your 600 is set aside, and the rest of it counts in its own period', async (payer) => {
+    const h = await home();
+    const id = payer === 'me' ? await h.cost('Opstal', 120000, 5, { cadence: 'yearly', dueMonth: 11 }) : null;
+    await h.share({ id, label: 'Opstal', cents: 120000, dueDay: 5, payer, since: '2026-10-01', cadence: 'yearly', dueMonth: 11 });
+    const v = await viewOf(h, TODAY);
+    expect([v.target.leftCents, ...lefts(v, 2).map((x) => x[1])]).toEqual([195000, 145000, 195000]); // 50 a period; 5 November is in the second one: 600 - 2 x 50
+    expect(v.beyondDue).toEqual(payer === 'me' ? [{ day: '2026-11-05', cents: 60000, returns: true }] : []); // the other 600, which you pay first
+  });
+  test('all twelve are what Today reads when they come: set-asides of the first year and typed ones, contracts, orders, shares that start and stop', async () => {
+    const h = await home();
+    await h.cost('Autoverzekering', 60000, 5, { cadence: 'yearly', dueMonth: 11 });
+    await h.cost('Water', 9000, 28, { cadence: 'quarterly', dueMonth: 12, reserveCents: 2000 });
+    await h.cost('Belasting', 48000, 28, { cadence: 'yearly', dueMonth: 2, reserveCents: 0 });
+    await h.cost('Sport', 36000, 15, { cadence: 'yearly', dueMonth: 3, startDate: '2026-12-01', endDate: '2027-06-30' });
+    await h.order(20000, '2026-12-01');
+    const own = await h.cost('Opstal', 72000, 10, { cadence: 'yearly', dueMonth: 5 });
+    await h.share({ id: own, label: 'Opstal', cents: 72000, dueDay: 10, payer: 'me', since: '2026-11-15', cadence: 'yearly', dueMonth: 5 });
+    await h.share({ id: null, label: 'Internet', cents: 5000, dueDay: 2, payer: 'sa', since: '2026-10-10', until: '2027-02-10' });
+    await h.share({ id: null, label: 'Reis', cents: 120000, dueDay: 20, payer: 'sa', since: '2026-10-10', cadence: 'yearly', dueMonth: 4 });
+    const v = await viewOf(h, TODAY);
+    const read = [];
+    for (const p of v.ahead) {
+      const cycle = cycleFor(24, at(p.start));
+      const q = cycleQuantities(await loadCycleInputs(h.db, cycle)); // of a day when nothing is spent or paid yet
+      read.push({ start: cycle.start, end: cycle.end, days: cycle.left, leftCents: q.safeCents, ordinaryPerDayCents: ordinaryPerDayCents(q, cycle.days), takenOff: [] });
+    }
+    expect(v.ahead).toEqual(read);
+    expect(new Set(read.map((x) => x.leftCents)).size).toBeGreaterThan(6);
   });
   test('a contract that ends in between, and one that starts', async () => {
     const h = await home();
@@ -145,11 +179,15 @@ test('already taken off: what Left to spend took in full and is still to pay bef
   const h = await home(); // the rent is paid
   await h.cost('Odido', 2700, 15);
   await h.cost('Netflix', 1200, 16, {}, '2026-10-13'); // paid early
-  await h.cost('Verzekering', 60000, 20, { cadence: 'yearly', dueMonth: 10 }); // a reserve: Left to spend has only 50 of it
+  await h.cost('Opstal', 60000, 19, { cadence: 'yearly', dueMonth: 10, reserveSince: null }); // set aside for a year: Left to spend has only 50 of it
+  await h.cost('Verzekering', 60000, 20, { cadence: 'yearly', dueMonth: 10 }); // since 1 October: 50, and the 550 that was not set aside
   await h.cost('Belasting', 9000, 21, { cadence: 'yearly', dueMonth: 10, reserveCents: 0 });
   await h.order(30000, '2026-10-22');
   await h.cost('Energie', 14500, 24); // the next period's
-  expect((await viewOf(h, TODAY)).target.takenOff).toEqual([{ label: 'Odido', amountCents: 2700 }, { label: 'Belasting', amountCents: 9000 }, { label: 'Klarna', amountCents: 30000 }]);
+  const { takenOff, leftCents } = (await viewOf(h, TODAY)).target;
+  expect(takenOff).toEqual([{ label: 'Odido', amountCents: 2700 }, { label: 'Verzekering', amountCents: 55000 }, { label: 'Belasting', amountCents: 9000 }, { label: 'Klarna', amountCents: 30000 }]);
+  // 3.000 less what is set aside (2 x 50), what was paid (the rent, Netflix), and that list: nothing in it twice, nothing too much
+  expect(leftCents).toBe(300000 - 10000 - 101200 - takenOff.reduce((sum, x) => sum + x.amountCents, 0));
 });
 
 describe('the income of this period', () => {
