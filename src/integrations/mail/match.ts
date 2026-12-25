@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, gte, inArray, isNull, lt, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, gte, inArray, isNull, lt, or, sql } from 'drizzle-orm';
 import type { Db } from '@/data/db';
 import { alerts, categories, commitments, liabilityPurchases, receiptItems, receipts, transactions } from '@/data/schema';
 import { openAlertPayload, closeAlerts, closeOpenInvoiceQuestions, closeOpenPriceRises, dropAlertByKey, raiseAlert } from '@/data/repos/alerts';
@@ -240,6 +240,56 @@ async function applyRefundMoney(db: Db, r: ReceiptRow, cents: number, day: strin
   } else await lowerOrder(db, r.id, cents);
   await refundPayLater(db, r.id, Math.min(cents, r.totalCents), now, at);
   return true;
+}
+
+/** No bank row but, for one paid later, its own spend row: nothing was charged for this order. */
+const notCharged = or(isNull(receipts.transactionId), sql`(select dedupe_hash from transactions where transactions.id = ${receipts.transactionId}) = 'receipt:' || ${receipts.id}`);
+
+/**
+ * An order that was cancelled before it was charged counts nothing from `day` on: struck as a refunded one, its own spend row and what is owed
+ * on it go. False when a bank row pays it (the shop's credit evens it out) or it was struck before. A debit that comes after all counts by itself.
+ */
+export async function cancelOrder(db: Db, receiptId: number, day: string, at: string, now: Date): Promise<boolean> {
+  const [r] = await db.select({ total: receipts.totalCents }).from(receipts).where(and(liveReceipt, eq(receipts.id, receiptId), notCharged));
+  if (!r) return false;
+  await atomic(db, async () => {
+    await db.update(receipts).set({ refundedAt: day }).where(eq(receipts.id, receiptId));
+    await removeReceiptSpend(db, receiptId);
+    await refundPayLater(db, receiptId, r.total, now, at);
+  });
+  log.info('mail.order cancelled', { receipt: receiptId });
+  return true;
+}
+
+/**
+ * A mail whose subject says an order was cancelled (classify.ts isCancelledOrder); the model read which. By its number, the only live order
+ * of that number at the shop; without one, the only order of that shop and amount that waits for its debit, never one paid later. A mail that
+ * states another amount than the order, or lists some of its lines, is about a part of it: nothing happens.
+ */
+export async function applyCancellation(db: Db, e: Extraction, mail: RefundMailRef, now: Date): Promise<'changed' | 'known' | 'missing'> {
+  const day = amsterdamDay(new Date(mail.receivedAt));
+  const number = orderNumber(e.order_id) ?? orderNumber(e.refund_of_order_id);
+  const key = storeKeyForName(e.merchant);
+  let found: ReceiptRow[];
+  if (number) {
+    const all = (await mailReceiptsByOrder(db, number, number)).filter((r) => r.shops.includes(key) || similarShop(e.merchant, r.names));
+    if (!all.length) return 'missing';
+    found = all.filter((r) => r.refundedAt == null);
+  } else {
+    const waiting = and(liveReceipt, isNull(receipts.transactionId), sql`${receipts.id} not in (select receipt_id from liability_purchases where receipt_id is not null)`);
+    found = (await db.select().from(receipts).where(and(waiting, eq(receipts.totalCents, e.total_cents), gte(receipts.purchasedAt, addDays(day, -REFUND_WINDOW_DAYS)), lt(receipts.purchasedAt, addDays(day, 1)))))
+      .filter((r) => storeKeyForName(r.merchant) === key);
+    if (!found.length) return 'missing';
+  }
+  if (found.length !== 1) return 'known';
+  const [r] = found;
+  if (e.total_cents > 0 && Math.abs(e.total_cents - r.totalCents) > 1) return 'known';
+  if (e.items.length) {
+    const said = new Set(e.items.map((i) => i.name.trim().toLowerCase()));
+    const lines = await db.select({ name: receiptItems.name }).from(receiptItems).where(eq(receiptItems.receiptId, r.id));
+    if (lines.some((l) => !said.has(l.name.trim().toLowerCase()))) return 'known';
+  }
+  return (await cancelOrder(db, r.id, day, mail.receivedAt, now)) ? 'changed' : 'known';
 }
 
 type CommitmentRow = typeof commitments.$inferSelect;

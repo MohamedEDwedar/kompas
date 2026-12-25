@@ -22,12 +22,12 @@ const senderDomain = (from: string) => from.split('@').pop() ?? '';
 // ponytail: PDF invoices (kassabon PDFs) need a native text extractor before ATTACHMENT_TEXT can be added.
 export async function extract(db: Db, m: MailMessage, cls: MailClass, opts: { fetchImpl?: typeof fetch } = {}): Promise<Extracted[]> {
   const text = redact(m.html ? htmlToText(m.html) : m.text).slice(0, MAX_TEXT);
-  const user = [`FROM: ${senderDomain(m.from)}`, `SUBJECT: ${redact(m.subject)}`, `RECEIVED: ${m.receivedAt.slice(0, 10)}`, `CLASS: ${cls}`, '', text].join('\n');
+  const user = [`FROM: ${senderDomain(m.from)}`, `SUBJECT: ${redact(m.subject)}`, `RECEIVED: ${m.receivedAt.slice(0, 10)}`, `CLASS: ${cls === 'cancelled' ? 'purchase' : cls}`, '', text].join('\n');
   const r = await generate(db, {
     task: 'mailExtract', promptVersion: MAIL_EXTRACT_PROMPT.version, messages: [system(MAIL_EXTRACT_PROMPT.system), userMessage(user)], output: { json: ExtractionSchema },
   }, { fetchImpl: opts.fetchImpl });
   return r.data.flatMap((e): Extracted[] => {
-    const reason = dropReason(e, m.receivedAt);
+    const reason = dropReason(e, m.receivedAt, cls === 'cancelled');
     if (!reason) return [e];
     if (reason === 'date' && isEarlierOrder(e, m.receivedAt)) return [{ ...e, backdated: true }];
     log.info('mail.extract dropped', { reason }); // a code only, never the mail's content
@@ -46,9 +46,9 @@ function isEarlierOrder(e: Extraction, receivedAt: string): boolean {
 
 const DAY_MS = 24 * 3600_000;
 /** The model's money and date fields are not trusted: a non-EUR, empty or implausibly dated extraction is dropped. */
-function dropReason(e: Extraction, receivedAt: string): 'currency' | 'total' | 'date' | null {
+function dropReason(e: Extraction, receivedAt: string, cancelled: boolean): 'currency' | 'total' | 'date' | null {
   if (e.currency.toUpperCase() !== 'EUR') return 'currency';
-  if (e.total_cents <= 0) return 'total';
+  if (e.total_cents <= 0 && !cancelled) return 'total'; // a cancellation often states none: it is about an order, not an amount
   if (!e.purchased_at) return null;
   const at = Date.parse(e.purchased_at), got = Date.parse(receivedAt.slice(0, 10));
   return Number.isNaN(got) || (at >= got - DAY_MS && at <= got + 400 * DAY_MS) ? null : 'date';

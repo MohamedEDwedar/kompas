@@ -5,16 +5,28 @@ import { bnplSenderDomain } from '@/lib/paylater';
 import { redact } from './redact';
 import type { Band, PaymentClass } from './triage';
 
-export type MailClass = 'purchase' | 'receipt' | 'bnpl' | 'invoice' | 'refund' | 'shipping' | 'marketing' | 'other';
+/** `cancelled`: only by its subject (isCancelledOrder); the model and the classifier are never asked for it. */
+export type MailClass = 'purchase' | 'receipt' | 'bnpl' | 'invoice' | 'refund' | 'cancelled' | 'shipping' | 'marketing' | 'other';
 /** The classes that go on to extraction (§25.4 step 2). */
-export const EXTRACTABLE: readonly MailClass[] = ['purchase', 'receipt', 'bnpl', 'invoice', 'refund'];
+export const EXTRACTABLE: readonly MailClass[] = ['purchase', 'receipt', 'bnpl', 'invoice', 'refund', 'cancelled'];
 export interface ClassifyHeader { from: string; subject: string; kindHint?: string | null }
 
 const BNPL_DOMAIN = bnplSenderDomain;
-const RULES: [RegExp, MailClass][] = [
-  [/terugbetaling|refund|teruggestort|terugbetaald/, 'refund'],
-  [/verzonden|onderweg|\bbezorgd\b|track|shipped|out for delivery/, 'shipping'],
-];
+const REFUND = /terugbetaling|refund|teruggestort|terugbetaald/;
+const SHIPPING = /verzonden|onderweg|\bbezorgd\b|track|shipped|out for delivery/;
+
+const ORDER_WORD = /bestelling|\border|aankoop|purchase/;
+const CANCELLED = /geannuleerd|annulering(?!s)|\bcancell?ed\b|\bcancellation\b/;
+// A part of the order, a request or a threat, an order that cannot be cancelled, the terms, a question: no order that is off.
+const NOT_CANCELLED = /artikel|\bitems?\b|product|gedeelte|\bdeel|\bpart|\bniet\b|\bnot\b|cannot|can.t\b|unable|verzoek|aanvraag|request|ontvangen|received|\bwordt\b|\bwill\b|tenzij|unless|gratis|kosteloos|kosteloze|\bfree\b|voorwaarden|policy|\?/;
+/**
+ * The subject says that a whole order was cancelled ("Je bestelling is geannuleerd", "Your order has been cancelled"). In doubt it does not:
+ * an order that stays in Shops can be seen and deleted, one that is gone cannot.
+ */
+export function isCancelledOrder(subject: string): boolean {
+  const s = subject.toLowerCase();
+  return ORDER_WORD.test(s) && CANCELLED.test(s) && !NOT_CANCELLED.test(s);
+}
 
 /** The marketing subject rule; mail triage also uses it to drop mail before any Jev call (spec §4.1). */
 export const isMarketingSubject = (subject: string) => /nieuwsbrief|newsletter|aanbieding|korting|\bsale\b/.test(subject.toLowerCase());
@@ -22,7 +34,9 @@ export const isMarketingSubject = (subject: string) => /nieuwsbrief|newsletter|a
 // Build spec §27.5's rules on sender and subject; null means the rules cannot tell and the model decides.
 export function classifyByRules(h: ClassifyHeader): MailClass | null {
   const s = h.subject.toLowerCase();
-  for (const [re, cls] of RULES) if (re.test(s)) return cls;
+  if (REFUND.test(s)) return 'refund';
+  if (isCancelledOrder(s)) return 'cancelled';
+  if (SHIPPING.test(s)) return 'shipping';
   const marketing = isMarketingSubject(s);
   if (BNPL_DOMAIN.test(h.from)) return marketing ? 'marketing' : 'bnpl';
   if (/factuur|invoice|maandoverzicht/.test(s) && h.kindHint === 'invoice') return 'invoice';

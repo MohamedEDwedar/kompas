@@ -16,7 +16,7 @@ import { classify, classifyByRules, EXTRACTABLE, isMarketingSubject } from './cl
 import { extract, type Extracted, type Extraction } from './extract';
 import { extractTask, type ExtractedTask } from './extractTask';
 import { htmlToText } from './htmlToText';
-import { applyInvoice, applyRefund, type RefundMailRef } from './match';
+import { applyCancellation, applyInvoice, applyRefund, type RefundMailRef } from './match';
 import { rematchReceipts } from '@/services/sync/steps/rematchReceipts';
 import { checkListsFromReceipts } from '@/services/shopping/checkOff';
 import { mailAdapter } from './registry';
@@ -38,7 +38,7 @@ export const FIRST_READ_DAYS = 90;
 const DISCOVERY_EVERY_MS = 24 * 3600_000;
 const DAY_MS = 24 * 3600_000;
 
-/** Counts of mails: orders stored, tasks made or changed, refunds and invoices that changed an amount or a row in the Inbox; `matched`: receipts that met their debit, or had their spend booked. */
+/** Counts of mails: orders stored, tasks made or changed, refunds (and cancelled orders) and invoices that changed an amount or a row in the Inbox; `matched`: receipts that met their debit, or had their spend booked. */
 export interface MailChanges { stored: number; tasks: number; refunds: number; invoices: number; matched: number }
 const noMailChanges = (): MailChanges => ({ stored: 0, tasks: 0, refunds: 0, invoices: 0, matched: 0 });
 
@@ -213,7 +213,7 @@ function lazyMessage(provider: MailProvider, token: string, id: string, texts: M
 /** A failure of the model call or the body fetch, not of the mail: the mail waits for the next sync. */
 const isWaiting = (e: unknown) => e instanceof ModelError && ['not-configured', 'network', 'rate-limit', 'auth'].includes(e.code);
 
-/** The refunds of one mail, held until the run has read the orders; the mail counts as read once they are applied. */
+/** The refunds of one mail, or the order it says was cancelled, held until the run has read the orders; the mail counts as read once they are applied. */
 interface RefundMail { msgId: number; h: MailHeader; mail: RefundMailRef; cls: string; receiptId: number | null; refunds: Extraction[] }
 
 /**
@@ -233,7 +233,7 @@ async function applyRefunds(db: Db, mails: RefundMail[], complete: boolean, chan
       let cls = m.cls;
       try {
         for (const e of m.refunds) {
-          const r = await applyRefund(db, e, now, { classifierFetch: opts.triageFetch, mail: m.mail });
+          const r = e.kind === 'refund' ? await applyRefund(db, e, now, { classifierFetch: opts.triageFetch, mail: m.mail }) : await applyCancellation(db, e, m.mail, now);
           if (r === 'missing') missing = true;
           if (r === 'changed') changed.refunds++;
         }
@@ -273,11 +273,12 @@ async function readPayments(db: Db, account: MailAccountRow, h: MailHeader, send
     message ??= await fetchBody();
     const extracted = await extract(db, message, cls, opts);
     // M3 (Jev everywhere): with the mail check on and a key, Jev checks each purchase's payment method.
-    const methods = await checkPaymentMethods(db, message, extracted, opts);
+    const methods = cls === 'cancelled' ? new Map<number, MethodDecision>() : await checkPaymentMethods(db, message, extracted, opts);
     for (const [i, x] of extracted.entries()) {
       const check = methods.get(i);
       const e = check ? { ...x, payment_method: check.method } : x;
-      if (e.kind === 'refund') refunds.push(e);
+      // A cancelled order is an older mail's, as a refunded one is: it never makes a receipt itself.
+      if (e.kind === 'refund' || (cls === 'cancelled' && e.kind !== 'invoice')) refunds.push(e);
       else if (e.kind === 'invoice') {
         if (await applyInvoice(db, e, sender.displayName, now, { classifierFetch: opts.triageFetch, receivedAt: h.receivedAt })) changed.invoices++;
       } else {
