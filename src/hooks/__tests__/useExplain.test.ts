@@ -1,7 +1,9 @@
 import { seedMoney } from '@/data/__tests__/moneyFixture';
 import { makeTestDb } from '@/data/__tests__/testDb';
 import { setSetting } from '@/data/repos/settings';
-import { shareSplits } from '@/data/schema';
+import { shareSettlements, shareSplits } from '@/data/schema';
+import { addMember, createHouseholdRow } from '@/sharing/repo';
+import { setShared } from '@/sharing/shareTarget';
 import type { ExplainLine, ExplainModel } from '@/engine/explain';
 import { THIS_PERIOD } from '@/engine/period';
 import { useOverlay } from '@/state/overlay';
@@ -44,6 +46,28 @@ test('Kept: In, minus Fixed, minus Variable; Saved after the total and the trans
   expect(byId(m, 'fixed').link).toEqual({ route: '/plan/fixed' });
   expect(byId(m, 'variable').link).toEqual({ route: '/money' });
   expect(byId(m, 'variable').parts).toEqual([{ label: 'Groceries', cents: 4000, link: { route: '/money/category/boodschappen' } }, { label: 'Eating out', cents: 3000, link: { route: '/money/category/uiteten' } }]);
+});
+
+test('in a household Out is your share: what you paid for the others stands after the total and opens Shared, with why (P-3)', async () => {
+  const { db, tx } = await ledger();
+  const [ME, SARA, CAS] = ['a', 'b', 'c'].map((x) => x.repeat(32));
+  await createHouseholdRow(db, { name: 'Thuis', myMemberId: ME, now: NOW });
+  await addMember(db, { id: ME, name: 'Mohamed', color: 'brand', publicKey: 'AAAA', joinedAt: '2026-08-01T00:00:00.000Z' });
+  await addMember(db, { id: SARA, name: 'Sara', color: 'vers', publicKey: 'AAAA', joinedAt: '2026-08-02T00:00:00.000Z' });
+  const id = await tx('2026-09-08', -6000, 'name:jumbo', { category: 'boodschappen' });
+  expect((await build('kept')).beside).toBeUndefined(); // nothing is shared yet
+  await setShared(db, { kind: 'transaction', id }, true, {}, NOW);
+  let m = await build('kept');
+  expect([byId(m, 'variable').cents, m.total!.cents]).toEqual([10000, 190000]); // 7,000 and my half of 6,000
+  expect(m.beside).toEqual({ label: 'Paid for ⁨Sara⁩', cents: 3000, link: { route: '/plan/shared' } });
+  expect(m.note).toEqual(['Out counts only your share.', 'Transfers between your own accounts are not counted']);
+  expect((await build('out')).beside).toEqual(m.beside);
+  expect((await build('in')).beside).toBeUndefined();
+  await db.insert(shareSettlements).values({ fromId: SARA, toId: ME, amountCents: 3000, day: '2026-09-09', transactionId: await tx('2026-09-09', 3000, 'iban:NL00BANK0000000003', { category: 'overig' }) });
+  expect((await build('kept')).beside!.cents).toBe(3000); // settling up takes nothing off what was paid
+  await addMember(db, { id: CAS, name: 'Cas', color: 'koffie', publicKey: 'AAAA', joinedAt: '2026-08-03T00:00:00.000Z' });
+  m = await build('kept');
+  expect(m.beside!.label).toBe('Paid for ⁨the others⁩');
 });
 
 test('a fixed cost paid in a variable category is a part of Fixed costs, so a line and its parts agree', async () => {
@@ -138,6 +162,7 @@ test('demo shows the figures of the frame without reading the database', async (
   expect(byId(m, 'variable').parts).toHaveLength(7);
   for (const l of m.lines) if (l.parts) expect(partSum(l)).toBe(l.cents);
   expect([m.total!.cents, sumOfLines(m.lines), m.foot?.cents]).toEqual([82730, 82730, 25000]);
+  expect([m.beside?.label, m.beside?.cents]).toEqual(['Paid for ⁨Sara⁩', 62066]);
 });
 
 test('periodEnv: the payday, today and the first booking', async () => {
@@ -171,6 +196,13 @@ test('Today: the rows of the sheet as data, with their links, and the instalment
   // Below zero (C8): the others took over more of a shared order whose parts fell due. The rows still have to add up.
   expect(byId(leftModel({ ...terms, instalmentsCents: -6180, instalments: [{ label: 'Klarna · Shop', date: '2026-12-20', amountCents: -6180 }] }, 'en'), 'instalments').cents).toBe(-6180);
   expect(leftModel(terms, 'ar').foot?.label).toBe(arText('في اليوم، ١١ يومًا'));
+});
+
+test("Today: a member's payment that waits for an answer is named under Income and is in no figure (G-4)", () => {
+  const m = leftModel({ ...terms, asked: [{ name: 'Sara', cents: 50000 }] }, 'en');
+  expect(byId(m, 'income')).toMatchObject({ cents: 330000, aside: [{ label: 'From ⁨Sara⁩, not counted until you choose', cents: 50000, link: { route: '/plan/shared' } }] });
+  expect(m.total!.cents).toBe(30930);
+  expect(byId(leftModel(terms, 'en'), 'income').aside).toBeUndefined();
 });
 
 test("Today: the costs behind its two fixed terms are parts, each with its page; another member's opens Shared costs", () => {

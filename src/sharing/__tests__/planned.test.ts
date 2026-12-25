@@ -103,6 +103,15 @@ describe('what Sara sends every month', () => {
     expect([q.incomeExpectedCents, q.incomeReceivedCents, q.safeCents]).toEqual([0, 0, -50000]); // not counted on until the owner has answered (G-4): my half of the rent is all there is
   });
 
+  test('the main income is never asked about: whoever lives on what Sara sends has it in Left to spend, and nothing takes it out of the plan', async () => {
+    const t = await found();
+    await confirm(t, '2026-10-04');
+    await t.a.db.update(incomeSources).set({ isPrimary: 1 });
+    expect(await on(t.a, () => paymentsInPlan(t.a.db))).toEqual([]);
+    expect((await quantities(t.a, OCT)).incomeExpectedCents).toBe(50000);
+    expect(await on(t.a, () => settlesUp(t.a.db, { kind: 'income', id: t.source }, at('2026-10-04')))).toBe(false);
+  });
+
   test('"It settles up": out of the plan for good, the 500 is in no figure, and next month\'s is offered as any other', async () => {
     const t = await found();
     await confirm(t, '2026-10-04');

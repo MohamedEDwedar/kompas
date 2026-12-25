@@ -49,6 +49,21 @@ test('a line, a part and "more" open where the number comes from', async () => {
   expect(onLink).toHaveBeenLastCalledWith({ route: '/plan/fixed' });
 });
 
+test('what is in no figure: under its line, and after the foot, each opening its page; two notes are two sentences', async () => {
+  const onLink = jest.fn();
+  const shared = { route: '/plan/shared' };
+  const { getByText } = await show({
+    ...model, lines: [{ ...model.lines[0], aside: [{ label: 'From Sara, not counted until you choose', cents: 50000, link: shared }] }, model.lines[1]],
+    beside: { label: 'Paid for Sara', cents: 62066, link: shared }, note: ['Out counts only your share.', 'Transfers between your own accounts are not counted'],
+  }, onLink);
+  expect([getByText('€500.00'), getByText('€620.66'), getByText('Out counts only your share.'), getByText('Transfers between your own accounts are not counted')]).toHaveLength(4);
+  for (const label of ['From Sara, not counted until you choose', 'Paid for Sara']) {
+    onLink.mockClear();
+    await fireEvent.press(getByText(label));
+    expect(onLink).toHaveBeenCalledWith(shared);
+  }
+});
+
 test('Close closes, and is there while the figures still load', async () => {
   const onClose = jest.fn();
   const { getByText } = await show(null, jest.fn(), onClose);

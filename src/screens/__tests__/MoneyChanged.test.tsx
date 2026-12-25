@@ -55,6 +55,13 @@ test('the period, then Leaks with their rule, Rising by shop and product, and Co
   expect(r.queryByText('Mine')).toBeNull();
 });
 
+test('in a household it says what counts your share and what stays whole (G-5); without sharing it says nothing', async () => {
+  const note = 'Categories count your share. Shops and products show the whole amount.';
+  expect((await show(model({ shares: true }))).getByText(note)).toBeTruthy();
+  expect((await show()).queryByText(note)).toBeNull();
+  expect((await show(model({ shares: true, leaks: [], rising: [], compare: [] }))).queryByText(note)).toBeNull(); // nothing changed: nothing is counted there
+});
+
 test('a leak without a series draws no sparkline', async () => {
   const r = await show(model({ leaks: LEAKS.map((l) => ({ ...l, series: [] })) }));
   expect(r.queryAllByTestId('sparkline')).toHaveLength(0);

@@ -56,6 +56,13 @@ test('renders the nine subcategories in prototype order, then the static "Withou
   expect(found).toEqual(wanted);
 });
 
+test('in a household it says that the total counts your share and the rows the whole amount (G-5)', async () => {
+  const note = 'The total counts your share. The rows show the whole amount.';
+  expect((await renderScreen()).queryByText(note)).toBeNull();
+  mockUseGroceries.mockReturnValue({ data: { ...MODEL, shares: true } });
+  expect((await render(<InsightsGroceries />)).getByText(note)).toBeTruthy();
+});
+
 test('pressing a subcategory row navigates to its slug', async () => {
   const { getByText } = await renderScreen();
   await fireEvent.press(getByText('Fruit'));
