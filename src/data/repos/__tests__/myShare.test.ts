@@ -220,6 +220,14 @@ describe('the reader', () => {
     expect([await raw(t.a), await deltas(t.a)]).toEqual([null, []]);
   });
 
+  test('it starts at the splits and the settle-ups: no bank row, receipt or purchase is scanned for it', async () => {
+    const t = await case1();
+    await settleUp(t, t.b, t.a, 5000);
+    const plan = ((await t.a.db.values<[number, number, number, string]>(sql`explain query plan select ${shareDeltasJson(FROM, TO)}`)) as unknown as [number, number, number, string][]).map((r) => r[3]);
+    expect(plan.filter((x) => /^SEARCH t\b/.test(x))).toHaveLength(2); // by primary key, from the split and from the settle-up
+    expect(plan.filter((x) => /^SCAN (t|p|r|transactions|purchases|receipts)\b/.test(x))).toEqual([]);
+  });
+
   test('the bank row\'s own day and category count for the payer, whatever the split says; the first and the last day are in', async () => {
     const t = await case1();
     const clothes = (await t.a.db.select().from(categories).where(eq(categories.key, clothing)))[0].id;

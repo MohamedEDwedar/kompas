@@ -31,7 +31,7 @@ export interface ShareDelta {
 const ME = sql`(select my_member_id from share_household limit 1)`;
 // A bank row `t` with its category `k`, and the same columns as JSON.
 const ROW = sql`t.id as id, t.booking_date as day, t.amount_cents as cents, k.key as cat, k.kind as kind, t.commitment_id is not null as fixed,
-      exists (select 1 from liability_purchases lp where lp.transaction_id = t.id) as later`;
+      t.id in (select transaction_id from liability_purchases where transaction_id is not null) as later`;
 const ROW_JSON = sql`'id', id, 'day', day, 'cents', cents, 'cat', cat, 'kind', kind, 'fixed', fixed, 'later', later`;
 // The day of a split without one is worked out in parseShareDeltas (the Amsterdam day of an instant); the UTC day is at most one before it.
 const SPLIT_DAY = sql`coalesce(s.since, substr(s.updated_at, 1, 10))`;
