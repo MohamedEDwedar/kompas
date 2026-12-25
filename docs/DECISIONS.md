@@ -1245,6 +1245,6 @@ Migration 0045. Left to spend gives the same number after the update, apart from
 
 ## 25 Dec 2026: the tests run on the phone's SQLite
 
-- better-sqlite3 is pinned to 12.4.1, which holds SQLite 3.50.4. The phone (expo-sqlite 57) has 3.50.3; the tests had 3.53.4, which takes statements that the phone refuses as a whole. No statement of this branch is refused on 3.50.4. `sqliteVersion.test.ts` fails when the version moves; it moves together with expo-sqlite. The web build has 3.49.1, for which C8 brings a test of its own.
+- better-sqlite3 is pinned to 12.4.1, which holds SQLite 3.50.4. The phone (expo-sqlite 57) has 3.50.3; the tests had 3.53.4, which takes statements that the phone refuses as a whole. No statement that the tests run is refused on 3.50.4. `sqliteVersion.test.ts` fails when the version moves; it moves together with expo-sqlite. The web build has 3.49.1, for which C8 brings a test of its own.
 - One test failed on it, "a failing insert rolls the whole seed back". **The rollback works**: every table had its rows back, in the seed and in `atomic`. The error of better-sqlite3 12 is no real `Error` for Jest, whose `rejects.toThrow()` then says that nothing was thrown. The test asks for the error's code now, and `atomic.test.ts` has a real rollback.
 - Version 12 has no binary for Node 26. On a PC with it, install with `npm ci --ignore-scripts`; the tests run on GitHub, on Node 22.
