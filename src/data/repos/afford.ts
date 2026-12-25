@@ -1,13 +1,31 @@
 import { sql } from 'drizzle-orm';
 import { EARLY_DAYS, type AffordFacts, type AffordSplit } from '@/engine/afford';
+import type { CommitmentRow } from '@/engine/budget';
 import { incomeMonthlyCents } from '@/engine/income';
 import { addDays, amsterdamDay } from '@/lib/dateMath';
 import type { Db } from '../db';
+import { applyShares, parseSplitData, SPLIT_JSON, type SplitData } from '@/sharing/yourShare';
 import { savedCentsOf } from './goals';
 import { loadPayments, moneyNow } from './payments';
 
 /** The longest period in days: a month, and a salary that is up to 3 days early. */
 const LONGEST_PERIOD = 34;
+
+type WholeCost = Pick<CommitmentRow, 'id' | 'amountCents' | 'cadence' | 'dueDay' | 'dueMonth' | 'reserveCents'>;
+/** The household's shares for any period. `rows` have those of this one, `whole` the shared costs of this phone without them. */
+function sharedCosts(rows: readonly CommitmentRow[], whole: readonly WholeCost[], sp: SplitData | null): AffordFacts['sharedIn'] {
+  if (!sp) return null;
+  const own = rows.flatMap((c) => (c.id < 0 ? [] : [{ ...c, ...whole.find((w) => w.id === c.id) }]));
+  return (cycle) => {
+    const { commitments } = applyShares(own, sp.lines, sp.members, sp.me, cycle, {});
+    const others = new Map(sp.lines.flatMap((l) => {
+      if (l.payerId !== sp.me || l.attachedId == null || l.since > cycle.end || (l.until != null && l.until <= cycle.start)) return [];
+      const cents = l.amountCents - (commitments.find((c) => c.id === l.attachedId)?.amountCents ?? l.amountCents);
+      return cents > 0 ? [[l.attachedId, cents] as const] : [];
+    }));
+    return { commitments, others };
+  };
+}
 
 /**
  * What "Can I afford it?" is worked out from: Due's own read and one statement more. No name and no bank detail of the household is in it.
@@ -23,12 +41,13 @@ export async function loadAffordFacts(db: Db, now: Date): Promise<AffordFacts> {
       (select json_group_array(case when balance_cents is not null then balance_as_of end) from accounts where in_budget = 1),
       ${me},
       (select json_group_array(json_object('id', id, 'splitIncomeCents', split_income_cents)) from (select id, split_income_cents from share_members where removed_at is null order by joined_at, id)),
-      (select json_group_array(json_object('commitmentId', id, 'cents', amount_cents)) from commitments where active = 1
-        and id in (select attached_id from share_splits where kind = 'commitment' and payer_id = ${me} and (until is null or until > ${today}))),
+      ${SPLIT_JSON},
+      (select json_group_array(json_object('id', id, 'amountCents', amount_cents, 'cadence', cadence, 'dueDay', due_day, 'dueMonth', due_month, 'reserveCents', reserve_cents)) from commitments
+        where active = 1 and id in (select attached_id from share_splits where kind = 'commitment')),
       (select json_group_array(json_object('incomeId', t.income_source_id, 'day', t.booking_date)) from income_sources s join transactions t on t.income_source_id = s.id
         where s.active = 1 and t.booking_date >= ${addDays(today, -LONGEST_PERIOD - EARLY_DAYS)} and t.booking_date <= ${today} and t.amount_cents > 0 and t.amount_cents * 2 >= s.amount_cents)`),
   ]);
-  const [buffer, asOf, myId, members, atBank, credits] = row as unknown as (string | null)[];
+  const [buffer, asOf, myId, members, splits, whole, credits] = row as unknown as (string | null)[];
   const list = <T,>(json: string | null): T[] => (json ? (JSON.parse(json) as T[]) : []);
   const { cycle, payday, salaryDates, inputs, debitDays, facts } = loaded;
 
@@ -42,6 +61,6 @@ export async function loadAffordFacts(db: Db, now: Date): Promise<AffordFacts> {
     buffer: buffer ? { balanceCents: savedCentsOf({ isBuffer: 1, ...(JSON.parse(buffer) as { manualBalanceCents: number | null; accountConnectionId: number | null; accountBalanceCents: number | null }) }) } : null,
     balanceDays: list<string | null>(asOf).map((d) => (d == null || d.length === 10 ? d : amsterdamDay(new Date(d)))), // a statement has a day, a bank an instant
     split: myId && here.length > 1 ? { me: myId, members: here } : null,
-    atBank: list(atBank), credits: list(credits),
+    sharedIn: sharedCosts(inputs.commitments, list(whole), parseSplitData(splits)), credits: list(credits),
   };
 }
