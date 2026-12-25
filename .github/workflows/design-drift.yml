@@ -18,13 +18,29 @@ jobs:
           cache: npm
       - run: npm ci
       # A migration written by hand can leave its snapshot behind the schema. The next `npm run db:generate` would then repeat or undo it on a phone.
+      - name: PROBE, goes again
+        run: |
+          cp -r src/data/migrations /tmp/migrations
+          ask() {
+            npx drizzle-kit generate --name not_in_a_migration < /dev/null > /tmp/probe.txt 2>&1 && code=0 || code=$?
+            echo "== $1: drizzle-kit ends with $code"; tail -6 /tmp/probe.txt; git status --short src/data/migrations
+            if grep -q 'No schema changes' /tmp/probe.txt; then echo "== $1: the step is green"; else echo "== $1: the step is red"; fi
+            rm -r src/data/migrations; cp -r /tmp/migrations src/data/migrations
+          }
+          ask 'as it is'
+          last=$(ls src/data/migrations/meta/*_snapshot.json | tail -1)
+          sed -i 's/"reserve_since"/"reserve_sinds"/g' "$last"; git diff --stat; ask 'a column with another name'
+          node -e 'const fs = require("fs"), f = process.argv[1], s = JSON.parse(fs.readFileSync(f)); s.id = "11111111-1111-4111-8111-111111111111"; fs.writeFileSync(f.replace(/\d{4}(?=_snapshot)/, "9999"), JSON.stringify(s))' "$last"
+          ask 'two snapshots with one parent'
+          git status --short
       - name: The migrations match the schema
         run: |
-          npx drizzle-kit generate --name not_in_a_migration < /dev/null
-          if [ -n "$(git status --porcelain src/data/migrations)" ]; then
+          # drizzle-kit also ends well and writes nothing when it could not compare: two snapshots with one parent, or a rename it wants to ask about. Its own words count.
+          npx drizzle-kit generate --name not_in_a_migration < /dev/null 2>&1 | tee /tmp/drizzle.txt
+          if ! grep -q 'No schema changes' /tmp/drizzle.txt || [ -n "$(git status --porcelain src/data/migrations)" ]; then
             git status --short src/data/migrations
-            cat src/data/migrations/*_not_in_a_migration.sql
-            echo "::error::src/data/schema.ts and the last snapshot in src/data/migrations/meta differ by the SQL above."
+            cat src/data/migrations/*_not_in_a_migration.sql 2> /dev/null || true
+            echo "::error::src/data/schema.ts and the last snapshot in src/data/migrations/meta differ, or drizzle-kit could not compare them: see above. Generate the migration again on the merged tree."
             exit 1
           fi
           # A phone runs only a migration whose `when` is later than that of the last one it ran, so one out of order never runs there. An empty database runs them all.

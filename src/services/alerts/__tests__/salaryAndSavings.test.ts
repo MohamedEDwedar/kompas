@@ -5,15 +5,16 @@ import { explainFigures, moneyTotals } from '@/data/repos/money';
 import { loadDue } from '@/data/repos/payments';
 import { setSetting } from '@/data/repos/settings';
 import { todayCounts } from '@/data/repos/today';
-import { accounts, categories, commitments, goals, incomeSources, transactions } from '@/data/schema';
+import { accounts, bankConnections, categories, commitments, goals, incomeSources, transactions } from '@/data/schema';
 import { seedTaxonomy } from '@/data/seed';
 import { resolvePeriod, THIS_PERIOD } from '@/engine/period';
 import { buildAlertContext } from '../context';
 import { runRules } from '../rules';
 
-// Known problems, part two, K-3 and K-4. Payday the 24th, today Saturday 26 December: the period began on the 24th.
+// Known problems, part two, K-3, K-4 and K-10. Payday the 24th, today Saturday 26 December: the period began on the 24th.
 const NOW = new Date('2026-12-26T11:00:00Z');
 const SAVINGS = 'NL00TEST0000000099', UNKNOWN = 'NL00TEST0000000055';
+const IMPORTED = 'NL00TEST0000000077', COUNTED = 'NL00TEST0000000066', HOUSEHOLD = 'NL00TEST0000000044';
 
 async function household() {
   const { db } = makeTestDb();
@@ -22,16 +23,22 @@ async function household() {
   const cat = Object.fromEntries((await db.select({ id: categories.id, key: categories.key }).from(categories)).map((c) => [c.key, c.id]));
   const [{ id: accountId }] = await db.insert(accounts).values({ provider: 'camt', iban: 'NL00TEST0000000001', name: 'R', balanceCents: 300000, createdAt: 't' }).returning({ id: accounts.id });
   await db.insert(accounts).values({ provider: 'x', iban: SAVINGS, name: 'S', role: 'savings', inBudget: 0, createdAt: 't' });
+  await db.insert(bankConnections).values({ id: 1, aspspName: 'ABN AMRO', sessionIdRef: 'a', validUntil: '2027-12-12T00:00:00.000Z', createdAt: 't' });
+  await db.insert(accounts).values([
+    { provider: 'camt', iban: IMPORTED, name: 'Statement, does not count', inBudget: 0, createdAt: 't' },
+    { provider: 'camt', iban: COUNTED, name: 'Statement, counts', inBudget: 1, balanceCents: 0, createdAt: 't' },
+    { provider: 'enablebanking', iban: HOUSEHOLD, name: 'Household, does not count', inBudget: 0, connectionId: 1, createdAt: 't' },
+  ]);
   const [{ id: salary }] = await db.insert(incomeSources).values({ label: 'Salaris', amountCents: 300000, cadence: 'monthly', dayOfMonth: 24, isPrimary: 1, confirmed: 1, active: 1 }).returning({ id: incomeSources.id });
   await db.insert(goals).values({ label: 'Buffer', targetCents: 500000, monthlyContributionCents: 20000, isBuffer: 1, active: 1 });
   await db.insert(commitments).values({ label: 'Huur', amountCents: 100000, cadence: 'monthly', dueDay: 24, categoryId: cat.wonen, confirmed: 1, active: 1 });
   let n = 0;
-  const row = async (bookingDate: string, amountCents: number, o: { income?: boolean; iban?: string; category?: string } = {}) => {
+  const row = async (bookingDate: string, amountCents: number, o: { income?: boolean; iban?: string; category?: string; cost?: number } = {}) => {
     n++;
-    await db.insert(transactions).values({ accountId, bookingDate, amountCents, descriptionRaw: 'x', merchantKey: 'name:x', counterpartyIban: o.iban ?? null, categoryId: o.category ? cat[o.category] : null, incomeSourceId: o.income ? salary : null, source: 'camt', dedupeHash: `h${n}`, createdAt: 't' });
+    await db.insert(transactions).values({ accountId, bookingDate, amountCents, descriptionRaw: 'x', merchantKey: 'name:x', counterpartyIban: o.iban ?? null, categoryId: o.category ? cat[o.category] : null, incomeSourceId: o.income ? salary : null, commitmentId: o.cost ?? null, source: 'camt', dedupeHash: `h${n}`, createdAt: 't' });
   };
   const kinds = async (now = NOW) => runRules(await buildAlertContext(db, now, { newTransactionIds: [] })).map((d) => d.kind);
-  return { db, row, kinds };
+  return { db, cat, row, kinds };
 }
 
 describe('the notice that the salary is missing (K-3)', () => {
@@ -68,6 +75,10 @@ describe('moved to savings is one thing everywhere: a savings account of the own
     ['filed under Savings, to an account it does not know', { iban: UNKNOWN, category: 'sparen' }, 20000],
     ['filed under Savings, without an account number', { category: 'sparen' }, 20000],
     ['both: once', { iban: SAVINGS, category: 'sparen' }, 20000],
+    // K-10: a savings statement that is imported has no kind of its own; taking it out of the budget is how the owner says what it is.
+    ['to an imported account that does not count', { iban: IMPORTED, category: 'overboeking' }, 20000],
+    ['to an imported account that counts', { iban: COUNTED, category: 'overboeking' }, 0],
+    ['to a connected account that does not count', { iban: HOUSEHOLD, category: 'overboeking' }, 0],
     ['neither', { iban: UNKNOWN, category: 'overboeking' }, 0],
   ])('%s', async (_name, o, cents) => {
     const s = await household();
@@ -77,6 +88,15 @@ describe('moved to savings is one thing everywhere: a savings account of the own
     await s.row('2026-12-25', -20000, o);
     const after = await everywhere(s);
     expect(after).toEqual({ moved: Array(5).fill(cents), notice: cents === 0, out: 0, due: before.due! + cents }); // the balance here stands still
+  });
+
+  // "Mark as fixed cost" keeps the category: Due lists that payment itself, so it is no part of what was asked.
+  test.each([{ category: 'sparen' }, { iban: SAVINGS, category: 'sparen' }])('a fixed cost is not moved to savings: %j', async (o) => {
+    const s = await household();
+    await s.row('2026-12-24', 300000, { income: true });
+    const [{ id: cost }] = await s.db.insert(commitments).values({ label: 'Child', amountCents: 20000, cadence: 'monthly', dueDay: 25, categoryId: s.cat.sparen, confirmed: 1, active: 1 }).returning({ id: commitments.id });
+    await s.row('2026-12-25', -20000, { ...o, cost });
+    expect(await everywhere(s)).toMatchObject({ moved: [0, 0, 0, 0, 0], notice: true });
   });
 
   test('money that comes back from savings is not moved', async () => {
