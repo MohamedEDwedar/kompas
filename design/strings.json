@@ -1,8 +1,8 @@
 {
-  "generated": "2026-12-25T20:30:52.165Z",
+  "generated": "2026-12-25T23:03:49.524Z",
   "source": "prototype/parts/8-ar.html, 9-i18n.html, 10-extra-i18n.html",
   "note": "English is the source: each record is { en, nl, ar } and its key is a stable slug of the English (a second translation of the same English gets \"-2\"). Patterns match English composed sentences and give Dutch (nl) and Arabic (ar). Numbers and amounts are written in the source notation (Dutch's own, € 1.234,56); `numbers` holds each language's own notation (decimal and group marks, the currency label and its place, sign spacing, default digits), which the prototype's t() and the app's formatter show them in; Arabic wraps each amount in an LRI/PDI isolate at render time.",
-  "count": 1880,
+  "count": 1883,
   "missingNl": 0,
   "missingAr": 1,
   "strings": {
@@ -5961,11 +5961,6 @@
       "nl": "De prijzen komen uit het prijzenbestand van 12 sep. De andere bronnen tellen mee.",
       "ar": "تأتي أسعارها من ملف الأسعار بتاريخ 12 سبتمبر. وتبقى المصادر الأخرى محتسبة."
     },
-    "join-with-a-code": {
-      "en": "Join with a code",
-      "nl": "Meedoen met een code",
-      "ar": "انضم برمز"
-    },
     "jumbo-prices-are-not-available-right-now": {
       "en": "Jumbo prices are not available right now.",
       "nl": "Jumbo-prijzen zijn nu niet beschikbaar.",
@@ -6365,11 +6360,6 @@
       "en": "Share lists, wishes, goals and costs with the people you live with.",
       "nl": "Deel lijsten, wensen, doelen en kosten met de mensen met wie je woont.",
       "ar": "شارك القوائم والأمنيات والأهداف والتكاليف مع من تعيش معهم."
-    },
-    "share-with-the-household": {
-      "en": "Share with the household",
-      "nl": "Delen met het huishouden",
-      "ar": "مشاركة مع الأسرة"
     },
     "shared": {
       "en": "Shared",
@@ -7136,21 +7126,6 @@
       "nl": "Plak de nieuwe sleutel, of laat leeg om de opgeslagen sleutel te houden",
       "ar": "الصق المفتاح الجديد، أو اتركه فارغًا للإبقاء على المفتاح المحفوظ"
     },
-    "mark-as-shared": {
-      "en": "Mark as shared",
-      "nl": "Markeren als gedeeld",
-      "ar": "تحديد كمشترك"
-    },
-    "split-it-with-the-household": {
-      "en": "Split it with the household",
-      "nl": "Verdeel het met het huishouden",
-      "ar": "قسّمه مع أفراد المنزل"
-    },
-    "split-with-the-household": {
-      "en": "Split with the household",
-      "nl": "Verdelen met het huishouden",
-      "ar": "التقسيم مع أفراد المنزل"
-    },
     "change-the-split": {
       "en": "Change the split",
       "nl": "Verdeling wijzigen",
@@ -7191,11 +7166,6 @@
       "nl": "gedeeld · jouw deel",
       "ar": "مشترك · حصتك"
     },
-    "paid-by-you": {
-      "en": "paid by you",
-      "nl": "betaald door jou",
-      "ar": "مدفوع منك"
-    },
     "your-income-for-splitting": {
       "en": "Your income for splitting",
       "nl": "Jouw inkomen om te verdelen",
@@ -7205,11 +7175,6 @@
       "en": "Per month. You enter only your own income; each member enters theirs on their phone.",
       "nl": "Per maand. Je vult alleen je eigen inkomen in; elk lid vult dat van hem of haar in op de eigen telefoon.",
       "ar": "شهريًا. تُدخل دخلك أنت فقط؛ ودخل كل عضو يُدخَل على هاتفه."
-    },
-    "the-split-is-fixed-when-you-save-what-sara-owes-": {
-      "en": "The split is fixed when you save. What Sara owes you appears under Shared costs.",
-      "nl": "De verdeling ligt vast zodra je opslaat. Wat Sara je schuldig is, staat onder Gedeelde kosten.",
-      "ar": "تُثبَّت القسمة عند الحفظ. ما لك عند Sara يظهر ضمن التكاليف المشتركة."
     },
     "amount-to-transfer": {
       "en": "Amount to transfer",
@@ -9336,6 +9301,56 @@
       "nl": "Het wordt nog gedeeld.",
       "ar": "ما زالت مشتركة."
     },
+    "paid-from-the-joint-account": {
+      "en": "Paid from the joint account",
+      "nl": "Betaald van de gezamenlijke rekening",
+      "ar": "دُفع من الحساب المشترك"
+    },
+    "nobody-owes-anything-for-this": {
+      "en": "Nobody owes anything for this.",
+      "nl": "Niemand is hiervoor iets schuldig.",
+      "ar": "لا أحد مدين بشيء عن هذا."
+    },
+    "the-household-sees-and-edits-this-list": {
+      "en": "The household sees and edits this list",
+      "nl": "Het huishouden ziet en bewerkt deze lijst",
+      "ar": "تظهر هذه القائمة لدى الأسرة ويمكن تعديلها هناك"
+    },
+    "the-household-keeps-what-was-already-sent": {
+      "en": "The household keeps what was already sent.",
+      "nl": "Het huishouden houdt wat al verstuurd is.",
+      "ar": "يبقى لدى الأسرة ما أُرسل من قبل."
+    },
+    "is-it-the-same-cost-then-take-yours-out-of-your-": {
+      "en": "Is it the same cost? Then take yours out of your plan: your part of it counts already.",
+      "nl": "Zijn het dezelfde kosten? Haal die van jou dan uit je plan: jouw deel telt al mee.",
+      "ar": "هل هي التكلفة نفسها؟ أزل تكلفتك من خطتك إذن، فحصتك منها محسوبة بالفعل."
+    },
+    "share-both": {
+      "en": "Share both",
+      "nl": "Beide delen",
+      "ar": "مشاركة الاثنتين"
+    },
+    "yours-is-not-shared-any-more": {
+      "en": "Yours is not shared any more",
+      "nl": "Die van jou wordt niet meer gedeeld",
+      "ar": "لم تعد تكلفتك مشتركة"
+    },
+    "yours-is-out-of-your-plan-now": {
+      "en": "Yours is out of your plan now",
+      "nl": "Die van jou staat nu niet meer in je plan",
+      "ar": "لم تعد تكلفتك في خطتك الآن"
+    },
+    "are-they-two-costs": {
+      "en": "Are they two costs?",
+      "nl": "Zijn het twee aparte kosten?",
+      "ar": "هل هما تكلفتان مختلفتان؟"
+    },
+    "sara-shares-rent-already": {
+      "en": "Sara shares Rent already",
+      "nl": "Sara deelt Huur al",
+      "ar": "تكلفة الإيجار مشتركة بالفعل من Sara"
+    },
     "paid-1-sep": {
       "en": "paid 1 Sep",
       "nl": "betaald 1 sep",
@@ -11244,24 +11259,9 @@
       "ar": "تحويل من $1"
     },
     {
-      "source": "/^The split is fixed when you save\\. What (.+) owes you appears under Shared costs\\.$/",
-      "nl": "De verdeling ligt vast zodra je opslaat. Wat $1 je schuldig is, staat onder Gedeelde kosten.",
-      "ar": "تُثبَّت القسمة عند الحفظ. ما لك عند $1 يظهر ضمن التكاليف المشتركة."
-    },
-    {
-      "source": "/^More than (.+) owes you$/",
-      "nl": "Meer dan $1 je schuldig is",
-      "ar": "أكثر مما لك عند $1"
-    },
-    {
       "source": "/^(€ [\\d.,]+) came in on (\\d{1,2} [A-Za-z]{3})$/",
       "nl": "$1 ontvangen op $2",
       "ar": "وصل $1 في $2"
-    },
-    {
-      "source": "/^Mark the transfer from (.+) as settled\\?$/",
-      "nl": "Overboeking van $1 als afgerekend markeren?",
-      "ar": "هل تريد تأكيد تسوية التحويل من $1؟"
     },
     {
       "source": "/^Then (.+) owes you (€ [\\d.,]+)$/",
@@ -11857,6 +11857,31 @@
       "source": "/^If (.+) shares all lists, those come to this phone too\\.$/",
       "nl": "Deelt $1 alle lijsten, dan komen die ook op deze telefoon.",
       "ar": "إذا كانت قوائم $1 كلها مشتركة، فستصل إلى هذا الهاتف أيضًا."
+    },
+    {
+      "source": "/^(.+) sees and edits this list$/",
+      "nl": "$1 ziet en bewerkt deze lijst",
+      "ar": "تظهر هذه القائمة لدى $1 ويمكن تعديلها هناك"
+    },
+    {
+      "source": "/^(.+) shares (.+) already$/",
+      "nl": "$1 deelt $2 al",
+      "ar": "تكلفة ⁨$2⁩ مشتركة بالفعل من $1"
+    },
+    {
+      "source": "/^(.+) is out of your plan now$/",
+      "nl": "$1 staat nu niet meer in je plan",
+      "ar": "لم تعد ⁨$1⁩ في خطتك الآن"
+    },
+    {
+      "source": "/^Counted in this period: bought on (.+)$/",
+      "nl": "Telt in deze periode: gekocht op $1",
+      "ar": "يُحسب في هذه الفترة: اشتُري في $1"
+    },
+    {
+      "source": "/^Counted in this period: due on (.+)$/",
+      "nl": "Telt in deze periode: vervallen op $1",
+      "ar": "يُحسب في هذه الفترة: استحق في $1"
     }
   ],
   "brands": [

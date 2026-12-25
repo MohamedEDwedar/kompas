@@ -44,4 +44,5 @@ export const DEMO_ANSWERS: Record<string, (yes: boolean, lang: Lang) => string |
   settle_recorded: (_yes, lang) => owes(SARA_OWES + 4500, lang),
   share_again_question: (yes, lang) => (yes ? t('saved', lang) : null),
   share_end_question: (yes, lang) => t(yes ? 'sharing-stopped' : 'saved', lang),
+  share_twice_question: (yes, lang) => (yes ? t('saved', lang) : null),
 };

@@ -188,6 +188,7 @@ export const states: Record<DemoState, (f: Fixture) => Fixture> = {
   shareEnded: (f) => inboxOnly(f, [
     { kind: 'share_again_question', payload: { label: 'Netflix', day: '2026-09-12', route: '/plan/fixed/9' }, at: '07:12' },
     { kind: 'share_end_question', payload: { label: 'Ziggo', route: '/plan/fixed/8' }, at: '07:10' },
+    { kind: 'share_twice_question', payload: { label: 'Rent', name: 'Sara', out: true, route: '/plan/shared' }, at: '07:08' },
     { kind: 'share_ended', payload: { label: 'Netflix', cadence: 'monthly', route: '/plan/fixed/9' }, at: '07:10', day: '2026-08-14' },
   ]),
   // The consent banners and the Sources statuses are not rows: src/data/demo/sourceStatus.ts.

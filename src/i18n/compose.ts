@@ -712,10 +712,7 @@ export const paidBy = (name: string, lang?: Lang) => tr(`Paid by ${kept(name)}`,
 export const transferTo = (name: string, lang?: Lang) => tr(`Transfer to ${kept(name)}`, lang);
 export const transferFrom = (name: string, lang?: Lang) => tr(`Transfer from ${kept(name)}`, lang);
 export const sinceShared = (day: string, n: number, lang?: Lang) => tr(n === 1 ? `since ${day} · 1 shared receipt` : `since ${day} · ${n} shared receipts`, lang);
-export const splitFixedNote = (names: string, lang?: Lang) => tr(`The split is fixed when you save. What ${kept(names)} owes you appears under Shared costs.`, lang);
-export const moreThanOwed = (name: string, lang?: Lang) => tr(`More than ${kept(name)} owes you`, lang);
 export const creditCameIn = (amount: string, day: string, lang?: Lang) => tr(`${amount} came in on ${day}`, lang);
-export const markTransferSettled = (name: string, lang?: Lang) => tr(`Mark the transfer from ${kept(name)} as settled?`, lang);
 // Whole sentences with the member's name inside (word order differs per language): "Sara owes you", "You owe Sara", "Ask Sara to mark it settled."
 export const owesYou = (name: string, lang?: Lang) => tr(`${kept(name)} owes you`, lang);
 export const youOwe = (name: string, lang?: Lang) => tr(`You owe ${kept(name)}`, lang);

@@ -93,13 +93,13 @@
     },
     "inbox-settled": {
       "route": "/inbox?state=settled",
-      "status": "planned",
+      "status": "done",
       "group": "Vandaag",
       "label": "Inbox — settled up"
     },
     "inbox-share-ended": {
       "route": "/inbox?state=shareEnded",
-      "status": "planned",
+      "status": "done",
       "group": "Vandaag",
       "label": "Inbox — sharing ended"
     },
@@ -291,25 +291,25 @@
     },
     "today-shared": {
       "route": "/?state=shared",
-      "status": "planned",
+      "status": "done",
       "group": "Vandaag",
       "label": "Today — shared"
     },
     "today-shared-owe": {
       "route": "/?state=sharedOwe",
-      "status": "planned",
+      "status": "done",
       "group": "Vandaag",
       "label": "Today — you owe"
     },
     "today-shared-even": {
       "route": "/?state=sharedEven",
-      "status": "planned",
+      "status": "done",
       "group": "Vandaag",
       "label": "Today — even"
     },
     "today-shared-question": {
       "route": "/?state=sharedQuestion",
-      "status": "planned",
+      "status": "done",
       "group": "Vandaag",
       "label": "Today — a payment to choose"
     },
@@ -651,49 +651,49 @@
     },
     "sharing-split": {
       "route": "/plan/shared",
-      "status": "planned",
+      "status": "done",
       "group": "Delen",
       "label": "Shared costs"
     },
     "sharing-split-owe": {
       "route": "/plan/shared?state=owe",
-      "status": "planned",
+      "status": "done",
       "group": "Delen",
       "label": "Shared costs — you owe"
     },
     "sharing-split-group": {
       "route": "/plan/shared?state=group",
-      "status": "planned",
+      "status": "done",
       "group": "Delen",
       "label": "Shared costs — three members"
     },
     "sharing-split-proposal": {
       "route": "/plan/shared?state=proposal",
-      "status": "planned",
+      "status": "done",
       "group": "Delen",
       "label": "Shared costs — credit to settle"
     },
     "sharing-split-proposal-other": {
       "route": "/plan/shared?state=proposalOther",
-      "status": "planned",
+      "status": "done",
       "group": "Delen",
       "label": "Shared — another amount"
     },
     "sharing-split-even": {
       "route": "/plan/shared?state=even",
-      "status": "planned",
+      "status": "done",
       "group": "Delen",
       "label": "Shared — even"
     },
     "sharing-split-waiting": {
       "route": "/plan/shared?state=waiting",
-      "status": "planned",
+      "status": "done",
       "group": "Delen",
       "label": "Shared — waiting"
     },
     "sharing-split-inplan": {
       "route": "/plan/shared?state=inplan",
-      "status": "planned",
+      "status": "done",
       "group": "Delen",
       "label": "Shared — a payment in the plan"
     },
@@ -735,7 +735,7 @@
     },
     "tx-detail-settled": {
       "route": "/money/transactions/demo-tx-15?state=settled",
-      "status": "planned",
+      "status": "done",
       "group": "Delen",
       "label": "Transaction — settled up"
     },
@@ -759,13 +759,13 @@
     },
     "money-changed-shared": {
       "route": "/money/changed?state=shared",
-      "status": "planned",
+      "status": "done",
       "group": "Delen",
       "label": "What changed — shared"
     },
     "insights-groceries-shared": {
       "route": "/shopping/products?state=shared",
-      "status": "planned",
+      "status": "done",
       "group": "Delen",
       "label": "Products — shared"
     },
@@ -944,12 +944,12 @@
     },
     "sh-explain-question": {
       "route": "/?sheet=sh-explain-question",
-      "status": "planned",
+      "status": "done",
       "label": "Explain-Question"
     },
     "sh-explain-money": {
       "route": "/?sheet=sh-explain-money",
-      "status": "planned",
+      "status": "done",
       "label": "Explain"
     },
     "sh-explain-due": {
@@ -1199,7 +1199,7 @@
     },
     "sh-share-settle": {
       "route": "/?sheet=sh-share-settle",
-      "status": "planned",
+      "status": "done",
       "label": "ShareSettle"
     },
     "sh-share-split-purchase": {
@@ -1209,7 +1209,7 @@
     },
     "sh-share-settle-owe": {
       "route": "/?sheet=sh-share-settle-owe",
-      "status": "planned",
+      "status": "done",
       "label": "ShareSettle-Owe"
     },
     "sh-plus": {

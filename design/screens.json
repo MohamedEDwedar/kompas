@@ -1,5 +1,5 @@
 {
-  "generated": "2026-12-25T20:30:52.165Z",
+  "generated": "2026-12-25T23:03:49.524Z",
   "size": {
     "width": 412,
     "height": 915
@@ -2022,6 +2022,11 @@
       "id": "dlg-share-stop",
       "component": "Dialog",
       "file": "reference/en/dlg-share-stop.png"
+    },
+    {
+      "id": "dlg-share-twice",
+      "component": "Dialog",
+      "file": "reference/en/dlg-share-twice.png"
     },
     {
       "id": "dlg-share-stop-purchase",

@@ -1835,24 +1835,9 @@
     "ar": "تحويل من $1"
   },
   {
-    "source": "/^The split is fixed when you save\\. What (.+) owes you appears under Shared costs\\.$/",
-    "nl": "De verdeling ligt vast zodra je opslaat. Wat $1 je schuldig is, staat onder Gedeelde kosten.",
-    "ar": "تُثبَّت القسمة عند الحفظ. ما لك عند $1 يظهر ضمن التكاليف المشتركة."
-  },
-  {
-    "source": "/^More than (.+) owes you$/",
-    "nl": "Meer dan $1 je schuldig is",
-    "ar": "أكثر مما لك عند $1"
-  },
-  {
     "source": "/^(€ [\\d.,]+) came in on (\\d{1,2} [A-Za-z]{3})$/",
     "nl": "$1 ontvangen op $2",
     "ar": "وصل $1 في $2"
-  },
-  {
-    "source": "/^Mark the transfer from (.+) as settled\\?$/",
-    "nl": "Overboeking van $1 als afgerekend markeren?",
-    "ar": "هل تريد تأكيد تسوية التحويل من $1؟"
   },
   {
     "source": "/^Then (.+) owes you (€ [\\d.,]+)$/",
@@ -2448,5 +2433,30 @@
     "source": "/^If (.+) shares all lists, those come to this phone too\\.$/",
     "nl": "Deelt $1 alle lijsten, dan komen die ook op deze telefoon.",
     "ar": "إذا كانت قوائم $1 كلها مشتركة، فستصل إلى هذا الهاتف أيضًا."
+  },
+  {
+    "source": "/^(.+) sees and edits this list$/",
+    "nl": "$1 ziet en bewerkt deze lijst",
+    "ar": "تظهر هذه القائمة لدى $1 ويمكن تعديلها هناك"
+  },
+  {
+    "source": "/^(.+) shares (.+) already$/",
+    "nl": "$1 deelt $2 al",
+    "ar": "تكلفة \u2068$2\u2069 مشتركة بالفعل من $1"
+  },
+  {
+    "source": "/^(.+) is out of your plan now$/",
+    "nl": "$1 staat nu niet meer in je plan",
+    "ar": "لم تعد \u2068$1\u2069 في خطتك الآن"
+  },
+  {
+    "source": "/^Counted in this period: bought on (.+)$/",
+    "nl": "Telt in deze periode: gekocht op $1",
+    "ar": "يُحسب في هذه الفترة: اشتُري في $1"
+  },
+  {
+    "source": "/^Counted in this period: due on (.+)$/",
+    "nl": "Telt in deze periode: vervallen op $1",
+    "ar": "يُحسب في هذه الفترة: استحق في $1"
   }
 ]
