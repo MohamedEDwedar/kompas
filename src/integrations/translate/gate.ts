@@ -45,6 +45,7 @@ export function send(db: Db, to: 'model', texts: readonly (Outgoing & { machine:
 export async function send(db: Db, to: Receiver, texts: readonly (Outgoing & { machine?: string | null })[], o: SendOpts): Promise<Sent<Machine | boolean | string>> {
   const answers: (Machine | boolean | string | null)[] = texts.map(() => null);
   const stopped = (stop: Stop, withheld: number[] = []) => ({ stop, answers, withheld });
+  if ((await incomingMode(db)) === 'original') return stopped('as-received');
   const key = await usableKey(db);
   if (!key) return stopped('no-key');
 
@@ -70,7 +71,8 @@ export async function send(db: Db, to: Receiver, texts: readonly (Outgoing & { m
 }
 
 function mayGo(to: Receiver, t: Outgoing & { machine?: string | null }): boolean {
-  return worthSending(t.source) && !leaks(t.source, t.known, t.kind) || (t.machine === '' && answerLeaks('', [], t.kind));
+  if (to !== 'model' && translateConfig().modelOnlyKinds.includes(t.kind)) return false;
+  return worthSending(t.source) && !leaks(t.source, t.known, t.kind) && !(to !== 'google' && t.machine && answerLeaks(t.machine, t.known, t.kind));
 }
 
 const size = (wire: string[]) => wire.reduce((n, w) => n + w.length, 0);
