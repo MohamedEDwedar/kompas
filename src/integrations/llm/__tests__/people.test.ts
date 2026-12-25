@@ -106,6 +106,36 @@ describe('what is a name here', () => {
     expect(codes.hide('je spaarrekening')).toBe('je spaarrekening');
   });
 
+  // The second privacy review (K-26). A list, a date or an amount beside a name does not make it a month (N-2).
+  test.each<[text: string, sent: string]>([
+    ['1. Jan: € 45\n2. Mei: € 5', '1. [p-1]: € 45\n2. [p-2]: € 5'],
+    ['2026-09-12 Jan € 45', '2026-09-12 [p-1] € 45'],
+    ['12/9 Jan, 12.9 Jan', '12/9 [p-1], 12.9 [p-1]'],
+    ['Jan, 2026-09-12: € 45', '[p-1], 2026-09-12: € 45'],
+    ['Lisa: € 5\nJan: € 6', '[p-1]: € 5\n[p-2]: € 6'],
+    ['Lisa € 12 Jan € 13,20 Jan', '[p-1] € 12 [p-2] € 13,20 [p-2]'],
+    ['5 Mei, May 2026, in Jan, 31 May. Jan. 2027.', '5 Mei, May 2026, in Jan, 31 May. Jan. 2027.'],
+  ])('a month, or somebody: %s', (text, sent) => {
+    const codes = codesFor(everyday);
+    expect(codes.hide(text)).toBe(sent);
+    expect(codes.show(sent)).toBe(text);
+  });
+
+  test.each([[['J. Smit', 'J. Smits']], [['J. Smits', 'J. Smit']]])('%j: each name is itself, and only then one with the Dutch s behind it (N-3)', (people) => {
+    const codes = codesFor({ ...everyday, people: [...people, 'J. Smit Mol'] });
+    expect(codes.hide('wat betaalde ik aan J. Smits?', true)).toBe('wat betaalde ik aan [p-1]?');
+    expect(codes.showIn({ merchant: '[p-1]' })).toEqual({ value: { merchant: 'J. Smits' }, unknown: [] });
+    expect(codes.hide('J. Smit, j. smits, J. Smit Mols fiets')).toBe('[p-2], [p-1], [p-3]s fiets');
+  });
+
+  test('a payee of one word that a tool gave today counts in small letters too, in what was answered (N-1); in Arabic also when it is an everyday word (K-27)', () => {
+    const codes = codesFor({ ...everyday, people: [...everyday.people, 'mama', 'oma', 'حسن', 'مايو', 'ben'], earlier: ['mama', 'حسن', 'مايو', 'ben', 'Huur', 'Albert Heijn'] });
+    expect(codes.hide('Aan mama betaalde je € 45, mamas fiets, en aan oma.')).toBe('Aan [p-1] betaalde je € 45, [p-1]s fiets, en aan oma.');
+    expect(codes.hide('ben je klaar met de huur?')).toBe('ben je klaar met de huur?'); // K-23
+    expect(codes.hide('دفعت إلى حسن و مايو في مايو')).toBe('دفعت إلى [p-2] و [p-3] في مايو');
+    expect(codes.hide('كم دفعت إلى حسن؟', true)).toBe('كم دفعت إلى حسن؟');
+  });
+
   test('a name over two lines is one name', () => {
     expect(codesFor(everyday).hide('Lisa Anker,\nLisa\nAnker')).toBe('[p-1],\n[p-1]');
   });

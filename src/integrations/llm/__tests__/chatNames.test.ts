@@ -285,6 +285,16 @@ describe('what the review found', () => {
     expect(r.wire).not.toMatch(/anker/i);
   });
 
+  test.each(['mama', 'حسن'])('a payee shown as %s, whom the owner never typed: the answer that names them goes out as a code with the next question (N-1, K-27)', async (name) => {
+    const { db } = await household();
+    await db.run(sql`update transactions set display_name = ${name} where display_name = 'Mama'`);
+    const first = await ask(db, 'laat mijn betalingen zien', once('query_transactions', RANGE, (x) => `Aan ${merchants(x)[4505]} betaalde je € 45,05.`));
+    expect(first.answer).toBe(`Aan ${name} betaalde je € 45,05.`);
+    const next = await ask(db, 'en vorige maand?', () => ({ content: 'ok' }));
+    expect(textOf(next.sent.find((m) => m.role === 'assistant')!)).toMatch(/^Aan \[p-\d+\] betaalde je € 45,05\.$/);
+    expect(next.wire).not.toContain(name);
+  });
+
   test('a payee that is renamed today: the old name in an earlier answer goes out as a code (M-6)', async () => {
     const { db } = await household();
     const first = await ask(db, 'laat zien', once('query_transactions', RANGE, (x) => `Aan ${merchants(x)[4505]} en bij ${merchants(x)[4516]}.`));
