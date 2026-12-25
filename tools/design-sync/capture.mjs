@@ -33,7 +33,10 @@ export default async (page) => {
   for (const sh of MANIFEST.sheets.map(x => x.id)) { await page.evaluate(s => openSheet(s), sh); await page.waitForTimeout(260); await shoot(`${OUT}/en/${sh}.png`); }
   for (const d of MANIFEST.dialogs.map(x => x.id)) { await page.evaluate(x => openDialog(x), d); await page.waitForTimeout(70); await shoot(`${OUT}/en/${d}.png`); }
   await page.evaluate(() => { closeSheet(); setAppTheme('dark'); });
-  for (const id of MANIFEST.dark.map(f => path.basename(f, '.png'))) { await page.evaluate(i => go(i, false), id); await page.waitForTimeout(70); await shoot(`${OUT}/en-dark/${id}.png`); }
+  for (const id of MANIFEST.dark.map(f => path.basename(f, '.png'))) { // a sheet opens over Today, as above
+    const sheet = id.startsWith('sh-');
+    await page.evaluate(([i, s]) => { closeSheet(); go(s ? 'today' : i, false); if (s) openSheet(i); }, [id, sheet]); await page.waitForTimeout(sheet ? 260 : 70); await shoot(`${OUT}/en-dark/${id}.png`);
+  }
   await page.evaluate(() => setAppTheme('light'));
   return { screenshots: n, screens: ids.length };
 };

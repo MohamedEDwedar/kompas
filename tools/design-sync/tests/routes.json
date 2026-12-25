@@ -998,6 +998,11 @@
       "status": "done",
       "label": "ItemPrices-Alternative"
     },
+    "sh-item-prices-answered": {
+      "route": "/?sheet=sh-item-prices-answered",
+      "status": "done",
+      "label": "ItemPrices-Answered"
+    },
     "sh-plan": {
       "route": "/?sheet=sh-plan",
       "status": "done",

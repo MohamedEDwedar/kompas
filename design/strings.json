@@ -1,8 +1,8 @@
 {
-  "generated": "2026-12-25T20:28:52.110Z",
+  "generated": "2026-12-25T21:57:03.361Z",
   "source": "prototype/parts/8-ar.html, 9-i18n.html, 10-extra-i18n.html",
   "note": "English is the source: each record is { en, nl, ar } and its key is a stable slug of the English (a second translation of the same English gets \"-2\"). Patterns match English composed sentences and give Dutch (nl) and Arabic (ar). Numbers and amounts are written in the source notation (Dutch's own, € 1.234,56); `numbers` holds each language's own notation (decimal and group marks, the currency label and its place, sign spacing, default digits), which the prototype's t() and the app's formatter show them in; Arabic wraps each amount in an LRI/PDI isolate at render time.",
-  "count": 1858,
+  "count": 1859,
   "missingNl": 0,
   "missingAr": 1,
   "strings": {
@@ -9061,15 +9061,15 @@
       "nl": "1 geschat",
       "ar": "1 تقديري"
     },
-    "1-item-missing": {
-      "en": "1 item missing",
-      "nl": "1 product ontbreekt",
-      "ar": "صنف واحد ناقص"
+    "1-item-without-a-price": {
+      "en": "1 item without a price",
+      "nl": "1 product zonder prijs",
+      "ar": "منتج واحد بلا سعر"
     },
-    "2-items-missing": {
-      "en": "2 items missing",
-      "nl": "2 producten ontbreken",
-      "ar": "صنفان ناقصان"
+    "2-items-without-a-price": {
+      "en": "2 items without a price",
+      "nl": "2 producten zonder prijs",
+      "ar": "منتجان بلا سعر"
     },
     "cheaper-at-two-shops": {
       "en": "Cheaper at two shops:",
@@ -9100,6 +9100,21 @@
       "en": "No cheapest shop is named, because VALUE did not answer.",
       "nl": "Er wordt geen goedkoopste winkel genoemd, omdat VALUE niet antwoordde.",
       "ar": "لم يُسمَّ المتجر الأرخص لأن VALUE لم يستجب."
+    },
+    "no-cheapest-shop-is-named-because-not-all-prices": {
+      "en": "No cheapest shop is named, because not all prices were checked.",
+      "nl": "Er wordt geen goedkoopste winkel genoemd, omdat niet alle prijzen zijn gecontroleerd.",
+      "ar": "لم يُسمَّ المتجر الأرخص لأن الأسعار لم تُفحص كلها."
+    },
+    "your-answer-this-is-it": {
+      "en": "your answer: this is it",
+      "nl": "jouw antwoord: dit is het",
+      "ar": "إجابتك: هذا هو"
+    },
+    "your-answer-not-this": {
+      "en": "your answer: not this",
+      "nl": "jouw antwoord: dit niet",
+      "ar": "إجابتك: ليس هذا"
     },
     "the-list-or-the-day-changed-after-this-check-che": {
       "en": "The list or the day changed after this check. Check again to compare the shops.",
@@ -9135,16 +9150,6 @@
       "en": "cheaper than your usual shop",
       "nl": "goedkoper dan je vaste winkel",
       "ar": "أرخص من متجرك المعتاد"
-    },
-    "three-stops": {
-      "en": "Three stops.",
-      "nl": "Drie winkels.",
-      "ar": "ثلاثة متاجر."
-    },
-    "three-stops-cheaper-than-two-shops": {
-      "en": "Three stops. Cheaper than two shops.",
-      "nl": "Drie winkels. Goedkoper dan twee winkels.",
-      "ar": "ثلاثة متاجر. أرخص من متجرين."
     },
     "these-prices-are-from-6-sep": {
       "en": "These prices are from 6 Sep.",
@@ -11559,14 +11564,14 @@
       "ar": "$1 تقديري"
     },
     {
-      "source": "/^([3-9]|10) items missing$/",
-      "nl": "$1 producten ontbreken",
-      "ar": "$1 أصناف ناقصة"
+      "source": "/^([3-9]|10) items without a price$/",
+      "nl": "$1 producten zonder prijs",
+      "ar": "$1 منتجات بلا سعر"
     },
     {
-      "source": "/^(\\d+) items missing$/",
-      "nl": "$1 producten ontbreken",
-      "ar": "$1 صنفًا ناقصًا"
+      "source": "/^(\\d+) items without a price$/",
+      "nl": "$1 producten zonder prijs",
+      "ar": "$1 منتجًا بلا سعر"
     }
   ],
   "brands": [

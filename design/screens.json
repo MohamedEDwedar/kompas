@@ -1,5 +1,5 @@
 {
-  "generated": "2026-12-25T20:28:52.110Z",
+  "generated": "2026-12-25T21:57:03.361Z",
   "size": {
     "width": 412,
     "height": 915
@@ -1733,6 +1733,11 @@
       "file": "reference/en/sh-item-prices-alternative.png"
     },
     {
+      "id": "sh-item-prices-answered",
+      "component": "Sheet/ItemPrices-Answered",
+      "file": "reference/en/sh-item-prices-answered.png"
+    },
+    {
       "id": "sh-plan",
       "component": "Sheet/Plan",
       "file": "reference/en/sh-plan.png"
@@ -1867,6 +1872,8 @@
     "reference/en-dark/transactions.png",
     "reference/en-dark/settings.png",
     "reference/en-dark/stores.png",
-    "reference/en-dark/store-detail.png"
+    "reference/en-dark/store-detail.png",
+    "reference/en-dark/list-detail-prices-unsure.png",
+    "reference/en-dark/sh-item-prices-alternative.png"
   ]
 }

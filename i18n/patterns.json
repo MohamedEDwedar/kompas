@@ -2260,13 +2260,13 @@
     "ar": "$1 تقديري"
   },
   {
-    "source": "/^([3-9]|10) items missing$/",
-    "nl": "$1 producten ontbreken",
-    "ar": "$1 أصناف ناقصة"
+    "source": "/^([3-9]|10) items without a price$/",
+    "nl": "$1 producten zonder prijs",
+    "ar": "$1 منتجات بلا سعر"
   },
   {
-    "source": "/^(\\d+) items missing$/",
-    "nl": "$1 producten ontbreken",
-    "ar": "$1 صنفًا ناقصًا"
+    "source": "/^(\\d+) items without a price$/",
+    "nl": "$1 producten zonder prijs",
+    "ar": "$1 منتجًا بلا سعر"
   }
 ]
