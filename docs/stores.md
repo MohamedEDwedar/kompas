@@ -186,9 +186,9 @@ Per-store notes follow. AH, Lidl and Jumbo were recorded live on 4 Oct 2026 and 
   `ca 400 g`, `3 x 200 ml`, `per stuk`, `Per kilo`; empty for most Jumbo rows, whose size stands at the end of the name
   (`productSize` reads both).
 - **Adapter** (`providers/checkjebon/`): on download the raw file is reduced to a compact form (only the shops that count, only
-  name, cents, size, unit, link, with `v: 2`, the `ETag` and each shop's checksum and day) and that is what is stored in the document
+  name, cents, size, unit, link, with `v: 3`, the `ETag` and each shop's checksum and day) and that is what is stored in the document
   directory (`prices/checkjebon.json` plus the time it was last asked for in `checkjebon.at`); the raw text is not kept. A copy
-  without `v: 2` counts as none. Asked for again when older than `limits.fileTtlHours` and only on Wi-Fi (`expo-network`, a native
+  without `v: 3` counts as none (3 since "8 rollen" and the like are read as sizes). Asked for again when older than `limits.fileTtlHours` and only on Wi-Fi (`expo-network`, a native
   module), with `If-None-Match`: a file that has not changed is answered with 304 and nothing is downloaded. Off Wi-Fi the old copy
   answers with the days its prices have. Reading the file and building the word index give way every 2 000 rows; the one block that
   cannot is `JSON.parse` of the whole text, logged as `prices.file parsed` (ms, rows). Search is whole-word, accent-insensitive,

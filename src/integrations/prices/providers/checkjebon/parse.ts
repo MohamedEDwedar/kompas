@@ -14,7 +14,7 @@ type CompactRow = [name: string, cents: number, size: number | null, unit: Row['
 export interface Compact { id: string; url: string; sum: string; rows: CompactRow[] }
 /** What is stored on disk instead of the raw ~10 MB file: per shop its rows and since when it has those prices. A copy without this
  * `v` counts as none. Raise it when a row is read in another way: while the file stays the same, the stored rows are not read again. */
-export interface Stored { v: 2; etag: string | null; /** The shops it was made for, in the file or not. */ shops: readonly string[]; /** False while the day of the file is not known: the moment of the download stands in. */ dated: boolean; chains: (Compact & { changedAt: string })[] }
+export interface Stored { v: 3; etag: string | null; /** The shops it was made for, in the file or not. */ shops: readonly string[]; /** False while the day of the file is not known: the moment of the download stands in. */ dated: boolean; chains: (Compact & { changedAt: string })[] }
 
 const CHUNK = 2000;
 /** Lets the event loop go on (asked for after every CHUNK rows), so a tap is not held up. */
@@ -58,7 +58,7 @@ export async function compactOf(text: string, shops: readonly string[]): Promise
 export function storedOf(text: string): Stored {
   let data: Stored | null;
   try { data = JSON.parse(text); } catch { data = null; }
-  if (data?.v !== 2 || !Array.isArray(data.chains)) throw new PriceSourceUnavailable('stored price file is corrupt or old');
+  if (data?.v !== 3 || !Array.isArray(data.chains)) throw new PriceSourceUnavailable('stored price file is corrupt or old');
   return data;
 }
 

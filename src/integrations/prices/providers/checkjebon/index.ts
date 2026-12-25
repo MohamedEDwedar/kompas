@@ -78,7 +78,7 @@ export function createCheckjebonSource(deps?: Partial<CheckjebonDeps>): PriceSou
       ...before.filter((b) => shops.includes(b.id) && !file.some((c) => c.id === b.id)),
     ];
     // No price is younger than the file it stands in: that puts a day right for which the download stood in, or a clock that was ahead.
-    const stored: Stored = { v: 2, etag: same ? old.etag : res.headers.get('etag'), shops, dated: date != null, chains: chains.map((c) => (c.changedAt > known ? { ...c, changedAt: known } : c)) };
+    const stored: Stored = { v: 3, etag: same ? old.etag : res.headers.get('etag'), shops, dated: date != null, chains: chains.map((c) => (c.changedAt > known ? { ...c, changedAt: known } : c)) };
     const index = await indexOf(stored); // the index comes from this one parse; the compact text is only written
     await fs.write(JSON.stringify(stored), askedAt);
     return { index, etag: stored.etag, shops, dated: stored.dated, askedAt };
