@@ -22,11 +22,16 @@ const REMOVED_DAY: SQL = sql.raw(`date(m.removed_at, case
  */
 export const BANK_ROW = sql`coalesce(p.transaction_id, (select r.transaction_id from receipts r where r.id = p.receipt_id))`;
 
+// The purchases of this phone that somebody shares now, their corrections counted in: not one that was shared and is no longer, or that came back in
+// full. Read once per statement: every split is added up in one pass.
+const SHARED_NOW = sql`(select c.attached_id as pid from share_splits c left join json_each(case when json_valid(c.shares_json) then c.shares_json else '{}' end) j
+    where c.kind in ('purchase', 'correction') and c.attached_id is not null group by c.attached_id having coalesce(sum(case when j.key <> c.payer_id then j.value end), 1) > 0)`;
+
 /** A condition on a transaction aliased `t`. */
 export const SHARED_TX: SQL = sql`(
   exists (select 1 from share_splits s where s.kind = 'commitment' and s.attached_id = t.commitment_id and s.since <= t.booking_date and (s.until is null or t.booking_date < s.until)
     and not exists (select 1 from share_members m where m.id = s.payer_id and m.removed_at is not null and t.booking_date >= ${REMOVED_DAY}))
-  or t.id in (select ${BANK_ROW} from share_splits s join purchases p on p.id = s.attached_id where s.kind = 'purchase' and ${BANK_ROW} is not null))`; // a null in the list would empty Mine
+  or t.id in (select ${BANK_ROW} from ${SHARED_NOW} x join purchases p on p.id = x.pid where ${BANK_ROW} is not null))`; // a null in the list would empty Mine
 
 export function scopeSql(scope: Scope): SQL {
   return scope === 'shared' ? sql`and ${SHARED_TX}` : scope === 'mine' ? sql`and not ${SHARED_TX}` : sql``;
