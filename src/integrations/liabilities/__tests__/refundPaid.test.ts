@@ -107,6 +107,15 @@ describe('payments and the day an order was placed', () => {
     expect([await t.owed(), await t.open()]).toEqual([3000, { Elders: 3000 }]);
   });
 
+  // Two orders of one day and one price. The € 100 is the price the refunded one had, which owes € 50 now.
+  test.each([[{ number: 'A-1001' }, 'the first'], [{ number: 'B-1002', merchant: 'Elders' }, 'the second']])('half of one order refunded, then both paid (%j, %s): nothing is owed, whichever debit is stored first', async (which) => {
+    for (const cents of [[10000, 5000], [5000, 10000]]) {
+      const t = await klarnaWorld();
+      await t.sync(cents.map((c) => paid('2026-10-31', c)), [first(), second({ day: '2026-10-01', total_cents: 10000 }), refund({ ...which, day: '2026-10-05', cents: 5000 })]);
+      expect([cents, await t.owed(), await t.open()]).toEqual([cents, 0, {}]);
+    }
+  });
+
   test('an order added by hand takes the payments made before it was added', async () => {
     const t = await klarnaWorld();
     await t.sync([paid('2026-10-15', 3000)], []);
