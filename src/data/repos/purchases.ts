@@ -1,6 +1,6 @@
 import { NEUTRAL_LABEL, payeeLabel, safeLabel } from '@/sharing/adapters/split';
 import { BANK_ROW, SHARED_NOW } from '@/sharing/scope';
-import { isBusinessName, isTransferNamed, storeKeyForName } from '@/normalise/merchant';
+import { isBusinessName, isCardPayment, storeKeyForName } from '@/normalise/merchant';
 import { and, asc, eq, sql, type SQL } from 'drizzle-orm';
 import type { Db } from '../db';
 import { purchases, receipts, transactions } from '../schema';
@@ -51,17 +51,19 @@ export async function getPurchaseByReceipt(db: Db, receiptId: number): Promise<{
 }
 
 /**
- * What the household reads for a payment (P-7): the shop, or "Payment" when the payee may be a private person. The shop is the one on its receipt; else the
- * bank's name, which a transfer or a direct debit gives a person too: there it has to carry a legal form, or be a payee the classifier is sure is a business.
+ * What the household reads for a payment (P-7, E-6): "Payment", unless something says that a shop was paid. That is its receipt, an order (its own row), a
+ * payment by card in the bank's own words, a legal form in the name, or a payee the classifier is sure is a business. A bank's text need not say that a
+ * payment went to a person, so the doubt is on the side of "Payment".
  */
 export async function paymentLabel(db: Db, transactionId: number): Promise<string> {
-  const [t] = (await db.values<[string | null, string, string, string | null]>(sql`select t.display_name, t.merchant_key, t.description_raw,
-    (select r.merchant from receipts r where r.transaction_id = t.id and trim(r.merchant) <> '' order by r.id limit 1) from transactions t where t.id = ${transactionId}`)) as unknown as [string | null, string, string, string | null][];
+  type Row = [name: string | null, key: string, description: string, source: string, iban: string | null, shop: string | null];
+  const [t] = (await db.values<Row>(sql`select t.display_name, t.merchant_key, t.description_raw, t.source, t.counterparty_iban,
+    (select r.merchant from receipts r where r.transaction_id = t.id and trim(r.merchant) <> '' order by r.id limit 1) from transactions t where t.id = ${transactionId}`)) as unknown as Row[];
   if (!t) return NEUTRAL_LABEL;
-  const [name, key, description, shop] = t;
+  const [name, key, description, source, iban, shop] = t;
   if (shop) return safeLabel(shop.trim());
-  const transfer = key.startsWith('iban:') || isTransferNamed(description);
-  return !transfer || isBusinessName(name ?? '') || (await isBusinessPayee(db, key)) ? payeeLabel(name, key) : NEUTRAL_LABEL;
+  const isShop = source === 'manual' || (iban == null && isCardPayment(description)) || isBusinessName(name ?? '') || (await isBusinessPayee(db, key));
+  return isShop ? payeeLabel(name, key) : NEUTRAL_LABEL;
 }
 
 /** What there is to share of a debit: what was paid less the refunds the app knows of. The own row of an order paid later was lowered by them already. */
