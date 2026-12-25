@@ -23,14 +23,14 @@ const RECORDS_BY_ITSELF = false;
  * After a sync, an import and an opened file: finds the credit of each settle-up received here, records what came in from a known account, and
  * finds my own debit of each settle-up I paid. A shared cost of mine that has run out stops being shared. Idempotent. One select without a household.
  */
-export const settleStep = (db: Db, now: Date, byItself = RECORDS_BY_ITSELF): Promise<{ linked: number }> => withShareLock(async () => {
+export const settleStep = (db: Db, now: Date, byItself = RECORDS_BY_ITSELF): Promise<{ linked: number; /** Shared costs that ran out. */ ended?: number }> => withShareLock(async () => {
   const h = await getHousehold(db);
   if (!h) return { linked: 0 };
-  await endExpiredSplits(db, now);
+  const ended = await endExpiredSplits(db, now);
   await followCategories(db, now); // what the app filed since: counted as waiting, not only found when a file is made
   let linked = await matchReceived(db, h.myMemberId);
   while (byItself && (await recordKnown(db, now))) linked++; // one at a time: with three members a payment can move what another one owes
-  return { linked: linked + (await matchPaid(db, h.myMemberId)) };
+  return { linked: linked + (await matchPaid(db, h.myMemberId)), ...(ended && { ended }) };
 });
 
 /** The credit of the same amount within MATCH_WINDOW_DAYS: from the member's own account first, then one that nobody's account is known for, then another member's (two can share one). The nearest of each. */

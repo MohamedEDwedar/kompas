@@ -59,7 +59,7 @@ export const QUERY_READS = {
   proposal: ['plan', 'transactions', 'settings', 'cycles'],
   proposalProse: [],
   analytics: ['transactions', 'receipts', 'settings', 'plan', 'mail'], // 'mail': a sync that only brought an order mail
-  groceries: ['transactions', 'receipts', 'settings', 'mail'],
+  groceries: ['transactions', 'receipts', 'settings', 'plan', 'mail'], // plan: the budget, and what is shared of it
   health: ['cycles', 'transactions', 'settings', 'plan', 'accounts', 'sharing'], // what currentHealth reads; the empty states follow the payday and the first booking
   category: ['transactions', 'receipts', 'settings', 'plan', 'accounts', 'categories'],
   subcategory: ['transactions', 'receipts', 'settings', 'mail'],
@@ -70,8 +70,8 @@ export const QUERY_READS = {
   moneyShops: MONEY,
   moneyProducts: MONEY,
   explain: ['transactions', 'settings', 'plan', 'sharing', 'accounts', 'categories', 'cycles', 'mail'], // cycles: Health's closed periods; mail: the orders behind Outstanding
-  // What changed, the list and a product's prices read every row (never Money's Mine / Shared choice): no 'sharing'.
-  changed: ['transactions', 'receipts', 'settings', 'stores', 'categories', 'mail'],
+  // What changed, the list and a product's prices read every row (never Money's Mine / Shared choice): no 'sharing'. The categories in What changed are at your share: 'plan'.
+  changed: ['transactions', 'receipts', 'settings', 'plan', 'stores', 'categories', 'mail'],
   receiptsList: ['receipts', 'transactions', 'settings', 'mail'],
   productPrices: ['receipts', 'transactions', 'settings', 'stores', 'categories', 'mail'],
   narration: ['cycles', 'settings'],
@@ -105,7 +105,7 @@ export const QUERY_READS = {
   listDetail: ['lists', 'receipts', 'stores', 'settings', 'sharing'],
   // Household sharing: members, switches, carrier and last sync.
   sharing: ['sharing', 'settings', 'outbox'],
-  // Plan > Shared costs and the balance: the splits, settle-ups and incomes, and the bank credits that settle them. Not on today, plan or fixed (the adapters invalidate 'plan').
+  // Plan > Shared costs and the balance: the splits, settle-ups and incomes, and the bank credits that settle them. Not on the pages that show your share (a split and a settle-up are 'plan').
   sharingSplit: ['sharing', 'plan', 'transactions'],
   // Sheet/ShareSplit: the roster, who I am and the incomes entered for splitting.
   shareSplitSetup: ['sharing'],

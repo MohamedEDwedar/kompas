@@ -71,7 +71,7 @@ const make = () => createOrchestrator({
     renewDueLists: async (db, now) => ({ created: (await renewDueLists(db, now)).length }),
     // Household sharing: the household's carrier from the registry; without a household this is one select. The file carrier is manual and skipped.
     // After the files moved, a settle-up that just arrived meets the bank row that paid it, and a payment from a known account is recorded.
-    share: async (db, now) => { const r = await runShareSync(db, await householdCarrier(db), now); return { ...r, linked: (await settleStep(db, now)).linked }; },
+    share: async (db, now) => { const r = await runShareSync(db, await householdCarrier(db), now); return { ...r, ...(await settleStep(db, now)) }; },
     settle: (db, now) => settleStep(db, now),
     maybeBackup,
     keepHistory: applyKeepHistory,
