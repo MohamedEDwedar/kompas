@@ -36,14 +36,18 @@ export interface SharingModel {
 const ENTITY = sql`json_extract(${shareOutbox.record}, '$.entity.shareId')`;
 const pendingChanges = async (db: Db): Promise<number> => Number((await db.select({ n: sql<number>`count(distinct ${ENTITY})` }).from(shareOutbox))[0]?.n ?? 0);
 
-/** What Send changes would carry, by switch: lists and their items together. Members travel always and are not a row. */
-export async function pendingByKind(db: Db): Promise<Partial<Record<ShareKind, number>>> {
+/** What Send changes names: the five switches, and the shared costs and settle-ups, which have no switch (sharing/repo.ts ALWAYS_ON). */
+export type SendKind = ShareKind | 'split' | 'settle';
+const SEND_KINDS: readonly SendKind[] = [...SHARE_KINDS, 'split', 'settle'];
+
+/** What Send changes would carry, by kind: lists and their items together. Members travel always and are not a row. */
+export async function pendingByKind(db: Db): Promise<Partial<Record<SendKind, number>>> {
   const type = sql<string>`json_extract(${shareOutbox.record}, '$.entity.type')`;
   const rows = await db.select({ type, n: sql<number>`count(distinct ${ENTITY})` }).from(shareOutbox).groupBy(type);
-  const out: Partial<Record<ShareKind, number>> = {};
+  const out: Partial<Record<SendKind, number>> = {};
   for (const r of rows) {
-    const k = switchOf(r.type as SharedType) as ShareKind;
-    if (SHARE_KINDS.includes(k)) out[k] = (out[k] ?? 0) + Number(r.n);
+    const k = switchOf(r.type as SharedType) as SendKind;
+    if (SEND_KINDS.includes(k)) out[k] = (out[k] ?? 0) + Number(r.n);
   }
   return out;
 }
