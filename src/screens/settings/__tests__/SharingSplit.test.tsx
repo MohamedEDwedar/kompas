@@ -108,8 +108,7 @@ test('square: the words, no amount and no Settle up; "Not from Sara" on what thi
   expect(r.queryByText('Settle up')).toBeNull();
   expect(r.getByText(/^Transfer from .*Sara/)).toBeTruthy();
   const back = r.getByText('Not from ⁨Sara⁩');
-  void fireEvent.press(back);
-  void fireEvent.press(back); // twice: once
+  await act(async () => { fireEvent.press(back); fireEvent.press(back); }); // twice: once
   await waitFor(() => expect(useOverlay.getState().toast?.text).toBe('⁨Sara⁩ owes you €600.00'));
   expect(await listSettlements(mockDb)).toEqual([]);
   await waitFor(() => expect(r.getByText('Settle up')).toBeTruthy());
@@ -238,8 +237,7 @@ test('money that came in for exactly what is owed: asked once; Yes records it wi
   expect(r.queryByText(/^Next time/)).toBeNull(); // no account to know it by
   expect(r.queryByText('Settle up')).toBeNull();
   const yes = r.getByText('Yes');
-  void fireEvent.press(yes);
-  void fireEvent.press(yes);
+  await act(async () => { fireEvent.press(yes); fireEvent.press(yes); });
   await waitFor(() => expect(useOverlay.getState().toast?.text).toBe("You're even"));
   expect(await listSettlements(mockDb)).toMatchObject([{ fromId: SARA, toId: ME, amountCents: 60000, day: '2026-10-03', transactionId: tx }]);
   await waitFor(() => expect(r.queryByTestId('settle-proposal')).toBeNull());
