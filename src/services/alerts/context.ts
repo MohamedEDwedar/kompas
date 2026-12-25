@@ -15,8 +15,8 @@ import { cycleFor, cycleForDay } from '@/engine/cycle';
 import { commitmentRisks, cycleQuantities, projection, type CommitmentRow } from '@/engine/budget';
 import { EARLY_DAYS, savingDays } from '@/engine/incomeDay';
 import { occurrenceFrom } from '@/engine/occurrence';
-import { debitPays, paidWindowDays } from '@/engine/paidWindow';
-import { addDays, consentDay, daysBetween, monthlyOn } from '@/lib/dateMath';
+import { debitPays, nextInstalmentDay, paidWindowDays } from '@/engine/paidWindow';
+import { addDays, consentDay, daysBetween } from '@/lib/dateMath';
 import { DEFAULT_NOTICE_DAYS, healthInsuranceEnd, notesOf } from '@/engine/fixedContract';
 import { amsterdamDay } from '@/lib/dates';
 import { splitEnd } from '@/sharing/yourShare';
@@ -181,10 +181,7 @@ export async function buildAlertContext(db: Db, now: Date, extras: { newTransact
   const liabilityRows = (await listLiabilities(db, now)).map((l) => {
     if (l.nextDue) return { id: l.id, label: l.label, nextInstalment: { date: l.nextDue.date, amountCents: l.nextDue.cents }, projectedShort };
     if (l.dueDay == null || !l.instalmentCents) return { id: l.id, label: l.label, nextInstalment: null, projectedShort };
-    const [y, m] = today.split('-').map(Number);
-    let date = monthlyOn(y, m, l.dueDay);
-    if (date < today) date = monthlyOn(y, m + 1, l.dueDay);
-    return { id: l.id, label: l.label, nextInstalment: { date, amountCents: l.instalmentCents }, projectedShort };
+    return { id: l.id, label: l.label, nextInstalment: { date: nextInstalmentDay(l.dueDay, l.lastPayment?.date, today), amountCents: l.instalmentCents }, projectedShort };
   });
 
   // Clarity C6: a yearly fixed cost is announced 30 days ahead, unless a debit paid it already or its amount is not known. A quarterly one has its three-day notice.

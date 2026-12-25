@@ -5,6 +5,7 @@ import { seedTaxonomy } from '@/data/seed';
 import { loadDue } from '../payments';
 import { listLiabilities, updateLiabilitiesFromInstalments } from '../liabilities';
 import { nextInstalmentOf } from '@/hooks/useLiabilities';
+import { buildAlertContext } from '@/services/alerts/context';
 
 // C6 M-4, on real rows: a credit card that takes 100 on the 20th, learned from its debits. The balance of the account is what the bank says on that day, so Due says the
 // same on the last row whether the debit came a day early, on its day or some days late.
@@ -36,8 +37,13 @@ test.each<[name: string, today: string, debits: string[], balance: number]>([
   expect(left).toBe(90000 - next.length * 10000);
 });
 
-test('Outstanding: debited a day early, the next instalment is that of the month after', async () => {
-  const next = async (debits: string[], day: string) => nextInstalmentOf((await listLiabilities((await card(debits, 0)).db, at(day)))[0], at(day)).date;
+test('Outstanding and the notice: debited a day early, the next instalment is that of the month after', async () => {
+  const next = async (debits: string[], day: string) => {
+    const { db } = await card(debits, 0);
+    const shown = nextInstalmentOf((await listLiabilities(db, at(day)))[0], at(day)).date;
+    expect((await buildAlertContext(db, at(day), { newTransactionIds: [] })).liabilities[0].nextInstalment!.date).toBe(shown);
+    return shown;
+  };
   expect(await next(BEFORE, '2026-11-19')).toBe('2026-11-20');
   expect(await next([...BEFORE, '2026-11-19'], '2026-11-19')).toBe('2026-12-20');
   expect(await next([...BEFORE, '2026-11-20'], '2026-11-20')).toBe('2026-12-20');

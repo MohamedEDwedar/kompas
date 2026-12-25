@@ -5,6 +5,7 @@ import { t, tr, trStored } from '@/i18n';
 import { balanceUnknownNext, klarnaPlan, outstandingAtProvider } from '@/i18n/compose';
 import { formatCents } from '@/lib/money';
 import { amsterdamDay, formatDay } from '@/lib/dates';
+import { nextInstalmentDay } from '@/engine/paidWindow';
 import { nextMonthlyOccurrence } from '@/lib/dateMath';
 import { useClock } from '@/lib/clock';
 import { useSession, type Lang } from '@/state/session';
@@ -75,7 +76,7 @@ function shareFields(id: number, m: Marker, now: Date, lang: Lang): Pick<Liabili
 
 /** The next instalment, as the card and the explanation show it: the purchases' table (Phase 6c) wins over the monthly due day. */
 export const nextInstalmentOf = (l: LiabilityRow, now: Date): { date: string | null; cents: number | null } => ({
-  date: l.nextDue?.date ?? (l.dueDay != null ? nextMonthlyOccurrence(l.dueDay, now) : null),
+  date: l.nextDue?.date ?? (l.dueDay != null ? nextInstalmentDay(l.dueDay, l.lastPayment?.date, amsterdamDay(now)) : null),
   cents: l.nextDue?.cents ?? l.instalmentCents,
 });
 

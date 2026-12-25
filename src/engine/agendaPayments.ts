@@ -1,4 +1,4 @@
-import { addDays, monthlyOn } from '@/lib/dateMath';
+import { addDays, daysBetween, monthlyOn } from '@/lib/dateMath';
 import type { AgendaPayment } from './agenda';
 import { dueDates, type CommitmentRow } from './budget';
 import type { Cycle } from './cycle';
@@ -72,20 +72,30 @@ function openParts(o: Order): Order['parts'] {
 /** The table Due and the Agenda list from. A paid part stays in it at 0: an emptied table would bring the learned instalment back. */
 const stillOwed = (l: LiabilityFacts): LiabilityFacts => (l.orders && l.schedule.length ? { ...l, schedule: l.orders.flatMap(openParts) } : l);
 
+/** Whether the newest debit of a debt without a table paid the instalment of `day`: it lies near it, as for a monthly fixed cost (C6, M-4). */
+const paidNear = (l: LiabilityFacts, day: string): boolean => !!l.lastPaid && debitPays(l.lastPaid, day, 'monthly');
+/** The last day such an instalment fell due before today, when it is not longer ago than a debit can be late. */
+function lastDue(dueDay: number, today: string): string | null {
+  const [y, m] = today.split('-').map(Number);
+  const day = [monthlyOn(y, m, dueDay), monthlyOn(y, m - 1, dueDay)].find((d) => d < today)!;
+  return daysBetween(day, today) <= paidWindowDays('monthly') ? day : null;
+}
+
 /**
- * The parts whose day has passed and that their order still holds open: they are still in the balance. Per provider at most what it
- * is known to be owed, so a balance the owner types (0: all paid elsewhere) ends them.
+ * The parts whose day has passed and that their order still holds open, and the instalment of a debt without orders that is late: they are still in the balance. Only a debt
+ * that the bank showed a debit of: else nobody knows. Per provider at most what it is known to be owed, so a balance the owner types (0: all paid elsewhere) ends them.
  */
 export function lateInstalmentCents(ls: readonly LiabilityFacts[], today: string): number {
   return ls.reduce((total, l) => {
-    const late = (l.orders ?? []).flatMap(openParts).reduce((sum, p) => (p.due < today ? sum + p.amountCents : sum), 0);
+    const due = l.schedule.length || !l.lastPaid || l.dueDay == null ? null : lastDue(l.dueDay, today);
+    const late = (due && !paidNear(l, due) ? l.instalmentCents ?? 0 : 0) + (l.orders ?? []).flatMap(openParts).reduce((sum, p) => (p.due < today ? sum + p.amountCents : sum), 0);
     return total + (l.balanceKnown ? Math.min(late, Math.max(0, l.balanceCents)) : late);
   }, 0);
 }
 
 /**
  * Outstanding instalments from today to `to`: `instalmentsDue` (purchase tables; the learned instalment on its due day) read window by
- * window, a shared day summed per liability. A learned instalment with a known balance stops once the balance is used up.
+ * window, a shared day summed per liability. A learned instalment with a known balance stops once the balance is used up, and the one that a debit near it has paid is left out.
  */
 export function liabilityPayments(ls: LiabilityFacts[], today: string, to: string): AgendaPayment[] {
   const out: AgendaPayment[] = [];
@@ -93,11 +103,14 @@ export function liabilityPayments(ls: LiabilityFacts[], today: string, to: strin
   const left = new Map(ls.filter((l) => l.balanceKnown && !l.schedule.length).map((l) => [l.id, l.balanceCents]));
   const label = new Map(ls.map((l) => [l.id, l.label]));
   const tabled = new Set(ls.filter((l) => l.schedule.length).map((l) => l.id));
+  const learned = new Map(ls.filter((l) => !l.schedule.length).map((l) => [l.id, l]));
   for (let start = today; start <= to; start = addDays(start, WINDOW_DAYS)) {
     const end = addDays(start, WINDOW_DAYS - 1);
     const win: Cycle = { start, end: end < to ? end : to, days: WINDOW_DAYS, elapsed: 1, left: WINDOW_DAYS, nextPayday: addDays(end, 1) };
     const byDay = new Map<string, AgendaPayment>();
     for (const d of instalmentsDue(owed, win)) {
+      const debt = learned.get(d.liabilityId);
+      if (debt && paidNear(debt, d.date)) continue;
       let cents = d.amountCents;
       if (left.has(d.liabilityId)) { cents = Math.min(cents, left.get(d.liabilityId)!); left.set(d.liabilityId, left.get(d.liabilityId)! - cents); }
       if (cents <= 0) continue;
