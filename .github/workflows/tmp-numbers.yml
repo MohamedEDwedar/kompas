@@ -13,10 +13,10 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - run: npx jest --ci --runInBand --testPathIgnorePatterns=/node_modules/ src/services/translate/__tests__/step.perf.test.ts
+      - run: npx jest src/services/translate/__tests__/step.perf.test.ts --ci --runInBand --testPathIgnorePatterns=/node_modules/
         env:
           KOMPAS_PERF_REPORT: '1'
-      - run: npx jest --ci --runInBand --testPathIgnorePatterns=/node_modules/ src/services/sync/__tests__/appOpen.perf.test.ts
+      - run: npx jest src/services/sync/__tests__/appOpen.perf.test.ts --ci --runInBand --testPathIgnorePatterns=/node_modules/
         if: ${{ !cancelled() }}
         env:
           KOMPAS_PRINT: '1'
