@@ -44,7 +44,7 @@ test('a card line has none, nor a line without a label or without the field', ()
 });
 
 test('bankItem: the name in the text and the name of the row must both be a company’s; whose the text is goes with it', () => {
-  const row = (over: Partial<BankRow>): BankRow => ({ descriptionRaw: 'SEPA Overboeking · Omschrijving: Huur januari', source: 'camt', counterpartyName: 'Winkel Noord B.V.', counterpartyIban: null, commitmentId: null, commitmentDetected: null, ...over });
+  const row = (over: Partial<BankRow>): BankRow => ({ descriptionRaw: 'SEPA Overboeking · Omschrijving: Huur januari', source: 'camt', counterpartyName: 'Winkel Noord B.V.', counterpartyIban: null, merchantKey: 'winkel noord', commitmentId: null, commitmentDetected: null, ...over });
   const T: [Partial<BankRow>, unknown][] = [
     [{}, { kind: 'tx_text', raw: 'Huur januari', known: ['Winkel Noord B.V.', 'Winkel Noord B.V.'], person: false }],
     [{ descriptionRaw: 'SEPA Overboeking · Naam: Winkel Noord B.V. · Omschrijving: Huur januari' }, { kind: 'tx_text', raw: 'Huur januari', known: ['Winkel Noord B.V.', 'Winkel Noord B.V.'], person: false }],
@@ -53,6 +53,7 @@ test('bankItem: the name in the text and the name of the row must both be a comp
     [{ counterpartyName: 'Kees Voorbeeld', commitmentId: 3 }, { kind: 'tx_text', raw: 'Huur januari', known: ['Kees Voorbeeld', 'Kees Voorbeeld'], person: true }],
     [{ counterpartyName: 'Kees Voorbeeld', commitmentId: 3, commitmentDetected: '{"seen":3}' }, null],
     [{ source: 'manual' }, null],
+    [{ merchantKey: '' }, null], // not read yet: nobody knows whom it is with
   ];
   for (const [over, expected] of T) expect(bankItem(row(over))).toEqual(expected);
 });
