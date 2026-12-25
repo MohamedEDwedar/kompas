@@ -1,5 +1,5 @@
 import { prepare } from '@/integrations/translate/mask';
-import { bankFreeText } from '../bankText';
+import { bankFreeText, bankItem, type BankRow } from '../bankText';
 
 test('the Omschrijving field is the free text, up to the next label', () => {
   expect(bankFreeText('SEPA Overboeking · IBAN: NL•• •••• 9876 · Naam: Woningstichting · Omschrijving: Huur september')).toBe('Huur september');
@@ -41,4 +41,18 @@ test('a card line has none, nor a line without a label or without the field', ()
   expect(bankFreeText('/TRTP/SEPA OVERBOEKING/IBAN/NL91ABNA0417164300/NAME/J de Vries/EREF/X')).toBe('');
   expect(bankFreeText('J de Vries huur september')).toBe(''); // no label: nobody has read such a row yet
   expect(bankFreeText('')).toBe('');
+});
+
+test('bankItem: the name in the text and the name of the row must both be a company’s; whose the text is goes with it', () => {
+  const row = (over: Partial<BankRow>): BankRow => ({ descriptionRaw: 'SEPA Overboeking · Omschrijving: Huur januari', source: 'camt', counterpartyName: 'Winkel Noord B.V.', counterpartyIban: null, commitmentId: null, commitmentDetected: null, ...over });
+  const T: [Partial<BankRow>, unknown][] = [
+    [{}, { kind: 'tx_text', raw: 'Huur januari', known: ['Winkel Noord B.V.', 'Winkel Noord B.V.'], person: false }],
+    [{ descriptionRaw: 'SEPA Overboeking · Naam: Winkel Noord B.V. · Omschrijving: Huur januari' }, { kind: 'tx_text', raw: 'Huur januari', known: ['Winkel Noord B.V.', 'Winkel Noord B.V.'], person: false }],
+    [{ descriptionRaw: 'SEPA Overboeking · Naam: Kees Voorbeeld · Omschrijving: Huur januari' }, null],
+    [{ counterpartyName: 'Kees Voorbeeld', descriptionRaw: 'SEPA Overboeking · Naam: Winkel Noord B.V. · Omschrijving: Huur januari' }, null],
+    [{ counterpartyName: 'Kees Voorbeeld', commitmentId: 3 }, { kind: 'tx_text', raw: 'Huur januari', known: ['Kees Voorbeeld', 'Kees Voorbeeld'], person: true }],
+    [{ counterpartyName: 'Kees Voorbeeld', commitmentId: 3, commitmentDetected: '{"seen":3}' }, null],
+    [{ source: 'manual' }, null],
+  ];
+  for (const [over, expected] of T) expect(bankItem(row(over))).toEqual(expected);
 });

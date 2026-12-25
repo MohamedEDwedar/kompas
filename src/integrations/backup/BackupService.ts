@@ -186,9 +186,13 @@ export function makeBackupService(deps: BackupDeps | (() => BackupDeps)) {
     // The backup may be older than a name on this phone, and the translation key is still here. When this phone's list cannot
     // be read, the backup's takes its place, with who is in the household here.
     const names = (await privateNames(db)) ?? (await memberNames(db));
+    // The translation key is this phone's own, in its keystore, and so is what Google said of it; and "As received" here holds, whatever a backup from before it says (S-41).
+    const [asReceived, refused] = [(await getSetting(db, 'translate.mode')) === 'original', (await getSetting(db, 'translate.keyRefused')) === true];
     await d().db.replace(dbFile.bytes);
     await clearHousehold(db, keyGens); // a backup never holds keys: the phone re-joins by QR
     await keepNames(db, names);
+    if (asReceived) await setSetting(db, 'translate.mode', 'original');
+    if (refused !== ((await getSetting(db, 'translate.keyRefused')) === true)) await setSetting(db, 'translate.keyRefused', refused);
     for (const [k, v] of keep) if (v != null) await setSetting(db, k, v);
     await d().photos.writeAll(files.filter((f) => isReceiptPath(f.path)));
     log.info('backup.restore', { files: files.length });

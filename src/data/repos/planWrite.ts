@@ -43,12 +43,16 @@ export async function listDismissedKeys(db: Db): Promise<Set<string>> {
   return new Set(rows.map((r) => r.key.slice(DISMISSED.length)));
 }
 
+/** Whether the owner made or edited a plan row (`detected_json`), and the detector did not just record it by itself. */
+export function isOwnersPlanRow(detectedJson: string | null): boolean {
+  try { const d = JSON.parse(detectedJson ?? 'null') as { edited?: boolean; manual?: boolean } | null; return !d || !!d.edited || !!d.manual; } catch { return true; }
+}
+
 /** `commitment:<merchantKey>` / `income:<merchantKey>` of every row the owner made or edited: detection does not ask the classifier about them again. */
 export async function listConfirmedKeys(db: Db): Promise<Set<string>> {
-  const mine = (j: string | null) => { try { const d = JSON.parse(j ?? 'null') as { edited?: boolean; manual?: boolean } | null; return !d || !!d.edited || !!d.manual; } catch { return true; } };
   const fixed = await db.select({ key: commitments.merchantKey, j: commitments.detectedJson }).from(commitments).where(eq(commitments.confirmed, 1));
   const income = await db.select({ key: incomeSources.merchantKey, j: incomeSources.detectedJson }).from(incomeSources).where(eq(incomeSources.confirmed, 1));
-  return new Set([...fixed.filter((r) => r.key && mine(r.j)).map((r) => `commitment:${r.key}`), ...income.filter((r) => r.key && mine(r.j)).map((r) => `income:${r.key}`)]);
+  return new Set([...fixed.filter((r) => r.key && isOwnersPlanRow(r.j)).map((r) => `commitment:${r.key}`), ...income.filter((r) => r.key && isOwnersPlanRow(r.j)).map((r) => `income:${r.key}`)]);
 }
 
 const sameName = (a: string, b: string) => {

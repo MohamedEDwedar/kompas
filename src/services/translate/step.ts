@@ -1,7 +1,7 @@
 import { and, desc, eq, gte, isNull, ne, sql } from 'drizzle-orm';
 import type { Db } from '@/data/db';
 import { translationStore } from '@/data/repos/textTranslations';
-import { receiptItems, receipts, tasks, transactions } from '@/data/schema';
+import { commitments, receiptItems, receipts, tasks, transactions } from '@/data/schema';
 import { incomingMode, repolishFlagged, translateConfig, translateTexts, usableKey, type FlowItem, type Target } from '@/integrations/translate';
 import { addDays, amsterdamDay } from '@/lib/dates';
 import { bankItem } from './bankText';
@@ -11,7 +11,7 @@ import { bankItem } from './bankText';
 // first; an older text is translated when a page shows it. It offers texts only: what may leave the phone, and to whom, is
 // decided in integrations/translate.
 //   - A bank row is done when it says under which masked text its translation stands (`text_source`; '' when there is nothing
-//     to translate). A payment to a person is not offered, unless it is a fixed cost (bankText.ts).
+//     to translate). A payment to a person is not offered, unless it is a fixed cost of the owner's making (bankText.ts).
 //   - Of receipt lines and agenda items nothing is remembered: the stored translations say what is new.
 
 /** How many bank rows one run takes. */
@@ -56,8 +56,8 @@ interface BankRows {
 /** The rows nobody has looked at yet. */
 async function bankRows(db: Db, since: string): Promise<BankRows> {
   // A row without a merchant key is not read yet (post-processing failed): nobody knows whom it is with.
-  const rows = await db.select({ id: transactions.id, descriptionRaw: transactions.descriptionRaw, source: transactions.source, counterpartyName: transactions.counterpartyName, counterpartyIban: transactions.counterpartyIban, commitmentId: transactions.commitmentId })
-    .from(transactions).where(and(isNull(transactions.textSource), gte(transactions.bookingDate, since), ne(transactions.merchantKey, '')))
+  const rows = await db.select({ id: transactions.id, descriptionRaw: transactions.descriptionRaw, source: transactions.source, counterpartyName: transactions.counterpartyName, counterpartyIban: transactions.counterpartyIban, commitmentId: transactions.commitmentId, commitmentDetected: commitments.detectedJson })
+    .from(transactions).leftJoin(commitments, eq(commitments.id, transactions.commitmentId)).where(and(isNull(transactions.textSource), gte(transactions.bookingDate, since), ne(transactions.merchantKey, '')))
     .orderBy(desc(transactions.bookingDate), desc(transactions.id)).limit(ROWS);
   const open: BankRows['open'] = [];
   const sources: BankRows['sources'] = {};
