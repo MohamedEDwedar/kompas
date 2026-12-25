@@ -21,3 +21,8 @@ export function dbAt(idx: number): { raw: Database.Database; db: Db } {
 export function applyMigration(raw: Database.Database, idx: number): void {
   for (const s of statements(idx)) raw.exec(s);
 }
+
+/** The same with every later one: for a test in which the app of today then reads that database. */
+export function applyFrom(raw: Database.Database, idx: number): void {
+  for (const e of migrations.journal.entries) if (e.idx >= idx) applyMigration(raw, e.idx);
+}

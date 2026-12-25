@@ -1,6 +1,6 @@
 import { eq } from 'drizzle-orm';
 import { makeTestDb } from '@/data/__tests__/testDb';
-import { applyMigration, dbAt } from '@/data/__tests__/migrateTo';
+import { applyFrom, dbAt } from '@/data/__tests__/migrateTo';
 import migrations from '@/data/migrations/migrations';
 import { seedTaxonomy } from '@/data/seed';
 import { alerts, categories, commitments, transactions } from '@/data/schema';
@@ -91,7 +91,7 @@ test('a phone that went through 0045 gets none of them a second time, whatever b
   potje(5, 'Vakantie', 'Vakantie', 'admin');
   potje(6, 'Kerst', 'Sinterklaas & kerst');
   raw.exec(`insert into commitments (label, amount_cents, cadence, due_day, due_month, category_id, confirmed, active, merchant_key) values ('Waterschap', 21000, 'yearly', 26, 2, (select id from categories where key = 'wonen'), 1, 1, 'iban:NL00BNGH0000000055')`);
-  applyMigration(raw, 45);
+  applyFrom(raw, 45);
   const before = (await db.select().from(commitments)).length;
   expect(await yearlyCostsFromCalendar(db)).toBe(0);
   expect((await db.select().from(commitments)).length).toBe(before);

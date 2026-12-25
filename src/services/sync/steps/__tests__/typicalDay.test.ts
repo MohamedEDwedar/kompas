@@ -1,6 +1,6 @@
 import { eq, isNull } from 'drizzle-orm';
 import { makeTestDb } from '@/data/__tests__/testDb';
-import { applyMigration, dbAt } from '@/data/__tests__/migrateTo';
+import { applyFrom, dbAt } from '@/data/__tests__/migrateTo';
 import { insertAlerts } from '@/data/repos/alerts';
 import { currentCycle } from '@/data/repos/engineInputs';
 import { insertTransactions, upsertAccount } from '@/data/repos/import';
@@ -143,7 +143,7 @@ describe('with migration 0045', () => {
     put(1, EARLY, 1);
     put(2, LATE, 31);
     if (repaired) await setSetting(db, 'recurring.day.v1', 'done');
-    applyMigration(raw, 45);
+    applyFrom(raw, 45);
     const due = async () => (await db.select().from(commitments).orderBy(commitments.id)).map((c) => [c.dueDay, c.dueMonth]);
     return { db, due };
   }

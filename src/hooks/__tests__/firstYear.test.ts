@@ -1,6 +1,6 @@
 import Database from 'better-sqlite3';
 import { drizzle } from 'drizzle-orm/better-sqlite3';
-import { applyMigration, dbAt } from '@/data/__tests__/migrateTo';
+import { applyFrom, dbAt } from '@/data/__tests__/migrateTo';
 import type { Db } from '@/data/db';
 import { loadCycleInputsMany } from '@/data/repos/cycleBatch';
 import { currentCycle, loadCycleInputs, loadPlanInputs } from '@/data/repos/engineInputs';
@@ -53,7 +53,7 @@ const parts = (q: { fixedForLeft: { label: string; amountCents: number }[] }) =>
 
 test('on the day of the update Left to spend does not jump up by a bill that is still due, and every place says the same', async () => {
   const { raw, db } = await old();
-  applyMigration(raw, 45);
+  applyFrom(raw, 45);
   const now = on('2026-12-25');
   const LEFT = 300000 - 115000 - 8000 - 20000 - 6000 - 55000; // 960: the 1.050 of before, less the water that was counted in no period
   const { cycle } = await currentCycle(db, now);
@@ -74,7 +74,7 @@ test('on the day of the update Left to spend does not jump up by a bill that is 
 
 test('a week before the insurance nobody warns that it cannot be paid, when he spent what the app said', async () => {
   const { raw, db } = await old();
-  applyMigration(raw, 45);
+  applyFrom(raw, 45);
   raw.exec(`insert into transactions (account_id, booking_date, amount_cents, currency, description_raw, merchant_key, commitment_id, source, dedupe_hash, created_at) values
     (1, '2026-12-28', -9000, 'EUR', 'x', 'name:Water', 3, 'camt', 'h2', 't'), (1, '2027-01-01', -15000, 'EUR', 'x', 'name:Energie', 2, 'camt', 'h3', 't')`);
   raw.exec(`insert into transactions (account_id, booking_date, amount_cents, currency, description_raw, merchant_key, category_id, source, dedupe_hash, created_at) values
@@ -86,7 +86,7 @@ test('a week before the insurance nobody warns that it cannot be paid, when he s
 
 test('later periods: the bill that comes back has been saved for', async () => {
   const { raw, db } = await old();
-  applyMigration(raw, 45);
+  applyFrom(raw, 45);
   since(raw, '2026-12-25');
   expect(parts(await inPeriod(db, '2027-01-10'))).toEqual([['Huur', 100000], ['Water', 6000], ['Energie', 15000], ['Autoverzekering', 55000]]);
   expect(parts(await inPeriod(db, '2027-04-10'))).toEqual([['Huur', 100000], ['Energie', 15000]]); // the water of 28 March, after three periods
@@ -96,7 +96,7 @@ test('later periods: the bill that comes back has been saved for', async () => {
 test("Due: the later periods' ordinary amount per day leaves the part of this period out", async () => {
   const rows = async (known: boolean) => {
     const { raw, db } = await old();
-    applyMigration(raw, 45);
+    applyFrom(raw, 45);
     if (!known) raw.exec('update commitments set reserve_since = null');
     const { items, q } = await loadDue(db, on('2026-12-25'));
     return { q, items: items.map((i) => [i.label, i.day, i.leftAfterCents!] as const) };
@@ -111,7 +111,7 @@ test("Due: the later periods' ordinary amount per day leaves the part of this pe
 
 test('the plan proposal counts it too, and its costs add up', async () => {
   const { raw, db } = await old();
-  applyMigration(raw, 45);
+  applyFrom(raw, 45);
   const plan = await loadPlanInputs(db, cycleFor(24, new Date('2026-12-25T12:00:00Z')), cycleFor(24, new Date('2026-12-10T12:00:00Z')));
   expect([plan.fixedDueCents, plan.provisionsCents]).toEqual([176000, 8000]);
   expect(plan.commitments.reduce((a, c) => a + c.amountCents, 0)).toBe(184000);
@@ -124,7 +124,7 @@ describe('a cost that comes later', () => {
 
   test('typed by hand: from its own day on, not from the update', async () => {
     const { raw, db } = await old();
-    applyMigration(raw, 45);
+    applyFrom(raw, 45);
     since(raw, '2026-12-25');
     on('2027-03-01');
     await saveCommitment(db, { ...typed, categoryId: await wonen(db) });
@@ -133,7 +133,7 @@ describe('a cost that comes later', () => {
 
   test('recorded from the bank: the same', async () => {
     const { raw, db } = await old();
-    applyMigration(raw, 45);
+    applyFrom(raw, 45);
     on('2027-03-01');
     const c: Candidate = { kind: 'commitment', merchantKey: 'name:SPORTBOND', displayName: 'Sportbond', cadence: 'yearly', medianAmountCents: 12000, typicalDay: 10, typicalMonth: 4, occurrences: 3, firstSeen: '2024-04-10', lastSeen: '2026-04-10', seen: ['2026-04-10', '2025-04-10', '2024-04-10'], confidence: 0.9, suggestedCategoryId: null, role: null };
     await upsertCandidates(db, [c], new Set());
@@ -142,7 +142,7 @@ describe('a cost that comes later', () => {
 
   test('a cost that starts to set aside starts there: monthly before, or nothing set aside before', async () => {
     const { raw, db } = await old();
-    applyMigration(raw, 45);
+    applyFrom(raw, 45);
     const categoryId = await wonen(db);
     const monthly = await saveCommitment(db, { ...typed, label: 'Monthly', cadence: 'monthly', dueMonth: null, categoryId });
     const nothing = await saveCommitment(db, { ...typed, label: 'Nothing', reserveCents: 0, categoryId });
@@ -162,7 +162,7 @@ describe('a shared cost', () => {
   const split = (raw: Raw, id: string, o: { payer: string; attached?: number; cents?: number; from?: string; until?: string; month?: number; label?: string }) => raw.prepare(`insert into share_splits (share_id, kind, attached_id, label, amount_cents, payer_id, mode, since, until, cadence, due_day, due_month, category_key)
     values (?, 'commitment', ?, ?, ?, ?, 'equal', ?, ?, 'yearly', 15, ?, 'wonen')`).run(id, o.attached ?? null, o.label ?? 'Opstal', o.cents ?? 60000, o.payer, o.from ?? '2026-03-01', o.until ?? null, o.month ?? 1);
   /** The day of the update, as if it had been 25 December whatever today is. */
-  const updated = (raw: Raw) => { applyMigration(raw, 45); since(raw, '2026-12-25'); raw.exec(`update settings set value = '"2026-12-25"' where key = 'reserve.since'`); };
+  const updated = (raw: Raw) => { applyFrom(raw, 45); since(raw, '2026-12-25'); raw.exec(`update settings set value = '"2026-12-25"' where key = 'reserve.since'`); };
 
   test('counts your share only, on the phone of the one who pays and on the other', async () => {
     const mine = await old();
@@ -200,12 +200,12 @@ describe('a shared cost', () => {
 test('a backup keeps the day of the update; one from before the update gets the day it is opened', async () => {
   const { raw, db } = await old();
   const before = new Database(raw.serialize());
-  applyMigration(raw, 45);
+  applyFrom(raw, 45);
   since(raw, '2026-12-25');
   const open = (r: Raw) => drizzle(r, { schema }) as unknown as Db;
   const april = parts(await inPeriod(db, '2027-04-10'));
   expect(parts(await inPeriod(open(new Database(raw.serialize())), '2027-04-10'))).toEqual(april);
-  applyMigration(before, 45);
+  applyFrom(before, 45);
   since(before, '2027-04-02');
   expect(parts(await inPeriod(open(before), '2027-04-10'))).toEqual([['Huur', 100000], ['Water', 6000], ['Energie', 15000]]);
 });
