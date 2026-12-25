@@ -4035,9 +4035,9 @@ button.kv{width:100%;text-align:start}
             <div class="t-meta ink-2" style="margin-top:4px">Prices are compared in the shops you switch on.</div>
             <div class="list card" style="margin-top:12px;padding:0 16px" data-component="StoreChecklist">
               <div class="row two"><span class="avatar store" style="--c:var(--cat-bezorgd)">A</span><div class="main"><div class="l1"><span class="name" translate="no">Albert Heijn</span><span class="chip sm">usual</span></div><div class="l2"><span>shop app signed in · offers included</span></div></div><span class="switch" role="switch" aria-checked="true" onclick="toggleSwitch(this)"></span></div>
-              <div class="row two"><span class="avatar store" style="--c:var(--cat-koffie)">L</span><div class="main"><div class="l1"><span class="name" translate="no">Lidl</span></div><div class="l2"><span>Lidl Plus offers · prices from the price file</span></div></div><span class="switch" role="switch" aria-checked="true" onclick="toggleSwitch(this)"></span></div>
+              <div class="row two"><span class="avatar store" style="--c:var(--cat-koffie)">L</span><div class="main"><div class="l1"><span class="name" translate="no">Lidl</span></div><div class="l2"><span>Lidl Plus offers · prices from your own receipts</span></div></div><span class="switch" role="switch" aria-checked="true" onclick="toggleSwitch(this)"></span></div>
               <div class="row two"><span class="avatar store" style="--c:var(--cat-vers)">J</span><div class="main"><div class="l1"><span class="name" translate="no">Jumbo</span></div><div class="l2"><span>prices from the price file · sign in for the app</span></div></div><span class="switch" role="switch" aria-checked="true" onclick="toggleSwitch(this)"></span></div>
-              <div class="row two"><span class="avatar store" style="--c:var(--cat-overig)">A</span><div class="main"><div class="l1"><span class="name" translate="no">Aldi</span></div><div class="l2"><span>price file only</span></div></div><span class="switch" role="switch" aria-checked="false" onclick="toggleSwitch(this)"></span></div>
+              <div class="row two"><span class="avatar store" style="--c:var(--cat-overig)">A</span><div class="main"><div class="l1"><span class="name" translate="no">Aldi</span></div><div class="l2"><span>from your receipts only</span></div></div><span class="switch" role="switch" aria-checked="false" onclick="toggleSwitch(this)"></span></div>
             </div>
             <p class="t-meta ink-2" style="margin:12px 4px 0">The usual shop is where you spent the most in the last 3 months. Savings are shown against it.</p>
           </div>
@@ -5780,7 +5780,6 @@ Object.assign(NL, {
 'pc':'st',
 'planned':'gepland',
 'price file':'prijzenbestand',
-'price file only':'alleen prijzenbestand',
 'prices differ':'prijzen verschillen',
 'prices from the price file · sign in for the app':'prijzen uit het prijzenbestand · log in voor de app',
 'ready when both phones are home':'klaar als beide telefoons thuis zijn',
@@ -6183,6 +6182,10 @@ Object.assign(NL, {
 'yearly, December':'jaarlijks, december',
 'month unknown · Edit':'maand onbekend · Wijzig',
 'This budget counts cash, and what you still owe in full on the day you bought it. Money shows what left your account.':'Dit budget telt ook contant geld mee, en wat je nog moet betalen volledig op de dag dat je het kocht. Geld laat zien wat er van je rekening ging.',
+/* Clarity C11: where a shop's prices come from (the hints of SPAR and Poiesz are in config/prices.json), and a check that found none. */
+'price file and your receipts':'prijzenbestand en je bonnen','Prices checked. No current price was found for this list.':'Prijzen gecontroleerd. Er is geen actuele prijs gevonden voor deze lijst.',
+'Lidl Plus offers · prices from your own receipts':'Lidl Plus-aanbiedingen · prijzen van je eigen bonnen','from your receipts only':'alleen van je bonnen',
+'Your receipts':'Je bonnen','from your receipts':'van je bonnen','not counted: size unknown':'telt niet mee: formaat onbekend',
 /* NL anchor (English first): add a new string's 'English':'Dutch' entry above this line. */
 /* English first: strings that had only an Arabic entry; their Dutch, so every string has all three languages. */
 'paid 1 Sep':'betaald 1 sep','Kompas · 08:00':'Kompas · 08:00','Test':'Test','Kompas 0.1':'Kompas 0.1','Bank':'Bank','Sneakers € 80 — beslis nu':'Sneakers € 80 — beslis nu','Lidl, Veghel':'Lidl, Veghel','Albert Heijn, Veghel':'Albert Heijn, Veghel','Lidl ✓, AH ✓, Jumbo –':'Lidl ✓, AH ✓, Jumbo –','Doritos nacho':'Doritos nacho','Cola zero 1,5L':'Cola zero 1,5L','English@2':'English','ING':'ING','Rabobank':'Rabobank',
@@ -6901,7 +6904,6 @@ Object.assign(AR, {
 'pc':'قطعة',
 'planned':'مخطَّط',
 'price file':'ملف الأسعار',
-'price file only':'ملف الأسعار فقط',
 'prices differ':'الأسعار مختلفة',
 'prices from the price file · sign in for the app':'الأسعار من ملف الأسعار · سجّل الدخول للتطبيق',
 'ready when both phones are home':'جاهزة عندما يكون الهاتفان في المنزل',
@@ -7303,6 +7305,10 @@ Object.assign(AR, {
 'yearly, December':'سنويًا، ديسمبر',
 'month unknown · Edit':'الشهر غير معروف · تعديل',
 'This budget counts cash, and what you still owe in full on the day you bought it. Money shows what left your account.':'تشمل هذه الميزانية المدفوعات النقدية، وكل ما لم تسدده بعد بكامل مبلغه في يوم شرائه. أما صفحة المال فتعرض ما خرج من حسابك.',
+/* Clarity C11: where a shop's prices come from, and a check that found none. */
+'price file and your receipts':'ملف الأسعار وإيصالاتك','Prices checked. No current price was found for this list.':'تم التحقق من الأسعار. لم يُعثر على سعر حالي لهذه القائمة.',
+'Lidl Plus offers · prices from your own receipts':'عروض Lidl Plus · الأسعار من إيصالاتك','from your receipts only':'من إيصالاتك فقط',
+'Your receipts':'إيصالاتك','from your receipts':'من إيصالاتك','not counted: size unknown':'غير محتسب: الحجم غير معروف',
 /* AR anchor (English first): add a new string's 'English':'Arabic' entry above this line. */
 });
 AR_RULES.push([/^(€ [\d.,]+) per day on average$/, '$1 في اليوم في المتوسط'], [/^Found: (€ [\d.,]+) on the (1|21|31)st$/, 'وُجد: $1 في يوم $2'], [/^Found: (€ [\d.,]+) on the (2|22)nd$/, 'وُجد: $1 في يوم $2'], [/^Found: (€ [\d.,]+) on the (3|23)rd$/, 'وُجد: $1 في يوم $2'], [/^Found: (€ [\d.,]+) on the (\d{1,2})th$/, 'وُجد: $1 في يوم $2'], [/^AI calls this month: (\d+) · ([\d.]+) tokens$/, 'استدعاءات الذكاء الاصطناعي هذا الشهر: $1 · $2 رمز'], [/^Backup made, ([\d,]+) MB$/, 'أُنشئت النسخة الاحتياطية، $1 MB'], [/^(\d+) of (\d+) correct · ([\d,]+) s average · (€ [\d.,]+|—) per 100$/, '$1 من $2 صحيحة · $3 ث متوسط · $4 لكل 100'], [/^([\d.]+) new, (\d+) duplicates, (\d+) accounts$/, '$1 جديدة، $2 مكررة، $3 حسابات'], [/^([\d.]+) new, (\d+) duplicates, 1 account$/, '$1 جديدة، $2 مكررة، حساب واحد'], [/^(€ [\d.,]+) per day$/, '$1 في اليوم'], [/^(\d+) days left$/, 'متبقٍ $1 يومًا'], [/^(\d+)× bought$/, '$1× مشتراة'], [/^(\d+) × (€ [\d.,]+) · next (.+)$/, '$1 × $2 · التالي $3'], [/^instalment (\d) of (\d) · (.+)$/, 'القسط $1 من $2 · $3'], [/^Also applied to ([3-9]|10) earlier items with the same name\.$/, 'يُطبَّق أيضًا على $1 عناصر سابقة بالاسم نفسه.'], [/^Also applied to (\d+) earlier items with the same name\.$/, 'يُطبَّق أيضًا على $1 عنصرًا سابقًا بالاسم نفسه.'], [/^Receipt saved, linked to (.+) (€ [\d.,]+)$/, 'حُفظ الإيصال، مرتبط بـ $1 $2'], [/^(\d+)× this period · usually (Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday)$/, '$1× هذه الفترة · غالبًا $2'], [/^(\d+)× this period$/, '$1× هذه الفترة'], [/^(.+) \(purchase unknown\)$/, '$1 (عملية شراء غير معروفة)'], [/^Opens (.+) in the browser$/, 'يفتح $1 في المتصفح'], [/^Consent valid until (\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec) \d{4})$/, 'الإذن ساري حتى $1'], [/^First payment seen on (\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec))\. What is still outstanding\?$/, 'شوهدت أول دفعة في $1. كم المتبقي؟'], [/^(.+) vs last period · (rising|falling|stable)$/, '$1 مقارنة بالفترة السابقة · $2'], [/^This replaces all data on this phone with the backup file (.+)\.$/, 'هذا يستبدل كل البيانات على هذا الهاتف بملف النسخة الاحتياطية $1.'],

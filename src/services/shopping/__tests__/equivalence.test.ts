@@ -49,6 +49,36 @@ test('no key: exact name and size only, nothing sent', async () => {
   expect(r.get(1)!.map((j) => j.verdict)).toEqual(['use', 'drop', 'drop']);
 });
 
+// Clarity C11: a receipt line was found by the list's own product or name, so it is that product. Its text stays on the phone.
+test('a receipt line is never asked about and gets no verdict of its own; only its size decides, within 2 %', async () => {
+  const line = (title: string, sizeNorm: number | null, unit: Quote['unit'] = sizeNorm == null ? null : 'l'): Quote => ({ ...quote(title, sizeNorm, unit), store: 'lidl', kind: 'receipt', sourceId: 'receipts' });
+  const lines = [line('HUISMERK HV MELK', 1), line('HUISMERK HV MELK ACTIE', 1.015), line('HUISMERK HV MELK GROOT', 1.025), line('HUISMERK HV MELK KILO', 1, 'kg'), line('HUISMERK HV MELK LOS', null)];
+  const f = new Map([[1, [...lines, quote('AH Halfvolle melk')]]]);
+  const d = db();
+  const sent: Sent[] = [];
+  const own = ['use', 'use', 'alternative', 'alternative', 'alternative'];
+  expect((await judgeEquivalence(d, wanted1, f, { fetch: classifierFetch(() => ({ yes: 0.9 }), sent) })).get(1)!.map((j) => j.verdict)).toEqual([...own, 'use']);
+  expect(sent.map((s) => Object.keys(s.questions).length)).toEqual([1]);
+  expect(JSON.stringify(sent)).not.toContain('HUISMERK');
+  expect((await verdictsFor(d, ['halfvolle melk'])).map((v) => v.titleNorm)).toEqual(['ah halfvolle melk']);
+  expect((await readVerdicts(d, wanted1, f)).get(1)!.map((j) => j.verdict)).toEqual([...own, 'use']);
+  mockKey = null;
+  expect((await judgeEquivalence(db(), wanted1, f)).get(1)!.map((j) => j.verdict)).toEqual([...own, 'drop']);
+  // No usual size is known: whatever was bought is it.
+  const any = new Map([[1, { ...milk, sizeNorm: null }]]);
+  expect((await readVerdicts(db(), any, new Map([[1, lines]]))).get(1)!.map((j) => j.verdict)).toEqual(Array(5).fill('use'));
+});
+
+// The review of steps 1 to 3 (S-5): nameNorm drops the size, so "Cola 1,5 L" finds "COLA 0,5L" too.
+test('no usual size: the size in the words on the list decides about a receipt line; words without one take what was bought', async () => {
+  const line = (title: string, sizeNorm: number | null): Quote => ({ ...quote(title, sizeNorm, sizeNorm == null ? null : 'l'), store: 'lidl', kind: 'receipt', sourceId: 'receipts' });
+  const lines = new Map([[1, [line('COLA 0,5L', 0.5), line('COLA 1,5L', 1.5), line('COLA', null)]]]);
+  const verdicts = async (name: string) => (await readVerdicts(db(), new Map([[1, { name, unit: null, sizeNorm: null }]]), lines)).get(1)!.map((j) => j.verdict);
+  expect(await verdicts('Cola 1,5 L')).toEqual(['alternative', 'use', 'alternative']);
+  expect(await verdicts('Cola 500 ml')).toEqual(['use', 'alternative', 'alternative']);
+  expect(await verdicts('Cola')).toEqual(['use', 'use', 'use']);
+});
+
 test('more than 120 pairs: the surplus falls back to the rule', async () => {
   const f = new Map([[1, Array.from({ length: MAX_EQUIVALENCE_PAIRS + 5 }, (_, i) => quote(`Melk ${i}`))]]);
   const sent: Sent[] = [];
@@ -57,6 +87,23 @@ test('more than 120 pairs: the surplus falls back to the rule', async () => {
   const v = r.get(1)!.map((j) => j.verdict);
   expect(v.slice(0, MAX_EQUIVALENCE_PAIRS).every((x) => x === 'use')).toBe(true);
   expect(v.slice(MAX_EQUIVALENCE_PAIRS)).toEqual(Array(5).fill('drop'));
+});
+
+// Clarity C11: the 120 questions went to the first few products of the list, and the rest had no counted price after a check.
+test('12 products in 3 shops with 10 quotes per source: after one check every product has a counted price at every shop and source', async () => {
+  const sources = [['ah', 'ah'], ['lidl', 'lidl'], ['jumbo', 'jumbo'], ['jumbo', 'checkjebon']];
+  const ids = Array.from({ length: 12 }, (_, i) => i + 1);
+  const wanted = new Map<number, Wanted>(ids.map((id) => [id, { name: `Product ${id}`, unit: 'l', sizeNorm: 1 }]));
+  const found = new Map<number, Quote[]>(ids.map((id) => [id, sources.flatMap(([store, sourceId]) => Array.from({ length: 10 }, (_, n) => ({ ...quote(`Found ${id} number ${n}`), store, sourceId })))]));
+  const sent: Sent[] = [];
+  const r = await judgeEquivalence(db(), wanted, found, { fetch: classifierFetch(() => ({ yes: 0.9 }), sent) });
+  expect(sent.reduce((n, s) => n + Object.keys(s.questions).length, 0)).toBe(MAX_EQUIVALENCE_PAIRS); // the same number of questions
+  for (const id of ids) {
+    const counted = sources.filter(([store, sourceId]) => r.get(id)!.some((j) => j.verdict === 'use' && j.quote.store === store && j.quote.sourceId === sourceId));
+    expect([id, counted]).toEqual([id, sources]);
+  }
+  // The shops' own order decides which quote goes first: the first of each source is asked, not any.
+  expect(ids.every((id) => r.get(id)![0].verdict === 'use' && r.get(id)![9].verdict === 'drop')).toBe(true);
 });
 
 test('a batch over the provider batch budget is split into several requests', async () => {

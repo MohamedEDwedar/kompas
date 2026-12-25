@@ -9,4 +9,6 @@ export interface PriceSource { id: string; kind: PriceKind; stores: string[]; se
 export class PriceSourceUnavailable extends Error {}
 /** A store app source without a session: no quotes, not an error. */
 export class PriceNotLoggedIn extends Error {}
+/** The source has prices for this store, but they last changed too long ago to count as today's: no quotes, not an error. */
+export class PriceTooOld extends Error { constructor(public days: number) { super('too old'); } }
 export class PriceRateLimited extends Error { constructor(public retryAfterMs?: number) { super('rate limited'); } }

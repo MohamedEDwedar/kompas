@@ -757,7 +757,7 @@ export const priceQuotes = sqliteTable('price_quotes', {
   queryNorm: text('query_norm').notNull(),
   storeKey: text('store_key').notNull(),
   sourceId: text('source_id').notNull(),
-  kind: text('kind', { enum: ['app', 'file'] }).notNull(),
+  kind: text('kind', { enum: ['app', 'file', 'receipt'] }).notNull(),
   title: text('title').notNull(),
   sizeNorm: real('size_norm'),
   unit: text('unit', { enum: ['kg', 'l', 'pc'] }),
