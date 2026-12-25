@@ -204,32 +204,14 @@ test('liabilities and purchases, in the prototype order (prototype/parts/4b-extr
   expect(ar.meta).toBe(arText('⁦٤١٢ يورو⁩ لدى مزوّد واحد · القسط التالي ٥ أكتوبر'));
   expect(ar.purchases.map((p) => p.note)).toEqual(['مستحق ٥ أكتوبر', 'مستحق ٢٨ سبتمبر', 'شوهد في البنك ٥ أغسطس · عيّن متجرًا']);
 });
-test('wishlist items and status, in the prototype order (prototype/parts/3-scan-plan.html Screen/PlanWishlist)', () => {
+test('wishlist items, in the prototype order; what each says of today is not stored with them (Screen/PlanWishlist)', () => {
   const v = fixtureViews(fixture);
-  const m = buildWishlist({ now: DEMO_NOW, lang: 'nl', wishlist: v.wishlist });
-  expect(m.meta).toBe('€ 384 in wensen');
-  expect(m.items.map((i) => [i.label, i.status.text, i.status.tone])).toEqual([
-    ['Sneakers', 'beslis nu', 'tight'],
-    ['Koptelefoon', 'beslis over 14 dagen', 'ink-2'],
-    ['Koptelefoon', 'beslis over 7 dagen', 'ink-2'],
-    ['Boodschappen', 'beslis over 7 dagen', 'ink-2'],
-  ]);
-  // R3 fix #2.
-  const en = buildWishlist({ now: DEMO_NOW, lang: 'en', wishlist: v.wishlist });
-  expect(en.items.map((i) => [i.label, i.status.text])).toEqual([
-    ['Sneakers', 'decide now'],
-    ['Headphones', 'decide in 14 days'],
-    ['Headphones', 'decide in 7 days'],
-    ['Groceries', 'decide in 7 days'],
-  ]);
-  // task-5-fix3.md item 1.
-  const ar = buildWishlist({ now: DEMO_NOW, lang: 'ar', wishlist: v.wishlist });
-  expect(ar.items.map((i) => [i.label, i.status.text])).toEqual([
-    ['حذاء رياضي', 'قرّر الآن'],
-    ['سماعات رأس', 'قرّر بعد ١٤ يومًا'],
-    ['سماعات رأس', 'قرّر بعد ٧ أيام'],
-    ['البقالة', 'قرّر بعد ٧ أيام'],
-  ]);
+  const build = (lang: 'en' | 'nl' | 'ar') => buildWishlist({ now: DEMO_NOW, lang, wishlist: v.wishlist });
+  expect(build('nl').meta).toBe('€ 384 in wensen');
+  expect(build('nl').items.map((i) => [i.label, i.amountCents])).toEqual([['Sneakers', 8000], ['Koptelefoon', 24900], ['Koptelefoon', 2500], ['Boodschappen', 3000]]);
+  expect(build('en').items.map((i) => i.label)).toEqual(['Sneakers', 'Headphones', 'Headphones', 'Groceries']);
+  expect(build('ar').items.map((i) => i.label)).toEqual(['حذاء رياضي', 'سماعات رأس', 'سماعات رأس', 'البقالة']);
+  expect(build('nl').items[0]).not.toHaveProperty('status');
 });
 test('proposal cuts uiteten/bezorgd/kleding, keeps the rest, in the prototype budget order', () => {
   const v = fixtureViews(fixture);

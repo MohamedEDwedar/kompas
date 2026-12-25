@@ -17,9 +17,9 @@ export interface WishlistItemModel {
   id: number;
   label: string;
   amountCents: number;
-  status: { text: string; tone: 'tight' | 'ink-2' };
+  status?: { text: string; tone: 'tight' | 'ink-2' };
   // Sheet/WishDecide's props (Phase 6b).
-  decide: { wishId: number; label: string; amountCents: number; categoryKey: string | null; createdAt: string };
+  decide: { wishId: number; label: string; amountCents: number; yourCents?: number | null; goalId?: number | null; categoryKey: string | null; createdAt: string };
   // Sharing: who added or changed the wish; `priv` stays on this phone (the lock chip).
   marker?: MarkerView; priv?: boolean;
 }

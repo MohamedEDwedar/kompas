@@ -143,7 +143,7 @@ const counts = (raw: InstanceType<typeof Database>) =>
     ORDER.map((k) => [k, (raw.prepare(`SELECT count(*) AS n FROM "${tableName(k)}"`).get() as { n: number }).n]),
   );
 
-const STATES: (DemoState | null)[] = [null, 'setup', 'payday', 'negative', 'nopayday', 'empty', 'processing', 'failed', 'missing', 'price-rise', 'budget', 'consent-soon', 'consent-expired', 'status', 'nomonth'];
+const STATES: (DemoState | null)[] = [null, 'setup', 'payday', 'negative', 'nopayday', 'empty', 'processing', 'failed', 'missing', 'price-rise', 'budget', 'consent-soon', 'consent-expired', 'status', 'nomonth', 'saving'];
 
 test.each(STATES)('seedDemo(%s) writes the fixture without breaking a foreign key', async (state) => {
   const { raw, db } = makeTestDb();

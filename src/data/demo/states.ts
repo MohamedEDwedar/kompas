@@ -1,9 +1,9 @@
 import type { Fixture } from './fixture';
 
 export type DemoState = 'setup' | 'payday' | 'negative' | 'nopayday' | 'empty' | 'processing' | 'failed' | 'household' | 'shared'
-  | 'missing' | 'price-rise' | 'budget' | 'consent-soon' | 'consent-expired' | 'status' | 'nomonth';
+  | 'missing' | 'price-rise' | 'budget' | 'consent-soon' | 'consent-expired' | 'status' | 'nomonth' | 'saving';
 
-const DEMO_STATES: DemoState[] = ['setup', 'payday', 'negative', 'nopayday', 'empty', 'processing', 'failed', 'household', 'shared', 'missing', 'price-rise', 'budget', 'consent-soon', 'consent-expired', 'status', 'nomonth'];
+const DEMO_STATES: DemoState[] = ['setup', 'payday', 'negative', 'nopayday', 'empty', 'processing', 'failed', 'household', 'shared', 'missing', 'price-rise', 'budget', 'consent-soon', 'consent-expired', 'status', 'nomonth', 'saving'];
 
 export function isDemoState(v: string | null | undefined): v is DemoState {
   return !!v && (DEMO_STATES as string[]).includes(v);
@@ -180,6 +180,7 @@ export const states: Record<DemoState, (f: Fixture) => Fixture> = {
   'consent-soon': (f) => f,
   'consent-expired': (f) => f,
   status: (f) => f,
+  saving: (f) => f,
   // Clarity C6, a month nobody knows: the yearly Holiday (fixed cost 15) and the Holiday allowance (income 2).
   nomonth: (f) => ({
     ...f,

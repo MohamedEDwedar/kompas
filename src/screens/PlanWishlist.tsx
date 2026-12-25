@@ -30,10 +30,10 @@ function WishlistRow({ item, onPress }: { item: WishlistItemModel; onPress: () =
         ) : <Txt weight="500" numberOfLines={1}>{item.label}</Txt>}
         {item.marker ? (
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 8, rowGap: 2, marginTop: 2 }}>
-            <Txt style="meta" color={color[item.status.tone]}>{item.status.text}</Txt>
+            <Txt style="meta" color={color[item.status!.tone]}>{item.status!.text}</Txt>
             <SharedMarker m={item.marker} />
           </View>
-        ) : <Txt style="meta" color={color[item.status.tone]} textStyle={{ marginTop: 2 }}>{item.status.text}</Txt>}
+        ) : <Txt style="meta" color={color[item.status!.tone]} textStyle={{ marginTop: 2 }}>{item.status!.text}</Txt>}
       </View>
       <MoneyText cents={item.amountCents} size="m" />
       <RowChevron />
