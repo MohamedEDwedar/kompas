@@ -5,16 +5,14 @@ import { savedCentsOf } from './goals';
 
 export interface PlanTotals {
   provisionsMonthlyCents: number;
-  savingsMonthlyCents: number;
   liabilitiesOutstandingCents: number;
   buffer: { targetCents: number; savedCents: number; monthlyCents: number } | null;
 }
 
 export async function planTotals(db: Db): Promise<PlanTotals> {
-  // Performance A: the three sums in one statement (it was three).
-  const [sums] = await db.values<[number, number, number]>(sql`select
+  // Performance A: the sums in one statement.
+  const [sums] = await db.values<[number, number]>(sql`select
     (select coalesce(sum(${provisions.monthlySetAsideCents}), 0) from ${provisions} where ${provisions.active} = 1),
-    (select coalesce(sum(${goals.monthlyContributionCents}), 0) from ${goals} where ${goals.active} = 1),
     (select coalesce(sum(${liabilities.currentBalanceCents}), 0) from ${liabilities} where ${liabilities.active} = 1)`);
 
   const [b] = await db
@@ -33,8 +31,7 @@ export async function planTotals(db: Db): Promise<PlanTotals> {
 
   return {
     provisionsMonthlyCents: Number(sums?.[0] ?? 0),
-    savingsMonthlyCents: Number(sums?.[1] ?? 0),
-    liabilitiesOutstandingCents: Number(sums?.[2] ?? 0),
+    liabilitiesOutstandingCents: Number(sums?.[1] ?? 0),
     buffer: b ? { targetCents: b.targetCents, savedCents: savedCentsOf(b), monthlyCents: b.monthlyContributionCents } : null,
   };
 }

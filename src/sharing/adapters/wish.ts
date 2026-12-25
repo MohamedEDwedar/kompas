@@ -1,7 +1,8 @@
-import { eq } from 'drizzle-orm';
+import { eq, sql } from 'drizzle-orm';
 import type { Db } from '@/data/db';
-import { categories, wishlist } from '@/data/schema';
+import { categories, goals, wishlist } from '@/data/schema';
 import { getSetting } from '@/data/repos/settings';
+import { closePlan } from '@/data/repos/wishPlans';
 import { COOLOFF_DAYS, decideAfter } from '@/engine/wishlist';
 import { amsterdamDay } from '@/lib/dates';
 import { bindLink, localIdOf } from '../repo';
@@ -22,6 +23,15 @@ async function read(db: Db, id: number): Promise<Record<string, unknown> | null>
 
 const str = (v: unknown): string | undefined => (typeof v === 'string' ? v.slice(0, 500) : undefined);
 
+/** This phone's saving plan for a wish that a member changed: it ends when they buy it or let it go, and stops at your part of a lower price. */
+async function planOn(db: Db, w: typeof wishlist.$inferSelect, set: Partial<typeof wishlist.$inferInsert>, now: Date): Promise<{ savedCents?: number }> {
+  if (w.goalId == null) return {};
+  if (set.amountCents != null) await db.update(goals).set({ targetCents: sql`min(${goals.targetCents}, ${Math.min(w.yourCents ?? set.amountCents, set.amountCents)})` }).where(eq(goals.id, w.goalId));
+  if (!set.status || set.status === 'parked') return {};
+  const saved = await closePlan(db, w.goalId, amsterdamDay(set.decidedAt ? new Date(set.decidedAt) : now), now);
+  return saved == null || set.status === 'dropped' ? {} : { savedCents: Math.min(saved, set.amountCents ?? w.amountCents) };
+}
+
 /** Applies a member's change. Writes the row only: no outbox record (no echo). */
 export const wishAdapter: Adapter = {
   type: 'wish',
@@ -40,9 +50,10 @@ export const wishAdapter: Adapter = {
       set.categoryId = key ? ((await db.select({ id: categories.id }).from(categories).where(eq(categories.key, key)).limit(1))[0]?.id ?? null) : null;
     }
     const have = await localIdOf(db, 'wish', shareId);
-    if (have != null && (await db.select({ id: wishlist.id }).from(wishlist).where(eq(wishlist.id, have)).limit(1))[0]) {
-      await db.update(wishlist).set(set).where(eq(wishlist.id, have));
-      return { localId: have, area: 'plan' };
+    const mine = have != null && (await db.select().from(wishlist).where(eq(wishlist.id, have)).limit(1))[0];
+    if (mine) {
+      await db.update(wishlist).set({ ...set, ...(await planOn(db, mine, set, ctx.now)) }).where(eq(wishlist.id, have));
+      return { localId: mine.id, area: 'plan' };
     }
     const amountCents = set.amountCents ?? 0;
     const cooloff = (await getSetting<number>(db, 'wishlist.cooloff_days')) ?? COOLOFF_DAYS;
@@ -53,7 +64,8 @@ export const wishAdapter: Adapter = {
     await bindLink(db, 'wish', row.id, shareId); // a tombstone of an earlier delete gives way to the re-added row
     return { localId: row.id, area: 'plan' };
   },
-  async remove(db, id) {
+  async remove(db, id, ctx) {
+    await closePlan(db, (await db.select({ goalId: wishlist.goalId }).from(wishlist).where(eq(wishlist.id, id)))[0]?.goalId, amsterdamDay(ctx.now), ctx.now);
     await db.delete(wishlist).where(eq(wishlist.id, id));
     return { area: 'plan' };
   },

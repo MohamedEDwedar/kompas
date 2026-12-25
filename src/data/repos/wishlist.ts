@@ -5,7 +5,8 @@ import { getSetting } from './settings';
 import { dropPendingAlerts } from './alerts';
 import { recordLocalChange } from '@/sharing/record';
 import type { Db } from '../db';
-import { categories, wishlist } from '../schema';
+import { categories, transactions, wishlist } from '../schema';
+import { closePlan } from './wishPlans';
 
 export interface WishlistRow {
   id: number;
@@ -38,14 +39,21 @@ export async function listWishes(db: Db): Promise<WishRow[]> {
 }
 
 /** `fitsOn`: saved from "Can I afford it?", it comes up on that day; one typed by hand after its cooling-off. `amountCents` is the full price, also with `yourCents`. */
-export async function addWish(db: Db, w: { label: string; amountCents: number; categoryId?: number | null; url?: string | null; fitsOn?: string | null; yourCents?: number | null }, now: Date): Promise<number> {
+export async function addWish(db: Db, w: { label: string; amountCents: number; categoryId?: number | null; url?: string | null; fitsOn?: string | null; yourCents?: number | null; goalId?: number }, now: Date): Promise<number> {
   const cooloff = (await getSetting<number>(db, 'wishlist.cooloff_days')) ?? COOLOFF_DAYS;
   const [row] = await db.insert(wishlist).values({
-    label: w.label, amountCents: w.amountCents, categoryId: w.categoryId ?? null, url: w.url ?? null, fitsOn: w.fitsOn ?? null, yourCents: w.yourCents ?? null,
+    label: w.label, amountCents: w.amountCents, categoryId: w.categoryId ?? null, url: w.url ?? null, fitsOn: w.fitsOn ?? null, yourCents: w.yourCents ?? null, goalId: w.goalId ?? null,
     createdAt: now.toISOString(), decideAfter: w.fitsOn ?? decideAfter(w.amountCents, amsterdamDay(now), cooloff), status: 'parked', updatedAt: now.toISOString(),
   }).returning({ id: wishlist.id });
   await recordLocalChange(db, 'wish', row.id, 'created', now);
   return row.id;
+}
+
+/** The saving plan of a wish ends when it is bought on `day` or let go; what goes into its row with that. */
+async function endPlan(db: Db, id: number, outcome: 'bought' | 'dropped', day: string, now: Date): Promise<{ savedCents?: number }> {
+  const [w] = await db.select({ amountCents: wishlist.amountCents, goalId: wishlist.goalId }).from(wishlist).where(eq(wishlist.id, id));
+  const saved = await closePlan(db, w?.goalId, day, now);
+  return saved == null || outcome === 'dropped' ? {} : { savedCents: Math.min(saved, w.amountCents) };
 }
 
 /** Gekocht / Laten gaan close the wish; Nog 7 dagen moves its decide date and returns it: from then on that day is the owner's own, not the one it was expected to fit. */
@@ -58,7 +66,8 @@ export async function decideWish(db: Db, id: number, outcome: 'bought' | 'droppe
     await db.update(wishlist).set({ decideAfter: next, fitsOn: null, updatedAt: now.toISOString() }).where(eq(wishlist.id, id));
     return next;
   }
-  await db.update(wishlist).set({ status: outcome, decidedAt: now.toISOString(), updatedAt: now.toISOString() }).where(eq(wishlist.id, id));
+  const plan = await endPlan(db, id, outcome, amsterdamDay(now), now);
+  await db.update(wishlist).set({ status: outcome, decidedAt: now.toISOString(), updatedAt: now.toISOString(), ...plan }).where(eq(wishlist.id, id));
   await recordLocalChange(db, 'wish', id, { status: outcome, decidedAt: now.toISOString() }, now);
   return null;
 }
@@ -69,7 +78,10 @@ export async function moveWishDay(db: Db, id: number, day: string, now: Date): P
 }
 
 export async function linkWishTransaction(db: Db, id: number, transactionId: number, now: Date): Promise<void> {
-  await db.update(wishlist).set({ status: 'bought', transactionId, decidedAt: now.toISOString(), updatedAt: now.toISOString() }).where(eq(wishlist.id, id));
+  // The purchase counts in the period the bank booked it in, so its plan ends there.
+  const [t] = await db.select({ day: transactions.bookingDate }).from(transactions).where(eq(transactions.id, transactionId));
+  const plan = await endPlan(db, id, 'bought', t?.day ?? amsterdamDay(now), now);
+  await db.update(wishlist).set({ status: 'bought', transactionId, decidedAt: now.toISOString(), updatedAt: now.toISOString(), ...plan }).where(eq(wishlist.id, id));
   await recordLocalChange(db, 'wish', id, { status: 'bought', decidedAt: now.toISOString() }, now); // the transaction id never leaves the phone
 }
 

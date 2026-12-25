@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { affordAnswer, affordView, yourShare, type Shortage } from '@/engine/afford';
 import { parseWhen } from '@/engine/affordText';
 import { cycleQuantities, paceStatus } from '@/engine/budget';
+import { plannedSavedCents } from '@/engine/savings';
 import { compare, dataStart, movers, patterns, ranked, receiptCoverage, spendTree, totalsBy, type AnalyticsInput, type Ranked, type TreeNode } from '@/engine/itemAnalytics';
 import { occurrencesBetween } from '@/engine/occurrence';
 import { proposePlan, simulatePlan } from '@/engine/plan';
@@ -145,7 +146,7 @@ defineTool({
   name: 'get_goals',
   description: 'Savings goals: label, target, saved so far and monthly contribution (integer cents), and whether it is the Buffer (the emergency fund, always first).',
   input: z.object({}).strip(),
-  run: async (_a, ctx) => envelope(ctx, 0, { goals: (await listGoals(ctx.db)).map((g) => ({ label: g.label, target_cents: g.targetCents, saved_cents: g.savedCents, monthly_cents: g.monthlyContributionCents, deadline: g.deadline, is_buffer: g.isBuffer })) }),
+  run: async (_a, ctx) => envelope(ctx, 0, { goals: (await listGoals(ctx.db)).map((g) => ({ label: g.label, target_cents: g.targetCents, saved_cents: g.plan ? plannedSavedCents(g.plan, cycleAt(ctx, 0).end) : g.savedCents, monthly_cents: g.monthlyContributionCents, deadline: g.deadline, is_buffer: g.isBuffer })) }),
 });
 
 const shortOut = (s: Shortage | null) => s && { day: s.day, cents: s.cents, most_cents: s.mostCents, most_day: s.mostDay, not_on_due_cents: s.beyondDueCents };

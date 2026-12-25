@@ -1,6 +1,6 @@
 import { CATEGORY_KEY } from '@/lib/categoryKeys';
 import { amsterdamWindow, monthsAgo } from '@/lib/dateMath';
-import { and, desc, eq, gte, lt, lte, sql } from 'drizzle-orm';
+import { and, desc, eq, gte, lt, lte, sql, type SQL } from 'drizzle-orm';
 import type { Db } from '../db';
 import { incomeSources, transactions } from '../schema';
 import { cycleFor, type Cycle } from '@/engine/cycle';
@@ -8,6 +8,7 @@ import { getSetting } from './settings';
 import { cycleQuantities, reserveOf, type CommitmentRow, type CycleInputs } from '@/engine/budget';
 import { certainOf, ESTIMATE_KEY, estimateOf } from '@/engine/fixedContract';
 import type { PlanInputs } from '@/engine/plan';
+import { savingsIn } from './goals';
 import { receiptKindTotals } from './leaks';
 import { loadInstalmentFacts } from './liabilities';
 import { instalmentsDue } from '@/engine/outstanding';
@@ -49,6 +50,12 @@ export async function currentCycle(db: Db, now: Date, o: { payday?: number | nul
 export const VARIABLE_SPEND = sql`(k.kind = 'variable' or k.key = ${CATEGORY_KEY.refund}) and (k.kind = 'variable' or t.income_source_id is null) and t.commitment_id is null
       and t.id not in (select transaction_id from liability_purchases where transaction_id is not null)`;
 
+/** Of such rows of the days from `start` to `end`: what the saving plan of the thing they paid for had put aside in the periods before (Clarity C7, P-5). It came off Left to spend then. */
+export const savedForSpend = (start: SQL, end: SQL): SQL => sql`(select coalesce(sum(w.saved_cents), 0) from wishlist w cross join transactions t on t.id = w.transaction_id join categories k on k.id = t.category_id
+      where w.status = 'bought' and w.saved_cents > 0 and t.booking_date >= ${start} and t.booking_date <= ${end} and ${VARIABLE_SPEND})`;
+/** The things marked bought whose debit is not in, decided between two instants: each less what its saving plan had put aside. */
+export const pendingWishes = (from: SQL, to: SQL): SQL => sql`(select coalesce(sum(max(0, amount_cents - coalesce(saved_cents, 0))), 0) from wishlist where status = 'bought' and transaction_id is null and decided_at >= ${from} and decided_at < ${to})`;
+
 /** The columns of `FixedCostRow`, in its order, from `commitments c` joined to its category `k`: loadCycleInputs and loadCycleInputsMany read the same. */
 export const FIXED_COST_COLUMNS = sql`c.id, c.label, c.amount_cents, c.cadence, c.due_day, c.due_month, k.key, c.start_date, c.end_date, c.notice_days, c.reserve_cents, c.detected_json, c.merchant_key, c.reserve_since`;
 export type FixedCostRow = [id: number, label: string, amountCents: number, cadence: CommitmentRow['cadence'], dueDay: number | null, dueMonth: number | null, categoryKey: string,
@@ -77,13 +84,13 @@ export async function loadCycleInputs(db: Db, cycle: Cycle): Promise<CycleInputs
     where c.confirmed = 1 and c.active = 1`);
   const [v] = await db.values<(number | null)[]>(sql`select
     (select coalesce(sum(amount_cents), 0) from transactions where booking_date >= ${s} and booking_date <= ${e} and income_source_id is not null),
-    (select coalesce(-sum(t.amount_cents), 0) from transactions t join categories k on k.id = t.category_id where t.booking_date >= ${s} and t.booking_date <= ${e} and ${VARIABLE_SPEND}),
+    (select coalesce(-sum(t.amount_cents), 0) from transactions t join categories k on k.id = t.category_id where t.booking_date >= ${s} and t.booking_date <= ${e} and ${VARIABLE_SPEND}) - ${savedForSpend(sql`${s}`, sql`${e}`)},
     (select coalesce(sum(amount_cents), 0) from cash_log where spent_at >= ${w.from} and spent_at < ${w.to}),
     (select coalesce(-sum(t.amount_cents), 0) from transactions t join categories k on k.id = t.category_id where t.booking_date >= ${s} and t.booking_date <= ${e} and k.key = ${CATEGORY_KEY.cash} and t.commitment_id is null),
-    (select coalesce(sum(amount_cents), 0) from wishlist where status = 'bought' and transaction_id is null and decided_at >= ${w.from} and decided_at < ${w.to}),
+    ${pendingWishes(sql`${w.from}`, sql`${w.to}`)},
     (select sum(balance_cents) from accounts where in_budget = 1 and balance_cents is not null),
     (select coalesce(sum(monthly_set_aside_cents), 0) from provisions where active = 1),
-    (select coalesce(sum(monthly_contribution_cents), 0) from goals where active = 1),
+    ${savingsIn(sql`${s}`, sql`${e}`)},
     (select coalesce(sum(current_balance_cents), 0) from liabilities where active = 1),
     ${SPLIT_JSON}`);
   const [received, variable, cash, atm, boughtWishes, balance, provisionsMonthly, savingsMonthly, liabilitiesOutstanding] = (v as unknown as (number | null)[]).slice(0, 9).map((x) => (x == null ? null : Number(x)));
@@ -109,7 +116,7 @@ export async function loadCycleInputs(db: Db, cycle: Cycle): Promise<CycleInputs
     // logs say where the cash went; without logs the withdrawal is the only trace and stays.
     variableSpentCents: Math.max(0, (variable ?? 0) - (cash ? atm ?? 0 : 0)),
     cashCents: cash ?? 0,
-    // A wish marked bought (6b), until its bank debit arrives.
+    // A wish marked bought (6b), until its bank debit arrives; without what its saving plan had put aside.
     pendingWishesCents: boughtWishes ?? 0,
     // Pay-later instalments falling due in the cycle count like fixed costs; the purchase's own spend row no longer counts in variable spend (above).
     instalments: instalmentsDue(await loadInstalmentFacts(db), cycle).map(({ label, date, amountCents }) => ({ label, date, amountCents })),
