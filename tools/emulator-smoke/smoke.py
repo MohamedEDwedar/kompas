@@ -21,6 +21,7 @@ from device import PKG, Device, Failed, norm, troubles
 DAY = date.today() + timedelta(days=3)
 REMINDER, FIXED, CASH_NOTE = 'Smoke reminder', 'Smoke gym', 'Smoke market'
 AR = json.loads((Path(__file__).resolve().parents[2] / 'i18n/ar.json').read_text('utf8'))
+EN = json.loads((Path(__file__).resolve().parents[2] / 'i18n/en.json').read_text('utf8'))
 in_cents = lambda shown: int(re.sub(r'\D', '', shown)) * (-1 if shown[0] in '−-' else 1)  # noqa: E731 - '−€1,234.56' as the app writes it
 AMOUNT = re.compile(r'^[−-]? ?€[\d,]+(?:\.\d\d)?$')
 euro = lambda cents: f'€{cents / 100:,.2f}'  # noqa: E731
@@ -533,8 +534,25 @@ def walk(r, a):
     step(big, lambda: (text_size('2.0'), r.read('Left to spend'))[1], needs=(on,))
     step('Largest text: Due', lambda: (r.tab('Plan', 'screen-plan'), follow(text='Due')(), due())[2], needs=(big,))
     step('Largest text: Yearly and quarterly', lambda: (r.tab('Plan', 'screen-plan'), yearly(), fixed_yearly())[2], needs=(big,))
+    # Both the translation and what was received stay readable, and so does what the settings page says of Google.
+    step('Largest text: a receipt with translated lines', lambda: (r.tab('Money', 'screen-money'), follow(text='Receipts')(), d.wait(30, id='screen-money-receipts'), follow(text='bol.com')(), r.read(
+        'Original', 'Edit', 'Desk lamp', 'Bureaulamp', 'Batteries AA 8-pack', 'Batterijen AA 8 stuks', scroll=5, shots='large-receipt'))[4], needs=(big,))
+    translation = lambda said, here: (settings(said('settings')), follow(text=said('assistant'))(), follow(text=said('bank-and-receipt-texts-in-your-language'))(), d.wait(30, id=here))  # noqa: E731
+    step('Largest text: Translation', lambda: (r.tab('Today', 'screen-today'), translation(EN.get, 'screen-settings-translation'), r.read(
+        'Translate bank and receipt texts', 'Names', 'Test translation', 'What Google can read', 'Remove key and names', scroll=9, shots='large-translation'))[2], needs=(big,))
     step('Largest text: back to the normal size', lambda: text_size('1.0'), needs=(on,))
-    page('Agenda', tab('Agenda', 'screen-agenda'), read('Overdue', 'Rent', '€1,150.00', 'Tandarts — controle', 'Klarna', '€47.50', scroll=3))
+
+    def switcher():
+        """The list of recent apps has no picture of the page (plugins/withNoRecentsPicture.js): this step only takes a screenshot of it."""
+        d.sh('input keyevent KEYCODE_APP_SWITCH')
+        time.sleep(4)
+        r.row['shots'].append(r.shot('app-switcher'))
+        d.launch()
+        d.wait(30, id='tab-bar')
+        return 'look at the screenshot: the card of Kompas must show nothing of the page'
+
+    page('The list of recent apps', tab('Today', 'screen-today'), switcher)
+    page('Agenda', tab('Agenda', 'screen-agenda'), read('Overdue', 'Rent', '€1,150.00', 'Dentist: check-up', 'Klarna', '€47.50', scroll=3))
     page('Shopping', tab('Shopping', 'screen-shopping'), read('3 open lists', 'Bakker en markt', '€11.80', 'Finished', 'Browse', 'Shops', scroll=6))
     page('Inbox with alerts', tab('Today', 'screen-today'), tap(starts='Inbox'), read('Energy ends on 1 Mar', 'bol.com receipt recorded', '€23 today', id='screen-inbox', scroll=2))
     page('Back returns from the Inbox to Today', back_to('screen-today'))
@@ -571,6 +589,9 @@ def walk(r, a):
     step('Arabic, largest text: Due', lambda: (r.tab('الخطة', 'screen-plan'), follow(text=AR['due'])(), r.read(AR['due'], 'Klarna', 'Smoke rent', id='screen-plan-due', scroll=5, shots='arabic-large-due'))[2], needs=(ar_big,))
     step('Arabic, largest text: Yearly and quarterly', lambda: (r.tab('الخطة', 'screen-plan'), yearly(AR['yearly-and-quarterly']), r.read(
         'Smoke holiday', 'Smoke insurance', 'Smoke water', scroll=5, shots='arabic-large-yearly'))[2], needs=(ar_big,))
+    # Without a key: the page before it, with the warning that there are no names yet.
+    step('Arabic, largest text: Translation', lambda: (r.tab('اليوم', 'screen-today'), translation(AR.get, 'screen-settings-translation-setup'), r.read(
+        AR['what-google-can-read'], AR['no-names-yet'], AR['add-names'], AR['how-to-get-a-key'], AR['google-key'], scroll=12, shots='arabic-large-translation'))[2], needs=(ar_big,))
     step('Arabic, largest text: back to the normal size', lambda: (text_size('1.0'), mirrored())[1], needs=(ar,))
     ar_on = 'Arabic: switch demo mode on'
     step(ar_on, lambda: (demo_switch('الإعدادات', 'التشخيص', 'بيانات تجريبية', 'اليوم'), mirrored(), r.read('المتاح للإنفاق'))[2], needs=(ar,))

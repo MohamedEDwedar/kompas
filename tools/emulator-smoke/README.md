@@ -23,8 +23,10 @@ a skipped step also makes the run red.
    yearly bill takes off as much as before, though most of it now stands under Fixed costs and a twelfth is set aside.
 2. **Demo.** Demo mode is switched on in Settings → Diagnostics. The main pages open and show texts and amounts of the
    demo data, and Android's back key returns from a pushed page to where it came from. Due and the yearly fixed costs open
-   once more at the largest text of Android's settings (200 %). Then the language is switched to Arabic on the real data,
-   those two pages open at 200 % there too, and the main pages open in Arabic, mirrored.
+   once more at the largest text of Android's settings (200 %), and so do a receipt with translated lines and Settings →
+   Assistant → Translation. A screenshot of Android's list of recent apps shows whether the card of Kompas is empty (for the
+   eye: no step reads it). Then the language is switched to Arabic on the real data,
+   the first two pages and Translation open at 200 % there too, and the main pages open in Arabic, mirrored.
 3. **No crash.** No fatal exception, native crash, ANR or unhandled JavaScript error of the app in the log, in either
    version. An error the app caught and logged itself is listed in the summary and does not fail the run. As a control,
    the app is crashed on purpose at the very end (`logcat-control.txt`), to show that the check sees a crash.
