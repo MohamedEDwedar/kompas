@@ -74,7 +74,7 @@ export function useListPrices(idParam: string, enabled = true) {
     if (demo) { useSession.setState({ state: 'prices' }); return; }
     try { await clearPlan(getDb(), id, getClock()()); } finally { await invalidate(client, 'listEdit'); }
   }, [demo, id, client]);
-  return { model: q.data?.model ?? null, check: q.data?.check ?? null, nothing: q.data?.nothing ?? false, choose, unchoose };
+  return { model: q.data?.model ?? null, check: q.data?.check ?? null, nothing: q.data?.nothing ?? false, claims: false as boolean, choose, unchoose };
 }
 
 const IDLE: CheckProgress = [];

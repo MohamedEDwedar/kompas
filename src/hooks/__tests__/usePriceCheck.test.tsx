@@ -204,9 +204,7 @@ test('a check keeps the best shop of the whole list; one that left products out 
   expect((await readListChecks(db, [list])).get(list)).toMatchObject({ complete: true, best: { store: 'lidl', cents: 270, estimated: false } });
   expect(refreshed.mock.calls.map(([f]) => f?.queryKey?.[0])).toContain('lists');
   refreshed.mockRestore();
-  // what the list's own screen reads has no guess and no total yet (step 8)
-  await waitFor(() => expect(r.result.current.prices.model).toBeTruthy());
-  expect(r.result.current.prices.model!.totals).toEqual([]);
+  await waitFor(() => expect(r.result.current.prices.model!.totals.map((t) => [t.store, t.totalCents, t.best])).toEqual([['lidl', 270, true], ['ah', 300, false]])); // the list says the same
 
   const long = await fixture(['Melk', ...Array.from({ length: 30 }, (_, i) => `Item ${i}`)]);
   await setListCheck(long.db, long.list, OLD);
@@ -301,6 +299,23 @@ test('a check that brings prices ends the chosen plan; one without a connection 
   mockNet = { isConnected: true, isInternetReachable: true };
   await run(r);
   expect(await planned()).toEqual([null, 0]);
+});
+
+test('nothing is claimed about the prices of the list as it was: not while the new ones are read, and not after it', async () => {
+  const { db, list, ids } = await fixture();
+  const seen: boolean[] = [];
+  const using = [await shopAt(db, 'ah', 100), await shopAt(db, 'lidl', 90)];
+  const client = new QueryClient({ defaultOptions: { queries: { retry: 0, gcTime: Infinity, staleTime: Infinity }, mutations: { gcTime: Infinity } } });
+  const wrapper = ({ children }: { children: ReactNode }) => <QueryClientProvider client={client}>{children}</QueryClientProvider>;
+  const r = await renderHook(() => { const prices = useListPrices(String(list)); seen.push(prices.claims); return { check: usePriceCheck(String(list), { sources: using }), prices }; }, { wrapper });
+  await act(async () => { r.result.current.check.start(); });
+  await waitFor(() => expect(r.result.current.check.running).toBe(false));
+  await waitFor(() => expect(r.result.current.prices.claims).toBe(true));
+  await updateItem(db, ids[0], { qty: 2 }, NOW);
+  seen.length = 0;
+  await act(async () => { await client.invalidateQueries({ queryKey: ['listPrices'] }); });
+  await waitFor(() => expect(r.result.current.prices.model!.items.get(ids[0])!.best!.cents).toBe(180));
+  expect([seen.length > 1, seen.some((x) => x)]).toEqual([true, false]);
 });
 
 test('when the outcome cannot be kept, the older one goes too', async () => {

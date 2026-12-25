@@ -1,10 +1,16 @@
 import type { Plan, PlanKind } from '@/engine/plans';
+import type { ItemView } from './detail';
 import { planStops, type PriceModel } from './prices';
 
 // Sheet/Plan: three plans, but over a short list or two stores they often come out the same. Two plans that stop at the same
 // stores for the same total are one plan.
 const sameAs = (a: PlanKind, b: PlanKind, m: PriceModel): boolean =>
   m.plans[a].totalCents === m.plans[b].totalCents && planStops(m.plans[a], m).map((s) => s.store).sort().join() === planStops(m.plans[b], m).map((s) => s.store).sort().join();
+
+/** The day the prices of a chosen plan are from, when that is an earlier one. */
+export function oldPlanDay(_items: Pick<ItemView, 'plannedStore' | 'plannedSource' | 'plannedDay' | 'paidCents'>[], _today: string): string | null {
+  return null;
+}
 
 /** Some of the plans are the same: the sheet says so. */
 export const plansCoincide = (m: PriceModel): boolean => sameAs('two_stores', 'one_store', m) || sameAs('two_stores', 'per_item', m) || sameAs('per_item', 'one_store', m);

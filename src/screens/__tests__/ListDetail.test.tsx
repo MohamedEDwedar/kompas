@@ -5,13 +5,15 @@ import { color } from '@theme';
 import { makeTestDb } from '@/data/__tests__/testDb';
 import { seedTaxonomy } from '@/data/seed';
 import type { Db } from '@/data/db';
-import { receiptItems, subcategories } from '@/data/schema';
+import { priceQuotes, receiptItems, subcategories } from '@/data/schema';
 import { upsertProduct } from '@/data/repos/products';
 import { insertReceipt } from '@/data/repos/receipts';
-import { addItem, closeList, createList, getList, listItems, openLists, updateItem, updateList } from '@/data/repos/shopping';
+import { addItem, closeList, createList, getList, listItems, openLists, readListChecks, saveVerdicts, setListCheck, setPlannedDays, updateItem, updateList } from '@/data/repos/shopping';
 import { PriceSourceUnavailable, PriceTooOld, type PriceSource } from '@/integrations/prices/types';
 import { fakeQuote, fakeSource } from '@/integrations/prices/testing';
 import { forgetChecks } from '@/hooks/usePriceCheck';
+import { itemNorm } from '@/normalise/item';
+import { EQUIVALENCE_VERSION } from '@/services/shopping/shoppingQuestions';
 import { arText } from '@/test-utils/arabic';
 import { useSession } from '@/state/session';
 import { useOverlay } from '@/state/overlay';
@@ -27,8 +29,10 @@ let mockDb: Db;
 jest.mock('@/data/db', () => ({ getDb: () => mockDb }));
 jest.mock('@/lib/clock', () => {
   const actual = jest.requireActual('@/lib/clock');
-  return { ...actual, useClock: () => (jest.requireActual('@/state/session').useSession.getState().demo ? actual.demoClock() : new Date('2026-09-23T10:00:00Z')) };
+  const now = () => (jest.requireActual('@/state/session').useSession.getState().demo ? actual.demoClock() : new Date('2026-09-23T10:00:00Z'));
+  return { ...actual, useClock: now, getClock: () => now };
 });
+jest.mock('@/integrations/llm/secrets', () => ({ getApiKey: jest.fn(async () => null) }));
 
 jest.mock('expo-network', () => ({ getNetworkStateAsync: jest.fn(async () => ({ isConnected: true, isInternetReachable: true })) }));
 const NOW = new Date('2026-09-23T10:00:00Z');
@@ -39,6 +43,9 @@ beforeEach(() => {
   useSession.setState({ lang: 'en', demo: true, state: null, theme: 'light' });
 });
 afterAll(() => useSession.setState({ lang: 'en', demo: false, state: null, theme: 'light' }));
+
+const CARD = 'The whole list per shop', CHIP = 'Cheapest found', FOUND = 'From the prices Kompas found.';
+const UNSURE = 'The difference is too small or too uncertain to name the cheapest shop.', CHANGED = 'The list or the day changed after this check. Check again to compare the shops.', KEY = 'Without an AI key, Kompas counts few prices.';
 
 const settle = (ms = 40) => act(async () => { await new Promise((done) => setTimeout(done, ms)); });
 async function renderList(id = 'weekboodschappen') {
@@ -167,20 +174,46 @@ describe('Check prices: the demo frames', () => {
     expect(r.queryByText('Check prices')).toBeNull();
   });
 
-  test('prices: Jumbo named, the best plan, per item the cheapest store with sources, offer and agreement; no price; the footnote', async () => {
+  const SPLIT = 'Cheaper at two shops: Lidl + Albert Heijn', OPEN = 'Products marked "alternative?" can change that: open one and say whether it is right.';
+  const AWAY = 'No cheapest shop is named, because Jumbo did not answer.';
+  test('prices: the suggested plan, the whole list per shop, per item the cheapest store with sources, offer and agreement; no price; the footnote', async () => {
     useSession.setState({ state: 'prices' });
     const r = await renderList();
     await toEnd(r);
     expect(r.getByTestId('screen-list-detail-prices')).toBeTruthy();
-    for (const s of ['Jumbo prices are not available right now.', 'Its prices come from the price file of 12 Sep. The other sources still count.', 'Try again', 'Best plan', '€34.93', 'saves €7.02', 'Lidl + Albert Heijn', 'Check again',
-      '25 % off', 'confirmed', '2 for €3', '2nd half price: buy 2', 'alternative?', 'no price', 'Prices from today 11:42. Offers that end before your shopping day are ignored.']) expect(r.getAllByText(s).length).toBeGreaterThan(0);
-    expect(r.getAllByLabelText('Price file').length).toBeGreaterThan(8);
+    for (const s of ['Suggested plan', '€34.93', 'Lidl + Albert Heijn', CARD, 'Jumbo', '€40.70', '1 estimated', '€41.95', '€34.46', '1 item missing', SPLIT, FOUND, 'Check again',
+      '25 % off', 'confirmed', '2 for €3', '2nd half price: buy 2', 'no price', 'Prices from today 11:42. Offers that end before your shopping day are ignored.']) expect(r.getAllByText(s).length).toBeGreaterThan(0);
+    expect(r.getAllByText(CHIP)).toHaveLength(1);
+    for (const s of [/not available right now/, 'alternative?', UNSURE, /saves/, /[Bb]est/]) expect(r.queryByText(s)).toBeNull();
+    expect(r.getAllByLabelText('Your receipts')).toHaveLength(7); // what Lidl asked on 3 Sep
+    expect(r.getAllByText('3 Sep')).toHaveLength(7);
     await act(async () => { fireEvent.press(r.getByLabelText('Add an item')); }); // the owner can still add below the prices
     expect(useOverlay.getState().sheet).toMatchObject({ id: 'add-item' });
-    await act(async () => { fireEvent.press(r.getByText('Best plan')); });
+    await act(async () => { fireEvent.press(r.getByText('Suggested plan')); });
     expect(useOverlay.getState().sheet).toMatchObject({ id: 'plan' });
     await act(async () => { fireEvent.press(r.getByText('Bananen 1 kg')); });
     expect(useOverlay.getState().sheet).toMatchObject({ id: 'item-prices', props: { itemId: 2 } });
+  });
+
+  test.each([
+    ['prices-unsure', [CARD, UNSURE, OPEN, FOUND, 'alternative?', '1 estimated', '1 item missing'], [CHIP, SPLIT, AWAY, CHANGED, KEY], 'the difference is not sure'],
+    ['prices-noanswer', [CARD, AWAY, FOUND, 'Jumbo prices are not available right now.', 'Its prices come from the price file of 12 Sep. The other sources still count.', 'Try again', '€39.18'], [CHIP, SPLIT, UNSURE, OPEN, CHANGED, '1 estimated'], 'a shop did not answer'],
+    ['prices-changed', [CARD, CHANGED, FOUND, '€40.70', 'Roomboter 250 g'], [CHIP, SPLIT, UNSURE, AWAY], 'the list changed'],
+    ['prices-nokey', [KEY, 'Only products with exactly the same name count now, and what is on your receipts.', 'Add a key', 'Suggested plan', '€14.98', 'alternative?'], [CARD, CHIP, SPLIT, FOUND, UNSURE], 'no AI key'],
+  ])('%s: what it says, and what it does not', async (state, says, not, _why) => {
+    useSession.setState({ state });
+    const r = await renderList();
+    expect(r.getByTestId(`screen-list-detail-${state}`)).toBeTruthy();
+    await toEnd(r);
+    for (const s of says) expect(r.getAllByText(s).length).toBeGreaterThan(0);
+    for (const s of not) expect(r.queryByText(s)).toBeNull();
+  });
+
+  test('"Add a key" opens the assistant\'s settings', async () => {
+    useSession.setState({ state: 'prices-nokey' });
+    const r = await renderList();
+    await act(async () => { fireEvent.press(r.getByText('Add a key')); });
+    expect(mockPush).toHaveBeenCalledWith('/settings/assistant');
   });
 
   test('offline: the dated old prices, the banner, Check again disabled', async () => {
@@ -188,9 +221,9 @@ describe('Check prices: the demo frames', () => {
     const r = await renderList();
     await toEnd(r);
     expect(r.getByTestId('screen-list-detail-offline')).toBeTruthy();
-    for (const s of ['No connection. These prices are from yesterday 18:20.', 'You can still tick items off. Check again when you are online.', 'Best plan', '€34.93']) expect(r.getAllByText(s).length).toBeGreaterThan(0);
-    expect(r.getAllByText('yesterday').length).toBe(11);
-    expect(r.queryByText('alternative?')).toBeNull();
+    for (const s of ['No connection. These prices are from yesterday 18:20.', 'You can still tick items off. Check again when you are online.', 'Suggested plan', '€34.93']) expect(r.getAllByText(s).length).toBeGreaterThan(0);
+    expect([r.getAllByText('yesterday').length, r.getAllByText('3 Sep').length]).toEqual([4, 7]);
+    for (const s of ['alternative?', CARD, CHIP, FOUND]) expect(r.queryByText(s)).toBeNull(); // nothing can be compared now
     expect(r.getAllByText('Check again').length).toBe(2); // the banner's action and the disabled button
     expect(r.getByLabelText('Add an item')).toBeTruthy();
   });
@@ -200,7 +233,7 @@ describe('Check prices: the demo frames', () => {
     const r = await renderList();
     await toEnd(r);
     expect(r.getByTestId('screen-list-detail-plan')).toBeTruthy();
-    for (const s of ['Best two shops', 'Change plan', '€34.93', 'saves €7.02', '2 shops · 11 of 12 items priced', 'Lidl', '€28.47', 'Albert Heijn', '€6.46', 'No price', 'Back to prices']) expect(r.getAllByText(s).length).toBeGreaterThan(0);
+    for (const s of ['Two shops', 'Change plan', '€34.93', 'cheaper than your usual shop', '2 shops · 11 of 12 items priced', 'Lidl', '€28.47', 'Albert Heijn', '€6.46', 'No price', 'Back to prices']) expect(r.getAllByText(s).length).toBeGreaterThan(0);
     expect(r.getByLabelText('Add an item')).toBeTruthy();
     await act(async () => { fireEvent.press(r.getByText('Tahin 250 g')); });
     expect(useOverlay.getState().sheet).toMatchObject({ id: 'list-item' }); // the no-price group opens the item itself
@@ -212,16 +245,26 @@ describe('Check prices: the demo frames', () => {
     expect(useSession.getState().state).toBe('prices');
   });
 
+  test('a plan with prices of an earlier day: it says which day, asks for a check, and is no longer called cheaper', async () => {
+    useSession.setState({ state: 'plan-old' });
+    const r = await renderList();
+    expect(r.getByTestId('screen-list-detail-plan-old')).toBeTruthy();
+    for (const s of ['These prices are from 6 Sep.', 'Check again before you go to the shop.', 'Check again', 'Two shops', '€34.93']) expect(r.getAllByText(s).length).toBeGreaterThan(0);
+    expect(r.queryByText('cheaper than your usual shop')).toBeNull();
+    await act(async () => { fireEvent.press(r.getByText('Check again')); });
+    expect(useSession.getState().state).toBe('checking');
+  });
+
   test('Dutch and Arabic: the frame words, amounts isolated', async () => {
-    useSession.setState({ lang: 'nl', state: 'prices' });
+    useSession.setState({ lang: 'nl', state: 'prices-unsure' });
     let r = await renderList();
     await toEnd(r);
-    for (const s of ['Jumbo-prijzen zijn nu niet beschikbaar.', 'Beste plan', 'bespaart € 7,02', 'Opnieuw controleren', '25 % korting', 'bevestigd', 'alternatief?', 'geen prijs']) expect(r.getAllByText(s).length).toBeGreaterThan(0);
+    for (const s of ['Voorgesteld plan', 'De hele lijst per winkel', 'Het verschil is te klein of te onzeker om de goedkoopste winkel te noemen.', 'Opnieuw controleren', '25 % korting', 'bevestigd', 'alternatief?', 'geen prijs']) expect(r.getAllByText(s).length).toBeGreaterThan(0);
     await r.unmount();
     useSession.setState({ lang: 'ar', state: 'plan', theme: 'dark' });
     r = await renderList();
     expect(r.getAllByText(arText('٣٤٫٩٣ يورو')).length).toBeGreaterThan(0);
-    expect(r.getAllByText('أفضل متجرين').length).toBeGreaterThan(0);
+    for (const s of ['متجران', 'أرخص من متجرك المعتاد']) expect(r.getAllByText(s).length).toBeGreaterThan(0);
   });
 });
 
@@ -252,7 +295,7 @@ describe('Check prices: real data, fake sources', () => {
     const { list } = await fixture(['Melk', 'Brood', 'Tahin']);
     const r = await renderReal(list);
     await act(async () => { fireEvent.press(r.getByText('Check prices')); });
-    await waitFor(() => expect(r.getByText('Best plan')).toBeTruthy(), { timeout: 4000 });
+    await waitFor(() => expect(r.getByText('Suggested plan')).toBeTruthy(), { timeout: 4000 });
     expect(r.getByTestId('screen-list-detail-prices')).toBeTruthy();
     expect(r.getByText('Jumbo prices are not available right now.')).toBeTruthy();
     expect(r.getAllByText('€1.20').length).toBeGreaterThan(0); // melk at Lidl (1,20 against AH 1,50)
@@ -275,6 +318,7 @@ describe('Check prices: real data, fake sources', () => {
       await r.unmount();
       await updateList(db, list, { chosenPlan: 'one_store' }, NOW);
       await updateItem(db, ids[0], { plannedStore: 'lidl', plannedCents: 120, plannedSource: 'receipts' }, NOW);
+      await setPlannedDays(db, list, { [ids[0]]: '2026-09-22' });
       const plan = await renderReal(list, []);
       await waitFor(() => expect(plan.getByTestId('screen-list-detail-plan')).toBeTruthy());
       expect(plan.getAllByLabelText('Your receipts')).toHaveLength(1);
@@ -384,9 +428,134 @@ describe('Check prices: real data, fake sources', () => {
     await updateList(db, list, { chosenPlan: 'two_stores' }, NOW);
     await updateItem(db, ids[0], { plannedStore: 'lidl', plannedCents: 120, plannedSource: 'lidl-file' }, NOW);
     await updateItem(db, ids[1], { plannedStore: 'ah', plannedCents: 200, plannedSource: 'ah-app' }, NOW);
+    await setPlannedDays(db, list, { [ids[0]]: '2026-09-23', [ids[1]]: '2026-09-23' });
     const r = await renderReal(list);
     await waitFor(() => expect(r.getByTestId('screen-list-detail-plan')).toBeTruthy());
-    for (const s of ['Best two shops', '2 shops · 2 of 3 items priced', 'Lidl', '€1.20', 'Albert Heijn', '€2.00', 'No price', 'Tahin', 'Back to prices']) expect(r.getAllByText(s).length).toBeGreaterThan(0);
+    for (const s of ['Two shops', '2 shops · 2 of 3 items priced', 'Lidl', '€1.20', 'Albert Heijn', '€2.00', 'No price', 'Tahin', 'Back to prices']) expect(r.getAllByText(s).length).toBeGreaterThan(0);
+    expect(r.queryByText(/These prices are from/)).toBeNull();
+  });
+
+  // Clarity C11 step 8, on real data. Every product is one piece that was judged before to be the one on the list.
+  describe('the whole list per shop', () => {
+    const GOODS = ['Melk', 'Brood', 'Kaas'];
+    /** A shop's app: a price per product; null: it has nothing for it. */
+    const PIECE = { sizeNorm: 1, unit: 'pc' as const };
+    const app = (store: string, cents: Record<string, number | null>, wait?: Promise<void>) => fakeSource({ id: `${store}-app`, stores: [store], search: async (q) => {
+      await wait;
+      const c = cents[q.text];
+      if (c == null) return [];
+      await saveVerdicts(mockDb, [{ wantedNorm: itemNorm(q.text), store, titleNorm: itemNorm(q.text), ...PIECE, verdict: 'use', yes: 0.95, promptVersion: EQUIVALENCE_VERSION, judgedAt: NOW.toISOString() }]);
+      return [fakeQuote(store, q.text, { ...PIECE, priceCents: c, sourceId: `${store}-app`, fetchedAt: NOW.toISOString() })];
+    } });
+    const CHEAP = { Melk: 100, Brood: 500, Kaas: 300 }, DEAR = { Melk: 500, Brood: 160, Kaas: 310 }; // 9,00 and 9,70; both shops 5,60
+    const check = async (r: Awaited<ReturnType<typeof renderReal>>) => { await act(async () => { fireEvent.press(r.getByText(/^Check (prices|again)$/)); }); await waitFor(() => expect(r.queryByText('Checking prices')).toBeNull(), { timeout: 4000 }); await settle(); };
+    const says = (r: Awaited<ReturnType<typeof renderReal>>) => [CARD, CHIP, 'Cheaper at two shops: Albert Heijn + Lidl', UNSURE, CHANGED].filter((s) => r.queryByText(s));
+
+    test('after a check it stands there; a guess is marked; not with one shop, nor when most of the list has no price', async () => {
+      const { list } = await fixture([...GOODS, 'Thee', 'Eieren'], ['ah', 'lidl']);
+      const r = await renderReal(list, [app('ah', { ...CHEAP, Thee: 200, Eieren: 400 }), app('lidl', { ...DEAR, Thee: 400 })]); // 15,00, and 13,70 with the eggs at 2,40 or more
+      expect(says(r)).toEqual([]);
+      await check(r);
+      expect(says(r)).toEqual([CARD, CHIP, 'Cheaper at two shops: Albert Heijn + Lidl']);
+      expect(r.getByText('1 estimated')).toBeTruthy(); // Lidl's eggs
+      await r.unmount();
+      const alone = await fixture(GOODS, ['ah']);
+      const one = await renderReal(alone.list, [app('ah', CHEAP)]);
+      await check(one);
+      expect([one.queryByText('Suggested plan') != null, says(one)]).toEqual([true, []]);
+      await one.unmount();
+      const few = await fixture([...GOODS, 'Tahin', 'Miso'], ['ah', 'lidl']);
+      const some = await renderReal(few.list, [app('ah', CHEAP), app('lidl', DEAR)]);
+      await check(some);
+      expect([some.queryByText('Suggested plan') != null, says(some)]).toEqual([true, []]);
+    });
+
+    test('nothing is named while a check runs, nor beside a list that is no longer the one that was checked', async () => {
+      let answer!: () => void;
+      const held = new Promise<void>((done) => { answer = done; });
+      const { db, list, ids } = await fixture(GOODS, ['ah', 'lidl']);
+      const r = await renderReal(list, [app('ah', CHEAP), app('lidl', DEAR)]);
+      await check(r);
+      expect(says(r)).toContain(CHIP);
+      await updateItem(db, ids[0], { qty: 2 }, NOW);
+      await r.unmount();
+      const changed = await renderReal(list, [app('ah', CHEAP), app('lidl', DEAR)]);
+      expect(says(changed)).toEqual([CARD, CHANGED]);
+      await changed.unmount();
+      await db.delete(priceQuotes); // so that the next check has to ask
+      const again = await renderReal(list, [app('ah', CHEAP, held), app('lidl', DEAR, held)]);
+      await act(async () => { fireEvent.press(again.getByText('Check prices')); });
+      await waitFor(() => expect(again.getByText('Checking prices')).toBeTruthy());
+      expect([says(again), (await readListChecks(db, [list])).size]).toEqual([[], 0]);
+      await act(async () => { answer(); });
+      await waitFor(() => expect(says(again)).toContain(CHIP), { timeout: 4000 });
+    });
+
+    test('prices that begin to drop out, six hours old, are no longer added up', async () => {
+      const { db, list } = await fixture(GOODS, ['ah', 'lidl']);
+      const r = await renderReal(list, [app('ah', CHEAP), app('lidl', DEAR)]);
+      await check(r);
+      await r.unmount();
+      const kept = (await readListChecks(db, [list])).get(list)!;
+      await setListCheck(db, list, { ...kept, until: NOW.toISOString(), fresh: NOW.toISOString() });
+      const later = await renderReal(list, []);
+      expect([later.queryByText('Suggested plan') != null, says(later)]).toEqual([true, []]);
+    });
+  });
+
+  test('no AI key: what was found under another name is not counted, the page says why, and each such product can be opened', async () => {
+    const { list, ids } = await fixture(['Melk', 'Brood'], ['ah', 'lidl']);
+    const other = (store: string) => fakeSource({ id: `${store}-app`, stores: [store], search: async (q) => [fakeQuote(store, store === 'lidl' && q.text === 'Melk' ? 'Melk' : `${store} ${q.text}`, { sourceId: `${store}-app` })] });
+    const r = await renderReal(list, [other('ah'), other('lidl')]);
+    await act(async () => { fireEvent.press(r.getByText('Check prices')); });
+    await waitFor(() => expect(r.getByText(KEY)).toBeTruthy(), { timeout: 4000 });
+    expect(r.getAllByText('alternative?')).toHaveLength(2);
+    expect(r.getAllByText('no price')).toHaveLength(1); // the bread
+    await act(async () => { fireEvent.press(r.getByText('Brood')); });
+    expect(useOverlay.getState().sheet).toMatchObject({ id: 'item-prices', props: { itemId: ids[1] } });
+  });
+
+  test('a list of which nothing counts without a key still shows what was found', async () => {
+    const { list } = await fixture(['Melk'], ['ah']);
+    const r = await renderReal(list, [fakeSource({ id: 'ah-app', stores: ['ah'], search: async () => [fakeQuote('ah', 'AH Halfvolle melk', { sourceId: 'ah-app' })] })]);
+    await act(async () => { fireEvent.press(r.getByText('Check prices')); });
+    await waitFor(() => expect(r.getByText(KEY)).toBeTruthy(), { timeout: 4000 });
+    expect(r.getByTestId('screen-list-detail-prices')).toBeTruthy();
+    for (const s of ['no price', 'alternative?', 'Check again']) expect(r.getAllByText(s).length).toBeGreaterThan(0);
+    for (const s of ['Suggested plan', 'Prices checked. No current price was found for this list.']) expect(r.queryByText(s)).toBeNull();
+  });
+
+  describe('a chosen plan keeps its prices', () => {
+    const planned = async (rows: [source: string, day: string | null][]) => {
+      const f = await fixture(rows.map((_, n) => `Item ${n}`), ['ah', 'lidl']);
+      await updateList(f.db, f.list, { chosenPlan: 'one_store' }, NOW);
+      for (const [n, [source]] of rows.entries()) await updateItem(f.db, f.ids[n], { plannedStore: 'lidl', plannedCents: 100 + n, plannedSource: source }, NOW);
+      await setPlannedDays(f.db, f.list, Object.fromEntries(rows.flatMap(([, day], n) => (day ? [[f.ids[n], day]] : []))));
+      return f;
+    };
+    test('each row says where its own price came from, a guess as such, although the shops are no longer known to ask that', async () => {
+      const { list } = await planned([['receipts', '2026-09-03'], ['estimate', '2026-09-23'], ['checkjebon', '2026-09-12'], ['lidl', '2026-09-23']]);
+      const r = await renderReal(list, []);
+      expect(r.getByTestId('screen-list-detail-plan')).toBeTruthy();
+      for (const s of ['Estimated', '3 Sep', '12 Sep']) expect(r.getAllByText(s)).toHaveLength(1);
+      for (const s of ['Your receipts', 'Price file', 'Shop app']) expect(r.getAllByLabelText(s)).toHaveLength(1);
+      expect(r.queryByText(/These prices are from/)).toBeNull(); // a receipt is always of an earlier day
+    });
+    test('prices a shop asked yesterday are old: the page says so; not once part of it was paid', async () => {
+      const { db, list, ids } = await planned([['receipts', '2026-09-03'], ['lidl', '2026-09-22']]);
+      const r = await renderReal(list, []);
+      expect(r.getByText('These prices are from 22 Sep.')).toBeTruthy();
+      await r.unmount();
+      await updateItem(db, ids[0], { checked: 1, paidCents: 100 }, NOW);
+      expect((await renderReal(list, [])).queryByText(/These prices are from/)).toBeNull();
+    });
+    test('a plan from before Kompas kept the day of its prices is dropped, and the owner is told to check (S-17)', async () => {
+      const { db, list } = await planned([['lidl', '2026-09-23'], ['lidl', null]]);
+      const r = await renderReal(list, []);
+      await waitFor(() => expect(r.getByTestId('screen-list-detail')).toBeTruthy());
+      expect(useOverlay.getState().toast?.text).toBe('Check again before you go to the shop.');
+      expect([(await getList(db, list))!.chosenPlan, (await listItems(db, list)).some((i) => i.plannedStore)]).toEqual([null, false]);
+    });
   });
 });
 

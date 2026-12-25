@@ -139,6 +139,14 @@ export function ItemPrices({ listId, itemId }: { listId?: number; itemId?: numbe
   const id = itemId ?? (demo ? DEMO_PRICE_ITEMS.prices : undefined);
   return id == null ? null : <Body itemId={id} listId={listId} />;
 }
+/** Volkoren brood: a price that is a guess. */
+export function ItemPricesEstimated({ listId, itemId }: { listId?: number; itemId?: number } = {}) {
+  return <ItemPrices listId={listId} itemId={itemId ?? 3} />;
+}
+/** Appelsap: a product that is perhaps the one, with the owner's two answers. */
+export function ItemPricesAlternative({ listId, itemId }: { listId?: number; itemId?: number } = {}) {
+  return <ItemPrices listId={listId} itemId={itemId ?? 9} />;
+}
 /** The frame where the sources disagree (over Today, with no item named, it is Eieren). */
 export function ItemPricesDiffer({ listId, itemId }: { listId?: number; itemId?: number } = {}) {
   return <ItemPrices listId={listId} itemId={itemId ?? DEMO_PRICE_ITEMS.differ} />;

@@ -46,7 +46,9 @@ test('the demo shows the open lists in rhythm order with progress and planned am
   expect(r.getByText('3 open lists')).toBeTruthy();
   expect(names(r)).toEqual(['Bakker en markt', 'Weekly 14–20 Sep', 'Monthly Sep']);
   for (const s of ['Day', 'Week', 'Month', 'today', '14–20 Sep', 'Sep', '3 of 4', '0 of 12', '5 of 9', '€11.80', '€34.93']) expect(r.getByText(s)).toBeTruthy();
-  expect(r.getAllByText('planned').length).toBe(3);
+  expect(r.getAllByText('planned').length).toBe(2);
+  // Clarity C11: the month's list has no plan; its last check found where it is cheapest
+  for (const s of ['€72.40', 'cheapest found', 'Albert Heijn']) expect(r.getByText(s)).toBeTruthy();
   expect(r.getByText('Open')).toBeTruthy();
   expect(r.getByText('Finished')).toBeTruthy();
   expect(r.getByText('7–13 Sep · paid €43.10')).toBeTruthy();
