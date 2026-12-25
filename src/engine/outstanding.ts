@@ -130,6 +130,8 @@ export interface LiabilityFacts {
   id: number; label: string;
   balanceKnown: boolean; balanceCents: number;
   instalmentCents: number | null; dueDay: number | null;
+  /** The day of its newest debit; none when the bank never showed one. */
+  lastPaid?: string | null;
   schedule: { merchant: string; due: string; amountCents: number }[];
   /** The same parts per order, with what is still open of it: Due and the Agenda list what has not been paid. */
   orders?: { amountCents: number; remainingCents: number; parts: { merchant: string; due: string; amountCents: number }[] }[];
