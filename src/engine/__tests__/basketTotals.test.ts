@@ -15,7 +15,8 @@ const best = (items: PlanItem[]) => shopTotals(items).find((t) => t.best)?.store
 const split = (items: PlanItem[]) => splitSaving(items, plans(items, null));
 
 test('a saving is said as "about", in whole euros rounded down, and not under € 2 (S-46)', () => {
-  expect([560, 599, 200, 199, 0, -417, null].map(aboutSaving)).toEqual([500, 500, 200, null, null, null, null]);
+  expect([560, 599, 200, 199, 0, -417, null].map((c) => aboutSaving(c, true))).toEqual([{ cents: 500 }, { cents: 500 }, { cents: 200 }, null, null, null, null]);
+  expect([560, 199].map((c) => aboutSaving(c, false))).toEqual([{ cents: null }, null]); // only that it is cheaper (S-51)
 });
 
 // the demo list with its one guess: Jumbo's bread, between Lidl's € 1,35 and Albert Heijn's € 1,59

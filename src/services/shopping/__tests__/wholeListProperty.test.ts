@@ -1,7 +1,7 @@
 import { priceFor } from '@/engine/offers';
 import type { Offer, Quote } from '@/engine/priceTypes';
 import { fakeQuote } from '@/integrations/prices/testing';
-import { costOfPack, take, untrue, type Cost } from '@/test-utils/shoppingTruth';
+import { byQuantity, costOfPack, take, untrue, type Cost } from '@/test-utils/shoppingTruth';
 import type { Judged, Wanted } from '../equivalence';
 import { buildPriceModel, type StoreLine } from '../prices';
 
@@ -61,6 +61,7 @@ function anyCase(next: () => number): Case {
       if (next() < 0.3) rows.push({ quote: quote(s), verdict: 'use', yes: null });
       if (next() < 0.05) rows.push({ quote: { ...quote(s), kind: 'file', sourceId: 'file', title: next() < 0.5 ? 'x' : 'y' }, verdict: 'use', yes: null }); // the price file, with a pack the shop's app gave too or not
       if (next() < (s === 'a' ? 0.12 : 0.05)) rows.push({ quote: quote(s), verdict: 'alternative', yes: null, unjudged: true });
+      if (next() < 0.05) rows.push({ quote: quote(s), verdict: 'alternative', yes: 0.6 });
     }
     out.judged.set(id, rows);
   }
@@ -94,7 +95,8 @@ function plainly(c: Case, it: Item): Plain {
   const unit = (it.unit === 'kg' || it.unit === 'l') && number(it.unit) > 0 ? it.unit : usual?.unit ?? (['kg', 'l', 'pc'] as const).reduce((a, b) => (number(b) > number(a) ? b : a), number('kg') + number('l') + number('pc') ? 'kg' : 'pc');
   const size = (usual?.unit === unit ? usual.sizeNorm : null) ?? middle(told.filter((q) => q.unit === unit).map((q) => q.sizeNorm!));
   const each = it.unit === unit && unit !== 'pc' ? size : undefined;
-  const near = (q: Quote) => q.unit === unit && q.sizeNorm! >= size! / 2 && q.sizeNorm! <= size! * 2;
+  // for a quantity any size of pack will do
+  const near = (q: Quote) => q.unit === unit && ((unit !== 'pc' && it.unit === unit) || (q.sizeNorm! >= size! / 2 && q.sizeNorm! <= size! * 2));
   const price = middle(use.filter((q) => size != null && q.sizeNorm != null && near(q)).map((q) => till(plain(q), it, each)));
   /** One piece that costs about what the packs by weight cost is such a pack, and the other way round; what is in it is not known. */
   const loose = (q: Quote) => (unit !== 'pc' ? q.unit === 'pc' && q.sizeNorm === 1 : size === 1 && (q.unit === 'kg' || q.unit === 'l')) && price != null && till(plain(q), it, each) >= price / 2 && till(plain(q), it, each) <= price * 2;
@@ -123,7 +125,7 @@ function bounds(c: Case, it: Item, p: Plain, lines: StoreLine[], way: Way, by = 
   const out = new Map<string, Bound>();
   for (const l of real) {
     const own = p.cost(l.chosen, way);
-    const less = c.judged.get(it.id)!.filter((j) => (j.unjudged || j.verdict === 'use') && j.quote.store === l.store && p.counts(j.quote) && !replaced(j.quote, c.judged.get(it.id)!) && !(p.mine(l.chosen) && p.mine(j.quote) === false) // where the shop has the owner's own size, another size is no doubt (S-43)
+    const less = c.judged.get(it.id)!.filter((j) => j.verdict !== 'drop' && j.quote.store === l.store && p.counts(j.quote) && !replaced(j.quote, c.judged.get(it.id)!) && !(p.mine(l.chosen) && p.mine(j.quote) === false) // where the shop has the owner's own size, another size is no doubt (S-43)
       && Math.round(p.cost(j.quote, 'till').low) < Math.round(p.cost(l.chosen, 'till').high) && Math.round(p.cost(j.quote, 'unit').low) < Math.round(p.cost(l.chosen, 'unit').high) - by);
     out.set(l.store, { ...own, low: Math.min(own.low, ...less.map((j) => p.cost(j.quote, way).low)) });
   }
@@ -135,7 +137,7 @@ function bounds(c: Case, it: Item, p: Plain, lines: StoreLine[], way: Way, by = 
 
 test('through the whole model: the best shop is the cheapest at the till and for as much, and what is named is saved, whatever Kompas did not know', () => {
   const next = random(20261225), chance = random(44);
-  const seen = { named: 0, namedOnGuess: 0, namedByWeight: 0, namedWithoutSize: 0, namedWithPiece: 0, withheld: 0, splits: 0, splitsWithGuess: 0, saves: 0, savesOnGuess: 0, savesWithWaiting: 0, thirdStops: 0, unanswered: 0, perhaps: 0, pieces: 0, noSize: 0, cheaperPack: 0, keptSize: 0, clear: 0, trueBest: 0, trueSplit: 0, trueSaves: 0 };
+  const seen = { named: 0, namedOnGuess: 0, namedByWeight: 0, namedWithoutSize: 0, namedWithPiece: 0, withheld: 0, splits: 0, splitsWithGuess: 0, saves: 0, savesOnGuess: 0, savesWithWaiting: 0, thirdStops: 0, words: 0, amounts: 0, unanswered: 0, perhaps: 0, pieces: 0, noSize: 0, cheaperPack: 0, keptSize: 0, clear: 0, trueBest: 0, trueSplit: 0, trueSaves: 0 };
   let namedOnOwnSize = 0; // although another shop has another size for less
   const failures = new Map<string, string[]>(); // by kind, so that one run shows them all
   for (let n = 0; n < 6000; n++) {
@@ -173,15 +175,15 @@ test('through the whole model: the best shop is the cheapest at the till and for
 
     const top = m.totals.find((t) => t.best);
     const all = Object.fromEntries(WAYS.map((w) => [w, new Map(priced.map((it) => [it.id, bounds(c, it, plains.get(it.id)!, m.items.get(it.id)!.lines, w)]))])) as Record<Way, Map<number, Map<string, Bound>>>;
-    // the truth: what nobody could read is somewhere between half and twice the size, half of what nobody judged is the product, and a price
+    // the truth: what nobody could read is somewhere between half and twice the size, half of what nobody judged or is "perhaps" the product is it, and a price
     // that is guessed is somewhere within its limits
     const luck = new Map<Quote, number>([...c.judged.values()].flat().map((j) => [j.quote, chance()]));
     const inside = (it: Item, q: Quote) => { const p = plains.get(it.id)!; return q.sizeNorm != null && !p.loose(q) && p.size != null ? q.sizeNorm : (p.size ?? 1) * (0.5 + 1.5 * luck.get(q)!); };
     const costly = (it: Item, q: Quote): Cost => costOfPack(q, inside(it, q), plains.get(it.id)!.item, plains.get(it.id)!.size ?? 1, DAY);
     const sells = new Map<string, Cost | null>(c.stores.flatMap((s) => c.items.map((it): [string, Cost | null] => {
       const p = plains.get(it.id)!, rows = c.judged.get(it.id)!;
-      const right = rows.filter((j) => j.quote.store === s && p.counts(j.quote) && (j.verdict === 'use' || (j.unjudged && luck.get(j.quote)! < 0.5)) && !replaced(j.quote, rows)).map((j) => j.quote);
-      const taken = take(right.map((q) => ({ of: q, size: inside(it, q), cost: costly(it, q) })), p.size ?? 1, p.own);
+      const right = rows.filter((j) => j.quote.store === s && p.counts(j.quote) && (j.verdict === 'use' || (j.verdict === 'alternative' && luck.get(j.quote)! < 0.5)) && !replaced(j.quote, rows)).map((j) => j.quote);
+      const taken = take(right.map((q) => ({ of: q, size: inside(it, q), cost: costly(it, q) })), p.size ?? 1, p.own, byQuantity(p.item));
       const l = line(it.id, s);
       if (taken || !l?.estimated) return [`${it.id}|${s}`, taken?.cost ?? null];
       const at = chance(), within = (way: Way) => { const x = all[way].get(it.id)!.get(s)!; return x.low + (x.high - x.low) * at; };
@@ -217,7 +219,7 @@ test('through the whole model: the best shop is the cheapest at the till and for
     if (!c.complete) { seen.unanswered++; if (top || m.splitSavingCents != null) fail('named something with a question open'); }
     const sum = (way: Way, s: string, end: 'low' | 'high') => priced.reduce((a, it) => a + all[way].get(it.id)!.get(s)![end], 0);
     /** The least a shop can ask that has nothing for an item but products nobody judged yet. */
-    const waiting = (way: Way, it: Item, s: string) => Math.min(Infinity, ...c.judged.get(it.id)!.filter((j) => j.unjudged && j.quote.store === s && plains.get(it.id)!.counts(j.quote)).map((j) => plains.get(it.id)!.cost(j.quote, way).low));
+    const waiting = (way: Way, it: Item, s: string) => Math.min(Infinity, ...c.judged.get(it.id)!.filter((j) => j.verdict === 'alternative' && j.quote.store === s && plains.get(it.id)!.counts(j.quote)).map((j) => plains.get(it.id)!.cost(j.quote, way).low));
     const whole = c.stores.filter((s) => priced.length > 0 && priced.every((it) => line(it.id, s)));
 
     if (top) {
@@ -261,6 +263,23 @@ test('through the whole model: the best shop is the cheapest at the till and for
       if ([...two.keys()].sort().join() !== [...each.keys()].sort().join()) fail('a third stop that buys more');
       for (const way of WAYS) if (saved(way, two, each) < m.thirdStopCents - near(way)) fail(`a third stop is said to save ${m.thirdStopCents} and saves ${saved(way, two, each)} (${way})`);
     }
+    // an amount is said only when no product that is bought elsewhere has a doubt at either shop, and then always (S-51)
+    const strict = Object.fromEntries(WAYS.map((w) => [w, new Map(priced.map((it) => [it.id, bounds(c, it, plains.get(it.id)!, m.items.get(it.id)!.lines, w, -1)]))])) as typeof all;
+    const known = (by: typeof all, id: number, s: string | undefined) => s !== undefined && real(id).some((l) => l.store === s) && WAYS.every((way) => { const x = by[way].get(id)!.get(s)!; return x.low === x.high; });
+    const saying = (what: string, cents: number | null, said: { cents: number | null } | null, from: (id: number) => string | undefined, to: Map<number, string>) => {
+      const ids = [...to].filter(([id, s]) => from(id) !== s), sure = (by: typeof all) => ids.every(([id, s]) => known(by, id, s) && known(by, id, from(id)));
+      if ((said != null) !== (cents != null && cents >= 200)) fail(`${what} of ${cents} is ${said ? '' : 'not '}said`);
+      if (!said) return;
+      if (said.cents == null) { seen.words++; if (sure(strict)) fail(`${what} is said without an amount, and nothing is in doubt`); return; }
+      seen.amounts++;
+      if (!sure(all)) fail(`${what} is said with an amount, and there is a doubt`);
+      if (said.cents !== Math.floor(cents! / 100) * 100) fail(`${what} of ${cents} is said as ${said.cents}`);
+    };
+    if (c.complete) {
+      saying('a split', m.splitSavingCents, m.savings.split, (id) => one.get(id), two);
+      saying('a third stop', m.thirdStopCents, m.savings.third, (id) => two.get(id), each);
+      for (const kind of ['one_store', 'two_stores', 'per_item'] as const) saying('a saving', m.plans[kind].savingCents, m.savings.plans[kind], () => 'a', buyer(m.plans[kind].byStore));
+    } else if (m.savings.split || m.savings.third || Object.values(m.savings.plans).some((x) => x)) fail('said something with a question open');
     for (const kind of ['one_store', 'two_stores', 'per_item'] as const) {
       const plan = m.plans[kind];
       if (plan.savingCents! > 0) {

@@ -1,6 +1,5 @@
 import { makeTestDb } from '@/data/__tests__/testDb';
 import { priceVerdicts } from '@/data/schema';
-import { aboutSaving } from '@/engine/basketTotals';
 import { parseOffer } from '@/engine/offers';
 import type { Quote } from '@/engine/priceTypes';
 import { parseSize, productSize } from '@/integrations/prices/providers/common';
@@ -19,6 +18,7 @@ import { buildPriceModel, type PriceModel } from '../prices';
 jest.mock('@/integrations/llm/secrets', () => ({ getApiKey: jest.fn(async (id: string) => (id === 'typesafe' ? 'ts-key' : null)) }));
 
 const WRONG = 10; // cents: less is rounding
+const HIGH = 50; // an amount that is this much too high is not "about" right
 const DAY = '2026-10-05', LISTS = 200, STORES = ['ah', 'jumbo', 'lidl'];
 type Measure = 'kg' | 'l' | 'pc';
 /** What is on the pack, and how much is in it. */
@@ -150,13 +150,14 @@ function withKnown(w: World, m: PriceModel, judged: Map<number, Judged[]>, known
       const inside = w.inside.get(j.quote)!;
       const quote = noSize(j.quote, inside.unit) && known.has(j.quote.kind === 'receipt' ? 'receipts' : 'sizes') ? { ...j.quote, ...inside } : j.quote;
       const yes = w.yes.get(j.quote.title) ?? 1;
+      if (known.has('perhaps') && j.verdict === 'alternative' && !j.unjudged && j.quote.kind !== 'receipt') return { quote, yes: null, verdict: w.right.has(j.quote) ? 'use' : 'drop' };
       return j.unjudged && known.has('unjudged') ? { quote, yes, verdict: yes >= 0.9 ? 'use' : yes >= 0.5 ? 'alternative' : 'drop' } : { ...j, quote };
     }), ...real]];
   })));
 }
 
-/** How much of the world a claim is held against, each with the ones before it. The first is up to the rules, the third to P-16 (the second is known, S-41); the others are what Kompas cannot know. */
-const AGAINST = ['the products judged right', 'a size in another unit, and the size most people buy where the owner has none', 'packs of any size for an item in kilos or litres (P-16)', 'what a guess or a receipt stands for', 'products the classifier did not take for it', 'the ordinary product where the search did not give it'];
+/** How much of the world a claim is held against, each with the ones before it. The first is up to the rules, the second is known (S-41); the others are what Kompas cannot know. */
+const AGAINST = ['the products judged right', 'a size in another unit, and the size most people buy where the owner has none', 'what a guess or a receipt stands for', 'products the classifier did not take for it', 'the ordinary product where the search did not give it'];
 const ALL = AGAINST.length - 1;
 /**
  * The size an item's packs are held against. Without a usual one nobody knows which is wanted: then in the world the one most people buy, and among
@@ -180,18 +181,18 @@ function costAt(w: World, judged: Map<number, Judged[]>, id: number, q: Quote, a
 function really(w: World, m: PriceModel, judged: Map<number, Judged[]>, id: number, store: string, against: number): Pack<Quote> | null {
   const it = w.items[id - 1], measure = w.real(id, 'ah').unit, near = sizeOf(w, judged, id, against);
   const line = m.items.get(id)!.lines.find((l) => l.store === store), stands = line?.estimated || line?.chosen.kind === 'receipt';
-  if (against < 3 && line && stands) return line.estimated ? { of: line.chosen, size: near.size, cost: { till: line.cents, much: line.cents } } : costAt(w, judged, id, line.chosen, against);
+  if (against < 2 && line && stands) return line.estimated ? { of: line.chosen, size: near.size, cost: { till: line.cents, much: line.cents } } : costAt(w, judged, id, line.chosen, against);
   const used = new Set(judged.get(id)!.filter((j) => j.verdict === 'use' && (against > 0 || j.quote.unit === near.unit || noSize(j.quote, measure))).map((j) => j.quote));
   // a receipt line is what was paid once; what the shop asks now is the ordinary price
-  const sells = [...w.found.get(id)!.filter((q) => q.store === store && q.kind !== 'receipt' && w.right.has(q) && (against > 3 || used.has(q))), ...(w.sold.has(`${id}|${store}`) && (against > 4 || (against > 2 && stands)) ? [w.real(id, store)] : [])];
-  return take(sells.map((q) => costAt(w, judged, id, q, against)), near.size, byQuantity(it) ? null : w.wanted.get(id)!.sizeNorm, against > 1 && byQuantity(it));
+  const sells = [...w.found.get(id)!.filter((q) => q.store === store && q.kind !== 'receipt' && w.right.has(q) && (against > 2 || used.has(q))), ...(w.sold.has(`${id}|${store}`) && (against > 3 || (against > 1 && stands)) ? [w.real(id, store)] : [])];
+  return take(sells.map((q) => costAt(w, judged, id, q, against)), near.size, byQuantity(it) ? null : w.wanted.get(id)!.sizeNorm, byQuantity(it) && near.unit === measure);
 }
-interface Claim { what: 'badge' | 'split' | 'saves'; /** By how many cents it is untrue, at the till and for as much at once. */ short: number; /** How much dearer the plan really is than what it is said to save on: above 0 it saves nothing. */ loss: number; why: string }
+interface Claim { what: 'badge' | 'split' | 'saves' | 'amount'; /** By how many cents it is untrue, at the till and for as much at once. */ short: number; /** How much dearer the plan really is than what it is said to save on: above 0 it saves nothing. */ loss: number; why: string }
 /** Everything the model names, held against the world, as it is said (S-46) or `toTheCent`. */
 function claims(w: World, m: PriceModel, judged: Map<number, Judged[]>, against = ALL, toTheCent = false): Claim[] {
   const line = (id: number, s: string) => m.items.get(id)!.lines.find((l) => l.store === s);
   /** What the model says to buy, at what it really costs; for a guess what the shop asks for the ordinary product. */
-  const shown = (id: number, s: string): Cost => { const l = line(id, s)!; if (l.estimated && against < 3) return { till: l.cents, much: l.cents }; return costAt(w, judged, id, l.estimated ? w.real(id, s) : l.chosen, against).cost; };
+  const shown = (id: number, s: string): Cost => { const l = line(id, s)!; if (l.estimated && against < 2) return { till: l.cents, much: l.cents }; return costAt(w, judged, id, l.estimated ? w.real(id, s) : l.chosen, against).cost; };
   const euro = (c: Cost) => `${(c.till / 100).toFixed(2)}/${(c.much / 100).toFixed(2)}`;
   const claim = (what: Claim['what'], cents: number, rows: { id: number; to: string; from: string }[]): Claim => {
     const pairs = rows.map(({ id, to, from }) => {
@@ -216,16 +217,27 @@ function claims(w: World, m: PriceModel, judged: Map<number, Judged[]>, against 
     });
     return { what, short, loss, why: `${what} ${what === 'badge' ? `${rows[0]?.to}, ${rows[0]?.from}` : (cents / 100).toFixed(2)}: ${[...why, ...dearer, ...(against ? [] : all)].join('; ')}` };
   };
-  const out: Claim[] = [], bought = (kind: 'one_store' | 'two_stores' | 'per_item') => Object.entries(m.plans[kind].byStore).flatMap(([to, ids]) => ids.map((id) => ({ id, to })));
+  const KINDS = ['one_store', 'two_stores', 'per_item'] as const;
+  const out: Claim[] = [], bought = (kind: (typeof KINDS)[number]) => Object.entries(m.plans[kind].byStore).flatMap(([to, ids]) => ids.map((id) => ({ id, to })));
   const top = best(m), worst = (cs: Claim[]) => cs.sort((a, b) => b.short - a.short)[0];
   // among the shops that Kompas can price, as the page says it: the others stand there as incomplete
   if (top) out.push(worst(m.totals.filter((t) => t.missing === 0 && t.store !== top).map((t) => claim('badge', 0, bought('one_store').map((b) => ({ ...b, to: top, from: t.store }))))));
-  const said = (cents: number | null) => (toTheCent ? (cents != null && cents > 0 ? cents : null) : aboutSaving(cents));
-  const split = said(m.splitSavingCents), says = (k: 'one_store' | 'two_stores' | 'per_item') => said(m.plans[k].savingCents);
-  if (split != null) { const one = new Map(bought('one_store').map((b) => [b.id, b.to])); out.push(claim('split', split, bought('two_stores').map((b) => ({ ...b, from: one.get(b.id)! })).filter((b) => b.from !== b.to))); }
-  const saves = (['one_store', 'two_stores', 'per_item'] as const).filter((k) => says(k) != null);
-  if (saves.length) out.push(worst(saves.map((k) => claim('saves', says(k)!, bought(k).map((b) => ({ ...b, from: 'ah' })).filter((b) => b.to !== 'ah')))));
-  return out;
+  /** The products that are bought elsewhere than with another plan, or than at the usual shop. */
+  const moved = (from: (typeof KINDS)[number] | null, to: (typeof KINDS)[number]) => { const at = new Map((from ? bought(from) : []).map((b) => [b.id, b.to])); return bought(to).map((b) => ({ ...b, from: from ? at.get(b.id)! : 'ah' })).filter((b) => b.from !== b.to); };
+  const split = moved('one_store', 'two_stores'), third = moved('two_stores', 'per_item');
+  if (toTheCent) {
+    if (m.splitSavingCents != null) out.push(claim('split', m.splitSavingCents, split));
+    if (m.thirdStopCents > 0) out.push(claim('split', m.thirdStopCents, third));
+    for (const k of KINDS) if (m.plans[k].savingCents! > 0) out.push(claim('saves', m.plans[k].savingCents!, moved(null, k)));
+    return out;
+  }
+  // the words: it is cheaper; and every amount that is named (S-46, S-51), once
+  if (m.savings.split) out.push(claim('split', 0, split));
+  const saves = KINDS.filter((k) => m.savings.plans[k]);
+  if (saves.length) out.push(worst(saves.map((k) => claim('saves', 0, moved(null, k)))));
+  const amounts = [{ cents: m.savings.split?.cents, rows: split }, { cents: m.savings.third?.cents, rows: third }, ...KINDS.map((k) => ({ cents: m.savings.plans[k]?.cents, rows: moved(null, k) }))];
+  const once = new Map(amounts.flatMap(({ cents, rows }) => (cents == null ? [] : [[`${cents} ${JSON.stringify(rows)}`, claim('amount', cents, rows)] as const])));
+  return [...out, ...once.values()];
 }
 /** A change that is not built, to show what S-35 takes away: a product without a size is the pack most people buy. */
 const ordinary = (w: World, judged: Map<number, Judged[]>): Map<number, Judged[]> => new Map([...judged].map(([id, rows]): [number, Judged[]] => {
@@ -237,8 +249,8 @@ const ordinary = (w: World, judged: Map<number, Judged[]>): Map<number, Judged[]
     return { ...j, quote };
   })];
 }));
-/** Another one: a product the classifier called "perhaps" can be the shop's cheapest, as one that nobody judged can. */
-const doubted = (judged: Map<number, Judged[]>): Map<number, Judged[]> => new Map([...judged].map(([id, rows]): [number, Judged[]] => [id, rows.map((j): Judged => (j.verdict === 'alternative' ? { ...j, unjudged: true } : j))]));
+/** Another one: a receipt that does not say its size, while the usual one is known (S-5), can be the shop's cheapest too. */
+const doubted = (judged: Map<number, Judged[]>): Map<number, Judged[]> => new Map([...judged].map(([id, rows]): [number, Judged[]] => [id, rows.map((j): Judged => (j.verdict === 'alternative' && j.quote.kind === 'receipt' ? { ...j, unjudged: true } : j))]));
 /** What could be asked better, not built. `perhaps`: each "perhaps" is settled, by the owner or a second question. `kind`: the question is only whether it is the product, and Kompas compares the sizes itself. */
 const settled = (w: World, judged: Map<number, Judged[]>, how: 'perhaps' | 'kind'): Map<number, Judged[]> => new Map([...judged].map(([id, rows]): [number, Judged[]] => [id, rows.map((j): Judged => {
   if (j.unjudged || j.quote.kind === 'receipt') return j;
@@ -248,7 +260,7 @@ const settled = (w: World, judged: Map<number, Judged[]>, how: 'perhaps' | 'kind
 /** Each shop with one pack per product, the one it is priced on, so that no other pack of it is a doubt. */
 const onePack = (m: PriceModel, judged: Map<number, Judged[]>): Map<number, Judged[]> => new Map([...judged].map(([id, rows]): [number, Judged[]] => {
   const kept = new Map(m.items.get(id)!.lines.filter((l) => !l.estimated).map((l) => [l.store, l.chosen]));
-  return [id, rows.map((j): Judged => (j.verdict === 'use' && kept.has(j.quote.store) && kept.get(j.quote.store) !== j.quote ? { ...j, verdict: 'drop' } : j))];
+  return [id, rows.map((j): Judged => (j.verdict !== 'drop' && kept.has(j.quote.store) && kept.get(j.quote.store) !== j.quote ? { ...j, verdict: 'drop', unjudged: undefined } : j))];
 }));
 /** The same prices and guesses as if every pack of a product held the same: what the till alone says. */
 function tillOnly(w: World, m: PriceModel): PriceModel {
@@ -262,8 +274,8 @@ test('how often an ordinary list of 12 products at three shops gets a best shop,
   const next = random(20261004);
   const { db } = makeTestDb();
   const none = () => Object.fromEntries(CAUSES.map((c) => [c, 0])) as Record<Cause, number>;
-  const variant = () => ({ badge: 0, wrong: 0, amounts: 0, high: 0 }), VARIANTS = ['a product without a size taken as the ordinary pack', 'a "perhaps" taken as a doubt', 'each "perhaps" settled', 'asked about the kind only', 'both'];
-  const count = [1, 2, 3].map(() => ({ badge: 0, split: 0, saves: 0, whole: [0, 0, 0, 0], questions: 0, two: 0, any: 0, claims: AGAINST.map(() => [] as (Claim & { list: number })[]), variants: VARIANTS.map(variant), perhaps: 0, byRules: [] as string[] }));
+  const variant = () => ({ badge: 0, wrong: 0, amounts: 0, high: 0 }), VARIANTS = ['a product without a size taken as the ordinary pack', 'a receipt without a size taken as a doubt', 'each "perhaps" settled', 'asked about the kind only', 'both'];
+  const count = [1, 2, 3].map(() => ({ badge: 0, split: 0, splitAmount: 0, saves: 0, anyAmount: 0, whole: [0, 0, 0, 0], questions: 0, two: 0, any: 0, claims: AGAINST.map(() => [] as (Claim & { list: number })[]), variants: VARIANTS.map(variant), perhaps: 0, byRules: [] as string[] }));
   const rest = { lists: 0, all: 0, alone: none(), without: none(), two: 0, till: 0, unit: 0, packs: 0 }; // the lists without a best shop after the third check
   const lacks = Object.fromEntries(STORES.map((s) => [s, none()])) as Record<string, Record<Cause, number>>;
   for (let n = 0; n < LISTS; n++) {
@@ -274,16 +286,17 @@ test('how often an ordinary list of 12 products at three shops gets a best shop,
       await judgeEquivalence(db, w.wanted, w.found, { fetch });
       const judged = await readVerdicts(db, w.wanted, w.found);
       const m = price(w, judged);
-      if (aboutSaving(m.splitSavingCents) != null) c.split++;
-      if (aboutSaving(m.plans.one_store.savingCents) != null) c.saves++;
-      if ((['one_store', 'two_stores', 'per_item'] as const).some((k) => aboutSaving(m.plans[k].savingCents) != null)) c.any++;
+      if (m.savings.split) { c.split++; if (m.savings.split.cents != null) c.splitAmount++; }
+      const saved = Object.values(m.savings.plans).filter((x) => x != null);
+      if (m.savings.plans.one_store) c.saves++;
+      if (saved.length) { c.any++; if (saved.some((x) => x.cents != null)) c.anyAmount++; }
       c.claims.forEach((held, against) => held.push(...claims(w, m, judged, against).map((x) => ({ ...x, list: n }))));
       for (const x of claims(w, m, judged, 0, true)) if (x.short > 1e-6) c.byRules.push(`list ${n}, ${(x.short / 100).toFixed(2)}: ${x.why}`);
       c.whole[m.totals.filter((t) => t.missing === 0).length]++;
       if (best(price(w, new Map([...judged].map(([id, rows]) => [id, rows.filter((j) => j.quote.store !== 'lidl')]))))) c.two++;
       [ordinary(w, judged), doubted(judged), settled(w, judged, 'perhaps'), settled(w, judged, 'kind'), settled(w, settled(w, judged, 'kind'), 'perhaps')].forEach((js, v) => {
         const other = price(w, js);
-        for (const x of claims(w, other, js)) { const wrong = Number(x.short > WRONG); if (x.what === 'badge') { c.variants[v].badge++; c.variants[v].wrong += wrong; } else { c.variants[v].amounts++; c.variants[v].high += wrong; } }
+        for (const x of claims(w, other, js)) { const wrong = Number(x.short > WRONG); if (x.what === 'badge') { c.variants[v].badge++; c.variants[v].wrong += wrong; } else if (x.what === 'amount') { c.variants[v].amounts++; c.variants[v].high += Number(x.short > HIGH); } }
       });
       // the questions a second round would have: a "perhaps" that would be cheaper than the shop's price, or the only thing it has
       for (const it of w.items) for (const s of STORES) {
@@ -305,20 +318,20 @@ test('how often an ordinary list of 12 products at three shops gets a best shop,
   }
   const share = (x: number) => Math.round((x * 1000) / LISTS) / 10;
   console.log([...count.flatMap((c, n) => [
-    `S-38 after ${n + 1} check${n ? 's' : ''}: badge ${share(c.badge)} %, split ${share(c.split)} %, "saves" ${share(c.saves)} % (in any plan ${share(c.any)} %), ${Math.round(c.questions / LISTS)} questions; without Lidl on the list badge ${share(c.two)} %`,
+    `S-38 after ${n + 1} check${n ? 's' : ''}: badge ${share(c.badge)} %, split ${share(c.split)} % (with an amount ${share(c.splitAmount)} %), "saves" ${share(c.saves)} % (in any plan ${share(c.any)} %, with an amount ${share(c.anyAmount)} %), ${Math.round(c.questions / LISTS)} questions; without Lidl on the list badge ${share(c.two)} %`,
     `S-38   shops with the whole list: none ${share(c.whole[0])} %, one ${share(c.whole[1])} %, two ${share(c.whole[2])} %, three ${share(c.whole[3])} %`,
-    ...(['badge', 'split', 'saves'] as const).map((what) => {
+    ...(['badge', 'split', 'saves', 'amount'] as const).map((what) => {
       const wrong = c.claims.map((held) => held.filter((x) => x.what === what && x.short > WRONG).map((x) => x.short).sort((a, b) => b - a));
       const euros = (xs: number[]) => (xs.length ? ` (the worst € ${(xs[0] / 100).toFixed(2)}, on average € ${(xs.reduce((a, x) => a + x, 0) / xs.length / 100).toFixed(2)})` : '');
-      return `S-44   ${what}: ${c.claims[ALL].filter((x) => x.what === what).length} lists; wrong by more than € ${(WRONG / 100).toFixed(2)} ${wrong.map((xs, against) => `${against ? 'and' : 'held against'} ${AGAINST[against]} ${xs.length}${euros(xs)}`).join(', ')}; ${c.claims[ALL].filter((x) => x.what === what && x.loss > WRONG).length} really cost more`;
+      return `S-44   ${what}: ${c.claims[ALL].filter((x) => x.what === what).length} lists; wrong by more than € ${(WRONG / 100).toFixed(2)} ${wrong.map((xs, against) => `${against ? 'and' : 'held against'} ${AGAINST[against]} ${xs.length}${euros(xs)}`).join(', ')}; ${c.claims[ALL].filter((x) => x.what === what && x.loss > WRONG).length} really cost more${what === 'amount' ? `; ${c.claims[ALL].filter((x) => x.what === what && x.short > HIGH).length} more than € ${(HIGH / 100).toFixed(2)} too high` : ''}`;
     }),
-    `S-44   not built: ${VARIANTS.map((v, i) => `${v}: badge ${share(c.variants[i].badge)} %, ${c.variants[i].wrong} of ${c.variants[i].badge} wrong, ${c.variants[i].high} of ${c.variants[i].amounts} amounts of a split or "saves" too high`).join('; ')}; ${(c.perhaps / LISTS).toFixed(1)} a list are "perhaps" and cheaper than the shop's price, or all it has`,
+    `S-44   not built: ${VARIANTS.map((v, i) => `${v}: badge ${share(c.variants[i].badge)} %, ${c.variants[i].wrong} of ${c.variants[i].badge} wrong, ${c.variants[i].high} of ${c.variants[i].amounts} amounts more than € ${(HIGH / 100).toFixed(2)} too high`).join('; ')}; ${(c.perhaps / LISTS).toFixed(1)} a list are "perhaps" and cheaper than the shop's price, or all it has`,
   ]), `S-38 ${rest.lists} lists without one after three checks, ${rest.all} of them would have one if everything were known; [if only this were known / if only this were not]:`,
   ...CAUSES.map((x) => `S-38   ${UNKNOWN[x]}: ${rest.alone[x]} / ${rest.without[x]}`),
   `S-38 ${rest.two} of them have two shops with the whole list: a best by the till alone ${rest.till}, for as much too (S-18) ${rest.unit}, with the shops' other packs that are cheaper both ways (S-27) ${rest.packs}, with sizes that are not known (S-35) 0`,
-  ...count.flatMap((c, n) => [0, 1, 2].flatMap((against) => c.claims[against].filter((x) => x.short > WRONG).map((x) => `S-44 wrong by ${['the rules', 'another size', 'P-16'][against]}, check ${n + 1}, list ${x.list}, € ${(x.short / 100).toFixed(2)}: ${x.why}`))),
+  ...count.flatMap((c, n) => [0, 1].flatMap((against) => c.claims[against].filter((x) => x.short > WRONG).map((x) => `S-44 wrong by ${['the rules', 'another size'][against]}, check ${n + 1}, list ${x.list}, € ${(x.short / 100).toFixed(2)}: ${x.why}`))),
   ...count[2].claims[ALL].filter((x) => x.what === 'badge' && x.short > WRONG).map((x) => `S-44 a dearer shop, list ${x.list}, € ${(x.short / 100).toFixed(2)}: ${x.why}`),
-  ...count[2].claims[ALL].filter((x) => x.what !== 'badge' && x.short > WRONG).slice(0, 12).map((x) => `S-44 wrong, list ${x.list}, € ${(x.short / 100).toFixed(2)}: ${x.why}`),
+  ...count[2].claims[ALL].filter((x) => x.what !== 'badge' && x.short > (x.what === 'amount' ? HIGH : WRONG)).slice(0, 25).map((x) => `S-44 wrong, list ${x.list}, € ${(x.short / 100).toFixed(2)}: ${x.why}`),
   ...STORES.map((s) => `S-38 products of twelve that ${s} is said not to have: ${CAUSES.filter((x) => lacks[s][x]).map((x) => `${UNKNOWN[x]} ${(lacks[s][x] / LISTS).toFixed(2)}`).join('; ')}`)].join('\n'));
   // by what Kompas had judged right no claim is wrong by a single cent, at the till and for as much at once, before it is rounded (S-48)
   expect(count.flatMap((c) => c.byRules)).toEqual([]);

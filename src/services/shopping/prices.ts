@@ -2,7 +2,7 @@ import { inArray } from 'drizzle-orm';
 import type { Db } from '@/data/db';
 import { cachedQuotesFor, clearPlanned, getList, listItems, pastProductsFor, setPlanned, setPlannedDays, standingCheck, updateList, usualSizes, type ItemRow, type List, type Outcome } from '@/data/repos/shopping';
 import { products } from '@/data/schema';
-import { shopTotals, splitSaving, sureSaving, type ShopTotal } from '@/engine/basketTotals';
+import { shopTotals, splitSaving, sureSaving, type Saving, type ShopTotal } from '@/engine/basketTotals';
 import { crossCheck, type CheckState } from '@/engine/crossCheck';
 import { estimateMissing, type Guess, type Limits, type RealPrice } from '@/engine/estimate';
 import { buyingDay, priceFor } from '@/engine/offers';
@@ -24,7 +24,10 @@ import { itemNorm } from '@/normalise/item';
 export interface StoreLine { store: string; cents: number; chosen: Quote; state: CheckState; offerApplied: boolean; quotes: Quote[]; /** How many whole packs `cents` buys, in the whole-list form; not for goods by weight. */ packs?: number; /** A guess from the other shops' prices (engine/estimate.ts): it has no quotes, is never an item's best price, and `chosen` is a stand-in with the source 'estimate'. */ estimated?: true; /** Between which amounts the guessed price is taken to lie. */ limits?: Limits }
 export interface ItemPrice { itemId: number; lines: StoreLine[]; best: StoreLine | null; alternatives: Quote[] }
 /** `totals`: the whole list per shop, empty in the form without guesses (SHOW_WHOLE_LIST). `splitSavingCents`: what the best two shops save, null when it is not worth naming. `thirdStopCents`: what the cheapest shop per product saves on those two. */
-export interface PriceModel { items: Map<number, ItemPrice>; plans: Record<PlanKind, Plan>; usual: string | null; pricedAt: string | null; totals: ShopTotal[]; splitSavingCents: number | null; thirdStopCents: number }
+export interface PriceModel { items: Map<number, ItemPrice>; plans: Record<PlanKind, Plan>; usual: string | null; pricedAt: string | null; totals: ShopTotal[]; splitSavingCents: number | null; thirdStopCents: number; savings: Savings }
+/** What may be said of the savings (S-46, S-51): null is nothing. */
+export interface Savings { split: Saving; third: Saving; plans: Record<PlanKind, Saving> }
+const NO_SAVINGS: Savings = { split: null, third: null, plans: { one_store: null, two_stores: null, per_item: null } };
 
 /**
  * Whether the screens get the whole-list form of the model: guesses for what a shop lacks, totals per shop, and only packs of about one
@@ -166,7 +169,7 @@ export function buildPriceModel(items: { id: number; qty: number; unit?: Quote['
     out.set(id, { itemId: id, lines: all, best, alternatives });
   }
   const p = plans(planItems, usual, whole);
-  if (!shown) return { items: out, plans: p, usual, pricedAt, totals: [], splitSavingCents: null, thirdStopCents: p.two_stores.totalCents - p.per_item.totalCents };
+  if (!shown) return { items: out, plans: p, usual, pricedAt, totals: [], splitSavingCents: null, thirdStopCents: p.two_stores.totalCents - p.per_item.totalCents, savings: NO_SAVINGS };
 
   // The totals are those on the shelf. What is named has to hold at the till and for as much too, and a saving is the least of the three (S-25).
   const ways = [shown.items, countedAs('packs').items, countedAs('perUnit').items];
@@ -181,6 +184,7 @@ export function buildPriceModel(items: { id: number; qty: number; unit?: Quote['
     totals: totals.map((t) => ({ ...t, best: t.best && sure })),
     splitSavingCents: splits.length === ways.length ? Math.min(...splits) : null,
     thirdStopCents: least((its) => sureSaving(its, p.two_stores, p.per_item) ?? 0),
+    savings: NO_SAVINGS,
   };
 }
 
