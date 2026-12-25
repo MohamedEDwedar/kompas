@@ -841,17 +841,17 @@
     },
     "sh-explain-due": {
       "route": "/?sheet=sh-explain-due",
-      "status": "planned",
+      "status": "done",
       "label": "Explain"
     },
     "sh-explain-outstanding": {
       "route": "/?sheet=sh-explain-outstanding",
-      "status": "planned",
+      "status": "done",
       "label": "Explain"
     },
     "sh-explain-health": {
       "route": "/?sheet=sh-explain-health",
-      "status": "planned",
+      "status": "done",
       "label": "Explain"
     },
     "sh-period": {
