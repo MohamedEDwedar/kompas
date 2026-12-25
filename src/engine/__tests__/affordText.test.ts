@@ -1,0 +1,164 @@
+import { monthlyOn } from '@/lib/dateMath';
+import { formatDay, monthName } from '@/lib/dates';
+import { parseWhen } from '../affordText';
+
+const MONDAY = '2026-10-05', SATURDAY = '2026-10-10', SUNDAY = '2026-10-11';
+const on = (text: string, today = MONDAY) => parseWhen(text, today).on;
+const NOTHING = { on: null, understood: false };
+/** Every text of the list gives that day. */
+const all = (day: string, texts: string[], today = MONDAY) => expect(texts.map((t) => [t, parseWhen(t, today)])).toEqual(texts.map((t) => [t, { on: day, understood: true }]));
+const none = (texts: string[], today = MONDAY) => expect(texts.map((t) => [t, parseWhen(t, today)])).toEqual(texts.map((t) => [t, NOTHING]));
+
+test('an empty field is understood and has no date', () => {
+  for (const s of ['', '   ', '\u200f', '\u00a0']) expect(parseWhen(s, MONDAY)).toEqual({ on: null, understood: true });
+});
+
+describe('a full date', () => {
+  test('in every notation the other date fields read, and in words, in three languages', () => {
+    all('2026-12-12', ['12-12-2026', '12/12/2026', '12.12.2026', '2026-12-12', ' 12-12-2026 ', '12 dec 2026', '12 Dec. 2026', '12 december 2026', 'December 12, 2026', '12-dec-2026']);
+    all('2026-12-12', ['١٢-١٢-٢٠٢٦', '١٢/١٢/٢٠٢٦', '۱۲-۱۲-۲۰۲۶', '\u200f١٢/١٢/٢٠٢٦\u200f', '١٢ ديسمبر ٢٠٢٦', '12 ديسمبر 2026', '١٢ ديسمبر، ٢٠٢٦']);
+  });
+  test('the day comes before the month', () => {
+    expect(on('3-4-2027')).toBe('2027-04-03');
+    none(['12/25/2026']);
+  });
+  test('a past day is read as it stands: it is the answer for this period that starts today', () => {
+    all('2026-09-01', ['1-9-2026', '1 sep 2026', '1 september 2026', '2026-09-01', '١ سبتمبر ٢٠٢٦']);
+    expect(on('4-10-2026')).toBe('2026-10-04');
+  });
+});
+
+describe('a day and a month without a year', () => {
+  test('in digits and in words, either order, in three languages', () => {
+    all('2026-12-12', ['12-12', '12/12', '12.12', 'op 12-12', 'on 12/12', '12 dec', '12 Dec.', '12 december', 'December 12', 'the 12th of December', 'op 12 december', 'de 12e december', '١٢/١٢', '١٢-١٢', '12 ديسمبر', '١٢ ديسمبر', 'في ١٢ ديسمبر', '١٢ من ديسمبر']);
+  });
+  test('the next time it comes: today still counts, a day that has passed is next year', () => {
+    all(MONDAY, ['5-10', '5 october', '5 okt', '٥ أكتوبر']);
+    all('2027-10-04', ['4-10', '4 October', '4 okt', '٤ أكتوبر']);
+    all('2027-01-03', ['3-1', '3 januari', '3 Jan', '٣ يناير']);
+  });
+});
+
+test('today and tomorrow, in three languages', () => {
+  all(MONDAY, ['today', 'Vandaag', 'اليوم']);
+  all('2026-10-06', ['tomorrow', 'morgen', 'غدا', 'غدًا']);
+});
+
+describe('a day of the week', () => {
+  const names = [['Monday', 'maandag', 'الاثنين'], ['Tuesday', 'dinsdag', 'الثلاثاء'], ['Wednesday', 'woensdag', 'الأربعاء'], ['Thursday', 'donderdag', 'الخميس'], ['Friday', 'vrijdag', 'الجمعة'], ['Saturday', 'zaterdag', 'السبت'], ['Sunday', 'zondag', 'الأحد']];
+  test('all seven: the first one from today on', () => {
+    names.forEach((row, i) => all(`2026-10-${String(5 + i).padStart(2, '0')}`, row)); // Monday 5 to Sunday 11 October
+    all('2026-10-10', ['this Saturday', 'on saturday', 'deze zaterdag', 'هذا السبت', 'يوم السبت']);
+  });
+  test('next: a week later', () => {
+    all('2026-10-17', ['next Saturday', 'volgende zaterdag', 'السبت القادم', 'السبت المقبل']);
+    all('2026-10-12', ['next monday', 'volgende maandag', 'الاثنين القادم']);
+  });
+  test('komende, aankomende, aanstaande: the first one after today', () => {
+    all('2026-10-10', ['coming Saturday', 'komende zaterdag', 'aankomende zaterdag', 'aanstaande zaterdag']);
+    all('2026-10-17', ['komende zaterdag', 'aankomende zaterdag', 'aanstaande zaterdag'], SATURDAY);
+    expect([on('saturday', SATURDAY), on('next saturday', SATURDAY), on('saturday', SUNDAY)]).toEqual([SATURDAY, '2026-10-17', '2026-10-17']);
+  });
+});
+
+describe('a weekend is its Saturday', () => {
+  const THIS = ['this weekend', 'weekend', 'dit weekend', 'نهاية الأسبوع', 'نهاية هذا الأسبوع', 'عطلة نهاية الأسبوع'];
+  const NEXT = ['next weekend', 'volgend weekend', 'نهاية الأسبوع القادم', 'عطلة نهاية الأسبوع القادمة'];
+  const COMING = ['komend weekend', 'aankomend weekend', 'coming weekend'];
+  test('from a Monday: this one is the 10th, the next one is never this one', () => {
+    all('2026-10-10', THIS); all('2026-10-17', NEXT); all('2026-10-10', COMING);
+  });
+  test('on Saturday this weekend is today, and so it is on Sunday', () => {
+    all(SATURDAY, THIS, SATURDAY); all('2026-10-17', NEXT, SATURDAY); all('2026-10-17', COMING, SATURDAY);
+    all(SUNDAY, THIS, SUNDAY); all('2026-10-17', NEXT, SUNDAY); all('2026-10-17', COMING, SUNDAY);
+  });
+});
+
+test('next week is seven days on, next month is its first day', () => {
+  all('2026-10-12', ['next week', 'volgende week', 'komende week', 'الأسبوع القادم']);
+  all('2026-11-01', ['next month', 'volgende maand', 'komende maand', 'aankomende maand', 'الشهر القادم']);
+});
+
+describe('a month without a day', () => {
+  test('its first day, the next time it comes; this month is today', () => {
+    all('2027-03-01', ['in March', 'maart', 'mrt', 'in maart', 'mar', 'مارس', 'في مارس', 'next March']);
+    all('2026-12-01', ['december', 'dec', 'ديسمبر']);
+    all(MONDAY, ['in October', 'okt', 'oct', 'أكتوبر', 'اكتوبر', 'october 2026']);
+    all('2027-10-01', ['next October', 'volgende oktober', 'أكتوبر القادم', 'October 2027']); // never the month that is running
+  });
+  test('with a year', () => {
+    all('2027-03-01', ['March 2027', 'maart 2027', 'mrt 2027', 'مارس ٢٠٢٧']);
+    expect(on('September 2026')).toBe('2026-09-01');
+  });
+});
+
+test('every month and day the app writes is read back, in its three languages', () => {
+  for (const lang of ['en', 'nl', 'ar'] as const) {
+    for (let m = 1; m <= 12; m++) {
+      const y = m > 10 ? 2026 : 2027;
+      expect([lang, on(monthName(m, lang))]).toEqual([lang, m === 10 ? MONDAY : monthlyOn(y, m, 1)]);
+      const day = monthlyOn(m >= 10 ? 2026 : 2027, m, 28);
+      expect([lang, on(formatDay(day, lang)), on(formatDay(day, lang, { year: true }))]).toEqual([lang, day, day]);
+      expect(on(formatDay(day, lang, { digits: 'latn' }))).toBe(day);
+    }
+  }
+});
+
+test('29 February: only in a year that has one', () => {
+  none(['29 feb', '29-2', '٢٩ فبراير', '29-2-2027', '29 februari 2027']); // 2026 and 2027 have none, 2028 is further than a year
+  all('2028-02-29', ['29 feb', '29-2', '٢٩ فبراير', '29-2-2028'], '2027-10-05');
+  all('2028-02-29', ['29 feb', 'today'], '2028-02-29');
+  none(['29 feb', '29-2'], '2028-03-05'); // not 28 Feb 2029
+  expect(on('28 feb', '2028-03-05')).toBe('2029-02-28');
+});
+
+test('over the change of the year', () => {
+  const WEDNESDAY = '2026-12-30';
+  all('2027-01-01', ['next month', 'volgende maand', 'الشهر القادم', 'january', 'vrijdag', '1-1'], WEDNESDAY);
+  all('2027-01-02', ['this weekend', 'zaterdag', '2 jan'], WEDNESDAY);
+  all('2027-01-06', ['next week', 'volgende woensdag'], WEDNESDAY);
+  all(WEDNESDAY, ['december', 'today', '30-12'], WEDNESDAY);
+  all('2027-12-01', ['1 dec', 'next december'], WEDNESDAY);
+  all('2027-01-01', ['tomorrow', 'morgen', 'غدا'], '2026-12-31');
+});
+
+describe('further than a year', () => {
+  const far = (day: string) => ({ on: null, understood: false, tooFar: day });
+  test('a year to the day is read; a day more is no date to answer for, and says which day it was', () => {
+    expect(on('5-10-2027')).toBe('2027-10-05');
+    for (const s of ['6-10-2027', '6 oktober 2027', '2027-10-06', '٦ أكتوبر ٢٠٢٧']) expect([s, parseWhen(s, MONDAY)]).toEqual([s, far('2027-10-06')]);
+    expect(parseWhen('March 2028', MONDAY)).toEqual(far('2028-03-01'));
+    expect(parseWhen('12-12-9999', MONDAY)).toEqual(far('9999-12-12'));
+  });
+  test('from 29 February the year ends on the 28th', () => {
+    expect(on('28-2-2029', '2028-02-29')).toBe('2029-02-28');
+    expect(parseWhen('1-3-2029', '2028-02-29')).toEqual(far('2029-03-01'));
+  });
+});
+
+describe('what cannot be read gives nothing', () => {
+  test('a day that does not exist', () => {
+    none(['31 february', '31 februari', '٣١ فبراير', '31-4', '31-4-2027', '0-12', '32-12', '12-0', '12-13', '0 december', '12-12-0001']);
+  });
+  test('a day without a month, a year alone', () => {
+    none(['12', '١٢', 'the 12th', 'de 12e', 'in 12', 'saturday 12', 'zaterdag 12', '2027', 'in 2027']);
+  });
+  test('too little, too much, or two dates at once', () => {
+    none(['week', 'this week', 'الأسبوع', 'month', 'الشهر', 'next', 'volgende', 'القادم', 'this', 'في', 'today tomorrow', 'next today', 'next next monday', 'next coming monday', 'next 12 december', 'next march 2027', '12 december 13', '10-12 december', 'december january', '12-12-26', '12 dec 26']);
+  });
+  test('nonsense, an amount, and words that change the meaning', () => {
+    none(['blah', '?', '-', '...', '€ 120', '12,50', '١٢٫٥٠', 'not next week', 'before 12 december', 'overmorgen', 'بعد غد', 'next year', '12 decoration 2026', '5 maandag 2027', 'marvellous', 'constructor', '__proto__', 'toString 2027']);
+  });
+  test('whatever is typed: a day of the coming year or before, or nothing understood; only an empty field is no date', () => {
+    const words = ['', 'next', 'komende', 'this', 'week', 'weekend', 'month', 'monday', 'zaterdag', 'السبت', 'القادم', 'march', 'okt', 'ديسمبر', '2027', '2028', '12', '31', '3-4', 'today', 'x', ',', '-'];
+    const wrong: unknown[] = [];
+    for (const a of words) for (const b of words) for (const c of words) {
+      const text = `${a} ${b} ${c}`;
+      const r = parseWhen(text, MONDAY);
+      const day = r.on != null && /^\d{4}-\d\d-\d\d$/.test(r.on) && r.on <= '2027-10-05' && !r.tooFar;
+      const ok = r.understood ? day || text.trim() === '' : r.on === null;
+      if (!ok) wrong.push([text, r]);
+    }
+    expect(wrong).toEqual([]);
+  });
+});
