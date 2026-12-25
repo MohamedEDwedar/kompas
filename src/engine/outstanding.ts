@@ -40,73 +40,90 @@ export function tableAsOrdered(totalCents: number, bnplJson: string | null, day:
   return scheduleOf({ amountCents: totalCents, plan, firstDue: plan === 'pay_later_30' ? addDays(day, 30) : day, scheduleJson: null });
 }
 
-/** `day`: when the order was placed (else its `createdAt`). `table`: its instalments as ordered; `orderedCents`: its price before a part refund. */
-export interface OwedOrder { id: number; amountCents: number; createdAt: string; day?: string; table?: Instalment[]; orderedCents?: number }
+/**
+ * `day`: when the order was placed (else its `createdAt`); `byHand`: the owner added it, perhaps long after, so any payment can be for it.
+ * `table`: its instalments as ordered; `orderedCents`, `loweredOn`: its price before a part refund, and the day of the last one.
+ */
+export interface OwedOrder { id: number; amountCents: number; createdAt: string; day?: string; byHand?: boolean; table?: Instalment[]; orderedCents?: number; loweredOn?: string | null }
 /** An order refunded in full: nothing is owed on it any more, but what was paid on it paid nothing else. */
 export interface RefundedOrder { day: string; refundedAt: string; totalCents: number; table: Instalment[] }
 export interface Payment { day: string; amountCents: number }
 
 // A debit is booked on the order's day or later; a mail can date its order a few days late, and a refund can cross a payment.
 const GRACE_DAYS = 3;
-const placedBy = (orderDay: string, p: Payment) => addDays(orderDay, -GRACE_DAYS) <= p.day;
-const byDay = (payments: Payment[]) => [...payments].sort((a, b) => a.day.localeCompare(b.day));
-const dayOf = (o: OwedOrder) => o.day ?? o.createdAt.slice(0, 10);
 
 /**
- * The payments that say which order they paid: of exactly an instalment that is still open, the nearest due day first; for a refunded order
- * also of its whole price at once, and only up to its refund. `paid` per order; `rest`: the payments that say nothing.
+ * One order as the payments meet it. `from`, `until`: the days of the payments that can be for it. `owed`: its price now (a refunded order:
+ * nothing); `top`: the most that was paid on it. `whole`: a refunded order may have been paid all at once.
  */
-function payExact(orders: OwedOrder[], payments: Payment[], refunded: RefundedOrder[]): { paid: Map<number, number>; rest: Payment[] } {
-  const paid = new Map(orders.map((o) => [o.id, 0]));
-  const room = (o: OwedOrder) => Math.max(o.amountCents, o.orderedCents ?? 0) - paid.get(o.id)!;
-  const sides = [
-    ...orders.map((o) => ({ owed: o as OwedOrder | null, from: dayOf(o), until: null as string | null, whole: 0, parts: [...(o.table ?? [])] })),
-    ...refunded.map((r) => ({ owed: null as OwedOrder | null, from: r.day, until: addDays(r.refundedAt, GRACE_DAYS) as string | null, whole: r.totalCents, parts: [...r.table] })),
-  ].sort((a, b) => a.from.localeCompare(b.from));
-  const rest: Payment[] = [];
-  for (const p of byDay(payments)) {
-    const same = (cents: number) => cents > 0 && Math.abs(cents - p.amountCents) <= 1;
-    let best: { side: (typeof sides)[number]; part: number; away: number } | null = null; // part -1: all of it
-    for (const side of sides) {
-      if (!placedBy(side.from, p) || (side.until != null && p.day > side.until) || (side.owed && room(side.owed) <= 0)) continue;
-      const tries = side.parts.flatMap((x, part) => (same(x.amountCents) ? [{ part, away: Math.abs(daysBetween(x.due, p.day)) }] : []));
-      if (same(side.whole)) tries.push({ part: -1, away: Math.min(...side.parts.map((x) => Math.abs(daysBetween(x.due, p.day))), 999) });
-      for (const t of tries) if (!best || t.away < best.away) best = { side, ...t };
+interface Side { id: number | null; day: string; from: string; until: string; owed: number; top: number; paid: number; parts: Instalment[]; whole: number; refundedOn: string | null }
+
+const sideOf = (o: OwedOrder): Side => {
+  const day = o.day ?? o.createdAt.slice(0, 10);
+  return { id: o.id, day, from: o.byHand ? '' : addDays(day, -GRACE_DAYS), until: '9999', owed: o.amountCents, top: Math.max(o.amountCents, o.orderedCents ?? 0), paid: 0, parts: [...(o.table ?? [])], whole: 0, refundedOn: o.loweredOn ?? null };
+};
+const sideOfRefunded = (r: RefundedOrder): Side => (
+  { id: null, day: r.day, from: addDays(r.day, -GRACE_DAYS), until: addDays(r.refundedAt, GRACE_DAYS), owed: 0, top: Infinity, paid: 0, parts: [...r.table], whole: r.totalCents, refundedOn: r.refundedAt }
+);
+const open = (s: Side) => Math.max(0, s.owed - s.paid);
+
+/**
+ * The order this payment is exactly an instalment of: the nearest due day first; on one due day, and after a refund that ended what was owed
+ * on an order, one that is still owed goes first. `part`: which instalment; -1: all of it at once.
+ */
+function exactFit(sides: Side[], p: Payment): { side: Side; part: number } | null {
+  const same = (cents: number) => cents > 0 && Math.abs(cents - p.amountCents) <= 1;
+  let best: { side: Side; part: number; rank: number } | null = null;
+  for (const side of sides) {
+    if (side.paid >= side.top) continue;
+    const away = (x: Instalment) => Math.abs(daysBetween(x.due, p.day));
+    const fits = side.parts.flatMap((x, part) => (same(x.amountCents) ? [{ part, away: away(x) }] : []));
+    if (same(side.whole)) fits.push({ part: -1, away: Math.min(...side.parts.map(away), 999) });
+    const settled = open(side) === 0;
+    const last = settled && side.refundedOn != null && p.day > side.refundedOn ? 1e6 : 0; // more than any number of days
+    for (const f of fits) {
+      const rank = last + 2 * f.away + (settled ? 1 : 0);
+      if (!best || rank < best.rank) best = { side, part: f.part, rank };
     }
-    if (!best) { rest.push(p); continue; }
-    const { side, part } = best;
-    if (part < 0) { side.parts = []; side.whole = 0; } else { side.parts.splice(part, 1); side.whole = 0; }
-    if (!side.owed) continue;
-    const take = Math.min(p.amountCents, room(side.owed));
-    paid.set(side.owed.id, paid.get(side.owed.id)! + take);
-    if (take < p.amountCents) rest.push({ ...p, amountCents: p.amountCents - take }); // the cent of rounding
   }
-  return { paid, rest };
+  return best;
 }
 
 /**
- * What is still open per order once the payments are divided over them, and the total. A payment of exactly an instalment paid that one;
- * the others go to the oldest order still open. A payment pays no order placed after it, and what was paid on an order that was refunded,
- * or above a price that a refund lowered, pays no other order. Never below zero.
+ * The payments over the orders, day by day. One of exactly an instalment paid that one; any other, and what is left of it, goes to the oldest
+ * order still open. Each payment is placed before the next one is looked at, on orders placed before it, so one that could pay something is
+ * never lost. What was paid on an order that was refunded, or above a price that a refund lowered, pays no other order.
+ * `paid`: per order; `lost`: what paid nothing.
  */
-export function deriveRemaining(orders: OwedOrder[], payments: Payment[], refunded: RefundedOrder[] = []): { remaining: Map<number, number>; balanceCents: number } {
-  const { paid, rest } = payExact(orders, payments, refunded);
-  const oldestFirst = [...orders].sort((a, b) => dayOf(a).localeCompare(dayOf(b)) || (a.table?.[0]?.due ?? '').localeCompare(b.table?.[0]?.due ?? '') || a.id - b.id);
-  for (const p of byDay(rest)) {
-    let left = p.amountCents;
-    for (const o of oldestFirst) {
-      if (left <= 0 || !placedBy(dayOf(o), p)) break; // later orders were placed later still
-      const take = Math.min(left, Math.max(0, o.amountCents - paid.get(o.id)!));
-      paid.set(o.id, paid.get(o.id)! + take);
-      left -= take;
+function divide(orders: OwedOrder[], payments: Payment[], refunded: RefundedOrder[]): { paid: Map<number, number>; lost: number } {
+  const sides = [...orders.map(sideOf), ...refunded.map(sideOfRefunded)]
+    .sort((a, b) => a.day.localeCompare(b.day) || (a.parts[0]?.due ?? '').localeCompare(b.parts[0]?.due ?? '') || (a.id ?? 0) - (b.id ?? 0));
+  let lost = 0;
+  for (const p of [...payments].sort((a, b) => a.day.localeCompare(b.day))) {
+    const able = sides.filter((s) => s.from <= p.day && p.day <= s.until);
+    let rest = p.amountCents;
+    const take = (s: Side, room: number) => { const cents = Math.min(rest, room); s.paid += cents; rest -= cents; };
+    const fit = exactFit(able, p);
+    if (fit) {
+      fit.side.parts = fit.part < 0 ? [] : fit.side.parts.filter((_, i) => i !== fit.part);
+      fit.side.whole = 0;
+      take(fit.side, fit.side.top - fit.side.paid);
     }
+    for (const s of able) take(s, open(s));
+    lost += rest;
   }
+  return { paid: new Map(sides.flatMap((s) => (s.id == null ? [] : [[s.id, s.paid] as const]))), lost };
+}
+
+/** What is still open per order once the payments are divided over them, and the total. Never below zero. */
+export function deriveRemaining(orders: OwedOrder[], payments: Payment[], refunded: RefundedOrder[] = []): { remaining: Map<number, number>; balanceCents: number } {
+  const { paid } = divide(orders, payments, refunded);
   const remaining = new Map(orders.map((o) => [o.id, Math.max(0, o.amountCents - paid.get(o.id)!)]));
   return { remaining, balanceCents: [...remaining.values()].reduce((a, v) => a + v, 0) };
 }
 
 /** Every payment is explained by an order that was refunded: with no order left, nothing is owed, and that is known. */
-export const allRefunded = (payments: Payment[], refunded: RefundedOrder[]): boolean => payments.length > 0 && payExact([], payments, refunded).rest.length === 0;
+export const allRefunded = (payments: Payment[], refunded: RefundedOrder[]): boolean => payments.length > 0 && divide([], payments, refunded).lost === 0;
 
 export interface LiabilityFacts {
   id: number; label: string;

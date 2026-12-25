@@ -125,11 +125,13 @@ describe('an order dated by a later mail', () => {
     expect((await t.orders()).map((r) => r.number)).toEqual(['A-1001']);
     expect(await t.owed()).toBe(3000);
   });
-  test.each([['in the same sync', false], ['known before the mail was', true]])('its first mail came in earlier, paid early, %s', async (_name, before) => {
+  test.each([
+    ['in the same sync', false, {}], ['known before the mail was', true, {}], ['known before, and the later mail says how it was paid', true, klarna()],
+  ] as [string, boolean, Record<string, unknown>][])('its first mail came in earlier, paid early, %s', async (_name, before, how) => {
     const t = await klarnaWorld();
     const payment = [paid('2026-10-15', 10000)];
     if (before) await t.sync(payment, []);
-    await t.sync(before ? [] : payment, [first(), reminder()]);
+    await t.sync(before ? [] : payment, [first(), reminder(how)]);
     expect([(await t.orders()).length, await t.owed()]).toEqual([1, 0]);
   });
   test('refunded after it was paid: the payment pays nobody else', async () => {

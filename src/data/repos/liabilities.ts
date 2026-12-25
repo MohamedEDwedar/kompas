@@ -113,7 +113,7 @@ export async function recordOrderDebt(db: Db, i: OrderDebt, now: Date): Promise<
   const old = await debtWithoutOrder(db, i);
   if (!old) { await addLiabilityPurchase(db, i, now); return; }
   const scheduleJson = i.schedule.length ? JSON.stringify(i.schedule) : null;
-  const typed = (await getSetting<boolean>(db, typedDebtKey(old.id))) === true;
+  const typed = (await debtTypedAt(db, old.id)) != null;
   // Before 25 Dec 2026 an edit changed the amount and left the order's table; a refund lowered both. Not a financing debt: a refund before
   // 24 Dec lowered its amount only, and the edit sheet never left one with that plan.
   const typedBefore = !typed && old.plan !== 'financing' && old.amountCents !== i.amountCents && old.scheduleJson === scheduleJson;
@@ -124,7 +124,7 @@ export async function recordOrderDebt(db: Db, i: OrderDebt, now: Date): Promise<
       scheduleJson: typedBefore && i.schedule.length ? JSON.stringify(spreadOver(i.schedule, old.amountCents)) : scheduleJson,
     }),
   }).where(eq(liabilityPurchases.id, old.id));
-  if (typedBefore) await setSetting(db, typedDebtKey(old.id), true);
+  if (typedBefore) await setSetting(db, typedDebtKey(old.id), old.createdAt); // when is not known, but not before the debt was made
   if (typed || typedBefore) await stampOwnerEdit(db, i.receiptId);
   await afterLiabilityChange(db, i.liabilityId, now);
 }
@@ -257,8 +257,9 @@ export async function deleteLiability(db: Db, liabilityId: number): Promise<void
     await deleteSetting(db, typedBalanceKey(liabilityId));
   });
 }
-/** The owner typed this debt's amount or plan: an order read again after "Reset mail" leaves them as they are. */
+/** When the owner typed this debt's amount or plan: an order read again after "Reset mail" leaves them as they are, and so does a refund from before. */
 const typedDebtKey = (id: number) => `liability.purchase.${id}.typed`;
+export const debtTypedAt = (db: Db, id: number): Promise<string | null> => getSetting<string>(db, typedDebtKey(id));
 
 /**
  * Edit a purchase: shop, amount, and (given) its plan and category; its spend row and its instalments follow. A hand-added one has no table
@@ -273,7 +274,7 @@ export async function updatePurchase(db: Db, id: number, v: { merchant: string; 
   const plan = v.plan !== shown ? v.plan : undefined;
   const changed = plan != null || v.amountCents !== old.amountCents;
   const table = old.scheduleJson && changed ? (plan ? scheduleFromPlan({ amountCents: v.amountCents, plan, firstDue: old.firstDue, scheduleJson: null }) : spreadOver(scheduleOf(old.scheduleJson), v.amountCents)) : [];
-  if (changed && old.source === 'mail') await setSetting(db, typedDebtKey(id), true); // first: a crash after it only keeps more
+  if (changed && old.source === 'mail') await setSetting(db, typedDebtKey(id), getClock()().toISOString()); // first: a crash after it only keeps more
   const [p] = await db.update(liabilityPurchases).set({
     merchant: v.merchant.trim(), amountCents: v.amountCents,
     ...(plan && { plan, instalments: PARTS[plan] }), ...(table.length > 0 && { scheduleJson: JSON.stringify(table) }), ...(categoryId != null && { categoryId }),
