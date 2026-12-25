@@ -155,6 +155,18 @@ export function packed<T extends Outgoing & { machine?: string | null }>(texts: 
 /** The day on which the owner's model did not answer in time, and which one it was. */
 interface Silent { day: string; model: string }
 const SILENT_KEY = 'translate.modelSilent';
+/** What the provider of the owner's model last refused with: its number only, its words can quote the text (S-35). Settings shows it. */
+interface Refusal { model: string; status: number }
+const REFUSAL_KEY = 'translate.modelRefused';
+/** Null when the model in use answered since, or refused nothing. Too much traffic, a broken server and no network say nothing about it. */
+export async function modelRefused(db: Db): Promise<number | null> {
+  const r = await getSetting<Partial<Refusal>>(db, REFUSAL_KEY);
+  return r?.status && r.model === (await modelInUse(db)) ? r.status : null;
+}
+async function keepRefusal(db: Db, model: string, status: number): Promise<void> {
+  if (status >= 400 && status < 500 && status !== 429) await setSetting(db, REFUSAL_KEY, { model, status } satisfies Refusal);
+  else if (status >= 200 && status < 300 && (await getSetting(db, REFUSAL_KEY))) await setSetting(db, REFUSAL_KEY, null);
+}
 /** The provider refuses the texts themselves: not understood, too long, not allowed. A key, money or too much traffic has another status. */
 const REFUSED = [400, 413, 422];
 /**
@@ -165,10 +177,10 @@ const REFUSED = [400, 413, 422];
 async function askModel(db: Db, model: string, inputs: PolishInput[], o: SendOpts): Promise<Polished | null> {
   const ctl = new AbortController();
   const f = o.fetchImpl ?? fetch;
-  let refused = false;
+  let status = 0;
   const asking = async (url: string, init?: RequestInit) => {
     const res = await f(url, { ...init, signal: ctl.signal });
-    refused = REFUSED.includes(res.status);
+    status = res.status;
     return res;
   };
   let timer: ReturnType<typeof setTimeout> | undefined;
@@ -177,7 +189,10 @@ async function askModel(db: Db, model: string, inputs: PolishInput[], o: SendOpt
   asked.catch(() => undefined); // nobody waits for it any more when the time is up
   try {
     const said = await Promise.race([asked, late]);
-    if (said) return refused ? { ...said, failed: 'unreadable' } : said;
+    if (said) {
+      await keepRefusal(db, model, status).catch((e: unknown) => log.warn('translate.refusal not kept', safeErr(e)));
+      return REFUSED.includes(status) ? { ...said, failed: 'unreadable' } : said;
+    }
   } finally {
     clearTimeout(timer);
   }

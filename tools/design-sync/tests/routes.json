@@ -405,43 +405,43 @@
     },
     "settings-ai": {
       "route": "/settings/assistant",
-      "status": "planned",
+      "status": "done",
       "group": "Instellingen",
       "label": "AI provider"
     },
     "settings-translation": {
       "route": "/settings/assistant/translation",
-      "status": "planned",
+      "status": "done",
       "group": "Instellingen",
       "label": "Translation"
     },
     "settings-translation-setup": {
       "route": "/settings/assistant/translation?state=setup",
-      "status": "planned",
+      "status": "done",
       "group": "Instellingen",
       "label": "Translation — no key"
     },
     "settings-translation-refused": {
       "route": "/settings/assistant/translation?state=refused",
-      "status": "planned",
+      "status": "done",
       "group": "Instellingen",
       "label": "Translation — key refused"
     },
     "settings-translation-limit": {
       "route": "/settings/assistant/translation?state=limit",
-      "status": "planned",
+      "status": "done",
       "group": "Instellingen",
       "label": "Translation — limit reached"
     },
     "settings-translation-names": {
       "route": "/settings/assistant/translation?state=names",
-      "status": "planned",
+      "status": "done",
       "group": "Instellingen",
       "label": "Translation — list of names damaged"
     },
     "settings-translation-offline": {
       "route": "/settings/assistant/translation?state=offline",
-      "status": "planned",
+      "status": "done",
       "group": "Instellingen",
       "label": "Translation — no connection"
     },
@@ -501,7 +501,7 @@
     },
     "settings-language": {
       "route": "/settings/language",
-      "status": "planned",
+      "status": "done",
       "group": "Instellingen",
       "label": "Language & theme"
     },
@@ -519,7 +519,7 @@
     },
     "settings-about": {
       "route": "/settings/about",
-      "status": "planned",
+      "status": "done",
       "group": "Instellingen",
       "label": "About"
     },
@@ -921,7 +921,7 @@
     },
     "sh-translation-names": {
       "route": "/?sheet=sh-translation-names",
-      "status": "planned",
+      "status": "done",
       "label": "TranslationNames"
     },
     "sh-translation-edit": {

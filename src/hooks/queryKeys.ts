@@ -95,6 +95,9 @@ export const QUERY_READS = {
   aiKeys: ['ai', 'settings'],
   aiTest: ['ai'],
   smartAssistant: ['ai', 'settings'],
+  // Settings > Assistant > Translation: the key, the names (the household is among them), the characters, the model's last answer. Assistant and Language say on or off from it.
+  translationSettings: ['settings', 'sharing', 'translations', 'ai'],
+  offline: [], // the phone's connection
   triageSettings: ['settings', 'mail'],
   mail: ['mail', 'settings'],
   // Winkels: the store list (and a shop name's link to its store), and one store's screen ([qk.store, key, …]). A store
@@ -155,6 +158,8 @@ export const WRITE_AREAS = {
   bannerDismiss: ['settings'],
   settings: ['settings'],
   aiSettings: ['ai', 'settings'],
+  // The key, the names or the switch of the translation: only pages that show received texts read them.
+  incomingText: ['translations'],
   mailboxes: ['mail', 'settings', 'tasks', 'alerts'],
   receiptSources: ['receipts', 'settings'],
   scan: ['receipts', 'transactions'],

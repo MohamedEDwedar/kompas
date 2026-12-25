@@ -6,7 +6,7 @@ import { classifierReady } from '@/integrations/classifier';
 // classification task; "Slimme assistent" (the owner's model, `ai.default` plus hidden `ai.<task>` overrides) does
 // everything else. Every call site asks engineFor which of the two — or neither ('rules': nothing is sent) — does its task.
 export type Engine = 'classifier' | 'model' | 'rules';
-export const CLASSIFIER_TASKS = ['mailClassify', 'categorise', 'itemKinds', 'mailTriage', 'storeMatch', 'payeeType', 'storeName', 'storeLabel', 'listWord', 'productEquivalence', 'recurringKind', 'receiptProduct', 'paymentMethod', 'refundMatch', 'wishMatch', 'senderDiscovery', 'toneGuard', 'chatRouting', 'invoiceMatch'] as const;
+export const CLASSIFIER_TASKS = ['mailClassify', 'categorise', 'itemKinds', 'mailTriage', 'storeMatch', 'payeeType', 'storeName', 'storeLabel', 'listWord', 'productEquivalence', 'recurringKind', 'receiptProduct', 'paymentMethod', 'refundMatch', 'wishMatch', 'senderDiscovery', 'toneGuard', 'chatRouting', 'invoiceMatch', 'translateCheck'] as const;
 export type ClassifierTask = (typeof CLASSIFIER_TASKS)[number];
 
 // The classification tasks that also have a model prompt, so the model can stand in for the classifier without a key.

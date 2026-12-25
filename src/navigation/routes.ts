@@ -12,7 +12,7 @@ export const APP_ROUTES = [
   '/settings', '/settings/sources', '/settings/sources/banks', '/settings/sources/banks/add', '/settings/sources/banks/:id',
   '/settings/sources/shops', '/settings/sources/shops/login/:source', '/settings/sources/email', '/settings/sources/email/senders',
   '/settings/sources/import', '/settings/sources/import/:bank',
-  '/settings/assistant', '/settings/household', '/settings/household/invite', '/settings/household/join', '/settings/household/confirm',
+  '/settings/assistant', '/settings/assistant/translation', '/settings/household', '/settings/household/invite', '/settings/household/join', '/settings/household/confirm',
   '/settings/backup', '/settings/notifications', '/settings/language', '/settings/about', '/settings/diagnostics', '/settings/diagnostics/log', '/settings/reset',
   '/bank/callback', '/auth/mail-callback', '/auth/share-callback', '/share-open',
 ] as const;

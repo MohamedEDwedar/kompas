@@ -7,8 +7,8 @@ import { useTheme, statusColor } from '@/lib/theme';
 import { boxShadow } from '@/lib/shadow';
 
 // `onSky`: `.screen.sky .banner{margin-top:8px}` (kompas-ui-spec.md §4 Sky).
-// `icon`: a leading glyph in ink-2 (`.banner svg.i.ink-2`, Screen/Lists' renewal note).
-export function Banner({ title, sub, tone = 'brand', actions, onSky, icon }: { title: string; sub?: string; tone?: 'brand' | 'tight' | 'over'; actions: { label: string; onPress: () => void; muted?: boolean }[]; onSky?: boolean; icon?: IconName }) {
+// `icon`: a leading glyph in ink-2 (`.banner svg.i.ink-2`, Screen/Lists' renewal note). `iconColor` where the frame draws it in ink.
+export function Banner({ title, sub, tone = 'brand', actions, onSky, icon, iconColor, marginTop }: { title: string; sub?: string; tone?: 'brand' | 'tight' | 'over'; actions: { label: string; onPress: () => void; muted?: boolean }[]; onSky?: boolean; icon?: IconName; iconColor?: string; marginTop?: number }) {
   const { color, shadow } = useTheme();
   const borderColor = tone === 'brand' ? color.brand : statusColor(tone).fg;
   const bg = tone === 'over' ? statusColor('over').bg : color.sheet;
@@ -22,13 +22,13 @@ export function Banner({ title, sub, tone = 'brand', actions, onSky, icon }: { t
         flexDirection: 'row',
         alignItems: 'center',
         gap: 12,
-        marginTop: onSky ? 8 : 12,
+        marginTop: marginTop ?? (onSky ? 8 : 12),
         borderStartWidth: 4,
         borderStartColor: borderColor,
         ...boxShadow(shadow.card.slice(0, 1)),
       }}
     >
-      {icon && <Icon name={icon} color={color['ink-2']} />}
+      {icon && <Icon name={icon} color={iconColor ?? color['ink-2']} />}
       <View style={{ flex: 1, minWidth: 0 }}>
         <Txt weight="500">{title}</Txt>
         {sub && <Txt style="small" color={color['ink-2']} textStyle={{ fontSize: 13, lineHeight: 18 }}>{sub}</Txt>}

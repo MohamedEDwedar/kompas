@@ -4,7 +4,7 @@ import type { z, ZodType } from 'zod';
 // providers/ translate these to and from their own API.
 
 /** The tasks the app sends to the owner's model; llm_calls and the `ai.<task>` settings keys use these names. */
-export type ModelTask = 'categorise' | 'itemKinds' | 'receiptVision' | 'chat' | 'explain' | 'mailClassify' | 'mailExtract' | 'mailTask' | 'storeInsight';
+export type ModelTask = 'categorise' | 'itemKinds' | 'receiptVision' | 'chat' | 'explain' | 'mailClassify' | 'mailExtract' | 'mailTask' | 'storeInsight' | 'translate';
 /** A stored model choice (`ai.default`, `ai.<task>`): the provider preset, its endpoint and the model id. */
 export interface TaskConfig { providerId: string; baseUrl: string; model: string }
 

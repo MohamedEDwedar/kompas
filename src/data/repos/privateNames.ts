@@ -52,3 +52,16 @@ export async function keepNames(db: Db, names: readonly string[]): Promise<void>
   const fresh = names.map((n) => n.trim()).filter((n) => n && !had.includes(n));
   if (fresh.length) await setSetting(db, NAMES_KEY, [...new Set([...had, ...fresh])]);
 }
+
+/** For the page that shows and edits the list: what the owner added (null when it cannot be read), and whether there is a household. */
+export async function listedNames(db: Db): Promise<{ names: string[] | null; household: boolean }> {
+  return { names: await keptNames(db), household: (await memberNames(db)).length > 0 };
+}
+/**
+ * The list as the owner left it on the page; a list nobody could read is replaced by it. `shown`: what the page had read. A
+ * name that came on the list since (somebody left the household) was not on the page, so it was not taken off either.
+ */
+export async function saveNames(db: Db, names: readonly string[], shown: readonly string[]): Promise<void> {
+  const since = ((await keptNames(db)) ?? []).filter((n) => !shown.includes(n));
+  await setSetting(db, NAMES_KEY, [...new Set([...names.map((n) => n.trim()).filter(Boolean), ...since])]);
+}

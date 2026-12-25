@@ -336,6 +336,8 @@ export const evalSummary = (correct: number, total: number, avgMs: number, costP
 export const backupMade = (bytes: number, lang?: Lang) => tr(`Backup made, ${sourceNumber(bytes / 1_000_000, 1)} MB`, lang);
 // Diagnostics' AI line ("AI calls this month: 12 · 3.400 tokens"); the token count takes a thousands dot.
 export const aiCallsThisMonth = (calls: number, tokens: number, lang?: Lang) => tr(`AI calls this month: ${calls} · ${thousands(tokens)} tokens`, lang);
+// Settings > Assistant > Translation: what went to Google this month, and where Kompas stops.
+export const charsUsed = (used: number, stop: number, lang?: Lang) => tr(`${thousands(used)} of ${thousands(stop)} characters used this month`, lang);
 // Deferred item 2: Diagnose's AI calls this month per task, in Settings → AI's order; the owner's-model mail tasks
 // count as one "E-mail", the TypeSafe Jev mail check (llm_calls task `mailTriage`) as "E-mailcontrole". A task
 // without calls is left out; no calls at all → null (no line). Jev everywhere: each classifier area has its label —
@@ -344,8 +346,8 @@ export const aiCallsThisMonth = (calls: number, tokens: number, lang?: Lang) => 
 // "Find senders". H3's product pick (`receiptProduct`) counts with the item classification it continues, M8's tone
 // guard with the explanations it checks, M9's routing with the chat.
 // Winkels: Jev's four store checks and the owner's model's store insight count together as "Shops" (the drawer's
-// existing label).
-const TASK_ORDER: [string[], string][] = [[['categorise'], 'categorise'], [['receiptVision'], 'read-receipts'], [['itemKinds', 'receiptProduct'], 'classify-items'], [['explain', 'toneGuard'], 'explanations'], [['chat', 'chatRouting'], 'assistant'], [['mailClassify', 'mailExtract', 'mailTask'], 'e-mail-2'], [['mailTriage'], 'mail-check'], [['storeMatch', 'payeeType', 'storeName', 'storeLabel', 'storeInsight'], 'shops'], [['recurringKind'], 'recognise-fixed-costs'], [['paymentMethod', 'refundMatch', 'invoiceMatch', 'orderMatch'], 'check-receipts'], [['wishMatch'], 'match-wishes'], [['senderDiscovery'], 'find-senders'], [['listWord', 'productEquivalence'], 'shopping-list']];
+// existing label). A translation by the owner's model and Jev's check of its meaning count together as "Translation".
+const TASK_ORDER: [string[], string][] = [[['categorise'], 'categorise'], [['receiptVision'], 'read-receipts'], [['itemKinds', 'receiptProduct'], 'classify-items'], [['explain', 'toneGuard'], 'explanations'], [['chat', 'chatRouting'], 'assistant'], [['mailClassify', 'mailExtract', 'mailTask'], 'e-mail-2'], [['mailTriage'], 'mail-check'], [['storeMatch', 'payeeType', 'storeName', 'storeLabel', 'storeInsight'], 'shops'], [['recurringKind'], 'recognise-fixed-costs'], [['paymentMethod', 'refundMatch', 'invoiceMatch', 'orderMatch'], 'check-receipts'], [['wishMatch'], 'match-wishes'], [['senderDiscovery'], 'find-senders'], [['listWord', 'productEquivalence'], 'shopping-list'], [['translate', 'translateCheck'], 'translation']];
 export function aiCallsPerTask(byTask: Record<string, number>, lang: Lang): string | null {
   const parts = TASK_ORDER.map(([keys, id]) => [t(id, lang), keys.reduce((a, k) => a + (byTask[k] ?? 0), 0)] as const).filter(([, n]) => n > 0);
   return parts.length ? localizeText(`${t('per-kind', lang)}: ${parts.map(([label, n]) => `${label} ${n}`).join(' · ')}`, lang) : null;

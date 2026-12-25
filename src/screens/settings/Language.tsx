@@ -11,12 +11,14 @@ import { LtrText } from '@/components/primitives/LtrText';
 import { Press } from '@/components/primitives/Pressable';
 import { SectionHeader } from '@/components/SectionHeader';
 import { List } from '@/components/List';
+import { ListRow } from '@/components/ListRow';
 import { PickRow } from '@/components/PickRow';
 import { fontFamily, useTheme } from '@/lib/theme';
 import { boxShadow } from '@/lib/shadow';
 import { color as palette } from '@theme';
 import { useSession, type Digits, type Lang, type ThemeMode } from '@/state/session';
 import { useSettingWrite } from '@/hooks/useSettingWrite';
+import { useTranslationSettings } from '@/hooks/useTranslationSettings';
 import { t, dirOf } from '@/i18n';
 import { formatCents } from '@/lib/money';
 import { resolveDigits } from '@/lib/format';
@@ -45,6 +47,7 @@ export function Language() {
   const { lang, themeMode } = session;
   const { color, space } = useTheme();
   const write = useSettingWrite();
+  const incoming = useTranslationSettings().state;
 
   async function onLang(next: Lang) {
     if (next === lang) return;
@@ -93,6 +96,15 @@ export function Language() {
             <ThemePick key={m} mode={m} label={t(THEME_LABEL[m], lang)} selected={m === themeMode} onPress={() => onTheme(m)} />
           ))}
         </View>
+        {/* One setting, one switch: this row says how it stands and opens the page that has it. */}
+        {incoming && (
+          <>
+            <SectionHeader title={t('incoming-text', lang)} />
+            <List card>
+              <ListRow two title={t(incoming.on ? 'in-my-language' : 'as-received', lang)} sub={t(incoming.on ? 'bank-and-receipt-texts-are-translated-the-receiv' : 'nothing-is-sent-texts-stay-as-they-came-in', lang)} chevron onPress={() => router.push('/settings/assistant/translation')} />
+            </List>
+          </>
+        )}
         {/* The digits choice is Arabic's own (owner, 27 Sep 2026): Western or Arabic-Indic for every number shown. */}
         {lang === 'ar' && (
           <>

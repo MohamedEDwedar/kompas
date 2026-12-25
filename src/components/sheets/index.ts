@@ -77,4 +77,6 @@ export const SHEETS: Record<SheetId, (() => ComponentType<any>) | null> = {
   // The Agenda (Clarity C4): one item (a new or edited appointment or reminder) and its detail.
   'agenda-item': () => require('./AgendaItem').AgendaItem,
   'agenda-detail': () => require('./AgendaDetail').AgendaDetail,
+  // Settings > Assistant > Translation: the names that are held back from a text that goes to be translated.
+  'translation-names': () => require('./TranslationNames').TranslationNames,
 };

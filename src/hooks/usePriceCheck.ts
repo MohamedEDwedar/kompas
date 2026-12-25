@@ -2,7 +2,6 @@
 // tap), reports progress per store, and leaves quotes in the cache table; the page reads them back through useListPrices
 // (cached quotes -> verdicts -> crossCheck -> plans), a query of its own so useListDetail's statement budget is untouched.
 import { useCallback, useRef, useState } from 'react';
-import * as Network from 'expo-network';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { invalidate, qk } from './queryKeys';
 import { usualStoreCached } from './useUsualStore';
@@ -18,6 +17,7 @@ import { buildPriceModel, cachedListQuotes, choosePlan, clearPlan, type PriceMod
 import { getClock } from '@/lib/clock';
 import { amsterdamDay } from '@/lib/dates';
 import { log, safeErr } from '@/lib/log';
+import { offlineNow } from '@/lib/offline';
 import { useSession } from '@/state/session';
 
 export interface FailedSource { store: string; sourceId: string; kind: 'app' | 'file' | null }
@@ -26,11 +26,6 @@ export interface CheckInfo { failed: FailedSource[]; skipped: number; at: string
 const last = new Map<number, CheckInfo>();
 // Test seam (no production caller): tests reset the per-session check memo through it.
 export const forgetChecks = () => last.clear(); // tests
-
-/** No connection at all (the phone says so): nothing is asked. Unknown (the call failing) counts as connected; the "every store failed" rule is the fallback. */
-async function offlineNow(): Promise<boolean> {
-  try { const n = await Network.getNetworkStateAsync(); return n.isConnected === false || n.isInternetReachable === false; } catch { return false; }
-}
 
 const kindOf = (sourceId: string): 'app' | 'file' | null => priceSources().find((s) => s.id === sourceId)?.kind ?? null;
 

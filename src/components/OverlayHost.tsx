@@ -6,7 +6,7 @@ import { Toast } from './Toast';
 import { NavDrawer } from './NavDrawer';
 import { SHEETS } from './sheets';
 
-type DialogProps = { title: string; body: string; actions: { label: string; variant: 'secondary' | 'primary' | 'danger'; onPress: () => void; autofocus?: boolean }[]; children?: ReactNode };
+type DialogProps = { title: string; body: string; actions: { label: string; variant: 'secondary' | 'primary' | 'danger' | 'text'; onPress: () => void; autofocus?: boolean }[]; children?: ReactNode };
 
 export function OverlayHost() {
   const sheet = useOverlay((s) => s.sheet);

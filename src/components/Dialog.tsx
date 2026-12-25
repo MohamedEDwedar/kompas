@@ -5,7 +5,7 @@ import { Button } from './Button';
 import { useTheme } from '@/lib/theme';
 import { boxShadow } from '@/lib/shadow';
 
-export function Dialog({ title, body, actions, children }: { title: string; body: string; actions: { label: string; variant: 'secondary' | 'primary' | 'danger'; onPress: () => void; autofocus?: boolean }[]; children?: ReactNode }) {
+export function Dialog({ title, body, actions, children }: { title: string; body: string; actions: { label: string; variant: 'secondary' | 'primary' | 'danger' | 'text'; onPress: () => void; autofocus?: boolean }[]; children?: ReactNode }) {
   const { color, radius, shadow } = useTheme();
   const focusRef = useRef<View>(null);
   useEffect(() => {
@@ -41,7 +41,8 @@ export function Dialog({ title, body, actions, children }: { title: string; body
         <View style={{ flexDirection: 'row', gap: 12, marginTop: 16 }}>
           {actions.map((a) => (
             <View key={a.label} ref={a.autofocus ? focusRef : undefined} accessible style={{ flex: 1 }}>
-              <Button label={a.label} variant={a.variant} onPress={a.onPress} style={{ height: 44 }} />
+              {/* `.btn-row .btn{flex:1}`: a text button fills its half too. */}
+              <Button label={a.label} variant={a.variant} onPress={a.onPress} style={{ height: 44, ...(a.variant === 'text' && { alignSelf: 'stretch', width: '100%' }) }} />
             </View>
           ))}
         </View>

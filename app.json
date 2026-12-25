@@ -51,6 +51,7 @@
     },
     "plugins": [
       "./plugins/withAdvanceTextWidth",
+      "./plugins/withNoRecentsPicture",
       [
         "expo-router",
         {

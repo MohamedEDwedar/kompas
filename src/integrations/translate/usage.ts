@@ -21,4 +21,11 @@ export async function addChars(db: Db, now: Date, n: number): Promise<void> {
     .onConflictDoUpdate({ target: settings.key, set: { value: sql`cast(cast(${settings.value} as integer) + ${n} as text)`, updatedAt } });
 }
 
-export const canSpend = async (db: Db, now: Date, n: number): Promise<boolean> => (await charsThisMonth(db, now)) + n <= translateConfig().monthlyStopChars;
+/** Fewer characters left than this and nothing more goes: Settings then says "This month's limit is reached", and it is so. */
+const LEAST = 100;
+const left = (used: number): number => translateConfig().monthlyStopChars - used;
+export const monthUsedUp = (used: number): boolean => left(used) < LEAST;
+export async function canSpend(db: Db, now: Date, n: number): Promise<boolean> {
+  const used = await charsThisMonth(db, now);
+  return !monthUsedUp(used) && n <= left(used);
+}

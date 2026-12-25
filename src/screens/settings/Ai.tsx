@@ -14,6 +14,7 @@ import { useTheme } from '@/lib/theme';
 import { useSession } from '@/state/session';
 import { useOverlay } from '@/state/overlay';
 import { useSmartAssistant } from '@/hooks/useSmartAssistant';
+import { useTranslationSettings } from '@/hooks/useTranslationSettings';
 import { useTriageSettings } from '@/hooks/useTriageSettings';
 import { log } from '@/lib/log';
 import { t } from '@/i18n';
@@ -29,6 +30,7 @@ export function Ai() {
   const showToast = useOverlay((s) => s.showToast);
   const triage = useTriageSettings();
   const model = useSmartAssistant();
+  const translation = useTranslationSettings().state ?? undefined;
   // A pasted text that is not a key: nothing is stored and the section says so, until the next paste.
   const [badPaste, setBadPaste] = useState(false);
 
@@ -114,10 +116,17 @@ export function Ai() {
           {t('answers-your-questions-in-the-assistant', lang)}{triage.hasKey ? '' : ` ${t('without-a-typesafe-key-this-model-does-the-sorti', lang)}`}
         </Txt>
 
+        {/* Received texts in the app language: the key, the names and the switch have their own page. */}
+        <SectionHeader title={t('translation', lang)} />
+        <List card>
+          <ListRow two title={t('google-translate', lang)} sub={t('bank-and-receipt-texts-in-your-language', lang)} value={translation && t(translation.on ? 'on-2' : 'off', lang)} chevron onPress={() => router.push('/settings/assistant/translation')} />
+        </List>
+
         <SectionHeader title={t('what-is-sent', lang)} />
         <List card>
           <ListRow two title={t('typesafe', lang)} sub={t('shop-and-item-names-cleaned-up-descriptions-and-', lang)} />
           <ListRow two title={t('your-ai-model', lang)} sub={t('shop-and-item-names-receipt-photos-the-mail-you-', lang)} />
+          <ListRow two title={t('google-translate', lang)} sub={t('short-bank-and-receipt-texts-numbers-addresses-a', lang)} />
         </List>
       </ScrollView>
     </View>
