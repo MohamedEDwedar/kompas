@@ -17,7 +17,7 @@ test('the Dutch chains with no receipt adapter map from their names, and a name 
 });
 
 // Clarity C11: the words of the stores sheet say where a shop's prices come from, and only what is so.
-test('the hint of a shop: the app for Albert Heijn, the owner's receipts for Lidl, the price file for the shops it still has', () => {
+test('the hint of a shop: the app for Albert Heijn, the own receipts for Lidl, the price file for the shops it still has', () => {
   expect(priceStoreHint('ah')).toBe('shop app signed in · offers included');
   expect(priceStoreHint('lidl')).toBe('Lidl Plus offers · prices from your own receipts');
   expect(['spar', 'poiesz'].map(priceStoreHint)).toEqual(['price file only', 'price file only']);
