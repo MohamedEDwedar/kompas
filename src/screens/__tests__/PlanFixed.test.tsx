@@ -1,8 +1,11 @@
-import { render, fireEvent } from '@testing-library/react-native';
+import { StyleSheet } from 'react-native';
+import { render, fireEvent, within } from '@testing-library/react-native';
 import { PlanFixed } from '../PlanFixed';
 import { useFixed, type FixedModel, type FixedRow } from '@/hooks/useFixed';
 import { useSession } from '@/state/session';
 import { formatCents } from '@/lib/money';
+import { useOverlay } from '@/state/overlay';
+import { textEnd } from '@/components/Table';
 
 const mockPush = jest.fn();
 const mockBack = jest.fn();
@@ -153,4 +156,27 @@ test('?filter=yearly opens on that list, and Back goes to all fixed costs', asyn
 test('an unknown filter in a link shows all fixed costs', async () => {
   mockParams = { filter: 'weekly' };
   expect((await renderScreen(YEARLY)).getByTestId('screen-plan-fixed')).toBeTruthy();
+});
+
+// Review of Task 12, M-3: "€100 per month set aside" at large text took the row; the name keeps its part and the text wraps at the end edge.
+test.each(['en', 'ar'] as const)('in %s the amount and the status take at most a part of the row', async (lang) => {
+  useSession.setState({ lang });
+  mockUseFixed.mockReturnValue({ data: MODEL });
+  const r = await render(<PlanFixed />);
+  const [end] = r.getAllByTestId('fixed-row-end');
+  expect(StyleSheet.flatten(end.props.style)).toMatchObject({ maxWidth: '55%', flexShrink: 1, alignItems: 'flex-end' });
+  expect(StyleSheet.flatten(within(end).getByText('expected 24 Sep').props.style)).toMatchObject({ textAlign: textEnd(lang) });
+});
+
+// M-6: the address of the old page opens this list on an app without such costs too.
+test('no yearly or quarterly costs: it says so with a button to add one, and names no amount', async () => {
+  mockParams = { filter: 'yearly' };
+  const r = await renderScreen({ ...MODEL, yearly: [] });
+  mockParams = {};
+  expect(r.queryByText(/set aside/)).toBeNull();
+  const empty = within(r.getByTestId('fixed-yearly-empty'));
+  expect(empty.getByText('Nothing yet')).toBeTruthy();
+  useOverlay.setState({ sheet: null });
+  await fireEvent.press(empty.getByText('Add'));
+  expect(useOverlay.getState().sheet?.id).toBe('candidate');
 });

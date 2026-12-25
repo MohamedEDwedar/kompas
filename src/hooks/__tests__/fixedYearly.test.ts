@@ -119,6 +119,18 @@ describe('real data', () => {
     expect(all).toMatchObject({ Waterbedrijf: 'expected 5 Oct', Holiday: 'expected 1 Jul', Brandpolis: 'paid 4 Sep', Kluis: '' });
   });
 
+  // T12-g: the heading is Today's own term, not a second sum over the rows. An unconfirmed cost is listed, and nothing is set aside for it yet.
+  test('the heading counts what Left to spend counts', async () => {
+    const { db, cost } = await world();
+    await cost('Vakantie', 120000, { dueMonth: 7 });
+    await cost('Voorstel', 60000, { dueMonth: 3, confirmed: 0 });
+    const q = cycleQuantities(await loadCycleInputs(db, (await currentCycle(db, NOW)).cycle));
+    expect(q.setAsideCents).toBe(10000);
+    const m = await read(useFixed);
+    expect(m.yearly.map((r) => r.id)).toHaveLength(2);
+    expect(m.yearlySummary).toBe(setAsideMonthly(formatCents(10000, { lang: 'en', whole: true }), 'en'));
+  });
+
   test('a cost whose amount is unknown says so', async () => {
     const { cost } = await world();
     await cost('Polis', 0, { dueMonth: 3, amountUnknown: 1 });
