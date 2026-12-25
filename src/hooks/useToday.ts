@@ -68,6 +68,11 @@ export interface SetupStepModel {
 }
 export interface SetupChecklistModel { done: number; total: number; title: string; remaining: string; count: string; steps: SetupStepModel[] }
 
+/** One fixed cost behind a term of Left to spend. A negative id is the cost of another household member (applyShares): it has no page of its own. */
+export interface LeftPart { id: number; label: string; cents: number }
+/** Left to spend's two fixed terms as the engine has them (cycleQuantities), and what each is made of. */
+export interface LeftTerms { fixedCents: number; setAsideCents: number; fixedParts: LeftPart[]; yearlyParts: LeftPart[] }
+
 export interface TodayModel {
   setup: boolean;
   payday: number | null;
@@ -106,6 +111,9 @@ export interface TodayModel {
     freeCents: number;
     perDayCents: number;
     days: number;
+    // Real data: the costs behind `fixedCents` and `provisionsCents`, the largest first, none of 0. They add up to the two.
+    fixedParts?: LeftPart[];
+    yearlyParts?: LeftPart[];
   } | null;
   latest: TxRowModel[];
   sync: { state: 'ok' | 'syncing' | 'stale' | 'error' | 'never'; text: string };
@@ -127,6 +135,8 @@ export interface TodayInput {
   incomeCents: number;
   variableSpentCents?: number; // the engine's, outside demo; absent: the budgets' sum (the demo's own literal)
   fixed: FixedDueAndPaid;
+  // Real data: the engine's fixed terms. `fixed` stays the Fixed costs tile's (what falls due this period, a yearly bill in full).
+  leftTerms?: LeftTerms | null;
   budgets: BudgetWithSpend[];
   provisionsCents: number;
   savingsCents: number;

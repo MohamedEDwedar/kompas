@@ -106,6 +106,16 @@ test('provisions month strip and rows (prototype/parts/3-scan-plan.html:141,146-
   expect(ar.rows.map((r) => r.meta)).toEqual([arText('يوليو · ⁦١٬٢٠٠ يورو⁩ في السنة'), arText('يناير · ⁦٣٨٥ يورو⁩ في السنة'), arText('أبريل · ⁦٤٠٠ يورو⁩ في السنة'), 'مايو · دخل']);
   expect(ar.rows.map((r) => r.coveredLabel)).toEqual(['مغطّى', 'مغطّى', 'غير مغطّى', null]);
 });
+// Clarity C6: the demo's three yearly costs are fixed costs it sets money aside for.
+test('the demo\'s yearly costs are not in the hub\'s 1.830 and 14 items, and Holiday has a page of its own', () => {
+  const v = fixtureViews(fixture);
+  expect(v.commitments.filter((c) => c.cadence === 'yearly').map((c) => c.id)).toEqual([17, 15, 16]); // by category, as the repo lists them
+  const value = (key: string) => buildPlanHub({ ...v, now: DEMO_NOW, lang: 'en' }).rows.find((r) => r.key === key)!.value;
+  expect([value('fixed'), value('provisions')]).toEqual(['€1,830 per month, 14 items', '€165 per month']);
+  const m = buildFixedDetail({ now: DEMO_NOW, lang: 'en', demo: true, commitments: v.commitments, series: [], paidThisCycle: null }, 15)!;
+  expect(m).toMatchObject({ label: 'Holiday', initials: 'V', amountCents: 120000, categoryKey: 'overig', categoryLabel: 'Other', history: [], contract: null });
+  expect(m.candidate).toMatchObject({ cadence: 'yearly', day: 1, month: 7 });
+});
 test('outside demo the fixed-cost edit sheet gets this commitment, with no demo history', () => {
   const v = fixtureViews(fixture);
   const m = buildFixedDetail({ now: DEMO_NOW, lang: 'nl', demo: false, commitments: v.commitments, series: [], paidThisCycle: null }, 1)!;

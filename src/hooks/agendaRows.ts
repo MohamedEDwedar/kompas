@@ -21,6 +21,11 @@ export interface AgendaRow {
 }
 export interface AgendaSection { key: string; title: string; rows: AgendaRow[] }
 
+/** One line of Today's Coming up. `certainty` is a payment's only; `target` opens it (paymentRoute), `taskId` an appointment or a to-do. */
+export interface ComingUpRow { key: string; title: string; dateLabel: string; time: string | null; amountText: string | null; certainty: 'certain' | 'likely' | null; target?: PaymentTarget; taskId?: number }
+/** What such a line is made from. */
+export type ComingUpItem = Pick<AgendaItem, 'key' | 'title' | 'day' | 'time' | 'amountCents' | 'certain' | 'target' | 'taskId'>;
+
 const SOURCE_LABEL: Record<PaymentSource, string> = { fixed_cost: 'fixed-cost', outstanding: 'outstanding', contract_notice: 'notice-deadline', yearly_cost: 'yearly-cost' };
 const CHIP_LABEL = { urgent: 'urgent', check: 'is-this-right', changed: 'changed', cancelled: 'cancelled' } as const;
 
@@ -68,6 +73,10 @@ export function buildAgendaSections(view: AgendaView, o: { lang: Lang; today: st
   for (const d of view.days) out.push({ key: d.day, title: dayTitle(d.day, o.today, o.lang), rows: rows(d.items) });
   if (view.noDate.length) out.push({ key: 'nodate', title: t('no-date', o.lang), rows: rows(view.noDate) });
   return out;
+}
+
+export function comingUpRowOf(i: ComingUpItem, _lang: Lang): ComingUpRow {
+  return { key: i.key, title: i.title, dateLabel: '', time: null, amountText: null, certainty: null };
 }
 
 /**

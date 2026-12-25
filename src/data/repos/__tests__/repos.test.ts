@@ -1,4 +1,4 @@
-import { receipts, transactions } from '../../schema';
+import { commitments as fixedCosts, provisions as provisionsTable, receipts, transactions } from '../../schema';
 import { makeTestDb } from '../../__tests__/testDb';
 import { seedDemo } from '../../demo/seed';
 import { listAccounts } from '../accounts';
@@ -22,7 +22,7 @@ import { getReceipt } from '../receipts';
 import { countUnreadAlerts, listAlerts } from '../alerts';
 import { getSetting, setSetting } from '../settings';
 import { planTotals } from '../plan';
-import { ne } from 'drizzle-orm';
+import { eq, ne } from 'drizzle-orm';
 import { cycleQuantities } from '@/engine/budget';
 import { loadCycleInputs } from '../engineInputs';
 import { analyticsFor, getCategorySeries, getGroceries, getGroceriesTree, getHealthSeries, getProduct, getProducts } from '../analytics';
@@ -208,11 +208,15 @@ test('setSetting inserts a new key and updates an existing one', async () => {
   expect(await getSetting(db, 'notifications.quiet')).toEqual({ from: '23:00', to: '06:00' });
 });
 
-test('planTotals sums provisions, savings and liabilities and finds the Buffer goal', async () => {
+test('planTotals sums provisions, savings and liabilities and finds the Buffer goal; what the demo sets aside is the reserve of its yearly costs', async () => {
   const { db } = makeTestDb();
   await seedDemo(db, null);
+  const yearly = await db.select({ cents: fixedCosts.reserveCents }).from(fixedCosts).where(eq(fixedCosts.cadence, 'yearly'));
+  expect(yearly.reduce((a, c) => a + (c.cents ?? 0), 0)).toBe(16500);
+  expect((await planTotals(db)).provisionsMonthlyCents).toBe(0); // the demo has no provisions (Clarity C6)
+  await db.insert(provisionsTable).values({ label: 'Oud', annualAmountCents: 8400, monthlySetAsideCents: 700, categoryId: 7, active: 1 });
   const totals = await planTotals(db);
-  expect(totals.provisionsMonthlyCents).toBe(16500);
+  expect(totals.provisionsMonthlyCents).toBe(700);
   expect(totals.savingsMonthlyCents).toBe(25000);
   expect(totals.liabilitiesOutstandingCents).toBe(41200);
   expect(totals.buffer).toEqual({ targetCents: 300000, savedCents: 96000, monthlyCents: 25000 });
@@ -396,7 +400,7 @@ test('demo: false exercises every non-demo branch end to end (repos through buil
     payday: 24,
     incomeCents: 0,
     incomeSourceCount: 0,
-    commitments, // all 14 active rows (the hub's "14 posten" figure, not the 10-row showInFixed subset — docs/DECISIONS.md's 14-vs-10 ruling)
+    commitments, // all 14 active rows and the three yearly ones (the hub's "14 posten" figure, not the 10-row showInFixed subset — docs/DECISIONS.md's 14-vs-10 ruling)
     provisionsCents: totals.provisionsMonthlyCents,
     goals: totals.buffer ? [{ targetCents: totals.buffer.targetCents, manualBalanceCents: totals.buffer.savedCents, isBuffer: true }] : [],
     wishlist: [],
@@ -406,7 +410,10 @@ test('demo: false exercises every non-demo branch end to end (repos through buil
   expect(hub.rows.find((r) => r.key === 'budgets')!.value).toBe(perPeriod(formatCents(budgetsTotalCents, { lang: 'nl', whole: true }), 'nl'));
 
   // buildProvisions: cost-row meta/amountText are composed from the real row, not the PROVISION_TEXT_IDS
-  // literal; the income row's meta falls back to the generic "<month> · inkomen" shape.
+  // literal; the income row's meta falls back to the generic "<month> · inkomen" shape. The demo keeps its yearly costs as
+  // fixed costs (Clarity C6), so the screen's provisions are made from them here.
+  const yearly = await db.select().from(fixedCosts).where(eq(fixedCosts.cadence, 'yearly'));
+  await db.insert(provisionsTable).values(yearly.map((c) => ({ label: c.label, annualAmountCents: c.amountCents, monthlySetAsideCents: c.reserveCents!, nextDue: `2027-${String(c.dueMonth).padStart(2, '0')}-01`, categoryId: c.categoryId, active: 1 })));
   const provisions = await listProvisions(db);
   const calendarEvents = await listCalendarEvents(db);
   const provisionsCents = provisions.reduce((a, p) => a + p.monthlySetAsideCents, 0);

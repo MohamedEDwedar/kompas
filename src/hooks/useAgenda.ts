@@ -12,7 +12,7 @@ import { alertsForTask, dropTaskAlerts } from '@/services/alerts/tasks';
 import { requestReschedule } from '@/services/notifications/Scheduler';
 import { shareView } from '@/sharing/markers';
 import { useSession } from '@/state/session';
-import { buildAgendaSections, pastRowOf, type AgendaRow, type AgendaSection } from './agendaRows';
+import { buildAgendaSections, pastRowOf, type AgendaRow, type AgendaSection, type ComingUpRow } from './agendaRows';
 import { invalidate, qk } from './queryKeys';
 import { closePastTasksDaily, mailUrl } from './useTasks';
 
@@ -50,6 +50,10 @@ export function useAgenda(filter: AgendaFilter): AgendaData | undefined {
     return { sections: 'oneGroup' in src && src.oneGroup ? oneWeekGroup(sections, lang) : sections, empty: sections.length === 0 && filter === 'all', pastCount: src.pastCount, sharing: src.sharing };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `minute` stands for `now`
   }, [src, today, minute, lang, digits, filter]);
+}
+
+export function useComingUp(): ComingUpRow[] {
+  return [];
 }
 
 /** Past: done to-dos and past appointments (they are closed daily), a page at a time, the latest first. */

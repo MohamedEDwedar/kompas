@@ -3,6 +3,9 @@ import { fixture } from '../fixture';
 import { states as overlays, type DemoState } from '../states';
 import { ORDER, seedDemo } from '../seed';
 import { schema } from '../../schema';
+import { DEMO_LEFT_PARTS, DEMO_SET_ASIDE_CENTS } from '../shared';
+import { reserveOf, type CommitmentRow } from '@/engine/budget';
+import { estimateOf } from '@/engine/fixedContract';
 import { makeTestDb } from '../../__tests__/testDb';
 
 test('accounts: ABN current, ABN savings (Buffer), bunq', () => {
@@ -24,8 +27,9 @@ test('budgets match the prototype BUDGETS table', () => {
 });
 
 test('fixed costs due this cycle total € 1.830 with € 680 paid', () => {
-  const due = fixture.commitments!.filter((c) => c.active).reduce((a, c) => a + c.amountCents, 0);
-  expect(fixture.commitments!.length).toBe(14);
+  const costs = fixture.commitments!.filter((c) => c.cadence !== 'yearly'); // a yearly cost is set aside for instead (Clarity C6)
+  const due = costs.filter((c) => c.active).reduce((a, c) => a + c.amountCents, 0);
+  expect(costs.length).toBe(14);
   expect(due).toBe(183000);
   const paid = fixture
     .transactions!.filter((t) => t.commitmentId != null && t.bookingDate! >= '2026-08-24' && t.bookingDate! < '2026-09-24')
@@ -33,7 +37,7 @@ test('fixed costs due this cycle total € 1.830 with € 680 paid', () => {
   expect(paid).toBe(68000);
 });
 
-test('income, provisions and savings match the plan screens', () => {
+test('income, the reserve of the yearly costs and savings match the plan screens', () => {
   // Scoped to the open cycle (2026-08-24 – 2026-09-23), like the fixed-costs test above — the fixture
   // also carries 3 earlier income transactions now (PlanIncome's "Gezien" list, task-5-fix1.md ruling R4),
   // so an unscoped filter would sum every historical credit instead of just this cycle's salary.
@@ -41,9 +45,31 @@ test('income, provisions and savings match the plan screens', () => {
     .transactions!.filter((t) => t.incomeSourceId != null && t.bookingDate! >= '2026-08-24' && t.bookingDate! < '2026-09-24')
     .reduce((a, t) => a + t.amountCents, 0);
   expect(credits).toBe(330000);
-  expect(fixture.provisions!.reduce((a, p) => a + p.monthlySetAsideCents, 0)).toBe(16500);
+  expect(fixture.commitments!.filter((c) => c.cadence === 'yearly').reduce((a, c) => a + (c.reserveCents ?? 0), 0)).toBe(16500);
   const buffer = fixture.goals!.find((g) => g.isBuffer)!;
   expect([buffer.targetCents, buffer.monthlyContributionCents, buffer.manualBalanceCents]).toEqual([300000, 25000, 96000]);
+});
+
+// Clarity C6: the three provisions are yearly fixed costs, as migration 0045 makes them on a phone.
+test('the yearly costs are estimates with a reserve of their own, outside the Fixed costs list, and no provision or calendar cost is left', () => {
+  const yearly = fixture.commitments!.filter((c) => c.cadence === 'yearly');
+  expect(yearly.map((c) => [c.id, c.label, c.amountCents, c.dueMonth, c.reserveCents, c.showInFixed, c.merchantKey])).toEqual([
+    [15, 'Vakantie', 120000, 7, 10000, 0, 'calendar:vakantie'], [16, 'Eigen risico', 38500, 1, 3200, 0, 'calendar:eigen-risico'], [17, 'APK & onderhoud', 40000, 4, 3300, 0, 'calendar:apk-onderhoud'],
+  ]);
+  expect(yearly.every((c) => c.confirmed && c.active && estimateOf(c.merchantKey ?? null, c.detectedJson ?? null))).toBe(true);
+  expect(fixture.provisions).toEqual([]);
+  expect(fixture.calendarEvents!.filter((e) => e.kind === 'cost')).toEqual([]);
+});
+
+test('each cost of the demo is in one term of Left to spend: 14 make 1.830, the three yearly ones 165', () => {
+  // The engine's rule over every row: the two quarterly costs are in the 1.830 in full, so they set nothing aside.
+  expect(fixture.commitments!.filter((c) => reserveOf(c as unknown as CommitmentRow) > 0).map((c) => c.id)).toEqual([15, 16, 17]);
+  const sum = (parts: { cents: number }[]) => parts.reduce((a, p) => a + p.cents, 0);
+  expect([sum(DEMO_LEFT_PARTS.fixedParts), sum(DEMO_LEFT_PARTS.yearlyParts), DEMO_SET_ASIDE_CENTS]).toEqual([183000, 16500, 16500]);
+  // Sheet/Explain draws the first four and counts the rest.
+  expect(DEMO_LEFT_PARTS.fixedParts).toHaveLength(14);
+  expect(DEMO_LEFT_PARTS.fixedParts.slice(0, 4).map((p) => [p.id, p.label, p.cents])).toEqual([[1, 'Huur', 115000], [2, 'Energie · Eneco', 14500], [7, 'Zorgverzekering', 14200], [4, 'Gemeente', 9500]]);
+  expect(DEMO_LEFT_PARTS.yearlyParts.map((p) => [p.id, p.label, p.cents])).toEqual([[15, 'Vakantie', 10000], [17, 'APK & onderhoud', 3300], [16, 'Eigen risico', 3200]]);
 });
 
 test('variable spend per category matches the prototype rulers', () => {

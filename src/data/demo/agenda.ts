@@ -1,6 +1,6 @@
 import type { AgendaPayment, AgendaTask } from '@/engine/agenda';
 import { t } from '@/i18n';
-import type { AgendaSection } from '@/hooks/agendaRows';
+import type { AgendaSection, ComingUpItem } from '@/hooks/agendaRows';
 import type { Lang } from '@/state/session';
 import type { Marker } from '@/sharing/markers';
 import { DEMO_SHARED_TASKS } from './shared';
@@ -51,6 +51,8 @@ export function DEMO_AGENDA(state: string | null): DemoAgenda {
     past: DEMO_PAST, pastCount: DEMO_PAST.length, sharing: false,
   };
 }
+
+export const DEMO_COMING_UP: ComingUpItem[] = [];
 
 /** The shared frame's single "This week" group. */
 export const oneWeekGroup = (sections: AgendaSection[], lang: Lang): AgendaSection[] => [{ key: 'week', title: t('this-week', lang), rows: sections.flatMap((s) => s.rows) }];
