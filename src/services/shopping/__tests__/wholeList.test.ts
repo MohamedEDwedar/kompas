@@ -235,6 +235,12 @@ describe('what Kompas does not know keeps a shop from being the best', () => {
     expect(best(model(milks(other('c', 95))))).toBe('a');
     expect(best(model(milks(unjudged('c', 700))))).toBe('a'); // 22,00 would be dearer
   });
+  test('nor does it matter that the others sell it by the piece and that shop by weight (S-32)', () => {
+    const bread = (third: Judged) => [[at('a', 229), at('c', 239), third], [at('a', 2000), at('b', 1500), at('c', 2100)]];
+    const loaf = { sizeNorm: 0.8, unit: 'kg' as const };
+    expect(best(model(bread(unjudged('b', 150, loaf))))).toBeNull(); // b has bread too, and 16,50 is less than 22,29
+    expect(best(model(bread({ ...unjudged('b', 150, loaf), unjudged: undefined })))).toBe('a'); // judged to be another product
+  });
   test('nor one of a size that is not compared', () => {
     const milk = (size: number) => [[at('a', 129, { sizeNorm: 1, unit: 'l' }), unjudged('a', 45, { sizeNorm: size, unit: 'l' }), at('b', 115, { sizeNorm: 1, unit: 'l' })]];
     expect([best(model(milk(0.25))), best(model(milk(0.5)))]).toEqual(['b', null]); // 0,90 a litre
