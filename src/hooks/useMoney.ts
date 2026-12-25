@@ -187,15 +187,17 @@ export function useMoney(list: MoneyList = 'category'): { data: MoneyModel | und
 
   const chosen = list === 'shop' ? shops : list === 'product' ? products : undefined;
   const read = chosen?.data;
+  // A list that could not be read holds nothing back: the new period's figures show, without rows. They count as the last that were of one period, so
+  // they also stay while the list is read again.
+  const failed = !!chosen?.isError && !page.isPlaceholderData;
   const together = useMemo(() => {
     if (!page.data) return undefined;
     if (list === 'category') return { list, model: page.data.model };
-    return read?.at === page.data.at ? { list, model: { ...page.data.model, ...read.part } } : undefined;
-  }, [list, page.data, read]);
+    if (read?.at === page.data.at) return { list, model: { ...page.data.model, ...read.part } };
+    return failed ? { list, model: page.data.model } : undefined;
+  }, [list, page.data, read, failed]);
   // The last figures and list that were of one period: they stay up while either is still being read.
   const [kept, setKept] = useState(together);
   if (together && together !== kept) setKept(together);
-  // A list that could not be read holds nothing back: the new period's figures show, without rows.
-  const failed = chosen?.isError && !page.isPlaceholderData;
-  return { data: together?.model ?? (kept?.list === list && !failed ? kept.model : page.data?.model) };
+  return { data: together?.model ?? (kept?.list === list ? kept.model : page.data?.model) };
 }
