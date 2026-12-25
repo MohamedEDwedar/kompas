@@ -527,7 +527,7 @@ Opened from Today, Plan, Wishes, the + button and a price shared from a shop. It
 **The day.** The day that was read stands under the field with its weekday, and with its year when that is not this year: `Sun 1 Nov`. Not understood (`sh-afford-baddate`): `We could not read that date. Try 12 Dec or next Saturday.` under the field and no card. Further than a year: `Choose a date within a year.` A day that has passed: `That day has passed, so this is for today.` and the answer for today.
 
 **No answer.** A yes or a no would be a guess: one instruction, the button that solves it, no fields and no status colour.
-- `sh-afford-statement`: `Bring in the statement of bunq first.` / `Its balance is from 4 Sep. Kompas cannot see what you paid after that day.` / `Import bank statement`. For a balance of more than a week ago; it names the account.
+- `sh-afford-statement`: `Bring in the statement of bunq first.` / `Its balance is from 4 Sep. Kompas cannot see what you paid after that day.` / `Import bank statement`. For a balance of more than a week ago, or from before payday while the income has not been seen yet; it names the account, the oldest when there are more.
 - `sh-afford-reconnect`: `Connect ABN AMRO again first.`, the same second line, `Reconnect`. For a bank whose connection has ended.
 - `sh-afford-nopayday`: `Add your income and payday first. Then Kompas can answer this.` / `Add your income`.
 
