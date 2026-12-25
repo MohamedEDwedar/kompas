@@ -111,9 +111,11 @@ const INNER_CAPITAL = new RegExp(`[a-z${AR}'&-][A-Z]|^[A-Z]{2,}[a-z]`);
 
 // Only on an order or receipt line, where capitals and small numbers belong to the product
 const QUANTITY = /^\(?(?:x?\d{1,3}|\d{1,4}(?:[.,]\d{1,2})?-?(?:x|st|stuks|g|gr|gram|kg|mg|ml|cl|dl|l|liter|cm|mm|m|w|v|gb|tb|inch|pack|%))\)?[.,;]?$/i;
-const NUMBER_OF = new RegExp(`${START}([A-Za-z]*(?:nr|nrs|no|nummer|number|num|code|pin|cvc|cvv|ref|referentie|reference|kenmerk|klant|customer|order|bestelling|polis|policy|lid|member|pas|kaart|card|rekening|account|factuur|invoice|bon|kassa|tafel|table|imei|serial|ticket|boeking|booking|reservering|reservation|voucher|tel|telefoon|phone|mobiel|huis|kamer|room|bedrag|prijs|price|totaal|total|korting|discount|statiegeld|toeslag|tegoed|saldo|balance|waarde|borg|fooi|tip)[.:#]* ?(?:[:#] ?)?)([^ ]*\\d[^ ]*)`, 'gi');
+const NUMBER_OF = new RegExp(`${START}([A-Za-z]*(?:nr|nrs|no|nummer|number|num|code|pin|cvc|cvv|ref|referentie|reference|kenmerk|klant|customer|order|bestelling|polis|policy|lid|member|pas|kaart|card|rekening|account|factuur|invoice|bon|kassa|tafel|table|imei|serial|ticket|boeking|booking|reservering|reservation|voucher|tel|telefoon|phone|mobiel|huis|kamer|room|bedrag|prijs|price|totaal|total|korting|discount|statiegeld|toeslag|tegoed|saldo|balance|waarde|borg|fooi|tip|vak|rij|stoel|zitplaats|seat|row|gate)[.:#]* ?(?:[:#] ?)?)([^ ]*\\d[^ ]*)`, 'gi');
 const DAY = new RegExp(`(^|[^\\d.,])(\\d{1,2})(?:e|de|ste|st|nd|rd|th)? ?(?:van |of )?(?:${MONTH})${END}`, 'gi');
 const DAY_AFTER = new RegExp(`${START}((?:${MONTH}) )(\\d{1,2})(?!\\d)`, 'gi');
+/** With spaces no other rule sees a plate: "kenteken AB 12 CD". */
+const PLATE = new RegExp(`${START}((?:kenteken|nummerbord|license plate|licence plate)[.:]* ?)((?=[^,]{0,8}\\d)(?:[A-Z\\d]{1,3}[ -]?){2,4})(?![A-Za-z\\d])`, 'gi');
 const LINE_INITIALS = new RegExp(`${START}((?:[A-Z]\\. ?){1,5}(?:${PART} )*${NAME})`, 'g');
 const FAMILY = new RegExp(`${START}([Ff]amilie |FAMILIE )((?:${PART} )+${NAME})`, 'g');
 const DELIVERED = new RegExp(`${START}((?:[Bb]ezorg|[Vv]erzend|[Vv]erzond|[Ll]ever|[Gg]elever|[Aa]fhal|[Oo]phal|[Ss]hip|[Dd]eliver)[A-Za-z]* (?:bij|aan|naar|to|at|door|voor|for) )((?:${PART} )*${NAME})`, 'g');
@@ -124,7 +126,7 @@ const TOWN = /^,? ?((?:[A-Z][A-Za-z.'-]*)(?: (?:aan|den|de|der|op|bij|van|[A-Z][
 const MEASURE = /^\d{4} ?(?:ML|CL|DL|GR|KG|MG|GB|TB|MB|CM|MM|LM|ST)$/;
 
 const EVERYWHERE = [CREDITOR, SPACED_IBAN, SPACED_MAIL, SPELLED_MAIL, TITLED, VAN_DER, LABELLED, STREET_ALONE, LANE_OF, ENGLISH_STREET, ENGLISH_STREET_NO, ARABIC_TITLED, ARABIC_STREET];
-const ON_A_LINE = [PRICE, PRICE_AFTER, DIGIT_RUN, NUMBER_OF, DAY, DAY_AFTER, LINE_INITIALS, FAMILY, DELIVERED, ENGRAVED];
+const ON_A_LINE = [PRICE, PRICE_AFTER, DIGIT_RUN, NUMBER_OF, PLATE, DAY, DAY_AFTER, LINE_INITIALS, FAMILY, DELIVERED, ENGRAVED];
 
 // ─── Known names ───
 
@@ -161,9 +163,9 @@ interface Word { s: string; low: string; from: number; to: number }
  * Capitalised words that are not the first word, words in capitals between small letters, joined names; and the first word
  * when what follows shows that it is a name. `t` is the folded text with the chunks that are private already blanked out.
  * `opens`: where the first word of the text may stand, or -1 when something private stood in front of it. `mixed`: the
- * text has small letters too.
+ * text has small letters too. `bank`: a bank text, not an agenda text.
  */
-function nameSpans(t: string, opens: number, mixed: boolean): Span[] {
+function nameSpans(t: string, opens: number, mixed: boolean, bank: boolean): Span[] {
   const words: Word[] = Array.from(t.matchAll(WORD), (m) => ({ s: m[0], low: m[0].toLowerCase(), from: m.index, to: m.index + m[0].length }));
   const first = opens < 0 ? -1 : words.findIndex((w) => w.from >= opens);
   const gap = (i: number) => t.slice(words[i].to, words[i + 1].from); // between word i and the next
@@ -194,15 +196,22 @@ function nameSpans(t: string, opens: number, mixed: boolean): Span[] {
     return !/[a-z]/.test(s) || INNER_CAPITAL.test(s) || /'s$/.test(s) || MONTH_NAMES_TOO.has(low) || t[to] === ',' || beforeAName(i);
   };
 
+  // A name shown once is a name wherever it stands in the text, as the first word and in small letters too. And a bank
+  // text of one word that is no everyday word is more likely a name than something to translate.
+  const bare = (i: number) => words[i].low.replace(/'s$/, '');
+  const names = new Set(words.flatMap((w, i) => (w.s.length >= 3 && !EVERYDAY.has(w.low) && !PARTICLES.has(w.low) && isName(i) ? [bare(i)] : [])));
+  const alone = bank && words.length === 1 && /^[A-Z][A-Za-z]/.test(words[0].s) && ![EVERYDAY, CALENDAR, TITLES].some((list) => list.has(words[0].low));
+  const held = (i: number) => alone || isName(i) || names.has(bare(i));
+
   const spans: Span[] = [];
   for (let i = 0; i < words.length; i++) {
-    if (!isName(i)) continue;
+    if (!held(i)) continue;
     let a = i;
     while (a > 0 && gap(a - 1) === ' ' && PARTICLES.has(words[a - 1].low)) a--;
     if (i - a === 1 && words[a].s === 'van') a = i; // "verjaardag van Lisa": "of", no part of the name
     let b = i;
     for (let k = i + 1; k < words.length && gap(k - 1) === ' '; k++) {
-      if (isName(k)) b = k;
+      if (held(k)) b = k;
       else if (!PARTICLES.has(words[k].low)) break;
     }
     spans.push([words[a].from, words[b].to]);
@@ -275,7 +284,7 @@ function privateSpans(kind: TextKind, t: string, known: readonly string[]): Span
   for (const m of t.matchAll(/[^ ]+/g)) {
     const c = m[0];
     const digit = /\d/.test(c);
-    const kept = STRANGE.test(c) || LINK.test(c) || (line ? digit && (!QUANTITY.test(c) || (before && /^\d{1,3}[.,;]?$/.test(c))) : digit || DOTTED.test(c));
+    const kept: boolean = STRANGE.test(c) || LINK.test(c) || (line ? digit && (!QUANTITY.test(c) || (before && /^\d{1,3}[.,;]?$/.test(c))) : digit || DOTTED.test(c));
     if (kept) {
       hold(m.index, m.index + c.length);
       rest = `${rest.slice(0, m.index)}${'|'.repeat(c.length)}${rest.slice(m.index + c.length)}`;
@@ -288,7 +297,7 @@ function privateSpans(kind: TextKind, t: string, known: readonly string[]): Span
   }
   if (!line) {
     if (opens > 0 && spans.slice(0, numbersAside).some(([from]) => from < opens)) opens = -1; // "0612345678 Lisa"
-    spans.push(...nameSpans(rest, opens, /[a-z]{2}|[\u0621-\u06D3]/.test(t))); // in a text all in capitals a capital says nothing
+    spans.push(...nameSpans(rest, opens, /[a-z]{2}|[\u0621-\u06D3]/.test(t), kind === 'tx_text')); // in a text all in capitals a capital says nothing
   }
 
   const out: Span[] = [];

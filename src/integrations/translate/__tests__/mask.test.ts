@@ -133,6 +133,12 @@ describe('attacks on a bank text', () => {
     ["Lisa's verjaardag", '⟦1⟧ verjaardag'],
     ['Lisa en Tom huur', '⟦1⟧ en ⟦2⟧ huur'],
     ['Lisa, huur september', '⟦1⟧, huur september'],
+    // a name shown once is a name everywhere in the text, and a text of one unknown word is not sent
+    ['Lisa betaalt huur, groeten Lisa', '⟦1⟧ betaalt huur, groeten ⟦2⟧'],
+    ['cadeau van lisa aan mevr. Lisa Boersma', 'cadeau van ⟦1⟧ aan mevr. ⟦2⟧'],
+    ['Jansen', '⟦1⟧'],
+    ['JANSEN 2026-09', '⟦1⟧ ⟦2⟧'],
+    ['Huur', 'Huur'],
     // addresses
     ['Kerkstraat 12 huur', '⟦1⟧ huur'],
     ['huur kerkstraat 12', 'huur ⟦1⟧'],
@@ -227,6 +233,8 @@ describe('attacks on an order or receipt line', () => {
     ['Klantenservice (0413) 12 34 56', 'Klantenservice (⟦1⟧'],
     ['IBAN NL 91 ABNA 0417 1643 00', 'IBAN ⟦1⟧'],
     ['Kenteken AB-123-C folie', 'Kenteken ⟦1⟧ folie'],
+    ['Kenteken AB 12 CD', 'Kenteken ⟦1⟧'],
+    ['Concert vak 124 rij 12 stoel 8', 'Concert vak ⟦1⟧ rij ⟦2⟧ stoel ⟦3⟧'],
     ['Cadeaubon voor lisa@example.com', 'Cadeaubon voor ⟦1⟧'],
     // days
     ['Levering 12 september 2026', 'Levering ⟦1⟧ september ⟦2⟧'],
