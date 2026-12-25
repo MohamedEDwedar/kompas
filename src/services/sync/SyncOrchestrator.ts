@@ -146,7 +146,8 @@ export function createOrchestrator(deps: SyncDeps) {
         changes.receipts += fixed;
         changes.transactions += rekeyed;
         if (fixed || rekeyed) changes.stores = true;
-        if (field(rp ?? partial, 'plan')) changes.plan = true; // a pay-later debt it put right
+        if (field(rp ?? partial, 'plan')) changes.plan = true; // a pay-later debt or a due day it put right
+        changes.cycles += num(field(rp ?? partial, 'cycles')); // the payday moved, and every period with it
       }
       // The steps below (post-processing of the new bank rows, alerts, the screen refresh) wait for the mail step.
       // Its Jev triage is bounded for that reason: triageBudgetMs (config/classifier.json) plus the call in flight,

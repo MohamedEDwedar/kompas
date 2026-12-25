@@ -2,6 +2,7 @@ import { createElement, type ReactNode } from 'react';
 import { act, renderHook, waitFor } from '@testing-library/react-native';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { makeTestDb } from '@/data/__tests__/testDb';
+import { deleteTask } from '@/data/repos/tasks';
 import { tasks } from '@/data/schema';
 import { useSession } from '@/state/session';
 import type { Db } from '@/data/db';
@@ -97,4 +98,14 @@ test('two renders with no data change return the same sections object', async ()
   const first = result.current;
   await rerender({});
   expect(result.current).toBe(first);
+});
+
+test('useAgendaItem says null for an item that is gone: no row, or the empty row a deleted mail item leaves', async () => {
+  const gone = await renderHook(() => useAgendaItem(99), { wrapper });
+  expect(gone.result.current).toBeUndefined(); // still reading
+  await waitFor(() => expect(gone.result.current).toBeNull());
+  await mockDb.insert(tasks).values({ ...base, source: 'mail', sender: 'a@b.nl', kind: 'appointment', title: 'Dentist', startsAt: '2026-10-08T10:30', sourceRef: 'm1' });
+  await deleteTask(mockDb, 1, new Date('2026-10-05T10:00:00Z'));
+  const left = await renderHook(() => useAgendaItem(1), { wrapper });
+  await waitFor(() => expect(left.result.current).toBeNull());
 });

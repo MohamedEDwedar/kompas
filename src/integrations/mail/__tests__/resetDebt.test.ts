@@ -102,3 +102,103 @@ test('an order the owner deleted stays gone, and leaves the debt of the other on
   expect(await t.owed()).toBe(10000);
   expect(await t.db.select().from(transactions).where(eq(transactions.source, 'manual'))).toHaveLength(1);
 });
+
+// The Edit sheet opens for a mail order whose receipt is gone. Its instalments have to follow the amount.
+describe('a debt without its receipt, edited', () => {
+  async function without(o: Record<string, unknown> = {}) {
+    const t = await mailWorld();
+    await t.sync([], [order(o)]);
+    await resetArea(t.db, 'mail');
+    const [{ id }] = await t.db.select().from(liabilityPurchases);
+    return { ...t, id };
+  }
+  test('another amount: the instalments on the same days, in equal parts', async () => {
+    const one = await without();
+    await updatePurchase(one.db, one.id, { merchant: 'Shop', amountCents: 8500 });
+    expect([await one.owed(), await one.instalments()]).toEqual([8500, [['2026-12-01', 8500]]]);
+    const three = await without(klarna('pay_in_3'));
+    await updatePurchase(three.db, three.id, { merchant: 'Shop', amountCents: 10001 });
+    expect(await three.instalments()).toEqual([['2026-11-01', 3334], ['2026-12-01', 3334], ['2026-12-31', 3333]]);
+  });
+  test('another plan: that plan\'s instalments, from the first due day', async () => {
+    const t = await without();
+    await updatePurchase(t.db, t.id, { merchant: 'Shop', amountCents: 9000, plan: 'in_3' });
+    expect(await t.instalments()).toEqual([['2026-12-01', 3000], ['2026-12-31', 3000], ['2027-01-30', 3000]]);
+  });
+  test('only the shop\'s name, of an order in instalments the sheet shows as "in 3": its plan and its table stay', async () => {
+    const t = await without({ payment_method: 'klarna', bnpl: { plan: 'financing', instalments: [{ due: '2026-12-05', amount_cents: 6000 }, { due: '2027-01-05', amount_cents: 4500 }] } });
+    await updatePurchase(t.db, t.id, { merchant: 'Shop.nl', amountCents: 10000, plan: 'in_3' });
+    expect(await t.instalments()).toEqual([['2026-12-05', 6000], ['2027-01-05', 4500]]);
+    expect((await t.db.select().from(liabilityPurchases))[0]).toMatchObject({ merchant: 'Shop.nl', plan: 'financing', instalments: 2 });
+  });
+  test('the order read again keeps the amount and the instalments the owner gave it', async () => {
+    const t = await without();
+    await updatePurchase(t.db, t.id, { merchant: 'Shop', amountCents: 8500 });
+    await again(t, [order()]);
+    expect([await t.owed(), await t.instalments(), await debts(t)]).toEqual([8500, [['2026-12-01', 8500]], [['Shop', 8500, '2026-12-01']]]);
+  });
+  describe('and a refund of the order', () => {
+    const typedOn = async (t: Awaited<ReturnType<typeof without>>, at: Date, amountCents: number) => {
+      jest.setSystemTime(at);
+      await updatePurchase(t.db, t.id, { merchant: 'Shop', amountCents });
+      jest.setSystemTime(NOW);
+    };
+    test('one that was in the amount the owner typed is not taken off again', async () => {
+      const t = await mailWorld();
+      const mails = [order(), refundMail({ cents: 3000 })];
+      await t.sync([], mails);
+      expect(await t.owed()).toBe(7000);
+      await resetArea(t.db, 'mail');
+      await updatePurchase(t.db, (await t.db.select().from(liabilityPurchases))[0].id, { merchant: 'Shop', amountCents: 6500 });
+      await again(t, mails);
+      expect([await t.owed(), await t.instalments()]).toEqual([6500, [['2026-12-01', 6500]]]);
+    });
+    test('one that came later is', async () => {
+      const t = await without();
+      await typedOn(t, new Date('2026-11-08T12:00:00Z'), 8500);
+      await again(t, [order(), refundMail({ cents: 3000 })]); // 10 Nov
+      expect(await t.owed()).toBe(5500);
+    });
+    test('an order refunded in full is not owed, whatever was typed and when', async () => {
+      const t = await without();
+      await typedOn(t, NOW, 9000);
+      await again(t, [order(), refundMail()]);
+      expect([await t.owed(), await debts(t)]).toEqual([0, []]);
+    });
+  });
+});
+
+// Before 24 Dec 2026 a part refund lowered the amount and not the table; the repair leaves a financing table alone (it holds the interest).
+test('a financing order that an earlier version lowered was not edited by the owner: its refund counts once', async () => {
+  const t = await mailWorld();
+  const financed = order({ bnpl: { plan: 'financing', instalments: [{ due: '2026-12-01', amount_cents: 5000 }, { due: '2027-01-01', amount_cents: 5000 }] } });
+  await t.sync([], [financed]);
+  await t.db.update(liabilityPurchases).set({ amountCents: 7000, remainingCents: 7000 });
+  await resetArea(t.db, 'mail');
+  await again(t, [financed, refundMail({ cents: 3000 })]);
+  expect(await t.owed()).toBe(7000);
+});
+
+// A later mail about the order that names no day and no pay-later method, read first because it is newer.
+describe('a later mail about the order is read before the confirmation', () => {
+  const later = (o: Record<string, unknown> = {}) => orderMail({ id: 'later', at: '2026-11-03T09:00:00Z', purchased_at: null, payment_method: 'unknown', ...o });
+  test('on a first connect the confirmation still makes the debt, from the order\'s day', async () => {
+    const t = await mailWorld();
+    await t.sync([], [order(), later()]);
+    expect([await t.owed(), await t.instalments()]).toEqual([10000, [['2026-12-01', 10000]]]);
+    expect(await t.seen()).toEqual({ shops: [['Shop', 10000]], variable: 0, budget: 10000, out: 0 });
+  });
+  test('after "Reset mail" the order takes its debt back, and counts once in Shops', async () => {
+    const t = await mailWorld();
+    await t.sync([], [order()]);
+    await resetArea(t.db, 'mail');
+    await again(t, [order(), later()]);
+    expect([await t.owed(), (await debts(t)).length, (await t.seen()).shops]).toEqual([10000, 1, [['Shop', 10000]]]);
+  });
+  test('not when the bank shows that it was paid at once', async () => {
+    const t = await mailWorld();
+    await t.sync([{ day: '2026-11-03', cents: -10000, named: true }], [later()]);
+    await t.sync([], [order(), later()]);
+    expect([await t.owed(), (await t.orders())[0].tx, (await t.seen()).shops]).toEqual([0, 1, [['Shop', 10000]]]);
+  });
+});
