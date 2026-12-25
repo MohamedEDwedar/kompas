@@ -78,7 +78,7 @@ export const shareDeltasJson = (from: string, to: string): SQL => sql`(select ca
         or substr(credit, 1, 10) between ${from} and ${to} or (total < 0 and date(since, ${`+${CREDIT_DAYS} days`}) between ${from} and ${to})) order by sid)),
     'theirs', (select json_group_array(json_object('payer', payer, 'shares', shares, 'total', total, 'since', since, 'at', at, 'counted', counted, 'bought', bought, 'cat', cat)) from (
       select s.payer_id as payer, s.shares_json as shares, s.amount_cents as total, s.since as since, s.updated_at as at, ${COUNTED_ON} as counted, k.key as cat,
-        case when s.kind = 'correction' then (select coalesce(b.since, b.updated_at) from share_splits b where b.kind = 'purchase' and b.purchase_share_id = s.purchase_share_id and b.payer_id = s.payer_id limit 1) end as bought
+        case when s.kind = 'correction' then (select coalesce(o.since, o.updated_at) from share_splits o where o.kind = 'purchase' and o.purchase_share_id = s.purchase_share_id and o.payer_id = s.payer_id limit 1) end as bought
       from share_splits s left join categories k on k.key = s.category_key
       where s.kind <> 'commitment' and s.share_id is not null and s.payer_id <> ${ME} and ${SPLIT_DAY} >= date(${from}, '-1 day') and ${SPLIT_DAY} <= ${to} order by s.id)),
     'settled', (select json_group_array(json_object(${ROW_JSON})) from (select ${ROW}

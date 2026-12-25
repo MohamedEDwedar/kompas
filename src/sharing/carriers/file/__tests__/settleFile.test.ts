@@ -28,7 +28,7 @@ test('an opened file that carries a settle-up: the payment is found at once, bef
   const tx = await bankRow(t.a, { day: '2026-10-02', cents: -10000, category: CATEGORY_KEY.groceries });
   await sharePurchase(t.a, { transactionId: tx }, { cents: 10000, others: { [t.B]: 5000 }, day: '2026-10-02' });
   await syncBoth(t.a, t.b, t.carrier);
-  const paid = await bankRow(t.b, { day: '2026-10-03', cents: -5000, category: CATEGORY_KEY.other });
+  const paid = await bankRow(t.b, { day: '2026-10-03', cents: -5000, category: CATEGORY_KEY.other, merchantKey: 'iban:NL02TEST0000000002', displayName: 'Sam' });
   await on(t.a, () => recordSettlement(t.a.db, { fromId: t.B, toId: t.A, amountCents: 5000, day: '2026-10-03' }, NOW));
   const file = (await on(t.a, () => exportChanges(t.a.db, NOW, async () => {})))!;
   expect((await on(t.b, () => importFile(t.b.db, file.uri, NOW))).applied).toBeGreaterThan(0);

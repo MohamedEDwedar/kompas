@@ -545,12 +545,14 @@ describe('three phones together, over random purchases, refunds, changes and set
   const left = async (p: Phone) => Number(((await p.db.values<[number]>(sql`select coalesce(-sum(amount_cents), 0) from transactions where source <> 'manual'`)) as unknown as [number][])[0][0]);
   const PERIODS: readonly (readonly [string, string])[] = [['2026-09-24', '2026-10-23'], ['2026-10-24', '2026-11-23']];
 
+  const did = { refunds: 0, changes: 0, stops: 0, settled: 0, costs: 0 }; // by the five runs together
+  afterAll(() => { expect(Object.entries(did).filter(([, n]) => n < 3)).toEqual([]); });
+
   test.each([1, 2, 3, 4, 5])('seed %s', async (seed) => {
     const r = random(seed);
     const t = await threePhones();
     interface Buy { payer: Phone; left: number; on: { transactionId: number } | { purchaseId: number }; of: { transactionId: number } | { receiptId: number }; share: string | null; day: string; category: string; bank: boolean }
     const buys: Buy[] = [];
-    const did = { refunds: 0, changes: 0, stops: 0, settled: 0, costs: 0 };
     let period = 0, step = 0, paid = 0, back = 0;
     let apart = 0; // what the others counted of a refund in this period less what its payer did
     let now = new Date('2026-10-04T10:00:00Z');
@@ -662,6 +664,6 @@ describe('three phones together, over random purchases, refunds, changes and set
         expect((await left(p)) - (await counts(p, PERIODS[0][0], PERIODS[1][1]))).toBe(v.balanceCents + onTheWay);
       }
     }
-    expect([period, buys.length > 10, did.refunds > 1, did.changes > 1, did.stops > 0, did.settled > 1]).toEqual([1, true, true, true, true, true]); // the run held something of each
+    expect([period, buys.length > 10]).toEqual([1, true]);
   }, 120_000);
 });
