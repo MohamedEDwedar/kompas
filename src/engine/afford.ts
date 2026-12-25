@@ -219,7 +219,7 @@ export function affordView(f: AffordFacts, on: string | null): AffordView {
     unknown: [
       ...payments.filter((p) => p.source === 'fixed_cost' && p.amountCents == null).map((p) => ({ label: p.label, day: p.day })),
       ...inputs.commitments.filter((c) => c.cadence !== 'monthly' && c.dueMonth == null && !c.estimate).map((c) => ({ label: c.label, day: null })),
-      ...f.liabilities.filter((l) => !l.balanceKnown && l.instalmentCents == null && !l.schedule.length).map((l) => ({ label: l.label, day: null })),
+      ...f.liabilities.filter((l) => !l.schedule.length && (l.instalmentCents == null || l.dueDay == null) && !(l.balanceKnown && l.balanceCents <= 0)).map((l) => ({ label: l.label, day: null })),
     ],
   };
 }
@@ -296,11 +296,13 @@ export function affordAnswer(v: AffordReady, r: AffordRequest): AffordResult | n
   const waits = (p: AffordPeriod, day: string) => v.incomePendingCents > 0 && budgetFits(p) && (m ? !!shortage(p, day) && !shortage(p, day, v.incomePendingCents) : p.start <= v.today);
 
   const short = shortage(v.target, v.day);
+  // Beside a day it fits on stands what falls due in the period of that day (M-3).
+  const namedTo = (fitsOn?: string) => (fitsOn && v.periods.find((p) => p.start === fitsOn)?.end) || v.target.end;
   const result = (answer: AffordAnswer, reason: AffordReason, o: { fitsOn?: string; plan?: SavingPlan | null; laterShort?: Shortage | null } = {}): AffordResult => ({
     answer, reason, period: { start: v.target.start, end: v.target.end, isLater: v.target.start > v.today },
     sum: { leftCents: v.target.leftCents, thisCents: cents, remainingCents: half.remainingCents, days: v.target.days, perDayAfterCents: half.perDayAfterCents, usualPerDayCents: v.target.ordinaryPerDayCents },
     fullCents, takenOff: v.target.takenOff, short, laterShort: o.laterShort ?? null, fitsOn: o.fitsOn ?? null, plan: o.plan ?? null, balance: m ? 'known' : 'unknown', balanceAsOf: v.balanceAsOf,
-    unknown: [...new Set(v.unknown.filter((x) => x.day == null || x.day <= v.target.end).map((x) => x.label))],
+    unknown: [...new Set(v.unknown.filter((x) => x.day == null || x.day <= namedTo(o.fitsOn)).map((x) => x.label))],
   });
 
   if (waits(v.target, v.day)) return result('notYet', 'income_not_in');

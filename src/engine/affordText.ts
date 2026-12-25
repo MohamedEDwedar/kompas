@@ -111,6 +111,8 @@ const FROM_NOW = set('in', 'over', 'within', 'after', 'na', 'binnen', 'بعد', 
 const UNITS = set('day', 'days', 'week', 'weeks', 'month', 'months', 'year', 'years', 'dag', 'dagen', 'weken', 'maand', 'maanden', 'jaar', 'jaren',
   'يومين', 'أيام', 'أسبوع', 'الأسبوع', 'أسبوعين', 'أسابيع', 'شهر', 'الشهر', 'شهرين', 'أشهر', 'سنة', 'السنة', 'سنتين', 'سنوات', 'العام');
 const INCOME = set('salary', 'paycheck', 'salaris', 'loon', 'salarisdag', 'الراتب', 'راتبي');
+/** "From my next salary", "als mijn salaris binnen is": these up to two words before the income, or one of NEXT_AR behind it. "Is my salary enough?" is about today. */
+const ONCE_IN = set('from', 'when', 'once', 'next', 'van', 'als', 'zodra', 'wanneer', 'volgende', 'komende', 'من', 'عند', 'عندما', 'لما');
 const SHARING = set('share', 'shared', 'sharing', 'split', 'splitting', 'half', 'together', 'partner', 'wife', 'husband', 'girlfriend', 'boyfriend', 'roommate', 'both',
   'delen', 'deel', 'gedeeld', 'gedeelde', 'splitsen', 'helft', 'samen', 'vriendin', 'huisgenoot', 'allebei', 'نصف', 'النصف', 'نتقاسم', 'نتشارك', 'مشترك', 'مشتركة', 'معا', 'شريكي', 'شريكتي', 'زوجتي', 'زوجي');
 
@@ -129,6 +131,9 @@ export function mentionsWhen(question: string): boolean {
     if (TOMORROW.has(w)) return !['goede', 'goeie', 'good'].includes(one);
     if (MONTHS.has(w)) return !TWO_WAYS.has(w) || BEFORE_MONTH.has(one) || NUMBER.test(one) || NUMBER.test(after) || (one === 'of' && NUMBER.test(two));
     if (UNITS.has(w) && [one, after].some((x) => NEXT.has(x) || COMING.has(x) || NEXT_AR.has(x))) return true;
+    if (/^\d{1,2}(st|nd|rd|th|e|ste|de)$/.test(w)) return true; // the 24th
+    if (w === 'paid' && ['get', 'm', 'am'].includes(one)) return true; // when I'm paid
+    if (INCOME.has(w) && (ONCE_IN.has(one) || ONCE_IN.has(two) || NEXT_AR.has(after))) return true;
     return (UNITS.has(w) || INCOME.has(w)) && (FROM_NOW.has(one) || FROM_NOW.has(two));
   });
 }
