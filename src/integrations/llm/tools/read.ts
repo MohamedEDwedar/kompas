@@ -1,6 +1,6 @@
 import { CATEGORY_KEY } from '@/lib/categoryKeys';
 import { z } from 'zod';
-import { affordAnswer, affordView, yourShare } from '@/engine/afford';
+import { affordAnswer, affordView, yourShare, type Shortage } from '@/engine/afford';
 import { parseWhen } from '@/engine/affordText';
 import { cycleQuantities, paceStatus } from '@/engine/budget';
 import { compare, dataStart, movers, patterns, ranked, receiptCoverage, spendTree, totalsBy, type AnalyticsInput, type Ranked, type TreeNode } from '@/engine/itemAnalytics';
@@ -148,6 +148,7 @@ defineTool({
   run: async (_a, ctx) => envelope(ctx, 0, { goals: (await listGoals(ctx.db)).map((g) => ({ label: g.label, target_cents: g.targetCents, saved_cents: g.savedCents, monthly_cents: g.monthlyContributionCents, deadline: g.deadline, is_buffer: g.isBuffer })) }),
 });
 
+const shortOut = (s: Shortage | null) => s && { day: s.day, cents: s.cents, most_cents: s.mostCents, most_day: s.mostDay, not_on_due_cents: s.beyondDueCents };
 const OLDER_WORD = { yes: 'fits', notYet: 'tight', no: 'notNow' } as const;
 
 defineTool({
@@ -178,7 +179,7 @@ defineTool({
         usual_per_day_cents: r.sum.usualPerDayCents, due_cents: r.takenOff.reduce((sum, x) => sum + x.amountCents, 0),
       },
       period: { start: r.period.start, end: r.period.end },
-      short: r.short && { day: r.short.day, cents: r.short.cents, not_on_due_cents: r.short.beyondDueCents }, fits_on: r.fitsOn,
+      short: shortOut(r.short), fits_on: r.fitsOn,
       plan: r.plan && { per_period_cents: r.plan.perPeriodCents, periods: r.plan.periods, last_cents: r.plan.lastCents, starts_on: r.plan.startsOn, ready_on: r.plan.readyOn },
       balance_known: r.balance === 'known', balance_as_of: r.balanceAsOf, amounts_not_known: r.unknown,
       ...(b && { category: b.key, category_after_cents: b.spentCents + a.amount_cents, category_limit_cents: b.limitCents }),
