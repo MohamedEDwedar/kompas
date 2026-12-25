@@ -75,7 +75,7 @@ export interface AffordReady {
   incomePendingCents: number; // this period's main income while it is not in; else 0
   payday: number; buffer: { balanceCents: number; monthlyFixedCents: number } | null;
   balanceAsOf: string | null; // the day of the oldest balance that counts; null: not known
-  unknown: string[]; // what falls due up to the end of `target` with an amount nobody knows
+  unknown: string[]; // the bills the money check cannot see: due up to the end of `target` with an amount nobody knows, or in a month nobody knows
 }
 /** Without a payday or an income there is no answer (P-17), nor for a day further than a year (P-7). */
 export type AffordView = AffordReady | { ready: false; missing: 'income' | 'date' };
@@ -181,6 +181,7 @@ export function affordView(f: AffordFacts, on: string | null): AffordView {
     balanceAsOf: f.balanceAsOf,
     unknown: [...new Set([
       ...payments.filter((p) => p.source === 'fixed_cost' && p.amountCents == null && p.day <= target.end).map((p) => p.label),
+      ...inputs.commitments.filter((c) => c.cadence !== 'monthly' && c.dueMonth == null && !c.estimate).map((c) => c.label),
       ...f.liabilities.filter((l) => !l.balanceKnown && l.instalmentCents == null && !l.schedule.length).map((l) => l.label),
     ])],
   };
