@@ -38,20 +38,28 @@ export function commitmentPayments(i: {
 
 const WINDOW_DAYS = 28; // shorter than any month, so a due day falls once per window
 
+type Order = NonNullable<LiabilityFacts['orders']>[number];
+
 /**
- * A part paid early is off the balance already: what the table still has from today on beyond the balance comes off the earliest parts.
- * A part paid to 0 stays in the table (an emptied table would bring the learned instalment back). A late, open part keeps the balance
- * above the parts ahead, so nothing comes off then.
+ * One order's parts by day, each with what of it is still open: what the order's payments cover comes off its earliest parts. It goes
+ * by the order's own remainder, never the provider's balance, which a typed figure or an older payment can bring to 0.
  */
-function stillOwed(l: LiabilityFacts, today: string): LiabilityFacts {
-  if (!l.schedule.length || !l.balanceKnown) return l;
-  const schedule = [...l.schedule].sort((a, b) => a.due.localeCompare(b.due));
-  let over = schedule.reduce((sum, s) => (s.due >= today ? sum + s.amountCents : sum), -l.balanceCents);
-  return { ...l, schedule: schedule.map((s) => {
-    const cut = s.due >= today ? Math.max(0, Math.min(over, s.amountCents)) : 0;
-    over -= cut;
-    return { ...s, amountCents: s.amountCents - cut };
-  }) };
+function openParts(o: Order): Order['parts'] {
+  const parts = [...o.parts].sort((a, b) => a.due.localeCompare(b.due));
+  let paid = Math.max(0, parts.reduce((sum, p) => sum + p.amountCents, -o.remainingCents));
+  return parts.map((p) => {
+    const cut = Math.min(paid, p.amountCents);
+    paid -= cut;
+    return { ...p, amountCents: p.amountCents - cut };
+  });
+}
+
+/** The table Due and the Agenda list from. A paid part stays in it at 0: an emptied table would bring the learned instalment back. */
+const stillOwed = (l: LiabilityFacts): LiabilityFacts => (l.orders && l.schedule.length ? { ...l, schedule: l.orders.flatMap(openParts) } : l);
+
+/** The parts whose day has passed and that their order still holds open: they are still in the balance. */
+export function lateInstalmentCents(ls: readonly LiabilityFacts[], today: string): number {
+  return ls.flatMap((l) => (l.orders ?? []).flatMap(openParts)).reduce((sum, p) => (p.due < today ? sum + p.amountCents : sum), 0);
 }
 
 /**
@@ -60,7 +68,7 @@ function stillOwed(l: LiabilityFacts, today: string): LiabilityFacts {
  */
 export function liabilityPayments(ls: LiabilityFacts[], today: string, to: string): AgendaPayment[] {
   const out: AgendaPayment[] = [];
-  const owed = ls.map((l) => stillOwed(l, today));
+  const owed = ls.map(stillOwed);
   const left = new Map(ls.filter((l) => l.balanceKnown && !l.schedule.length).map((l) => [l.id, l.balanceCents]));
   const label = new Map(ls.map((l) => [l.id, l.label]));
   const tabled = new Set(ls.filter((l) => l.schedule.length).map((l) => l.id));

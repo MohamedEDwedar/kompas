@@ -5,10 +5,11 @@ import { calendarReminders } from './agenda';
 import { currentCycle, loadCycleInputs } from './engineInputs';
 import { loadInstalmentFacts } from './liabilities';
 import type { AgendaPayment } from '@/engine/agenda';
-import { commitmentPayments, liabilityPayments, reminderPayments } from '@/engine/agendaPayments';
+import { commitmentPayments, lateInstalmentCents, liabilityPayments, reminderPayments } from '@/engine/agendaPayments';
 import { cycleQuantities, type CycleInputs, type CycleQuantities } from '@/engine/budget';
 import type { Cycle } from '@/engine/cycle';
-import { DUE_DAYS, dueList, type DueItem } from '@/engine/due';
+import type { LiabilityFacts } from '@/engine/outstanding';
+import { DUE_DAYS, dueList, ordinaryPerDayCents, type DueItem } from '@/engine/due';
 import { occurrencesBetween } from '@/engine/occurrence';
 import { debitPays, paidWindowDays } from '@/engine/paidWindow';
 import { addDays, amsterdamDay } from '@/lib/dateMath';
@@ -33,7 +34,7 @@ async function linkedDebitDays(db: Db, today: string): Promise<Map<number, strin
  * The coming payments of `days` from `now`, the one source of the Agenda and of Plan → Due, so the two show the same ones.
  * The fixed costs are the cycle engine's own inputs: a shared one shows your share. A day a debit has paid already is left out.
  */
-export async function loadPayments(db: Db, now: Date, days: number): Promise<{ today: string; cycle: Cycle; salaryDates: string[]; inputs: CycleInputs; debitDays: Map<number, string[]>; payments: AgendaPayment[] }> {
+export async function loadPayments(db: Db, now: Date, days: number): Promise<{ today: string; cycle: Cycle; salaryDates: string[]; inputs: CycleInputs; debitDays: Map<number, string[]>; facts: LiabilityFacts[]; payments: AgendaPayment[] }> {
   const today = amsterdamDay(now);
   const to = addDays(today, days);
   const { cycle, salaryDates } = await currentCycle(db, now);
@@ -43,20 +44,22 @@ export async function loadPayments(db: Db, now: Date, days: number): Promise<{ t
     ...liabilityPayments(facts, today, to),
     ...reminderPayments(reminders, today, to),
   ];
-  return { today, cycle, salaryDates, inputs, debitDays, payments };
+  return { today, cycle, salaryDates, inputs, debitDays, facts, payments };
 }
 
 /** Plan → Due: loadPayments' list with what is left after each row, from the balance and the period's daily allowance. */
 export async function loadDue(db: Db, now: Date, days = DUE_DAYS): Promise<{ items: DueItem[]; cycle: Cycle; q: CycleQuantities; balanceNowCents: number | null; openCents: number }> {
-  const { today, cycle, salaryDates, inputs, debitDays, payments } = await loadPayments(db, now, days);
+  const { today, cycle, salaryDates, inputs, debitDays, facts, payments } = await loadPayments(db, now, days);
   const q = cycleQuantities(inputs);
   // A period that starts on a real salary date: that salary (up to 3 days early) is in the balance, its payday adds nothing.
   const main = salaryDates.includes(cycle.start) ? inputs.incomes.find((i) => i.isPrimary) : undefined;
-  // Bills just past with no debit yet, of the costs the bank can match: still in the balance. Past their window the app asks about them.
-  const openCents = inputs.commitments.filter((c) => c.matchable).reduce((sum, c) => sum + c.amountCents * occurrencesBetween(c, addDays(today, -paidWindowDays(c.cadence)), addDays(today, -1))
+  // Still in the balance: bills just past with no debit yet, of the costs the bank can match (past their window the app asks about
+  // them), and the pay-later parts past their day that their order still holds open.
+  const openCents = lateInstalmentCents(facts, today) + inputs.commitments.filter((c) => c.matchable).reduce((sum, c) => sum + c.amountCents * occurrencesBetween(c, addDays(today, -paidWindowDays(c.cadence)), addDays(today, -1))
     .filter((due) => !debitDays.get(c.id)?.some((d) => debitPays(d, due, c.cadence))).length, 0);
   const items = dueList({
     payments, today, days, incomes: inputs.incomes, balanceNowCents: inputs.balanceNowCents, perDayCents: q.perDayCents, openCents,
+    periodEnd: cycle.end, nextPerDayCents: ordinaryPerDayCents(q, cycle.days),
     received: main && { incomeId: main.id, until: addDays(cycle.start, 3) },
   });
   return { items, cycle, q, balanceNowCents: inputs.balanceNowCents, openCents };

@@ -19,9 +19,9 @@ import { closePastTasksDaily, mailUrl } from './useTasks';
 export interface AgendaData { sections: AgendaSection[]; empty: boolean; pastCount: number; sharing: boolean }
 
 /** The Agenda's one read. Today's Coming up is made from it too, so there is one cached list and the two cannot differ. */
-const agendaQuery = (demo: boolean) => ({
+const agendaQuery = (demo: boolean, day: string) => ({
   // No filter in the key: the filter is applied over the one loaded list, so switching it refetches nothing.
-  queryKey: [qk.agenda, demo],
+  queryKey: [qk.agenda, demo, day],
   enabled: !demo,
   queryFn: async () => {
     const db = getDb();
@@ -43,7 +43,7 @@ export function useAgenda(filter: AgendaFilter): AgendaData | undefined {
   // The demo Agenda is dated on the prototype frames' own day, not on the demo clock's.
   const today = demo ? DEMO_AGENDA_DAY : amsterdamDay(now);
   const demoSrc = useMemo(() => (demo ? DEMO_AGENDA(state) : null), [demo, state]);
-  const q = useQuery(agendaQuery(demo));
+  const q = useQuery(agendaQuery(demo, amsterdamDay(now)));
   const src = demoSrc ?? q.data;
   // Rebuilt when the data, the Amsterdam day, the language or the digits change, not on every render (`digits`: the labels carry them).
   return useMemo(() => {
@@ -61,7 +61,7 @@ export function useComingUp(): ComingUpRow[] {
   const lang = useSession((s) => s.lang);
   const digits = useSession((s) => s.digits);
   const [today, time] = amsterdamStamp(useClock()).split('T');
-  const { data } = useQuery(agendaQuery(demo));
+  const { data } = useQuery(agendaQuery(demo, today));
   // `digits`: the labels carry them.
   return useMemo(
     () => (demo ? DEMO_COMING_UP : data ? nextItems({ today, time, tasks: data.tasks, payments: data.payments }) : []).map((i) => comingUpRowOf(i, lang)),

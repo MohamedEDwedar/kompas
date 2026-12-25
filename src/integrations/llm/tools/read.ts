@@ -127,14 +127,14 @@ defineTool({
 
 defineTool({
   name: 'get_upcoming',
-  description: 'What is still due from today for the next `days` days (1–60), soonest first: unpaid fixed costs (yearly and quarterly bills among them) and pay-later or debt instalments. amount_cents is integer cents to pay; a payment whose amount is not known and a contract notice date are left out. balance_after_cents is the current balance minus all of them (null without a known balance).',
+  description: 'What is still due from today for the next `days` days (1–60), soonest first: unpaid fixed costs (yearly and quarterly bills among them) and pay-later or debt instalments. amount_cents is integer cents to pay; a payment whose amount is not known and a contract notice date are left out. balance_after_cents is the current balance minus all of them and minus any bill or instalment that has passed and is not booked yet (null without a known balance).',
   input: z.object({ days: z.number().int().min(1).max(60).default(14) }).strip(),
   run: async ({ days }, ctx) => {
     // Plan, Due's own list (loadDue), so the answer shows what the screen shows.
     const due = await loadDue(ctx.db, ctx.now, days);
     const items = due.items.flatMap((d) => (d.amountCents == null ? [] : [{ date: d.day, label: d.label, amount_cents: d.amountCents, kind: d.source === 'outstanding' ? 'instalment' as const : 'commitment' as const }]));
     const total = items.reduce((s, x) => s + x.amount_cents, 0);
-    return envelope(ctx, 0, { items, balance_after_cents: due.balanceNowCents == null ? null : due.balanceNowCents - total });
+    return envelope(ctx, 0, { items, balance_after_cents: due.balanceNowCents == null ? null : due.balanceNowCents - due.openCents - total });
   },
 });
 

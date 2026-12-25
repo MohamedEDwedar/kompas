@@ -252,7 +252,10 @@ export async function loadInstalmentFacts(db: Db): Promise<LiabilityFacts[]> {
   for (const { l, p } of rows) {
     let f = byId.get(l.id);
     if (!f) byId.set(l.id, (f = { id: l.id, label: l.label, balanceKnown: l.balanceSource !== 'unknown', balanceCents: l.currentBalanceCents, instalmentCents: l.instalmentCents, dueDay: l.dueDay, schedule: [] }));
-    if (p) f.schedule.push(...scheduleFromPlan({ amountCents: p.amountCents, plan: p.plan, firstDue: p.firstDue, scheduleJson: p.scheduleJson }).map((x) => ({ merchant: p.merchant, ...x })));
+    if (!p) continue;
+    const parts = scheduleFromPlan({ amountCents: p.amountCents, plan: p.plan, firstDue: p.firstDue, scheduleJson: p.scheduleJson }).map((x) => ({ merchant: p.merchant, ...x }));
+    f.schedule.push(...parts);
+    (f.orders ??= []).push({ remainingCents: p.remainingCents, parts });
   }
   return [...byId.values()];
 }

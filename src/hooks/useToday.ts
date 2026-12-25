@@ -488,7 +488,7 @@ export function useToday() {
   const demo = useSession((s) => s.demo);
   const state = useSession((s) => s.state);
   return useQuery({
-    queryKey: [qk.today, demo, state, lang], meta: FORMATTED,
+    queryKey: [qk.today, demo, state, lang, amsterdamDay(now)], meta: FORMATTED,
     queryFn: (): Promise<TodayModel> => loadToday(getDb(), { now, lang, demo, state }),
   });
 }
