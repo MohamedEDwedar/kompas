@@ -9,7 +9,7 @@ import { withSafeArea } from '@/test-utils/safeArea';
 import { createHouseholdRow, addMember } from '@/sharing/repo';
 import { setSplit, listSettlements } from '@/data/repos/split';
 import { insertTransactions, upsertAccount } from '@/data/repos/import';
-import { matchSettlements } from '@/sharing/settle';
+import { settleStep } from '@/sharing/settleUp';
 import { Sheet } from '../../Sheet';
 import { ShareSettle, ShareSettleOwe } from '../ShareSettle';
 
@@ -116,7 +116,7 @@ test('a proposed bank credit: recording links it directly, once; the matcher the
   await fireEvent.press(r.getByText('Record transfer'));
   await waitFor(async () => expect(await mockDb.select().from(shareSettlements)).toHaveLength(1));
   await waitFor(async () => expect((await listSettlements(mockDb))[0].transactionId).toBe(inserted[0]));
-  expect(await matchSettlements(mockDb, NOW)).toEqual({ linked: 0 });
+  expect(await settleStep(mockDb, NOW)).toEqual({ linked: 0 });
 });
 
 

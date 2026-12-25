@@ -6,7 +6,8 @@ import { listSettlements, recordSettlement, setSplit } from '@/data/repos/split'
 import { EARLY, NOW, on, pair2, syncBoth, type Phone } from '../testHelpers';
 import { ensurePurchaseForTransaction } from '@/data/repos/purchases';
 import { loadCycleInputs } from '@/data/repos/engineInputs';
-import { balanceEntries, buildBalance, loadBalance, matchSettlements, proposeCredits } from '../settle';
+import { balanceEntries, buildBalance, loadBalance, proposeCredits } from '../settle';
+import { settleStep } from '../settleUp';
 
 jest.mock('@/integrations/secrets/registry', () => { const m = (() => ({
   getSecret: async (k: string) => require('../testHelpers').phoneStore().get(k) ?? null,
@@ -36,7 +37,7 @@ async function pairedWithRentOwing() {
   return { ...t, A: t.a.memberId!, B: t.b.memberId!, insertBankRow, categoryKeyOf };
 }
 const settle = (p: Phone, from: string, to: string, amountCents: number, day = '2026-10-01') => on(p, () => recordSettlement(p.db, { fromId: from, toId: to, amountCents, day }, NOW));
-const match = (p: Phone, at = '2026-10-04T08:00:00Z') => on(p, () => matchSettlements(p.db, new Date(at)));
+const match = (p: Phone, at = '2026-10-04T08:00:00Z') => on(p, () => settleStep(p.db, new Date(at)));
 
 test('Review Focus 3: the creditor records "settled", the bank credit two days later links once, the balance moves once', async () => {
   const { a, A, B, insertBankRow, categoryKeyOf } = await pairedWithRentOwing();
@@ -47,7 +48,7 @@ test('Review Focus 3: the creditor records "settled", the bank credit two days l
   expect(await match(a)).toEqual({ linked: 1 });
   expect((await listSettlements(a.db))[0].transactionId).toBe(tx);
   expect(await owed(a, B)).toBe(0);
-  expect(await categoryKeyOf(a.db, tx)).toBe('overboeking');
+  expect(await categoryKeyOf(a.db, tx)).toBeNull(); // C8 (P-2): the link keeps it out of every figure, so its category is left alone
   expect(await match(a, '2026-10-04T09:00:00Z')).toEqual({ linked: 0 });
 });
 
@@ -221,19 +222,30 @@ test('a yearly split enters the balance on its due date only, not in the months 
 describe('COR8: a credit is offered to one row only', () => {
   test('two members owing the same amount are not both offered the one credit', () => {
     const rows = [{ memberId: 'b', name: 'B', cents: 5000 }, { memberId: 'c', name: 'C', cents: 5000 }];
-    const credits = [{ id: 9, bookingDate: '2026-10-03', amountCents: 5000, categoryId: null, categorySource: null }, { id: 10, bookingDate: '2026-10-02', amountCents: 5000, categoryId: null, categorySource: null }];
+    const credits = [{ id: 9, bookingDate: '2026-10-03', amountCents: 5000, name: null, payers: [] as string[] }, { id: 10, bookingDate: '2026-10-02', amountCents: 5000, name: null, payers: [] as string[] }];
     expect(proposeCredits(rows, credits).map((p) => [p.memberId, p.transactionId])).toEqual([['b', 9], ['c', 10]]);
     expect(proposeCredits(rows, credits.slice(0, 1)).map((p) => [p.memberId, p.transactionId])).toEqual([['b', 9]]);
   });
+  test('an account that is known goes to its own member, whatever the order, and never to another one', () => {
+    const rows = [{ memberId: 'b', name: 'B', cents: 5000 }, { memberId: 'c', name: 'C', cents: 5000 }];
+    const credit = (id: number, amountCents: number, payers: string[]) => ({ id, bookingDate: '2026-10-03', amountCents, name: null, payers });
+    const offered = (...credits: ReturnType<typeof credit>[]) => proposeCredits(rows, credits).map((p) => [p.memberId, p.transactionId, p.amountCents]);
+    expect(offered(credit(1, 5000, ['c']), credit(2, 5000, []))).toEqual([['b', 2, 5000], ['c', 1, 5000]]);
+    expect(offered(credit(1, 5000, ['c']))).toEqual([['c', 1, 5000]]);
+    expect(offered(credit(1, 4000, ['b']), credit(2, 5000, []))).toEqual([['b', 2, 5000]]); // exactly what is owed first
+    expect(offered(credit(1, 4000, ['b']), credit(2, 4000, []))).toEqual([['b', 1, 4000]]); // another amount only from a known account
+    expect(offered(credit(1, 5000, ['x']))).toEqual([]);
+  });
 });
 
-test('F2: a settle-up whose credit window is long past is no longer looked up on every sync', async () => {
+test('C8: a settle-up of any age still finds the credit that was booked in its days (a statement read later, or again after a reset)', async () => {
   const { a, A, B, insertBankRow } = await pairedWithRentOwing();
   await settle(a, B, A, 60000);
-  await insertBankRow(a.db, { bookingDate: '2026-10-03', amountCents: 60000 });
+  await insertBankRow(a.db, { bookingDate: '2026-10-05', amountCents: 60000 }); // four days after: not this one
   expect(await match(a, '2026-12-31T08:00:00Z')).toEqual({ linked: 0 });
-  expect((await listSettlements(a.db))[0].transactionId).toBeNull();
-  expect(await match(a, '2026-10-04T08:00:00Z')).toEqual({ linked: 1 });
+  const tx = await insertBankRow(a.db, { bookingDate: '2026-10-03', amountCents: 60000 });
+  expect(await match(a, '2026-12-31T08:00:00Z')).toEqual({ linked: 1 });
+  expect((await listSettlements(a.db))[0].transactionId).toBe(tx);
 });
 
 test('COR7: the matcher leaves the category of a credit a rule or the AI filed', async () => {

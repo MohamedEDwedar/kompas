@@ -7,7 +7,8 @@ import { listSettlements, listSplits, recordSettlement, setSplit } from '@/data/
 import { purchases, shareOutbox, shareSplits, transactions } from '@/data/schema';
 import { loadTxSplit } from '@/hooks/useSharingSplit';
 import { addMember, createHouseholdRow } from '@/sharing/repo';
-import { loadBalance, matchSettlements } from '@/sharing/settle';
+import { loadBalance } from '@/sharing/settle';
+import { settleStep } from '@/sharing/settleUp';
 import { freezeClock, mailWorld, NOW, type MailWorld, type TestRow } from '@/test-utils/mailFixture';
 import { resetArea } from '../reset';
 jest.mock('@/integrations/llm/secrets', () => ({ getApiKey: async (id: string) => (id === 'typesafe' ? null : 'sk') }));
@@ -86,7 +87,7 @@ describe('"Reset transactions" and the rows a purchase and a settle-up stand for
     const [before] = await ids(t.db, -10000);
     const purchase = await share(t.db, before);
     await recordSettlement(t.db, { fromId: SARA, toId: ME, amountCents: 5000, day: '2026-11-10' }, NOW);
-    expect(await matchSettlements(t.db, NOW)).toEqual({ linked: 1 });
+    expect(await settleStep(t.db, NOW)).toEqual({ linked: 1 });
     expect(await saraOwes(t.db)).toBe(0);
 
     await resetArea(t.db, 'transactions');
@@ -99,7 +100,7 @@ describe('"Reset transactions" and the rows a purchase and a settle-up stand for
     expect(after).not.toBe(before);
     expect(await rowOf(t.db, purchase)).toBe(after);
     expect((await loadTxSplit(t.db, after))!.split).toEqual({ ratio: '50 / 50', yourShareCents: 5000, owes: [{ name: 'Sara', cents: 5000 }] });
-    expect(await matchSettlements(t.db, NOW)).toEqual({ linked: 1 });
+    expect(await settleStep(t.db, NOW)).toEqual({ linked: 1 });
     expect((await listSettlements(t.db)).map((s) => s.transactionId)).toEqual(await ids(t.db, 5000));
     expect(await saraOwes(t.db)).toBe(0); // no second debt, no second settle-up
   });
