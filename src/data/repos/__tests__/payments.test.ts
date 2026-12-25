@@ -2,9 +2,9 @@ import { makeTestDb } from '@/data/__tests__/testDb';
 import { seedTaxonomy } from '@/data/seed';
 import { accounts, calendarEvents, categories, commitments, incomeSources, liabilities, liabilityPurchases, shareSplits, transactions } from '@/data/schema';
 import { DUE_DAYS } from '@/engine/due';
+import { addMember, createHouseholdRow } from '@/sharing/repo';
 import { addDays } from '@/lib/dateMath';
 import { loadAgenda } from '@/services/agenda/load';
-import { addMember, createHouseholdRow } from '../shareMembers';
 import { loadDue } from '../payments';
 import { setSetting } from '../settings';
 
