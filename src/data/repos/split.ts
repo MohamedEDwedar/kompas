@@ -205,3 +205,10 @@ export async function syncCommitmentSplit(db: Db, commitmentId: number, now: Dat
   await db.update(shareSplits).set({ ...next, updatedAt: now.toISOString() }).where(eq(shareSplits.id, split.id));
   await recordLocalChange(db, 'split', split.id, change, now);
 }
+
+// Not built yet (C8, D-1): the tests of the review come first.
+export const refundSplit = async (_db: Db, _of: { transactionId: number } | { receiptId: number }, _r: { cents: number; day: string }, _now: Date): Promise<boolean> => false;
+export async function loadPurchaseSplit(db: Db, purchaseId: number): Promise<{ base: Row; amountCents: number; shares: Record<string, number>; othersCents: number } | null> {
+  const base = (await db.select().from(shareSplits).where(and(eq(shareSplits.kind, 'purchase'), eq(shareSplits.attachedId, purchaseId))))[0];
+  return base ? { base, amountCents: base.amountCents, shares: JSON.parse(base.sharesJson ?? '{}') as Record<string, number>, othersCents: 0 } : null;
+}

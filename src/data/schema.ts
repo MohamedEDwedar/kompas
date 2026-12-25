@@ -839,7 +839,7 @@ export const shareSplits = sqliteTable('share_splits', {
   id: integer('id').primaryKey({ autoIncrement: true }),
   shareId: text('share_id').unique(),
   private: integer('private').notNull().default(0),
-  kind: text('kind', { enum: ['commitment', 'purchase'] }).notNull(),
+  kind: text('kind', { enum: ['commitment', 'purchase', 'correction'] }).notNull(),
   attachedId: integer('attached_id'),                   // local commitment or purchase id on the phone that marked it; never shared
   label: text('label').notNull(),
   amountCents: integer('amount_cents').notNull(),       // per occurrence (commitment) or the total (purchase)

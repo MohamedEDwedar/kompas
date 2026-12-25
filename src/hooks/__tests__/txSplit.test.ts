@@ -1,13 +1,13 @@
 import { eq } from 'drizzle-orm';
 import { makeTestDb } from '@/data/__tests__/testDb';
 import { seedTaxonomy } from '@/data/seed';
-import { categories, purchases, transactions } from '@/data/schema';
+import { categories, purchases, receipts, transactions } from '@/data/schema';
 import { insertTransactions, upsertAccount } from '@/data/repos/import';
 import { ensurePurchaseForTransaction } from '@/data/repos/purchases';
 import { loadCycleInputs } from '@/data/repos/engineInputs';
 import { buildLedgers, unlinkedTotals } from '@/services/stores/purchases';
 import { createHouseholdRow, addMember } from '@/sharing/repo';
-import { setSplit } from '@/data/repos/split';
+import { listSplits, refundSplit, removeSplit, setSplit } from '@/data/repos/split';
 import { loadTxSplit } from '../useSharingSplit';
 
 jest.mock('@/integrations/secrets/registry', () => { const m = (() => ({ getSecret: async () => null, setSecret: async () => undefined, deleteSecret: async () => undefined }))(); return { secretStore: () => ({ get: m.getSecret, set: m.setSecret, delete: m.deleteSecret }) }; });
@@ -90,4 +90,37 @@ test('SEC1: a debit paid by account (an iban: key, no display name) is never lab
   expect((await loadTxSplit(db, tx))!.purchase.label).toBe('Payment');
   const id = await ensurePurchaseForTransaction(db, tx, NOW);
   expect((await db.select().from(purchases).where(eq(purchases.id, id)))[0].merchant).toBe('Payment');
+});
+
+describe('C8: one payment has one split', () => {
+  const half = (attachedId: number) => ({ kind: 'purchase' as const, attachedId, label: 'Albert Heijn', amountCents: 6742, payerId: ME, mode: 'equal' as const, shares: { [ME]: 3371, [SARA]: 3371 }, purchaseShareId: 'd'.repeat(32), since: '2026-09-12' });
+  test('a debit whose receipt was shared shows that split, and offers the receipt\'s purchase again: never a second one', async () => {
+    const { db, tx } = await setup(true, false);
+    const [{ id: receiptId }] = await db.insert(receipts).values({ source: 'photo', merchant: 'Albert Heijn', purchasedAt: '2026-09-12', totalCents: 6742, status: 'confirmed', transactionId: tx, createdAt: 't' }).returning({ id: receipts.id });
+    const [{ id: p }] = await db.insert(purchases).values({ source: 'manual', merchant: 'Albert Heijn', merchantKey: 'name:albert heijn', purchasedAt: '2026-09-12', totalCents: 6742, status: 'matched', receiptId, dedupeHash: `split-rc:${receiptId}`, createdAt: 't' }).returning({ id: purchases.id });
+    await setSplit(db, half(p), NOW);
+    const v = (await loadTxSplit(db, tx))!;
+    expect(v.split).toEqual({ ratio: '50 / 50', yourShareCents: 3371, owes: [{ name: 'Sara', cents: 3371 }] });
+    expect(v.purchase).toMatchObject({ attachedId: p, purchaseShareId: 'd'.repeat(32), current: { mode: 'equal' } });
+    expect(v.purchase).not.toHaveProperty('transactionId');
+  });
+
+  test('after money came back it shows what is left of it, and the sheet opens on that amount', async () => {
+    const { db, p, tx } = await setup();
+    await setSplit(db, half(p), NOW);
+    await refundSplit(db, { transactionId: tx }, { cents: 742, day: '2026-10-03' }, NOW);
+    const v = (await loadTxSplit(db, tx))!;
+    expect(v.split).toEqual({ ratio: '50 / 50', yourShareCents: 3000, owes: [{ name: 'Sara', cents: 3000 }] });
+    expect(v.purchase.amountCents).toBe(6000);
+  });
+
+  test('one that is no longer shared is offered like any other, under the same id', async () => {
+    const { db, p, tx } = await setup();
+    await setSplit(db, half(p), NOW);
+    await removeSplit(db, (await listSplits(db))[0].shareId!, new Date('2026-10-09T10:00:00.000Z'));
+    const v = (await loadTxSplit(db, tx))!;
+    expect(v.split).toBeNull();
+    expect(v.purchase).toMatchObject({ attachedId: p, amountCents: 6742, purchaseShareId: 'd'.repeat(32) });
+    expect(v.purchase).not.toHaveProperty('current');
+  });
 });

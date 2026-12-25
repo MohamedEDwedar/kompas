@@ -57,6 +57,24 @@ test('C8: a debit is shared through its receipt too, and one with neither stays 
   expect(await ids(db, 'mine')).toEqual([1, 2, 4]); // 51 has no debit yet: that must not empty Mine
 });
 
+test('C8: a purchase that is no longer shared, or that came back in full, is mine again; one that came back in part is shared', async () => {
+  const { db, raw, tx } = await setup();
+  await tx(4, '2026-06-26', null);
+  await tx(5, '2026-06-27', null);
+  const split = (kind: 'purchase' | 'correction', attachedId: number, amountCents: number, shares: Record<string, number>) =>
+    db.insert(shareSplits).values({ kind, attachedId, label: 'Bol', amountCents, payerId: 'me', mode: 'equal', since: '2026-06-28', sharesJson: JSON.stringify(shares) });
+  for (const [id, row] of [[50, 3], [51, 4], [52, 5]]) {
+    raw.exec(`insert into purchases (id, origin, source, merchant, merchant_key, total_cents, purchased_at, status, transaction_id, created_at) values (${id}, 'own', 'manual', 'Bol', 'name:bol', 1000, '2026-06-25', 'matched', ${row}, 't')`);
+    await split('purchase', id, 1000, { me: 500, sara: 500 });
+  }
+  expect(await ids(db, 'shared')).toEqual([3, 4, 5]);
+  await split('correction', 50, 0, { me: 500, sara: -500 });
+  await split('correction', 51, -1000, { me: -500, sara: -500 });
+  await split('correction', 52, -400, { me: -200, sara: -200 });
+  expect(await ids(db, 'shared')).toEqual([5]);
+  expect(await ids(db, 'mine')).toEqual([1, 2, 3, 4]);
+});
+
 test('the filter is on once this phone is in a household', async () => {
   const { db } = await setup();
   await db.insert(shareHousehold).values({ id: 'h', name: 'Home', myMemberId: 'me', createdAt: 't' });

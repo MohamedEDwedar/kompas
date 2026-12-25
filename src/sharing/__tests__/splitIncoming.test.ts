@@ -1,5 +1,6 @@
 import { makeTestDb } from '@/data/__tests__/testDb';
-import { shareMembers, shareSettlements, shareSplits } from '@/data/schema';
+import { eq } from 'drizzle-orm';
+import { shareFields, shareMembers, shareSettlements, shareSplits } from '@/data/schema';
 import { createHousehold } from '../household';
 import { applyIncoming } from '../incoming';
 import type { ChangeRecord, SharedType } from '../records';
@@ -72,4 +73,15 @@ test('COR4: a settle is deleted only by the creditor', async () => {
   expect(await db.select().from(shareSettlements)).toHaveLength(1); // the debtor cannot erase it
   await applyIncoming(db, [rec('settle', SHARE(4), '_deleted', true, B, T - 4)], NOW);
   expect(await db.select().from(shareSettlements)).toEqual([]);
+});
+
+// What a phone on an older version does with a correction (C8), shown with a kind that this version does not know: it refuses that record, takes the rest of
+// the file, and keeps no clock of it, so the next file brings it again.
+test('C8: a kind this version does not know is refused, the rest of the file is applied, and it can still arrive later', async () => {
+  const { db } = await setup();
+  await applyIncoming(db, [...splitRecs(SHARE(5), B, { kind: 'of-later' }), ...splitRecs(SHARE(6), B)], NOW);
+  expect((await splits(db)).map((r) => r.shareId)).toEqual([SHARE(6)]);
+  expect(await db.select().from(shareFields).where(eq(shareFields.shareId, SHARE(5)))).toEqual([]);
+  await applyIncoming(db, splitRecs(SHARE(5), B), NOW); // the same file, read by a version that knows it
+  expect((await splits(db)).map((r) => r.shareId)).toEqual([SHARE(6), SHARE(5)]);
 });

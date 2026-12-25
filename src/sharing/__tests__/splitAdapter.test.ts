@@ -175,3 +175,24 @@ describe('C8: the category of a purchase', () => {
     expect(await rows(db)).toEqual([]);
   });
 });
+
+describe('C8: a correction of a shared purchase', () => {
+  const back = { kind: 'correction', label: 'Lidl', amountCents: -400, payerId: A, mode: 'equal', shares: { [A]: -200, [B]: -200 }, purchaseShareId: 'd'.repeat(32), since: '2026-10-03', categoryKey: 'boodschappen' };
+  test('money back and another division are stored as they come', async () => {
+    const db = await db2();
+    await splitAdapter.apply(db, 's1', back, ctx);
+    await splitAdapter.apply(db, 's2', { ...back, amountCents: 0, shares: { [A]: 150, [B]: -150 } }, ctx);
+    expect((await rows(db)).map((r) => [r.kind, r.amountCents, JSON.parse(r.sharesJson!), r.since])).toEqual([['correction', -400, { [A]: -200, [B]: -200 }, '2026-10-03'], ['correction', 0, { [A]: 150, [B]: -150 }, '2026-10-03']]);
+  });
+  test('what does not add up, corrects nothing, has no day or no purchase, or is not the payer\'s is refused', async () => {
+    const db = await db2();
+    const bad: Array<Record<string, unknown>> = [
+      { ...back, amountCents: -401 }, { ...back, amountCents: -100_000_001, shares: { [A]: -100_000_001 } }, { ...back, amountCents: 0, shares: { [A]: 0, [B]: 0 } }, { ...back, amountCents: 0, shares: {} },
+      { ...back, since: undefined }, { ...back, since: '2026-02-31' }, { ...back, purchaseShareId: null }, { ...back, amountCents: -0.5, shares: { [A]: -0.5 } },
+      { ...lidl, amountCents: -1000, shares: { [A]: -500, [B]: -500 } }, { ...lidl, shares: { [A]: 1500, [B]: -500 } }, // a purchase itself is never below zero
+    ];
+    for (const f of bad) await expect(splitAdapter.apply(db, 's1', f, ctx)).rejects.toThrow();
+    await expect(splitAdapter.apply(db, 's1', back, { ...ctx, createdBy: B, changedBy: [B] })).rejects.toThrow('split: author');
+    expect(await rows(db)).toEqual([]);
+  });
+});

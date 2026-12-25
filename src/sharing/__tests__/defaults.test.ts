@@ -48,6 +48,13 @@ test('a member who left drops out and the others scale up to 100; one who joined
   expect(defaultFor({ uiteten: { mode: 'custom', percents: { [A]: 60, [B]: 40 } } }, 'uiteten', [A, B, C])).toEqual({ mode: 'custom', percents: { [A]: 60, [B]: 40 } });
 });
 
+test('when everyone it was made with has left, it is half again: it never gives the owner everything of what a new member shares', () => {
+  const d: Record<string, DefaultSplit> = { uiteten: { mode: 'custom', percents: { [A]: 60, [B]: 40 } } };
+  expect(defaultFor(d, 'uiteten', [A, C])).toEqual({ mode: 'equal' }); // Sara left, Cas came
+  expect(defaultFor({ uiteten: { mode: 'custom', percents: { [A]: 0, [B]: 100 } } }, 'uiteten', [A, C])).toEqual({ mode: 'equal' });
+  expect(defaultFor({ uiteten: { mode: 'custom', percents: { [A]: 100, [B]: 0 } } }, 'uiteten', [A, B])).toEqual({ mode: 'custom', percents: { [A]: 100, [B]: 0 } }); // nobody left: the owner chose this
+});
+
 test('nobody to share with: no default', () => {
   expect(defaultFor({ boodschappen: { mode: 'income' } }, 'boodschappen', [A])).toBeNull();
   expect(defaultFor({}, null, [])).toBeNull();

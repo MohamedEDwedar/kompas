@@ -25,6 +25,12 @@ describe('the share file', () => {
     expect(syncLine({ ...file, waiting: 3 })).toEqual({ kind: 'toSend', n: 3 });
     expect(syncLine({ ...file, waiting: 1, sent: null, lastSyncAt: null, peers: [sara({ got: null, openedAt: null })] })).toEqual({ kind: 'toSend', n: 1 });
   });
+  test('nothing ever came from her phone: waiting, also with nothing sent; a sync of my own says nothing about hers', () => {
+    const never = sara({ got: null, openedAt: null });
+    expect(syncLine({ ...file, sent: null, peers: [never] })).toEqual({ kind: 'waiting', name: 'Sara' });
+    expect(syncLine({ ...file, sent: { ids: [], at: at(3) }, peers: [never] })).toEqual({ kind: 'waiting', name: 'Sara' });
+    expect(syncLine({ ...file, sent: null, peers: [sara(), cas({ got: null, openedAt: null })] })).toEqual({ kind: 'waiting', name: 'Cas' });
+  });
   test('nothing sent and nothing to send: no line', () => {
     expect(syncLine({ ...file, sent: null })).toEqual({ kind: 'none' });
     expect(syncLine({ ...file, sent: { ids: [], at: at(3) } })).toEqual({ kind: 'none' }); // a file with a pairing message only
@@ -39,6 +45,8 @@ describe('a folder', () => {
   test('waiting while her phone has not been there since', () => {
     expect(syncLine({ ...folder, peers: [sara({ wroteAt: at(11) })] })).toEqual({ kind: 'waiting', name: 'Sara' });
     expect(syncLine({ ...folder, peers: [sara({ wroteAt: null })] })).toEqual({ kind: 'waiting', name: 'Sara' });
+    expect(syncLine({ ...folder, sent: null, peers: [sara({ wroteAt: null })] })).toEqual({ kind: 'waiting', name: 'Sara' }); // she was never there at all
+    expect(syncLine({ ...folder, lastSyncAt: null, peers: [sara({ wroteAt: null })] })).toEqual({ kind: 'waiting', name: 'Sara' });
   });
   test('changes that have not left yet are counted; never synced: no line', () => {
     expect(syncLine({ ...folder, waiting: 2 })).toEqual({ kind: 'toSend', n: 2 });

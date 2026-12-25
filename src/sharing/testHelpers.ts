@@ -3,7 +3,7 @@ import { makeTestDb } from '@/data/__tests__/testDb';
 import type { Db } from '@/data/db';
 import { insertTransactions, upsertAccount } from '@/data/repos/import';
 import { ensurePurchaseForTransaction } from '@/data/repos/purchases';
-import { setSplit } from '@/data/repos/split';
+import { refundSplit, setSplit } from '@/data/repos/split';
 import { accounts, categories, purchases, receipts, shareSplits, transactions, wishlist, shareOutbox } from '@/data/schema';
 import { seedTaxonomy } from '@/data/seed';
 import { CATEGORY_KEY } from '@/lib/categoryKeys';
@@ -118,4 +118,26 @@ export async function sharePurchase(p: Phone, what: { transactionId: number } | 
     }, now);
     return (await p.db.select({ s: shareSplits.shareId }).from(shareSplits).where(eq(shareSplits.id, id)))[0].s!;
   });
+}
+
+/** The same with a third member, Cas, on a phone of their own. */
+export async function threePhones() {
+  const t = await twoPhones();
+  const c = phone();
+  await pairInto(t.a, c, t.carrier, new Date(EARLY.getTime() + 120_000), []);
+  c.memberId = (await on(c, () => getHousehold(c.db)))!.myMemberId;
+  await seedPhone(c);
+  return { ...t, c, C: c.memberId, phones: [t.a, t.b, c] as const };
+}
+
+/** Everyone writes, then everyone has what the others wrote. */
+export async function syncAll(phones: readonly Phone[], carrier: Carrier, now = NOW): Promise<void> {
+  for (let round = 0; round < 2; round++) for (const p of phones) await on(p, () => runShareSync(p.db, carrier, now));
+}
+
+/** Money back for a purchase: the credit on the payer's account, and the refund as the app records it (Task 5b). */
+export async function moneyBack(p: Phone, of: { transactionId: number } | { receiptId: number }, o: { day: string; cents: number; category?: string | null }, now = NOW): Promise<number> {
+  const credit = await bankRow(p, { day: o.day, cents: o.cents, category: o.category === undefined ? CATEGORY_KEY.refund : o.category });
+  await on(p, () => refundSplit(p.db, of, { cents: o.cents, day: o.day }, now));
+  return credit;
 }

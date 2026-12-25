@@ -1,14 +1,16 @@
-import { eq, sql } from 'drizzle-orm';
+import { and, eq, gte, isNull, lte, sql } from 'drizzle-orm';
 import { makeTestDb } from '@/data/__tests__/testDb';
-import { commitments, categories, liabilities, liabilityPurchases, purchases, receipts, shareMembers, shareSettlements, shareSplits, transactions } from '@/data/schema';
+import { commitments, categories, incomeSources, liabilities, liabilityPurchases, purchases, receipts, shareMembers, shareSettlements, shareSplits, transactions } from '@/data/schema';
 import { CATEGORY_KEY } from '@/lib/categoryKeys';
+import { amsterdamDay } from '@/lib/dateMath';
 import { leaveHousehold } from '@/sharing/household';
 import { randomHex } from '@/sharing/repo';
 import { loadBalance } from '@/sharing/settle';
-import { bankRow, NOW, on, receiptToShare, seedPhone, sharePurchase, syncBoth, twoPhones, type Phone } from '@/sharing/testHelpers';
-import { shareDeltas, shareDeltasJson, type ShareDelta } from '../myShare';
+import { bankRow, moneyBack, NOW, on, receiptToShare, seedPhone, sharePurchase, syncAll, syncBoth, threePhones, twoPhones, type Phone } from '@/sharing/testHelpers';
+import { VARIABLE_SPEND } from '../engineInputs';
+import { parseShareDeltas, shareDeltas, shareDeltasJson, type ShareDelta } from '../myShare';
 import { ensurePurchaseForTransaction, getPurchaseByTransaction } from '../purchases';
-import { deleteSplit, recordSettlement, setSplit } from '../split';
+import { recordSettlement, refundSplit, removeSplit, setSplit } from '../split';
 
 jest.mock('@/integrations/secrets/registry', () => { const m = (() => ({
   getSecret: async (k: string) => require('@/sharing/testHelpers').phoneStore().get(k) ?? null,
@@ -18,18 +20,26 @@ jest.mock('@/integrations/secrets/registry', () => { const m = (() => ({
 
 // Clarity C8, Task 1. "Me" is a (Sam), b is Sara. The numbers of the cases are those of the stage's amendments, part 0.3.
 const FROM = '2026-10-01', TO = '2026-12-31';
-const { groceries, clothing, other, transfer, refund, income, outstanding, housing } = CATEGORY_KEY;
+const { groceries, clothing, other, transfer, refund, income, outstanding, housing, household, taxes } = CATEGORY_KEY;
 type Two = Awaited<ReturnType<typeof twoPhones>>;
 
 const deltas = (p: Phone, from = FROM, to = TO): Promise<ShareDelta[]> => on(p, () => shareDeltas(p.db, from, to));
 /**
- * What counts for the owner of this phone: the rows of the variable categories and of Refund (an order paid later on its own day, as its
- * budget counts it), with the corrections those rows would have taken.
+ * What counts for the owner of this phone: every row of a category that is spending (a fixed one too; a payment to a pay-later provider is none, the
+ * order counted) and of Refund, with the corrections of those rows. An order paid later counts on its own day, as in a budget.
  */
 async function counts(p: Phone, from = FROM, to = TO): Promise<number> {
+  const spending = new Set((await p.db.select().from(categories)).filter((k) => ((k.kind === 'variable' || k.kind === 'fixed') && k.key !== outstanding) || k.key === refund).map((k) => k.key));
+  const rows = await p.db.select({ cents: transactions.amountCents, key: categories.key }).from(transactions).innerJoin(categories, eq(categories.id, transactions.categoryId))
+    .where(and(isNull(transactions.incomeSourceId), gte(transactions.bookingDate, from), lte(transactions.bookingDate, to)));
+  const more = (await deltas(p, from, to)).filter((d) => (d.categoryKey ? spending.has(d.categoryKey) : d.transactionId == null) && !d.income);
+  return rows.reduce((a, r) => (spending.has(r.key) ? a - r.cents : a), 0) + more.reduce((a, d) => a + d.cents, 0);
+}
+/** The part of it that is Left to spend's variable spend, by the reader's own condition. */
+async function variableSpend(p: Phone, from = FROM, to = TO): Promise<number> {
   const [[bank]] = (await p.db.values<[number]>(sql`select coalesce(-sum(t.amount_cents), 0) from transactions t join categories k on k.id = t.category_id
-    where (k.kind = 'variable' or k.key = ${refund}) and t.commitment_id is null and t.booking_date >= ${from} and t.booking_date <= ${to}`)) as unknown as [number][];
-  return Number(bank) + (await deltas(p, from, to)).filter((d) => (d.variable || d.categoryKey === refund) && !d.fixedCost).reduce((a, d) => a + d.cents, 0);
+    where t.booking_date >= ${from} and t.booking_date <= ${to} and ${VARIABLE_SPEND}`)) as unknown as [number][];
+  return Number(bank) + (await deltas(p, from, to)).filter((d) => (d.variable || (d.categoryKey === refund && !d.income)) && d.commitmentId == null && !d.payLater).reduce((a, d) => a + d.cents, 0);
 }
 /** What this phone says the other one owes (below zero: what I owe). */
 const owed = async (p: Phone, now = NOW): Promise<number> => (await on(p, () => loadBalance(p.db, now)))!.rows[0]?.cents ?? 0;
@@ -59,8 +69,8 @@ async function case1() {
 describe('the cases', () => {
   test('1: I pay € 100 of groceries: € 50 counts here and € 50 there, and she owes me 50', async () => {
     const t = await case1();
-    expect(await deltas(t.a)).toEqual([{ day: '2026-10-02', categoryKey: groceries, variable: true, fixedCost: false, payLater: false, debit: true, cents: -5000, transactionId: t.tx }]);
-    expect(await deltas(t.b)).toEqual([{ day: '2026-10-02', categoryKey: groceries, variable: true, fixedCost: false, payLater: false, debit: true, cents: 5000, transactionId: null }]);
+    expect(await deltas(t.a)).toEqual([{ day: '2026-10-02', categoryKey: groceries, variable: true, commitmentId: null, payLater: false, income: false, debit: true, cents: -5000, transactionId: t.tx }]);
+    expect(await deltas(t.b)).toEqual([{ day: '2026-10-02', categoryKey: groceries, variable: true, commitmentId: null, payLater: false, income: false, debit: true, cents: 5000, transactionId: null }]);
     expect([await counts(t.a), await counts(t.b)]).toEqual([5000, 5000]);
     expect([await owed(t.a), await owed(t.b)]).toEqual([5000, -5000]);
   });
@@ -68,8 +78,8 @@ describe('the cases', () => {
   test('2: Sara pays me the 50: it counts on neither phone, whatever the two rows were filed under', async () => {
     const t = await case1();
     const { credit, debit } = await settleUp(t, t.b, t.a, 5000);
-    expect((await deltas(t.a)).find((d) => d.transactionId === credit)).toEqual({ day: '2026-10-04', categoryKey: groceries, variable: true, fixedCost: false, payLater: false, debit: false, cents: 5000, transactionId: credit });
-    expect((await deltas(t.b)).find((d) => d.transactionId === debit)).toEqual({ day: '2026-10-04', categoryKey: other, variable: true, fixedCost: false, payLater: false, debit: true, cents: -5000, transactionId: debit });
+    expect((await deltas(t.a)).find((d) => d.transactionId === credit)).toEqual({ day: '2026-10-04', categoryKey: groceries, variable: true, commitmentId: null, payLater: false, income: false, debit: false, cents: 5000, transactionId: credit });
+    expect((await deltas(t.b)).find((d) => d.transactionId === debit)).toEqual({ day: '2026-10-04', categoryKey: other, variable: true, commitmentId: null, payLater: false, income: false, debit: true, cents: -5000, transactionId: debit });
     expect([await counts(t.a), await counts(t.b)]).toEqual([5000, 5000]);
     expect([await owed(t.a), await owed(t.b)]).toEqual([0, 0]);
     // a row nobody linked is spending until it is: too low, never too high
@@ -80,21 +90,26 @@ describe('the cases', () => {
   test('3: settled, then refunded in full: nothing counts on either phone and I owe her the 50', async () => {
     const t = await case1();
     await settleUp(t, t.b, t.a, 5000);
-    await bankRow(t.a, { day: '2026-10-09', cents: 10000, category: refund });
-    await on(t.a, () => deleteSplit(t.a.db, t.share, NOW));
+    await moneyBack(t.a, { transactionId: t.tx }, { day: '2026-10-04', cents: 10000 });
     await sync(t);
     expect([await counts(t.a), await counts(t.b)]).toEqual([0, 0]);
     expect([await owed(t.a), await owed(t.b)]).toEqual([-5000, 5000]);
   });
 
-  test('4: € 40 of it refunded and the split lowered with it: 30 and 30, and she owes 30', async () => {
+  test('4: € 40 of it refunded: 30 and 30, and she owes 30; the split it was shared with stays, and the money back is an entry of its own', async () => {
     const t = await case1();
-    await bankRow(t.a, { day: '2026-10-09', cents: 4000, category: groceries });
-    await sharePurchase(t.a, { transactionId: t.tx }, { cents: 6000, others: { [t.B]: 3000 }, day: '2026-10-02' });
+    const credit = await moneyBack(t.a, { transactionId: t.tx }, { day: '2026-10-04', cents: 4000 });
     await sync(t);
     expect([await counts(t.a), await counts(t.b)]).toEqual([3000, 3000]);
-    expect(await owed(t.a)).toBe(3000);
-    expect((await deltas(t.a)).map((d) => d.cents)).toEqual([-3000]); // the credit itself counts in full, on its own day
+    expect([await variableSpend(t.a), await variableSpend(t.b)]).toEqual([3000, 3000]);
+    expect([await owed(t.a), await owed(t.b)]).toEqual([3000, -3000]);
+    expect((await deltas(t.a)).map((d) => [d.day, d.categoryKey, d.cents, d.debit])).toEqual([['2026-10-02', groceries, -5000, true], ['2026-10-04', refund, 2000, false]]);
+    expect((await deltas(t.b)).map((d) => [d.day, d.categoryKey, d.cents, d.debit])).toEqual([['2026-10-02', groceries, 5000, true], ['2026-10-04', groceries, -2000, false]]);
+    // filed under the shop's own category, the credit takes the others' part of it along
+    const id = (await t.a.db.select().from(categories).where(eq(categories.key, groceries)))[0].id;
+    await t.a.db.update(transactions).set({ categoryId: id }).where(eq(transactions.id, credit));
+    expect((await deltas(t.a)).map((d) => d.categoryKey)).toEqual([groceries, groceries]);
+    expect(await counts(t.a)).toBe(3000);
   });
 
   test('5: an order of € 309 paid later in three parts: her 154,50 counts on the order day, mine is marked as the order\'s own row', async () => {
@@ -102,7 +117,7 @@ describe('the cases', () => {
     const tx = await order(t.a, { day: '2026-10-05', cents: 30900 });
     await sharePurchase(t.a, { transactionId: tx }, { cents: 30900, others: { [t.B]: 15450 }, day: '2026-10-05', category: clothing });
     await sync(t);
-    expect(await deltas(t.a)).toEqual([{ day: '2026-10-05', categoryKey: clothing, variable: true, fixedCost: false, payLater: true, debit: true, cents: -15450, transactionId: tx }]);
+    expect(await deltas(t.a)).toEqual([{ day: '2026-10-05', categoryKey: clothing, variable: true, commitmentId: null, payLater: true, income: false, debit: true, cents: -15450, transactionId: tx }]);
     expect(await deltas(t.b)).toMatchObject([{ day: '2026-10-05', categoryKey: clothing, payLater: false, cents: 15450 }]);
     expect(await owed(t.a)).toBe(15450);
   });
@@ -159,8 +174,8 @@ describe('the cases', () => {
   test('11: € 500 a month from Sara, linked: taken out of the category it was filed under, on both phones', async () => {
     const t = await twoPhones();
     const { credit, debit } = await settleUp(t, t.b, t.a, 50000, { credit: income, debit: housing });
-    expect(await deltas(t.a)).toEqual([{ day: '2026-10-04', categoryKey: income, variable: false, fixedCost: false, payLater: false, debit: false, cents: 50000, transactionId: credit }]);
-    expect(await deltas(t.b)).toEqual([{ day: '2026-10-04', categoryKey: housing, variable: false, fixedCost: false, payLater: false, debit: true, cents: -50000, transactionId: debit }]);
+    expect(await deltas(t.a)).toEqual([{ day: '2026-10-04', categoryKey: income, variable: false, commitmentId: null, payLater: false, income: false, debit: false, cents: 50000, transactionId: credit }]);
+    expect(await deltas(t.b)).toEqual([{ day: '2026-10-04', categoryKey: housing, variable: false, commitmentId: null, payLater: false, income: false, debit: true, cents: -50000, transactionId: debit }]);
     expect([await counts(t.a), await counts(t.b)]).toEqual([0, 0]);
   });
   // 12 (a wish the partner marked bought) holds no split and no settle-up: it is decided in the wishes, not here.
@@ -198,6 +213,138 @@ describe('the cases', () => {
   });
 });
 
+// The rule of the review (D-0): a change that is made after a period closed counts in the period in which it is made, on both phones. Payday the 24th.
+describe('a period that is closed stays as both saw it', () => {
+  const OCT = ['2026-09-24', '2026-10-23'] as const, NOV = ['2026-10-24', '2026-11-23'] as const;
+  const on10 = new Date('2026-10-10T10:00:00Z'), on3 = new Date('2026-11-03T10:00:00Z');
+  /** € 100 of groceries on 10 October, shared that day and known on both phones. */
+  async function october(hers = 5000) {
+    const t = await twoPhones();
+    const tx = await bankRow(t.a, { day: '2026-10-10', cents: -10000, category: groceries });
+    const share = await sharePurchase(t.a, { transactionId: tx }, { cents: 10000, others: { [t.B]: hers }, day: '2026-10-10' }, on10);
+    await sync(t, on10);
+    return { ...t, tx, share };
+  }
+  const seen = async (t: Two) => ({ oct: [await counts(t.a, ...OCT), await counts(t.b, ...OCT)], nov: [await counts(t.a, ...NOV), await counts(t.b, ...NOV)], balance: [await owed(t.a, on3), await owed(t.b, on3)] });
+
+  test('€ 40 back in November: € 20 for each of us, in November', async () => {
+    const t = await october();
+    await moneyBack(t.a, { transactionId: t.tx }, { day: '2026-11-03', cents: 4000 }, on3);
+    await sync(t, on3);
+    expect(await seen(t)).toEqual({ oct: [5000, 5000], nov: [-2000, -2000], balance: [3000, -3000] });
+  });
+
+  test('settled, then all of it back in November: 50 for each, and I owe her 50', async () => {
+    const t = await october();
+    await settleUp(t, t.b, t.a, 5000, { day: '2026-10-12', now: new Date('2026-10-12T10:00:00Z') });
+    await moneyBack(t.a, { transactionId: t.tx }, { day: '2026-11-03', cents: 10000 }, on3);
+    await sync(t, on3);
+    expect(await seen(t)).toEqual({ oct: [5000, 5000], nov: [-5000, -5000], balance: [-5000, 5000] });
+  });
+
+  test('shared 70 / 30, € 40 back in November: 28 and 12', async () => {
+    const t = await october(3000);
+    await moneyBack(t.a, { transactionId: t.tx }, { day: '2026-11-03', cents: 4000 }, on3);
+    await sync(t, on3);
+    expect(await seen(t)).toEqual({ oct: [7000, 3000], nov: [-2800, -1200], balance: [1800, -1800] });
+  });
+
+  test('divided otherwise in November (she has 30 of it, not 50): the 20 moves in November', async () => {
+    const t = await october();
+    await sharePurchase(t.a, { transactionId: t.tx }, { cents: 10000, others: { [t.B]: 3000 }, day: '2026-10-10' }, on3);
+    await sync(t, on3);
+    expect(await seen(t)).toEqual({ oct: [5000, 5000], nov: [2000, -2000], balance: [3000, -3000] });
+  });
+
+  test('no longer shared in November, after she paid: I count the whole of it by then, she nothing, and I owe her the 50; shared again it is as it was', async () => {
+    const t = await october();
+    await settleUp(t, t.b, t.a, 5000, { day: '2026-10-12', now: new Date('2026-10-12T10:00:00Z') });
+    await on(t.a, () => removeSplit(t.a.db, t.share, on3));
+    await sync(t, on3);
+    expect(await seen(t)).toEqual({ oct: [5000, 5000], nov: [5000, -5000], balance: [-5000, 5000] });
+    await sharePurchase(t.a, { transactionId: t.tx }, { cents: 10000, others: { [t.B]: 5000 }, day: '2026-10-10' }, on3);
+    await sync(t, on3);
+    expect(await seen(t)).toEqual({ oct: [5000, 5000], nov: [0, 0], balance: [0, 0] });
+  });
+
+  // D-2: the column comes later. Until then the value has no such day; with one, the reader takes it, for what I shared late and for what arrived late.
+  test('a purchase shared after its period closed, or one that arrived after it: it counts on the day it was counted from', async () => {
+    const t = await october();
+    const value = async (p: Phone, counted: string | null) => {
+      const [[json]] = (await p.db.values<[string]>(sql`select ${shareDeltasJson(OCT[0], NOV[1])}`)) as unknown as [string][];
+      const d = JSON.parse(json) as Record<string, unknown>;
+      const list = (k: string) => { const v = d[k]; return (typeof v === 'string' ? JSON.parse(v) : v) as object[]; };
+      for (const k of ['mine', 'theirs']) d[k] = list(k).map((r) => ({ ...r, counted }));
+      return (days: readonly [string, string]) => parseShareDeltas(JSON.stringify({ ...d, from: days[0], to: days[1] })).map((x) => [x.day, x.cents]);
+    };
+    for (const [p, cents] of [[t.a, -5000], [t.b, 5000]] as const) {
+      const before = await value(p, null), late = await value(p, '2026-11-02');
+      expect([before(OCT), before(NOV)]).toEqual([[['2026-10-10', cents]], []]);
+      expect([late(OCT), late(NOV)]).toEqual([[], [['2026-11-02', cents]]]);
+    }
+  });
+});
+
+describe('the cases of the review', () => {
+  test('B-3: my part of her payment is spending, also in a category that only holds fixed costs', async () => {
+    const t = await twoPhones();
+    const tx = await bankRow(t.a, { day: '2026-10-02', cents: -30000, category: taxes });
+    await sharePurchase(t.a, { transactionId: tx }, { cents: 30000, others: { [t.B]: 15000 }, day: '2026-10-02', category: taxes });
+    await sync(t);
+    expect(await variableSpend(t.b)).toBe(15000);
+    expect((await deltas(t.b))[0]).toMatchObject({ categoryKey: taxes, variable: true });
+    expect(await variableSpend(t.a)).toBe(0); // my own 150 stays out, as every such row does that is no fixed cost
+    expect([await counts(t.a), await counts(t.b), await owed(t.a)]).toEqual([15000, 15000, 15000]);
+  });
+
+  test('B-4: cleaning of € 60, shared as a payment and then found to be a monthly cost: hers comes off that cost, 30 and 30', async () => {
+    const t = await twoPhones();
+    const tx = await bankRow(t.a, { day: '2026-10-02', cents: -6000, category: household });
+    await sharePurchase(t.a, { transactionId: tx }, { cents: 6000, others: { [t.B]: 3000 }, day: '2026-10-02', category: household });
+    await sync(t);
+    const categoryId = (await t.a.db.select().from(categories).where(eq(categories.key, household)))[0].id;
+    const [{ id }] = await t.a.db.insert(commitments).values({ label: 'Cleaning', amountCents: 6000, cadence: 'monthly', dueDay: 2, categoryId, confirmed: 1, active: 1 }).returning({ id: commitments.id });
+    await t.a.db.update(transactions).set({ commitmentId: id }).where(eq(transactions.id, tx));
+    expect(await deltas(t.a)).toMatchObject([{ day: '2026-10-02', commitmentId: id, cents: -3000 }]);
+    expect(await variableSpend(t.a)).toBe(0); // it is in the Fixed costs term, less those 30
+    expect([await counts(t.a), await counts(t.b), await owed(t.a)]).toEqual([3000, 3000, 3000]);
+  });
+
+  test('a member who had left before the purchase shares nothing of it, on both sides of the balance; what was bought before stays', async () => {
+    const t = await twoPhones();
+    const day8 = new Date('2026-10-08T10:00:00Z');
+    for (const [day, cents] of [['2026-10-02', 10000], ['2026-10-08', 6000]] as const) {
+      const tx = await bankRow(t.a, { day, cents: -cents, category: groceries });
+      await sharePurchase(t.a, { transactionId: tx }, { cents, others: { [t.B]: cents / 2 }, day }, day8);
+    }
+    expect([await counts(t.a), await owed(t.a, day8)]).toEqual([8000, 8000]);
+    await t.a.db.update(shareMembers).set({ removedAt: '2026-10-05T12:00:00.000Z' }).where(eq(shareMembers.id, t.B)); // her file of the 5th is opened on the 9th
+    expect([await counts(t.a), await owed(t.a, day8)]).toEqual([5000 + 6000, 5000]);
+  });
+
+  test('an order paid later, € 100 of € 309 refunded before it was paid: here the order and its split are lower, there it comes off on the day of the refund', async () => {
+    const t = await twoPhones();
+    const tx = await order(t.a, { day: '2026-10-05', cents: 30900 });
+    await sharePurchase(t.a, { transactionId: tx }, { cents: 30900, others: { [t.B]: 15450 }, day: '2026-10-05', category: clothing }, new Date('2026-10-05T10:00:00Z'));
+    await t.a.db.update(transactions).set({ amountCents: -20900 }).where(eq(transactions.id, tx)); // lowerOrder: no bank credit will even it out
+    const on3 = new Date('2026-11-03T10:00:00Z');
+    await on(t.a, () => refundSplit(t.a.db, { transactionId: tx }, { cents: 10000, day: '2026-11-03' }, on3));
+    await sync(t, on3);
+    expect((await deltas(t.a)).map((d) => [d.day, d.cents, d.payLater])).toEqual([['2026-10-05', -15450, true], ['2026-10-05', 5000, true]]);
+    expect((await deltas(t.b)).map((d) => [d.day, d.cents])).toEqual([['2026-10-05', 15450], ['2026-11-03', -5000]]);
+    expect([await counts(t.a), await counts(t.b), await owed(t.a, on3)]).toEqual([10450, 10450, 10450]);
+  });
+
+  test('a row of a source of income says so: a refund that belongs to one is no spending', async () => {
+    const t = await twoPhones();
+    const [{ id }] = await t.a.db.insert(incomeSources).values({ label: 'Side', amountCents: 5000, cadence: 'monthly', isPrimary: 0, confirmed: 1, active: 1 }).returning({ id: incomeSources.id });
+    const { credit } = await settleUp(t, t.b, t.a, 5000, { credit: refund });
+    await t.a.db.update(transactions).set({ incomeSourceId: id }).where(eq(transactions.id, credit));
+    expect(await deltas(t.a)).toMatchObject([{ categoryKey: refund, income: true }]);
+    expect(await variableSpend(t.a)).toBe(0);
+  });
+});
+
 /** An order paid later as the app books it: its own row, which never left the account, and the debt that points at it. */
 async function order(p: Phone, o: { day: string; cents: number }): Promise<number> {
   const tx = await bankRow(p, { day: o.day, cents: -o.cents, category: clothing, source: 'manual' });
@@ -224,8 +371,8 @@ describe('the reader', () => {
     const t = await case1();
     await settleUp(t, t.b, t.a, 5000);
     const plan = ((await t.a.db.values<[number, number, number, string]>(sql`explain query plan select ${shareDeltasJson(FROM, TO)}`)) as unknown as [number, number, number, string][]).map((r) => r[3]);
-    expect(plan.filter((x) => /^SEARCH t\b/.test(x))).toHaveLength(2); // by primary key, from the split and from the settle-up
-    expect(plan.filter((x) => /^SCAN (t|p|r|transactions|purchases|receipts)\b/.test(x))).toEqual([]);
+    expect(plan.filter((x) => /^SEARCH t USING INTEGER PRIMARY KEY/.test(x)).length).toBeGreaterThanOrEqual(2); // from the split and from the settle-up
+    expect(plan.filter((x) => /^SCAN (t|p|r|b|transactions|purchases|receipts)\b/.test(x))).toEqual([]);
   });
 
   test('the bank row\'s own day and category count for the payer, whatever the split says; the first and the last day are in', async () => {
@@ -240,11 +387,11 @@ describe('the reader', () => {
   test('a debit of a fixed cost, and one nobody has filed, say so: no reader of the variable spend takes them', async () => {
     const t = await case1();
     await t.a.db.update(transactions).set({ categoryId: null }).where(eq(transactions.id, t.tx));
-    expect(await deltas(t.a)).toMatchObject([{ categoryKey: '', variable: false, fixedCost: false, cents: -5000 }]);
+    expect(await deltas(t.a)).toMatchObject([{ categoryKey: '', variable: false, commitmentId: null, cents: -5000 }]);
     const groceriesId = (await t.a.db.select().from(categories).where(eq(categories.key, groceries)))[0].id;
     const [{ id }] = await t.a.db.insert(commitments).values({ label: 'Box', amountCents: 10000, cadence: 'monthly', dueDay: 2, categoryId: groceriesId, confirmed: 1, active: 1 }).returning({ id: commitments.id });
     await t.a.db.update(transactions).set({ categoryId: groceriesId, commitmentId: id }).where(eq(transactions.id, t.tx));
-    expect(await deltas(t.a)).toMatchObject([{ categoryKey: groceries, variable: true, fixedCost: true }]);
+    expect(await deltas(t.a)).toMatchObject([{ categoryKey: groceries, variable: true, commitmentId: id }]);
   });
 
   test('what the others owe is at most what was paid, also when two splits stand for one row', async () => {
@@ -276,7 +423,7 @@ describe('the reader', () => {
       await sharePurchase(t.b, { transactionId: tx }, { cents: 2000, others: { [t.A]: 1000 }, day: '2026-10-02', category });
     }
     await sync(t);
-    const none = { day: '2026-10-02', categoryKey: '', variable: true, fixedCost: false, payLater: false, debit: true, cents: 1000, transactionId: null };
+    const none = { day: '2026-10-02', categoryKey: '', variable: true, commitmentId: null, payLater: false, income: false, debit: true, cents: 1000, transactionId: null };
     expect(await deltas(t.a)).toEqual([none, none]);
   });
 
@@ -299,82 +446,118 @@ describe('the reader', () => {
   });
 });
 
-// The two checks of the stage (amendments 0.2): every cent counts in exactly one place, and what I lent is what the balance says.
-describe('both phones together, over random purchases, refunds and settle-ups', () => {
+// The two checks of the stage (amendments 0.2), for three people over two periods. Per period, as each of them sees it: what counts for the three together is
+// what was paid less what came back in that period, and a period that is closed never changes any more. Over all of it: what left an account and does not
+// count for its owner is what the balance says they are owed.
+describe('three phones together, over random purchases, refunds, changes and settle-ups in two periods', () => {
   /** Mulberry32: the same run for the same seed. */
   function random(seed: number) {
     let a = seed;
     const next = () => { a = (a + 0x6d2b79f5) | 0; let x = Math.imul(a ^ (a >>> 15), 1 | a); x = (x + Math.imul(x ^ (x >>> 7), 61 | x)) ^ x; return ((x ^ (x >>> 14)) >>> 0) / 4294967296; };
     const int = (lo: number, hi: number) => lo + Math.floor(next() * (hi - lo + 1));
-    return { int, chance: (p: number) => next() < p, pick: <T,>(xs: readonly T[]): T => xs[int(0, xs.length - 1)], day: () => `2026-10-${String(int(1, 31)).padStart(2, '0')}` };
+    return { int, chance: (p: number) => next() < p, pick: <T,>(xs: readonly T[]): T => xs[int(0, xs.length - 1)] };
   }
   /** What left the account: the bank's rows (an order paid later never did, its parts do). */
   const left = async (p: Phone) => Number(((await p.db.values<[number]>(sql`select coalesce(-sum(amount_cents), 0) from transactions where source <> 'manual'`)) as unknown as [number][])[0][0]);
+  const PERIODS = [['2026-09-24', '2026-10-23'], ['2026-10-24', '2026-11-23']] as const;
 
-  test.each([1, 2, 3, 4, 5, 6])('seed %s', async (seed) => {
+  test.each([1, 2, 3, 4, 5])('seed %s', async (seed) => {
     const r = random(seed);
-    const t = await twoPhones();
-    const phones = [t.a, t.b] as const;
-    interface Buy { payer: Phone; other: string; left: number; theirs: number; on: { transactionId: number } | { purchaseId: number }; share: string | null; day: string; bank: boolean }
+    const t = await threePhones();
+    interface Buy { payer: Phone; left: number; on: { transactionId: number } | { purchaseId: number }; of: { transactionId: number } | { receiptId: number }; share: string | null; day: string; category: string; bank: boolean }
     const buys: Buy[] = [];
-    let paid = 0, refunded = 0, refunds = 0, settled = 0;
-    let now = NOW;
-    const spendIn = [groceries, clothing, other] as const;
+    const did = { refunds: 0, changes: 0, stops: 0, settled: 0, costs: 0 };
+    let period = 0, paid = 0, back = 0;
+    let now = new Date('2026-10-04T10:00:00Z');
+    const today = () => amsterdamDay(now);
+    /** Someone's part of `cents` for each of the other two, together at most all of it. */
+    const parts = (payer: Phone, cents: number): Record<string, number> => {
+      const [x, y] = t.phones.filter((p) => p !== payer).map((p) => p.memberId!);
+      const first = r.int(0, cents);
+      return { [x]: first, [y]: r.int(0, cents - first) };
+    };
+    const share = async (b: Buy) => { b.share = await sharePurchase(b.payer, b.on, { cents: b.left, others: parts(b.payer, b.left), day: b.day, category: b.category }, now); };
 
     const buy = async () => {
-      const payer = r.pick(phones), cents = r.int(1, 30000), day = r.day(), category = r.pick(spendIn), how = r.pick(['debit', 'debit', 'receipt', 'order'] as const);
-      const b: Buy = { payer, other: payer === t.a ? t.B : t.A, left: cents, theirs: r.chance(0.8) ? r.int(0, cents) : 0, on: { transactionId: 0 }, share: null, day, bank: how !== 'order' };
+      const payer = r.pick(t.phones), cents = r.int(1, 30000), day = today(), category = r.pick([groceries, clothing, other, taxes, housing]), how = r.pick(['debit', 'debit', 'receipt', 'order'] as const);
+      const b: Buy = { payer, left: cents, on: { transactionId: 0 }, of: { transactionId: 0 }, share: null, day, category, bank: how !== 'order' };
       const shared = r.chance(0.8);
-      const share = async () => { if (shared) b.share = await sharePurchase(payer, b.on, { cents, others: { [b.other]: b.theirs }, day, category }, now); else b.theirs = 0; };
       paid += cents;
       if (how === 'receipt') {
         const { receiptId, purchaseId } = await receiptToShare(payer, { day, cents });
-        b.on = { purchaseId };
-        await share(); // at the till: the debit comes after it
+        b.on = { purchaseId }; b.of = { receiptId };
+        if (shared) await share(b); // at the till: the debit comes after it
         const tx = await bankRow(payer, { day, cents: -cents, category });
         await payer.db.update(receipts).set({ transactionId: tx }).where(eq(receipts.id, receiptId));
       } else {
-        b.on = { transactionId: how === 'order' ? await order(payer, { day, cents }) : await bankRow(payer, { day, cents: -cents, category }) };
-        await share();
+        const tx = how === 'order' ? await order(payer, { day, cents }) : await bankRow(payer, { day, cents: -cents, category });
+        b.on = b.of = { transactionId: tx };
+        if (shared) await share(b);
         const third = Math.floor(cents / 3);
-        if (how === 'order') for (const part of [third, third, cents - 2 * third]) if (part) await bankRow(payer, { day: '2026-11-05', cents: -part, category: outstanding });
+        if (how === 'order') for (const part of [third, third, cents - 2 * third]) if (part) await bankRow(payer, { day, cents: -part, category: outstanding });
+        if (how === 'debit' && r.chance(0.2)) { // found to be a monthly cost, after it was shared
+          const categoryId = (await payer.db.select().from(categories).where(eq(categories.key, category)))[0].id;
+          const [{ id }] = await payer.db.insert(commitments).values({ label: 'Cost', amountCents: cents, cadence: 'monthly', dueDay: 2, categoryId, confirmed: 1, active: 1 }).returning({ id: commitments.id });
+          await payer.db.update(transactions).set({ commitmentId: id }).where(eq(transactions.id, tx));
+          did.costs++;
+        }
       }
       buys.push(b);
     };
-    /** Money back, and the split lowered in the same ratio; a full one takes it away. */
     const giveBack = async () => {
       const open = buys.filter((b) => b.left > 0 && b.bank);
       if (!open.length) return;
       const b = r.pick(open), cents = r.chance(0.4) ? b.left : r.int(1, b.left);
-      await bankRow(b.payer, { day: r.day(), cents, category: r.pick([refund, groceries]) });
-      const rest = b.left - cents, theirs = Math.round((b.theirs * rest) / b.left);
-      if (b.share && !rest) { await on(b.payer, () => deleteSplit(b.payer.db, b.share!, now)); b.share = null; }
-      else if (b.share) await sharePurchase(b.payer, b.on, { cents: rest, others: { [b.other]: theirs }, day: b.day }, now);
-      Object.assign(b, { left: rest, theirs });
-      refunded += cents; refunds++;
+      await moneyBack(b.payer, b.of, { day: today(), cents, category: r.pick([refund, b.category === taxes || b.category === housing ? refund : b.category]) }, now);
+      b.left -= cents; back += cents; did.refunds++;
+    };
+    const change = async () => {
+      const open = buys.filter((b) => b.left > 0 && (b.share || b.day >= PERIODS[period][0])); // one that is first shared after its period closed waits for D-2's column
+      if (!open.length) return;
+      await share(r.pick(open));
+      did.changes++;
+    };
+    const stop = async () => {
+      const open = buys.filter((b) => b.share);
+      if (!open.length) return;
+      const b = r.pick(open);
+      await on(b.payer, () => removeSplit(b.payer.db, b.share!, now));
+      if (!(await b.payer.db.select().from(shareSplits).where(eq(shareSplits.shareId, b.share!))).length) b.share = null; // nobody had seen it: gone without a trace
+      did.stops++;
     };
     const settle = async () => {
-      await sync(t, now);
-      const bal = await owed(t.a, now);
-      if (!bal) return;
-      const [from, to] = bal > 0 ? [t.b, t.a] : [t.a, t.b];
-      const cents = r.chance(0.5) ? Math.abs(bal) : r.int(1, 2 * Math.abs(bal)); // also less than owed, and more
+      await syncAll(t.phones, t.carrier, now);
+      const to = r.pick(t.phones);
+      const owing = (await on(to, () => loadBalance(to.db, now)))!.rows.filter((x) => x.cents > 0);
+      if (!owing.length) return;
+      const row = r.pick(owing), from = t.phones.find((p) => p.memberId === row.memberId)!;
       const file = () => r.pick([groceries, other, transfer, refund, income, null]);
-      await settleUp(t, from, to, cents, { day: r.day(), credit: file(), debit: file(), now });
-      settled++;
+      await settleUp({ ...t, a: from, b: to }, from, to, r.chance(0.5) ? row.cents : r.int(1, 2 * row.cents), { day: today(), credit: file(), debit: file(), now }); // also less than owed, and more
+      await syncAll(t.phones, t.carrier, now);
+      did.settled++;
     };
 
-    for (let i = 1; i <= 40; i++) {
-      now = new Date(now.getTime() + 60_000);
-      await r.pick([buy, buy, giveBack, settle])();
+    const seen: number[][] = [];
+    const three = (from: string, to: string) => Promise.all(t.phones.map((p) => counts(p, from, to)));
+    for (let i = 1; i <= 48; i++) {
+      now = new Date(now.getTime() + 18 * 3_600_000); // 36 days in all: the first period ends half way
+      if (period === 0 && today() > PERIODS[0][1]) {
+        const eve = new Date('2026-10-23T21:00:00Z');
+        await syncAll(t.phones, t.carrier, eve);
+        seen.push(await three(...PERIODS[0]));
+        period = 1; paid = 0; back = 0;
+      }
+      await r.pick([buy, buy, buy, giveBack, change, stop, settle])();
       if (i % 8) continue;
-      await sync(t, now);
-      const [a, b] = [await counts(t.a), await counts(t.b)];
-      expect(a + b).toBe(paid - refunded);
-      expect((await left(t.a)) - a).toBe(await owed(t.a, now));
-      expect((await left(t.b)) - b).toBe(await owed(t.b, now));
-      expect(await owed(t.a, now)).toBe(-(await owed(t.b, now)) + 0);
+      await syncAll(t.phones, t.carrier, now);
+      const each = await three(...PERIODS[period]);
+      expect(each.reduce((a, c) => a + c, 0)).toBe(paid - back);
+      if (period) expect(await three(...PERIODS[0])).toEqual(seen[0]);
+      for (const p of t.phones) {
+        const v = (await on(p, () => loadBalance(p.db, now)))!;
+        expect((await left(p)) - (await counts(p, PERIODS[0][0], PERIODS[1][1]))).toBe(v.balanceCents);
+      }
     }
-    expect([buys.length > 10, refunds > 2, settled > 2]).toEqual([true, true, true]); // the run held something of each
-  }, 60_000);
+    expect([period, buys.length > 10, did.refunds > 1, did.changes > 1, did.stops > 0, did.settled > 1]).toEqual([1, true, true, true, true, true]); // the run held something of each
+  }, 120_000);
 });

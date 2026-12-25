@@ -40,6 +40,9 @@ test.each<[string, string]>([
   ['a key of another length', linkOf({ ...invite, inviterPublicKey: b64(31) })],
   ['a nonce of another length', linkOf({ ...invite, nonce: b64(15) })],
   ['a time that is none', linkOf({ ...invite, expiresAt: 'soon' })],
+  ['a time in another notation', linkOf({ ...invite, expiresAt: '5 Oct 2026 12:10' })],
+  ['a time without its milliseconds', linkOf({ ...invite, expiresAt: '2026-10-05T12:10:00Z' })],
+  ['text behind the time', linkOf({ ...invite, expiresAt: '2026-10-05T12:10:00.000Z (or later)' })],
 ])('%s is no invite link', (_what, url) => {
   expect(parseInviteLink(url)).toBeNull();
   expect(inviteFrom(url)).toBeNull();
@@ -54,4 +57,15 @@ test('the scanner takes both forms: the link, and the bare payload that an older
   expect(inviteFrom(payload)).toBe(payload);
   expect(inviteFrom('https://example.com')).toBeNull();
   expect(inviteFrom('')).toBeNull();
+});
+
+test('a payload of any length reads back: the decoder gets its padding, which an engine may insist on', () => {
+  const real = globalThis.atob;
+  const strict = jest.spyOn(globalThis, 'atob').mockImplementation((s: string) => { if (s.length % 4) throw new Error('InvalidCharacterError'); return real(s); });
+  try {
+    for (const pad of ['', ' ', '  ']) { // 0, 1 and 2 bytes over a multiple of three
+      const link = linkOf(payload.replace('{', `{${pad}`));
+      expect(parseInviteLink(link)).toBe(payload);
+    }
+  } finally { strict.mockRestore(); }
 });

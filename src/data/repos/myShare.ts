@@ -16,8 +16,10 @@ export interface ShareDelta {
   categoryKey: string;
   /** In the variable spend. What another member paid without a known category is; a row of mine that nobody has filed is not, as it counts nowhere itself. */
   variable: boolean;
-  /** The bank row is the debit of a fixed cost. */
-  fixedCost: boolean;
+  /** The bank row is a debit of this fixed cost. */
+  commitmentId: number | null;
+  /** The bank row belongs to a source of income. */
+  income: boolean;
   /** The bank row is an order paid later: its instalments count instead of it, except in a budget. */
   payLater: boolean;
   /** Money out: false for a settle-up that came in. */
@@ -66,7 +68,7 @@ function sharesOf(json: string | null): Record<string, number> | null {
     return v && typeof v === 'object' && !Array.isArray(v) ? (v as Record<string, number>) : null;
   } catch { return null; }
 }
-const onRow = (r: BankRow, cents: number): ShareDelta => ({ day: r.day, categoryKey: r.cat ?? '', variable: r.kind === 'variable', fixedCost: !!r.fixed, payLater: !!r.later, debit: r.cents < 0, cents, transactionId: r.id });
+const onRow = (r: BankRow, cents: number): ShareDelta => ({ day: r.day, categoryKey: r.cat ?? '', variable: r.kind === 'variable', commitmentId: r.fixed ? 0 : null, income: false, payLater: !!r.later, debit: r.cents < 0, cents, transactionId: r.id });
 
 /** The corrections in a value of `shareDeltasJson`: what I paid, then what the others paid, then the settle-ups. */
 export function parseShareDeltas(json: unknown): ShareDelta[] {
@@ -87,7 +89,7 @@ export function parseShareDeltas(json: unknown): ShareDelta[] {
     const day = s.since ?? (s.at ? amsterdamDay(new Date(s.at)) : null);
     const cents = sharesOf(s.shares)?.[me] ?? 0;
     if (!day || day < d.from || day > d.to || cents <= 0) continue;
-    out.push({ day, categoryKey: s.cat ?? '', variable: s.kind == null || s.kind === 'variable', fixedCost: false, payLater: false, debit: true, cents, transactionId: null });
+    out.push({ day, categoryKey: s.cat ?? '', variable: s.kind == null || s.kind === 'variable', commitmentId: null, income: false, payLater: false, debit: true, cents, transactionId: null });
   }
   for (const r of arr(d.settled)) out.push(onRow(r, r.cents)); // the row counts as -cents: adding its own cents takes it out
   return out;

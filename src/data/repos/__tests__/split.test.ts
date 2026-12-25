@@ -12,7 +12,7 @@ import { vetMemberRecords } from '@/sharing/members';
 import { applyIncoming } from '@/sharing/incoming';
 import * as clock from '@/lib/clock';
 import { saveCommitment, deactivateCommitment, deleteCommitment, upsertCandidates } from '../planWrite';
-import { listSettlements, listSplits, mainIncomeCents, recordSettlement, setMyIncome, setSplit } from '../split';
+import { listSettlements, listSplits, loadPurchaseSplit, mainIncomeCents, recordSettlement, setMyIncome, setSplit } from '../split';
 
 jest.mock('@/integrations/secrets/registry', () => { const m = (() => ({
   getSecret: async (k: string) => require('@/sharing/testHelpers').phoneStore().get(k) ?? null,
@@ -196,7 +196,7 @@ test('a split of a Private purchase is never recorded; a purchase made Private l
   await clearOutbox(a);
   await on(a, () => setSplit(a.db, input(open, 2000), NOW));
   expect(await fieldsOf(a)).toEqual([]); // no edit, and no tombstone either
-  expect((await listSplits(a.db)).find((s) => s.attachedId === open)!.amountCents).toBe(2000);
+  expect((await loadPurchaseSplit(a.db, open))!.amountCents).toBe(2000);
 });
 
 test('docs: the decision entry supersedes row 4', () => {
