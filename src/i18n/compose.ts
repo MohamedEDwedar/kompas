@@ -755,6 +755,8 @@ export const sharedWithShare = (name: string, others: number, amount: string, la
 // Settling up with a member (Clarity C8, kompas-ui-spec.md §5.56). `amount` is sourceCents(), `day` formatDay(iso, 'en').
 /** Whose payment a credit is. Two names when it can be from either. */
 export const isThisFrom = (name: string, or?: string, lang?: Lang) => tr(or ? `Is this from ${kept(name)} or ${kept(or)}?` : `Is this from ${kept(name)}?`, lang);
+/** Who paid, as the bank writes it, before a text that is translated already. */
+export const payerAnd = (payer: string | undefined, text: string) => (payer ? `${kept(payer)} · ${text}` : text);
 export const notFromMember = (name: string, lang?: Lang) => tr(`Not from ${kept(name)}`, lang);
 /** Another amount than was owed came in. */
 export const cameInOwed = (amount: string, name: string, owed: string, lang?: Lang) => tr(`${amount} came in, ${kept(name)} owed ${owed}`, lang);
@@ -770,6 +772,8 @@ export const countsTwice = (name: string, lang?: Lang) => tr(`It also settles up
 export const notCountedFrom = (name: string, lang?: Lang) => tr(`From ${kept(name)}, not counted until you choose`, lang);
 /** What of your payments the others have (Money's explanation). */
 export const paidForMember = (name: string, lang?: Lang) => tr(`Paid for ${kept(name)}`, lang);
+/** Of something that this phone heard of after its period was closed (D-2, I-7). */
+export const countedLate = (what: 'bought' | 'due', day: string, lang?: Lang) => tr(`Counted in this period: ${what} on ${day}`, lang);
 
 // Settings → Sources and the hub's Sources row (prototype/parts/areas/settings-screens.html); each has a patterns.json rule.
 export const connectedCount = (n: number, lang?: Lang) => tr(`${n} connected`, lang);

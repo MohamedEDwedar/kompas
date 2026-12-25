@@ -5,7 +5,7 @@ import { t } from '@/i18n';
 import { log } from '@/lib/log';
 import { balanceSentences } from './useBalanceLine';
 import { useSharing } from './useSharing';
-import { useBalance } from './useSharingSplit';
+import { useBalance } from './useBalance';
 
 /** Leaving the household, asked in one way from every place that needs it: the dialog starts with what is owed, because that is gone from this phone afterwards. */
 export function useLeaveHousehold() {

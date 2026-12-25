@@ -1,12 +1,13 @@
 import { eq } from 'drizzle-orm';
 import type { Db } from '@/data/db';
 import { deleteCommitment, deleteIncomeSource, linkRecurringTransactions } from '@/data/repos/planWrite';
-import { forgetPayer, keepPlanned, knownPayers, listSettleCredits, paidPairs, paymentsInPlan, receivedPairs, refuseSettleRow, setSettleRow, type PlannedPayment, type SettlePair } from '@/data/repos/settleRows';
+import { allowSettleRow, forgetPayer, keepPlanned, knownPayers, listSettleCredits, paidPairs, paymentsInPlan, receivedPairs, refuseSettleRow, setSettleRow, type PlannedPayment, type SettlePair } from '@/data/repos/settleRows';
 import { endExpiredSplits, followEndedCosts } from '@/data/repos/sharedCosts';
 import { followPayments, insertSettlement } from '@/data/repos/split';
 import { shareMembers, shareSettlements } from '@/data/schema';
 import { addDays, amsterdamDay } from '@/lib/dateMath';
 import { MATCH_WINDOW_DAYS } from '@/match/receipt';
+import { noDebtRule } from './debt';
 import { recordLocalChange } from './record';
 import { getHousehold } from './repo';
 import { balanceEntries, balanceInput, buildBalance, LOOK_BACK_DAYS, type BalanceEntry } from './settle';
@@ -45,7 +46,8 @@ export const settleStep = (db: Db, now: Date, byItself = RECORDS_BY_ITSELF): Pro
 
 /** The credit of the same amount within MATCH_WINDOW_DAYS: from the member's own account first, then one that nobody's account is known for, then another member's (two can share one). The nearest of each. */
 async function matchReceived(db: Db, me: string): Promise<number> {
-  const all = await receivedPairs(db, me, MATCH_WINDOW_DAYS);
+  const noDebt = await noDebtRule(db);
+  const all = (await receivedPairs(db, me, MATCH_WINDOW_DAYS)).filter((p) => !noDebt(p));
   const done = new Set<number>(), taken = new Set<number>();
   const steps: ((p: SettlePair) => boolean)[] = [(p) => p.payers.includes(p.memberId), (p) => !p.payers.length, () => true];
   for (const fits of steps) {
@@ -69,7 +71,8 @@ const knownSince = (entries: readonly BalanceEntry[], me: string): string =>
  */
 async function recordKnown(db: Db, now: Date): Promise<boolean> {
   const today = amsterdamDay(now), from = addDays(today, -LOOK_BACK_DAYS);
-  const credits = (await listSettleCredits(db, from, today)).filter((c) => c.payers.length === 1 && !c.ofIncome);
+  const noDebt = await noDebtRule(db);
+  const credits = (await listSettleCredits(db, from, today)).filter((c) => c.payers.length === 1 && !c.ofIncome && !noDebt({ transactionId: c.id }));
   if (!credits.length) return false;
   const i = await balanceInput(db, now);
   if (!i) return false;
@@ -87,6 +90,12 @@ async function recordKnown(db: Db, now: Date): Promise<boolean> {
   return false;
 }
 
+/** The debits that can have paid a settle-up of mine; none that nobody has to be paid back for (debt.ts). */
+async function myPayments(db: Db, me: string): Promise<SettlePair[]> {
+  const noDebt = await noDebtRule(db);
+  return (await paidPairs(db, me)).filter((p) => !noDebt(p));
+}
+
 /**
  * My own debit of a settle-up I paid, when it is the only one that fits and went to an account: a card payment of that amount is never it, she may have paid
  * in cash or from an account Kompas does not know. Any other is offered on its page (settlementsFor, linkPayment); until then it counts as spending: too
@@ -94,7 +103,7 @@ async function recordKnown(db: Db, now: Date): Promise<boolean> {
  */
 async function matchPaid(db: Db, me: string): Promise<number> {
   const fits = new Map<number, SettlePair[]>();
-  for (const p of await paidPairs(db, me)) (fits.get(p.settleId) ?? fits.set(p.settleId, []).get(p.settleId)!).push(p);
+  for (const p of await myPayments(db, me)) (fits.get(p.settleId) ?? fits.set(p.settleId, []).get(p.settleId)!).push(p);
   const taken = new Set<number>();
   for (const [settleId, [p, second]] of fits) {
     if (second || !p.byAccount || taken.has(p.transactionId)) continue;
@@ -116,6 +125,23 @@ export async function settlesUp(db: Db, p: Pick<PlannedPayment, 'kind' | 'id'>, 
 }
 /** "Keep": it is income, or a fixed cost, and stays that. Not asked again. */
 export const keepInPlan = (db: Db, p: Pick<PlannedPayment, 'kind' | 'id'>): Promise<void> => keepPlanned(db, p.kind, p.id);
+
+export interface ByHand { memberId: string; amountCents: number; day: string; /** What the sheet says that they owe. */ owedCents: number; /** When the sheet was opened (an ISO instant). */ since: string }
+/**
+ * A transfer that the owner writes down by hand, of any amount. What is owed is read again under the lock: when it is no longer what the sheet says, nothing is recorded.
+ * 'already': the app or a file recorded this very payment while the sheet was open; 'changed': something else moved the balance, and the owner looks again. Its bank row, when it
+ * is there, is linked at once, so that it is not offered as a second payment.
+ */
+export const settleByHand = (db: Db, s: ByHand, now: Date): Promise<'recorded' | 'already' | 'changed'> => withShareLock(async () => {
+  const i = await balanceInput(db, now);
+  if (!i) throw new Error('settle: no household');
+  const owed = buildBalance(i).rows.find((r) => r.memberId === s.memberId)?.cents ?? 0;
+  if (owed !== s.owedCents) return i.settlements.some((x) => x.fromId === s.memberId && x.toId === i.me && x.amountCents === s.amountCents && (x.createdAt ?? '') >= s.since) ? 'already' : 'changed';
+  await allowSettleRow(db, s.amountCents, s.day);
+  await insertSettlement(db, { fromId: s.memberId, toId: i.me, amountCents: s.amountCents, day: s.day }, now);
+  await matchReceived(db, i.me);
+  return 'recorded';
+});
 
 const settleOf = async (db: Db, shareId: string) => (await db.select().from(shareSettlements).where(eq(shareSettlements.shareId, shareId)))[0];
 
@@ -150,7 +176,7 @@ export const notASettlement = (db: Db, transactionId: number): Promise<boolean> 
 export async function settlementsFor(db: Db, transactionId: number): Promise<{ shareId: string; memberId: string; name: string }[]> {
   const h = await getHousehold(db);
   if (!h) return [];
-  const fits = (await paidPairs(db, h.myMemberId)).filter((p) => p.transactionId === transactionId);
+  const fits = (await myPayments(db, h.myMemberId)).filter((p) => p.transactionId === transactionId);
   if (!fits.length) return [];
   const names = new Map((await db.select({ id: shareMembers.id, name: shareMembers.name }).from(shareMembers)).map((m) => [m.id, m.name]));
   return fits.map((p) => ({ shareId: p.shareId, memberId: p.memberId, name: names.get(p.memberId) ?? '' }));
@@ -159,7 +185,7 @@ export async function settlementsFor(db: Db, transactionId: number): Promise<{ s
 /** The owner picked the debit that paid it. */
 export const linkPayment = (db: Db, shareId: string, transactionId: number): Promise<boolean> => withShareLock(async () => {
   const h = await getHousehold(db);
-  const p = h && (await paidPairs(db, h.myMemberId)).find((x) => x.shareId === shareId && x.transactionId === transactionId);
+  const p = h && (await myPayments(db, h.myMemberId)).find((x) => x.shareId === shareId && x.transactionId === transactionId);
   if (!p) return false;
   await setSettleRow(db, p.settleId, transactionId);
   return true;

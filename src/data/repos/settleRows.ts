@@ -30,7 +30,13 @@ export interface SettleCredit {
   payers: string[];
   /** It is in the plan as income: the owner is asked, whatever is known of the account. */
   ofIncome?: boolean;
+  /** It came from an account of one person: a confirmed one is that member's from then on (confirmPayer). */
+  personal?: true;
 }
+
+/** An account that belongs to one payee and pays under a person's name: no payment request, no payment service, no firm. */
+const isPersonal = (t: { iban: string | null; key: string; name: string | null }): boolean =>
+  !!t.iban && t.key === `iban:${t.iban}` && !isBusinessName(t.name ?? '') && !PAYMENT_REQUEST.test(t.name ?? '');
 
 // Claimed by nothing: no receipt, fixed cost, purchase (a shared debit is one, by itself or through its receipt) or settle-up, no transfer between own accounts,
 // and not refused by the owner.
@@ -56,10 +62,11 @@ const PAYERS = sql`(select group_concat(substr(x.key, ${PAYER.length + 1})) from
 const payersOf = (v: string | null): string[] => (v ? [...new Set(v.split(','))] : []);
 
 async function credits(db: Db, which: SQL): Promise<SettleCredit[]> {
-  const rows = (await db.values<[number, string, number, string | null, string | null, number]>(sql`select t.id, t.booking_date, t.amount_cents, t.counterparty_name, ${PAYERS}, t.income_source_id is not null
-    from transactions t where ${which} and t.amount_cents > 0 and ${ASKED} order by t.booking_date, t.id`)) as unknown as [number, string, number, string | null, string | null, number][];
+  type Row = [number, string, number, string | null, string | null, number, string | null, string];
+  const rows = (await db.values<Row>(sql`select t.id, t.booking_date, t.amount_cents, t.counterparty_name, ${PAYERS}, t.income_source_id is not null, t.counterparty_iban, t.merchant_key
+    from transactions t where ${which} and t.amount_cents > 0 and ${ASKED} order by t.booking_date, t.id`)) as unknown as Row[];
   return rows.filter((r) => !r[5] || !isBusinessName(r[3] ?? ''))
-    .map(([id, bookingDate, amountCents, name, payers, ofIncome]) => ({ id, bookingDate, amountCents, name, payers: payersOf(payers), ...(ofIncome && { ofIncome: true }) }));
+    .map(([id, bookingDate, amountCents, name, payers, ofIncome, iban, key]) => ({ id, bookingDate, amountCents, name, payers: payersOf(payers), ...(ofIncome && { ofIncome: true }), ...(isPersonal({ iban, key, name }) && { personal: true as const }) }));
 }
 /** Money in, booked in [from, to], that no other thing stands for: the oldest first. */
 export const listSettleCredits = (db: Db, from: string, to: string): Promise<SettleCredit[]> => credits(db, sql`t.booking_date >= ${from} and t.booking_date <= ${to}`);
@@ -104,12 +111,12 @@ export const allowSettleRow = async (db: Db, cents: number, day: string): Promis
  */
 export async function confirmPayer(db: Db, memberId: string, transactionId: number, shareId: string): Promise<void> {
   const t = await rowOf(db, transactionId);
-  if (!t?.iban || t.key !== `iban:${t.iban}` || isBusinessName(t.name ?? '') || PAYMENT_REQUEST.test(t.name ?? '')) return;
+  if (!t || !isPersonal(t)) return;
   const known = (await getSetting<PayerAccount[]>(db, PAYER + memberId)) ?? [];
   const at = known.find((a) => a.iban === t.iban && a.name === t.name);
   if (at?.by.includes(shareId)) return;
   if (at) at.by.push(shareId);
-  await setSetting(db, PAYER + memberId, at ? known : [...known, { iban: t.iban, name: t.name, by: [shareId] }]);
+  await setSetting(db, PAYER + memberId, at ? known : [...known, { iban: t.iban!, name: t.name, by: [shareId] }]);
 }
 
 /** The members who have an account of their own that the owner confirmed. */

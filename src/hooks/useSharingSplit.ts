@@ -1,71 +1,93 @@
-import { CATEGORY_KEY } from '@/lib/categoryKeys';
+import { useRef } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { getDb } from '@/data/db';
+import { getDb, type Db } from '@/data/db';
+import { DEMO_ASKED } from '@/data/demo/household';
+import { paymentsInPlan, type PlannedPayment } from '@/data/repos/settleRows';
 import { recordSettlement } from '@/data/repos/split';
+import { t } from '@/i18n';
 import { getClock } from '@/lib/clock';
+import { log } from '@/lib/log';
+import { useOverlay } from '@/state/overlay';
 import { useSession } from '@/state/session';
-import { loadBalance, type BalanceView } from '@/sharing/settle';
+import { loadBalance, rowsAfter, type BalanceView, type Proposal } from '@/sharing/settle';
+import { keepInPlan, notASettlement, settleByHand, settlesUp, undoSettlement, type ByHand } from '@/sharing/settleUp';
 import { invalidate, qk } from './queryKeys';
+import { useBalance } from './useBalance';
+import { balanceText } from './useBalanceLine';
 
-// Screen/SharingSplit: who owes whom, the period's shared costs and your share, the shared fixed costs, what others paid and the settle-ups.
-// The figures are computed on read (src/sharing/settle.ts); this hook only reads and records a settle-up.
+// Screen/SharingSplit: who owes whom, the questions about money that came in, the period's shared costs and your share, what others paid and the settle-ups.
+// The figures are computed on read (src/sharing/settle.ts); every answer goes through sharing/settleUp.ts, and the message after it is what the balance is then.
 
-/** The prototype's Mohamed and Sara (Screen/SharingSplit): Sara owes 86,40; `owe` flips it to "You owe Sara". */
-function demoView(state: string | null): BalanceView {
-  const owe = state === 'owe', empty = state === 'empty', group = state === 'group', proposal = state === 'proposal';
-  const sara = { id: 'sara', name: 'Sara', color: 'vers', removedAt: null, splitIncomeCents: 263100 };
-  const me = { id: 'me', name: 'Mohamed', color: 'brand', removedAt: null, splitIncomeCents: 285000 };
-  const purchase = (shareId: string, label: string, day: string, amountCents: number, mine: number, at: string) => ({
-    kind: 'purchase' as const, shareId, label, payerId: 'sara', amountCents, shares: { me: mine, sara: amountCents - mine }, day, at,
-  });
-  const entries = empty ? [] : [purchase('p1', 'Albert Heijn', '2026-09-12', 6742, 3371, '2026-09-12T10:40:00.000Z'), purchase('p2', 'Kruidvat', '2026-09-07', 1847, 924, '2026-09-07T15:05:00.000Z')];
-  const cas = { id: 'cas', name: 'Cas', color: CATEGORY_KEY.savings, removedAt: null, splitIncomeCents: null };
-  return {
-    me: 'me', members: group ? [me, sara, cas] : [me, sara],
-    rows: group ? [{ memberId: 'sara', name: 'Sara', cents: 8640 }, { memberId: 'cas', name: 'Cas', cents: -5640 }] : [{ memberId: 'sara', name: 'Sara', cents: owe ? -8640 : 8640 }],
-    balanceCents: group ? 3000 : owe ? -8640 : 8640, netted: group,
-    yourShareCents: 66820, periodTotalCents: 128455, period: { start: '2026-08-24', end: '2026-09-23' }, entries,
-    fixed: empty ? [] : [
-      { commitmentId: 1, shareId: 'f1', label: 'Rent', categoryKey: CATEGORY_KEY.housing, payerId: 'me', fullCents: 99000, yourShareCents: 49500, ratio: '50 / 50' },
-      { commitmentId: 2, shareId: 'f2', label: 'Energy', categoryKey: CATEGORY_KEY.insurance, payerId: 'me', fullCents: 11800, yourShareCents: 5900, ratio: '50 / 50' },
-      { commitmentId: 3, shareId: 'f3', label: 'Internet & TV', categoryKey: CATEGORY_KEY.subscriptions, payerId: 'me', fullCents: 5495, yourShareCents: 2857, ratio: '52 / 48' },
-    ],
-    settled: empty ? [] : [{ fromId: 'me', toId: 'sara', amountCents: 4500, day: '2026-09-02', transactionId: 1, name: 'Sara', outgoing: true }],
-    sinceDay: empty ? null : '2026-09-01', purchaseCount: 3, canSettle: !owe, proposals: proposal ? [{ memberId: 'sara', amountCents: 8640, day: '2026-09-03', transactionId: 1 }] : [],
-  };
-}
 
-/** The balance read: `view` null without a household, undefined while loading. */
-export function useBalance() {
+/** The payments between members that are in the plan and wait for an answer. */
+function usePlannedPayments() {
   const demo = useSession((s) => s.demo);
   const state = useSession((s) => s.state);
   return useQuery({
-    queryKey: [qk.sharingSplit, demo, state],
-    queryFn: async (): Promise<BalanceView | null> => (demo ? demoView(state) : loadBalance(getDb(), getClock()())),
+    queryKey: [qk.sharingSplit, 'planned', demo, state],
+    queryFn: async (): Promise<PlannedPayment[]> => (demo ? (state === 'inplan' ? [DEMO_ASKED] : []) : paymentsInPlan(getDb())),
   });
+}
+
+/** A transfer written down by hand (Sheet/ShareSettle), with what to say. `again`: the balance moved while the sheet was open, nothing was recorded and it is said what is owed now. */
+export function useSettleByHand(): (s: ByHand) => Promise<{ said: string; again?: boolean }> {
+  const client = useQueryClient();
+  const demo = useSession((s) => s.demo);
+  const lang = useSession((s) => s.lang);
+  const write = useMutation({
+    mutationFn: async (s: ByHand) => {
+      if (demo) return { said: t('transfer-recorded', lang) };
+      const db = getDb(), now = getClock()();
+      const done = await settleByHand(db, s, now);
+      if (done === 'changed') return { said: balanceText(await loadBalance(db, now), lang), again: true };
+      return { said: t(done === 'already' ? 'this-payment-is-recorded-already' : 'transfer-recorded', lang) };
+    },
+    onSuccess: () => (demo ? undefined : invalidate(client, 'settleUp')),
+  });
+  return write.mutateAsync;
 }
 
 export function useSharingSplit() {
   const client = useQueryClient();
   const demo = useSession((s) => s.demo);
+  const lang = useSession((s) => s.lang);
+  const showToast = useOverlay((s) => s.showToast);
   const { data: view, isPending } = useBalance();
-  const record = useMutation({
-    mutationFn: async ({ memberId, amountCents, day, transactionId }: { memberId: string; amountCents: number; day: string; transactionId?: number }) => {
-      // With the credit the owner picked, one step: when the app recorded that payment while the sheet was open, it is recorded, and not a second time.
-      await recordSettlement(getDb(), { fromId: memberId, toId: view!.me, amountCents, day, transactionId }, getClock()());
-    },
-    onSuccess: () => invalidate(client, 'settleUp'),
-  });
+  const { data: planned, isPending: plannedPending } = usePlannedPayments();
+  const busy = useRef(false); // set at once: a second tap comes before the next render
+
+  /** One answer at a time. `run` gives the message, or nothing: then it is what the balance is now. `demoRows`: what the demo says instead. */
+  async function answer(run: (db: Db, now: Date) => Promise<string | void>, demoRows: () => { rows: BalanceView['rows'] } | string) {
+    if (busy.current || !view) return;
+    if (demo) { const d = demoRows(); return showToast(typeof d === 'string' ? d : balanceText(d, lang)); }
+    busy.current = true;
+    try {
+      const db = getDb(), now = getClock()();
+      const said = await run(db, now);
+      await invalidate(client, 'settleUp');
+      showToast(said ?? balanceText(await loadBalance(db, now), lang));
+    } catch (e) {
+      log.warn('share: answer failed', { error: e instanceof Error ? e.name : 'error' });
+      showToast(t('couldn-t-save-try-again', lang));
+    } finally { busy.current = false; }
+  }
+  const after = (memberId: string, cents: number) => ({ rows: rowsAfter(view!, memberId, cents) });
+
   return {
-    loading: isPending,
+    loading: isPending || plannedPending,
     view: view ?? null,
-    me: view?.me ?? '',
-    balanceCents: view?.balanceCents ?? 0,
-    rows: view?.rows ?? [],
-    yourShareCents: view?.yourShareCents ?? 0,
-    entries: view?.entries ?? [],
-    settled: view?.settled ?? [],
-    /** Absent on the debtor's side: only the member who received the money records it. */
-    settle: view?.canSettle && !demo ? (memberId: string, amountCents: number, day: string, transactionId?: number) => record.mutateAsync({ memberId, amountCents, day, transactionId }) : undefined,
+    planned: planned ?? [],
+    /** "Yes, from Sara": the payment is recorded as it came in. Recorded by the app or a sync in the meantime: nothing is, and it says so. */
+    itIs: (p: Proposal, memberId: string) => void answer(
+      async (db, now) => ((await recordSettlement(db, { fromId: memberId, toId: view!.me, amountCents: p.amountCents, day: p.day, transactionId: p.transactionId }, now)) == null ? t('this-payment-is-recorded-already', lang) : undefined),
+      () => after(memberId, p.amountCents),
+    ),
+    /** "Not from Sara" to a question: it is never offered again. */
+    itIsNot: (p: Proposal) => void answer(async (db) => { await notASettlement(db, p.transactionId); }, () => view!),
+    /** "Not from Sara" on a settle-up that this phone recorded. */
+    takeBack: (s: BalanceView['settled'][number]) => void answer(async (db, now) => { if (s.shareId) await undoSettlement(db, s.shareId, now); }, () => after(s.fromId, -s.amountCents)),
+    /** "It settles up": out of the plan. */
+    outOfPlan: (p: PlannedPayment) => void answer(async (db, now) => { await settlesUp(db, p, now); return t('it-is-out-of-your-plan', lang); }, () => t('it-is-out-of-your-plan', lang)),
+    keep: (p: PlannedPayment) => void answer(async (db) => { await keepInPlan(db, p); return t('saved', lang); }, () => t('saved', lang)),
   };
 }

@@ -215,7 +215,7 @@ export function parseSplitData(json: unknown): SplitData | null {
  * Which bills of the lines were heard of late (`countedOn`), by share id. The same cost can have been shared here before: she changed its amount, or it ended and is shared again. Then this
  * phone counted its bills until the period in which it heard of that end, and only the later ones are late. A change that comes in one file with the end it follows makes none late.
  */
-function lateOf(lines: readonly { shareId: string; payerId: string; label: string; since: string; until?: string | null; countedOn: string | null; updatedAt: string | null }[], payday: number | null): Map<string, LateBills> {
+export function lateOf(lines: readonly { shareId: string; payerId: string; label: string; since: string; until?: string | null; countedOn: string | null; updatedAt: string | null }[], payday: number | null): Map<string, LateBills> {
   type Line = (typeof lines)[number];
   const startOf = (day: string) => cycleForDay(payday, day).start;
   const from = (l: Line): string => {
