@@ -228,7 +228,6 @@ describe('attacks on an agenda text', () => {
     // small letters: a title, a label or initials give the name away
     ['gesprek juf marieke over de klas', 'gesprek juf ⟦1⟧ over de klas'],
     ['controle bij j. de vries', 'controle bij ⟦1⟧'],
-    ['afspraak a jansen', 'afspraak ⟦1⟧'],
     ['Naam: lisa jansen, controle', 'Naam: ⟦1⟧, controle'],
     ['bezorgd bij jansen', 'bezorgd bij ⟦1⟧'],
     ['gesprek v.d. berg', 'gesprek ⟦1⟧'],

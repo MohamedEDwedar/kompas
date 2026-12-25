@@ -5,6 +5,7 @@ import { setKeyRefused, storedKey, usableKey } from './keys';
 import { answerLeaks, fromWire, leaks, toWire, worthSending } from './mask';
 import { checkMeaning } from './meaning';
 import { incomingMode } from './mode';
+import { privateNames } from './names';
 import { polish } from './polish';
 import { engine } from './registry';
 import { TranslateError, type MachineResult, type Target, type TextKind, type TranslateErrorCode } from './types';
@@ -17,12 +18,15 @@ import { addChars, canSpend } from './usage';
 //     while the owner wants the texts as received;
 //   - an agenda text goes to the owner's own model only (config `modelOnlyKinds`);
 //   - a text with something private left in it is withheld, whatever masked it, and so is one whose translation shows a
-//     name; only their number is logged;
+//     name. The names that never leave are read here (names.ts), so no caller can forget them. Only the number of the
+//     texts is logged;
+//   - a bank text of a payment to a person goes only when no word was held back for being in no list;
 //   - Google stops at the monthly limit, and every request it may have billed is counted.
 
 export type Receiver = 'google' | 'classifier' | 'model';
-/** A masked text (mask.ts prepare), with the names it was masked with. */
+/** `known`: the names it was masked with, as far as only the caller knows them (who was paid). */
 interface Masked { source: string; known: readonly string[] }
+/** A masked text (mask.ts prepare). Of a bank text the caller must say who was paid: `person` true for a private person. */
 export type Outgoing =
   | (Masked & { kind: 'tx_text'; person: boolean; listed: boolean })
   | (Masked & { kind: Exclude<TextKind, 'tx_text'> });
@@ -52,7 +56,8 @@ export async function send(db: Db, to: Receiver, texts: readonly (Outgoing & { m
   const key = await usableKey(db);
   if (!key) return stopped('no-key');
 
-  const withheld = texts.flatMap((t, i) => (mayGo(to, t) ? [] : [i]));
+  const names = await privateNames(db);
+  const withheld = texts.flatMap((t, i) => (mayGo(to, t, names) ? [] : [i]));
   if (withheld.length) log.warn('translate.withheld', { to, count: withheld.length });
   const go = texts.flatMap((t, i) => (withheld.includes(i) ? [] : [{ ...t, i }]));
   if (!go.length) return { stop: null, answers, withheld };
@@ -73,25 +78,30 @@ export async function send(db: Db, to: Receiver, texts: readonly (Outgoing & { m
   return { stop: null, answers, withheld };
 }
 
-function mayGo(to: Receiver, t: Outgoing & { machine?: string | null }): boolean {
+function mayGo(to: Receiver, t: Outgoing & { machine?: string | null }, names: readonly string[]): boolean {
   if (to !== 'model' && translateConfig().modelOnlyKinds.includes(t.kind)) return false;
-  return worthSending(t.source) && !leaks(t.source, t.known, t.kind) && !(to !== 'google' && t.machine && answerLeaks(t.machine, t.known, t.kind));
+  if (t.kind === 'tx_text' && t.person !== false && !t.listed) return false;
+  const known = [...names, ...t.known];
+  return worthSending(t.source) && !leaks(t.source, known, t.kind) && !(to !== 'google' && t.machine && answerLeaks(t.machine, known, t.kind));
 }
 
 const size = (wire: string[]) => wire.reduce((n, w) => n + w.length, 0);
 
 /** One request to Google with wire texts: its results, or why there are none. Counts what it may have billed. */
 async function askGoogle(db: Db, key: string, wire: string[], o: SendOpts): Promise<MachineResult[] | TranslateErrorCode> {
+  // An answer that was paid for is not lost because the counter could not be written.
+  const count = () => addChars(db, o.now, size(wire)).catch(() => log.warn('translate.count failed'));
+  let results: MachineResult[];
   try {
-    const results = await engine().translate(wire, o.target, key, o.fetchImpl);
-    await addChars(db, o.now, size(wire));
-    return results;
+    results = await engine().translate(wire, o.target, key, o.fetchImpl);
   } catch (e) {
     const error = e instanceof TranslateError ? e : new TranslateError('network');
-    if (error.billed) await addChars(db, o.now, size(wire));
+    if (error.billed) await count();
     if (error.code === 'auth') await setKeyRefused(db, true);
     return error.code;
   }
+  await count();
+  return results;
 }
 
 /** What "Test translation" sends: always this, never a text of the owner. */

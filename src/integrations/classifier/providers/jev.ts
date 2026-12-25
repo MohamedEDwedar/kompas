@@ -144,6 +144,7 @@ async function classify(key: string, req: ClassifyRequest, f: typeof fetch = fet
       headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
       body: requestBody(req),
       signal: ctl.signal,
+      redirect: 'error', // a redirect could carry the request, and a text in it, to another host
     });
     body = await res.json().catch(() => undefined);
   } catch (e) {

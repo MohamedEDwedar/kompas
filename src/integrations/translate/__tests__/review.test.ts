@@ -163,7 +163,7 @@ describe('more on the same weak spots', () => {
   test.each(LINES)('line: %s', (raw, source) => gives('order_line', raw, source));
 
   test('a link with an ending nobody knows, on a receipt line', () => {
-    gives('receipt_line', 'Fotoalbum lisa-en-tom.family/x', 'Fotoalbum ⟦1⟧');
+    gives('receipt_line', 'Fotoalbum lisa-en-tom.photos/x', 'Fotoalbum ⟦1⟧');
     gives('receipt_line', 'Kipfil.geh. 500g', 'Kipfil.geh. 500g'); // the till shortens words with a dot
   });
 

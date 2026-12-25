@@ -8,7 +8,7 @@ export async function countActiveShareMembers(db: Db): Promise<number> {
   return r?.n ?? 0;
 }
 
-/** The names of everybody who is or was in the household. */
-export async function memberNames(_db: Db): Promise<string[]> {
-  return [];
+/** The names of everybody who is or was in the household: who left is still a person whose name stays on the phone. */
+export async function memberNames(db: Db): Promise<string[]> {
+  return (await db.select({ name: shareMembers.name }).from(shareMembers)).map((r) => r.name);
 }
