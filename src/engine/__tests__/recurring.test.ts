@@ -121,3 +121,25 @@ describe('the usual day around the end of a month', () => {
     expect(booked(['2026-01-30', '2026-02-27', '2026-03-31', '2026-04-30']).typicalDay).toBe(30);
   });
 });
+
+// Clarity C6 with the usual day around a month's end: the day first, then the month it falls in.
+describe('the month of a bill booked around a month\'s end', () => {
+  const due = (...dates: string[]) => { const [c] = detectRecurring(debits(-9500, ...dates), now); return [c.cadence, c.typicalDay, c.typicalMonth]; };
+  test('a quarterly bill of the 1st booked on 31 October is November\'s', () => {
+    expect(due('2026-02-01', '2026-05-01', '2026-07-31', '2026-10-31')).toEqual(['quarterly', 1, 11]);
+  });
+  test('one of the 31st booked on 1 November is October\'s', () => {
+    expect(due('2026-01-30', '2026-05-01', '2026-07-30', '2026-11-01')).toEqual(['quarterly', 31, 10]);
+  });
+  test('across the turn of the year, both ways', () => {
+    expect(due('2026-04-01', '2026-07-01', '2026-09-30', '2026-12-31')).toEqual(['quarterly', 1, 1]);
+    expect(due('2026-03-31', '2026-06-30', '2026-09-30', '2027-01-02')).toEqual(['quarterly', 31, 12]);
+  });
+  test('a yearly bill: a day and the month of one booking', () => {
+    expect(due('2024-10-31', '2025-10-31', '2026-11-01')).toEqual(['yearly', 1, 11]);
+    expect(due('2024-11-01', '2025-11-01', '2026-10-31')).toEqual(['yearly', 31, 10]);
+  });
+  test('a yearly income the same', () => {
+    expect(detectRecurring(debits(196000, '2024-05-31', '2025-05-31', '2026-06-01'), now)[0]).toMatchObject({ kind: 'income', cadence: 'yearly', typicalDay: 1, typicalMonth: 6 });
+  });
+});

@@ -11,7 +11,8 @@ import { seedTaxonomy } from '@/data/seed';
 import { cycleQuantities } from '@/engine/budget';
 import { DEMO_NOW } from '@/lib/clock';
 import { formatCents } from '@/lib/money';
-import { setAsideMonthly } from '@/i18n/compose';
+import { setAsideMonthly, yearlyInMonth } from '@/i18n/compose';
+import { rtlParts } from '@/test-utils/arabic';
 import { useSession } from '@/state/session';
 import { testQueryClient, withQueryClient } from '@/test-utils/query';
 import { buildFixed, useFixed, type FixedModel } from '../useFixed';
@@ -161,6 +162,8 @@ describe('the page of one cost', () => {
   test('a provider stands before the cadence; without one the name is not repeated', () => {
     expect(detail({}).meta).toBe('yearly, July');
     expect(detail({ label: 'Autoverzekering', provider: 'Univé' }).meta).toBe('Univé · yearly, July');
+    // In Arabic a line that begins with a Latin name is laid out right to left all the same (dotLine).
+    expect(rtlParts(detail({ label: 'Autoverzekering', provider: 'Univé' }, 'ar').meta)).toEqual(['Univé', yearlyInMonth('July', 'ar')]);
     expect(detail({}, 'nl').meta).toBe('jaarlijks, juli');
     expect(detail({}, 'ar').meta).not.toMatch(/[a-z]/i);
   });
