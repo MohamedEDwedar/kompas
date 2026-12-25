@@ -83,8 +83,7 @@ export async function loadSharedSwitch(db: Db, target: ShareTarget): Promise<Sha
 const DEMO_PURCHASE: SplitPurchase = { attachedId: 0, label: 'Albert Heijn', amountCents: 6742, day: '2026-09-12', purchaseShareId: '0'.repeat(32), current: { mode: 'equal' } };
 const DEMO_COST: SplitCost = { attachedId: 1, label: 'Rent', amountCents: 115000, cadence: 'monthly', dueDay: 24, dueMonth: null, categoryKey: CATEGORY_KEY.housing, current: { mode: 'equal', since: '2026-09-01' } };
 export function demoSharedSwitch(kind: ShareTarget['kind'], state: string | null): SharedSwitch | null {
-  const off = { on: false, others: ['Sara'], share: null, edit: null } as const;
-  const on = { ...off, on: true } as const;
+  const off: Omit<SharedSwitch, 'sees'> = { on: false, others: ['Sara'], share: null, edit: null }, on = { ...off, on: true };
   if (kind === 'list') return state === 'household' ? { ...off, sees: 'list', comesToo: 'Sara' } : state === 'shared' ? { ...on, sees: 'list' } : null;
   if (kind === 'commitment') return state === 'household' ? { ...off, sees: 'cost' } : state === 'shared' ? { ...on, sees: 'cost', share: { cents: 57500, ratio: '50 / 50' }, edit: { cost: DEMO_COST } } : null;
   if (kind === 'transaction' && state === 'household') return { ...off, sees: 'shop' };
