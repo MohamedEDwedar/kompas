@@ -20,11 +20,12 @@ import { listCategories, listTransactions } from '@/data/repos/transactions';
 import { addDays, amsterdamYearMonth, monthlyOn } from '@/lib/dateMath';
 import { amsterdamDay } from '@/lib/dates';
 import { findStore, linkKeyFor } from '@/services/stores/find';
-import { maySendName, personNamedKeys } from '@/services/stores/identity';
-import { NAME_WITHHELD } from '@/services/stores/storeQuestions';
+import { personsPayment } from '@/services/people';
+import { personNamedKeys } from '@/services/stores/identity';
 import { storePurchases } from '@/services/stores/purchases';
 import { payLaterProviders } from '@/lib/paylater';
 import { pathParam } from '@/navigation/pathParam';
+import { PersonName } from '../people';
 import { cycleAt, defineTool, envelope, type ToolCtx } from '../tools';
 
 // Phase 8 Task 2 (phone spec §13.3, build spec §21/§26.5/§27.7): the read-only tools. Each one maps
@@ -44,6 +45,8 @@ async function categoryId(ctx: ToolCtx, key: string): Promise<number> {
 async function analytics(ctx: ToolCtx): Promise<AnalyticsInput> {
   return loadAnalyticsInput(ctx.db, cycleAt(ctx, 0));
 }
+/** The name of a payment: marked when it may be a person's, so that a code goes in its place. */
+const payee = (key: string, name: string, people: ReadonlySet<string>): string | PersonName => (personsPayment(key, name, people) ? new PersonName(name) : name);
 const planInputs = (ctx: ToolCtx) => loadPlanInputs(ctx.db, cycleAt(ctx, 0), cycleAt(ctx, -1));
 const rankedOut = (r: Ranked) => ({ key: r.key, label: r.label, category: r.categoryKey, total_cents: r.totalCents, count: r.count, avg_unit_price_cents: r.avgUnitPriceCents, unit: r.unit, prev_total_cents: r.prevTotalCents, median6_cents: r.median6Cents, delta_prev_cents: r.deltaPrevCents, trend: r.trend });
 const treeOut = (n: TreeNode, depth: number): object => ({
@@ -74,7 +77,10 @@ defineTool({
   input: z.object({ from: day, to: day, category: z.string().optional(), merchant: z.string().max(60).optional(), min_cents: z.number().int().min(0).optional(), max_cents: z.number().int().min(0).optional(), limit: z.number().int().min(1).max(50).default(50) }).strip(),
   run: async (a, ctx) => {
     const rows = await listTransactions(ctx.db, { cycleStart: a.from, cycleEnd: a.to, categoryId: a.category ? await categoryId(ctx, a.category) : undefined, nameSearch: a.merchant, minAbsCents: a.min_cents, maxAbsCents: a.max_cents, limit: a.limit });
-    return envelope(ctx, 0, { rows: rows.map((r) => ({ date: r.bookingDate, merchant: r.displayName, category: r.categoryKey, amount_cents: r.amountCents, has_receipt: r.receiptId != null, needs_review: r.needsReview })) });
+    const people = await personNamedKeys(ctx.db, [...new Set(rows.map((r) => r.merchantKey))]);
+    // A row that has no name yet shows the bank's whole text on the screens: that is no name to give.
+    const merchant = (r: (typeof rows)[number]) => (r.displayName === r.descriptionRaw ? null : payee(r.merchantKey, r.displayName, people));
+    return envelope(ctx, 0, { rows: rows.map((r) => ({ date: r.bookingDate, merchant: merchant(r), category: r.categoryKey, amount_cents: r.amountCents, has_receipt: r.receiptId != null, needs_review: r.needsReview })) });
   },
 });
 
@@ -177,9 +183,11 @@ defineTool({
   name: 'get_leaks',
   description: 'The biggest small, frequent spends of a pay cycle (cycle_offset 0 = current): frequent small merchants, habit categories, and snacks & drinks on receipts. Top 5 by total, integer cents.',
   input: z.object({ cycle_offset: offset }).strip(),
-  run: async ({ cycle_offset }, ctx) => envelope(ctx, cycle_offset, {
-    leaks: (await cycleLeaks(ctx.db, cycleAt(ctx, cycle_offset))).map((l) => ({ label: l.label, kind: l.kind, total_cents: l.totalCents, ...('count' in l.meta ? { count: l.meta.count, median_cents: l.meta.medianCents } : { receipts: l.meta.receipts, share_of_groceries_pct: l.meta.shareOfGroceriesBps / 100 }) })),
-  }),
+  run: async ({ cycle_offset }, ctx) => {
+    const leaks = await cycleLeaks(ctx.db, cycleAt(ctx, cycle_offset));
+    const people = await personNamedKeys(ctx.db, leaks.map((l) => l.id));
+    return envelope(ctx, cycle_offset, { leaks: leaks.map((l) => ({ label: payee(l.id, l.label, people), kind: l.kind, total_cents: l.totalCents, ...('count' in l.meta ? { count: l.meta.count, median_cents: l.meta.medianCents } : { receipts: l.meta.receipts, share_of_groceries_pct: l.meta.shareOfGroceriesBps / 100 }) })) });
+  },
 });
 
 defineTool({
@@ -353,10 +361,8 @@ defineTool({
     const ps = await storePurchases(ctx.db, found.store.key, range);
     const people = await personNamedKeys(ctx.db);
     const key = await linkKeyFor(ctx.db, found.store.key, people);
-    // A transfer payee's name without a legal form may be a person's: it is not named back (stores follow-up 2).
-    const name = maySendName(found.store.key, found.store.name, people) ? found.store.name : NAME_WITHHELD;
     return envelope(ctx, 0, {
-      store: { key, name }, from: range.from, to: range.to,
+      store: { key, name: payee(found.store.key, found.store.name, people) }, from: range.from, to: range.to,
       total_cents: ps.reduce((s, p) => s + p.cents, 0), count: ps.filter((p) => p.status !== 'refunded').length, link: key ? `/shopping/shops/${pathParam(key)}` : null,
     });
   },

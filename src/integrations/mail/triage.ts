@@ -1,6 +1,7 @@
 import type { Db } from '@/data/db';
 import { band, classify } from '@/integrations/classifier';
 import { amsterdamDay } from '@/lib/dates';
+import { isPublicMail } from './publicMail';
 import { redact } from './redact';
 import { ACTION_LEVELS, ACTION_TASK_MIN_LEVEL, CHANGE_PROMPT_VERSION, CHANGE_QUESTION, TRIAGE_PROMPT_VERSION, TRIAGE_QUESTIONS } from './triageQuestions';
 
@@ -32,12 +33,15 @@ export interface Triage {
 
 export type TriageState = { mail: { from: string; subject: string; received: string; text: string }; today: string };
 
-/** "Name <jan@shop.nl>" → "Name (shop.nl)"; "jan@shop.nl" → "shop.nl": the classifier never sees the local part. */
+/**
+ * "Name <jan@shop.nl>" → "Name (shop.nl)"; "jan@shop.nl" → "shop.nl": the classifier never sees the local part. At a public mail service the sender is a person: only the
+ * domain (the privacy review, I-6).
+ */
 function senderLabel(from: string): string {
   const m = /^\s*"?([^"<]*?)"?\s*<([^>]+)>\s*$/.exec(from);
   const address = (m ? m[2] : from).trim().toLowerCase();
   const domain = address.includes('@') ? address.split('@').pop()! : address;
-  const name = m ? redact(m[1].trim()) : '';
+  const name = m && !isPublicMail(domain) ? redact(m[1].trim()) : '';
   return name ? `${name} (${domain})` : domain;
 }
 

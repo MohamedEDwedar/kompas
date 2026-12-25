@@ -1247,13 +1247,26 @@ Migration 0045. Left to spend gives the same number after the update, apart from
 - **Only the bank's own words count.** The card payment and the direct debit are read where the bank or the import puts them, at the start, or by the collector's number. In a file without labels the text is what somebody typed, and a friend can type "incasso huur".
 - **In a description** both names of such a payee are masked, the one the app shows and the one the bank wrote ("Mama" and "L Jansen"), and the `/NAME/` field like "Naam:". What somebody typed in the rest of it can still hold a name.
 - **A fixed cost the owner typed** is offered for an invoice by mail with its category and amount; its label ("Huur Lisa Jansen") goes only when it is a company's name.
-- **The pages say what is true.** Settings → Assistant says that the Assistant sends the names of people you pay, and that a name in a description, a mail or a receipt can go along (until the Assistant sends codes instead). About says where the data is, "on this phone, not on a server of Kompas", and points to that page; "Your data stays on your phone … processed locally only" was untrue as soon as a service was switched on.
+- **The pages say what is true.** Settings → Assistant said that the Assistant sends the names of people you pay (until it sent codes, see below), and says that a name in a description, a mail or a receipt can go along. About says where the data is, "on this phone, not on a server of Kompas", and points to that page; "Your data stays on your phone … processed locally only" was untrue as soon as a service was switched on.
 
 ## 25 Dec 2026: the tests run on the phone's SQLite
 
 - better-sqlite3 is pinned to 12.4.1, which holds SQLite 3.50.4. The phone (expo-sqlite 57) has 3.50.3; the tests had 3.53.4, which takes statements that the phone refuses as a whole. No statement that the tests run is refused on 3.50.4. `sqliteVersion.test.ts` fails when the version moves; it moves together with expo-sqlite. The web build has 3.49.1, for which C8 brings a test of its own.
 - One test failed on it, "a failing insert rolls the whole seed back". **The rollback works**: every table had its rows back, in the seed and in `atomic`. The error of better-sqlite3 12 is no real `Error` for Jest, whose `rejects.toThrow()` then says that nothing was thrown. The test asks for the error's code now, and `atomic.test.ts` has a real rollback.
 - Version 12 has no binary for Node 26. On a PC with it, install with `npm ci --ignore-scripts`; the tests run on GitHub, on Node 22.
+
+## 25 Dec 2026: codes for people in the Assistant (known problems, part three)
+
+- **The names of people do not go to the owner's model, and the owner still reads them.** What is sent has a code, `[p-1]`, in place of each name: the question, the earlier messages of the day, every result and error of a tool, and the question that goes to TypeSafe. What comes back is turned back before a tool runs, before the owner is asked to allow something, and before the answer is shown and kept. The thread on the phone has the names (`integrations/llm/people.ts`, `chat.ts`).
+- **One list of names** (`services/people.ts`): the household, the owner (by the transfers between own accounts), and every payee that may be a person by the one rule for payees, by the name the app shows and by the bank's. The household part has the shape of the translation's list, so that the two become one.
+- **A set of codes serves one question** with all that goes along with it. A name has one code in all of it, and nothing is kept: the next question sends everything again and makes its own. Not the word "person": a payee in doubt (the tax office by transfer) has a code too, and the model sees its category.
+- **The name field of a payment is a code as a whole when the payment may be a person's**, also when it is a surname only ("Jansen"). The tool marks it (`PersonName`), because only the tool knows the payment; as plain JSON the mark reads "(name withheld)", so a result without codes names nobody either.
+- **A first name on its own** is a code when the full name is on the list: a whole word, with a capital, or in any case in the owner's own question. It has a code of its own, never that of one of two persons called so, and comes back as the word that was written. Not inside the name of a company ("Albert Heijn"), and not a word of a category ("Huur").
+- **A surname on its own stays** in free text: "Jansen" is in too many shop names. The page says that a name you type can go along.
+- **A code that was never given out is no name.** A tool is not run with it and the model reads why; in an answer it is left out.
+- A row that has no name yet gives no name, never the bank's text. An error of the database goes without the values of its statement.
+- **Not covered:** a name that is on no list ("Huur Pieter", paid in cash), and one with an Arabic prefix joined to it.
+- **The mail check** and the model get the domain only of a sender at a public mail service (`config/publicMail.json`), where the sender is a person.
 
 ## 25 Dec 2026: the CI step on migrations asks for an answer
 
