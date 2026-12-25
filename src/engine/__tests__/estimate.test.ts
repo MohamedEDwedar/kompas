@@ -54,9 +54,11 @@ test('with one other price to go by it lies between 0,6 and 1,4 times that price
 
 test('a price of which the size is not known can be half or twice as much for the same amount (S-35), and so can the guess', () => {
   const same = [1, 2, 3].map((id) => item(id, { s1: 100, s2: 100, s3: 100 }));
-  const unsure: EstimateItem = { itemId: 4, real: new Map([['s1', { cents: 200, normal: 200 }], ['s3', { cents: 300, normal: 300, unsure: true }]]) };
+  const unsure: EstimateItem = { itemId: 4, real: new Map([['s1', { cents: 200, normal: 200 }], ['s3', { cents: 300, normal: 300, unsure: 2 }]]) };
   const g = estimateMissing([...same, unsure], ['s1', 's2', 's3']).get(4)!.get('s2')!;
   expect(g).toEqual({ cents: 250, low: 150, high: 600 });
-  const alone: EstimateItem = { itemId: 4, real: new Map([['s1', { cents: 1000, normal: 1000, unsure: true }]]) };
+  const alone: EstimateItem = { itemId: 4, real: new Map([['s1', { cents: 1000, normal: 1000, unsure: 2 }]]) };
   expect(estimateMissing([...same, alone], ['s1', 's2']).get(4)?.get('s2')).toEqual({ cents: 1000, low: 300, high: 2800 });
+  const anything: EstimateItem = { itemId: 4, real: new Map([['s1', { cents: 200, normal: 200 }], ['s3', { cents: 300, normal: 300, unsure: Infinity }]]) };
+  expect(estimateMissing([...same, anything], ['s1', 's2', 's3']).get(4)!.get('s2')).toEqual({ cents: 250, low: 0, high: Infinity }); // S-68
 });

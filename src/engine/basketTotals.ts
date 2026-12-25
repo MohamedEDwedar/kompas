@@ -45,7 +45,7 @@ const shopOf = (p: Plan) => new Map(Object.entries(p.byStore).flatMap(([s, ids])
 /**
  * What going to a plan's shops surely saves on going to one shop for all of it. A product nobody judged yet, or that is perhaps the one, counts there
  * (S-49): then that shop may have everything after all. When it is a shop of the plan itself, the plan has for less what that shop then has for less.
- * Infinity when it is known to lack something of it.
+ * Infinity when it is known to lack something of it; -Infinity when the plan buys a pack of which nobody knows what is in it (S-68).
  */
 export function savingOnShop(items: PlanItem[], plan: Plan, shop: string): number {
   const at = shopOf(plan), own = plan.byStore[shop] !== undefined;
@@ -56,6 +56,7 @@ export function savingOnShop(items: PlanItem[], plan: Plan, shop: string): numbe
     const low = least(it, shop);
     if (low === Infinity) return low;
     const saved = it.estimated?.has(mine) || it.estimated?.has(shop) ? Math.min(0, low - most(it, mine)) : low - most(it, mine);
+    if (saved === -Infinity) return saved;
     cents += own ? Math.max(0, saved) : saved;
   }
   return cents;

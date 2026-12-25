@@ -10,8 +10,8 @@ export const LEVEL_MAX = 1.4;
 /** Between these the real price is taken to lie. */
 export interface Limits { low: number; high: number }
 export interface Guess extends Limits { cents: number }
-/** What the quantity on the list costs at a shop: on the shopping day, offers applied, and without any offer. `unsure`: what is in the pack is not known, so for as much it can be half or twice that (S-35). */
-export interface RealPrice { cents: number; normal: number; unsure?: boolean }
+/** What the quantity on the list costs at a shop: on the shopping day, offers applied, and without any offer. `unsure`: what is in the pack is not known, so for as much it can be so many times less or more: twice (S-35), or without a limit (S-68). */
+export interface RealPrice { cents: number; normal: number; unsure?: number }
 export interface EstimateItem {
   itemId: number;
   /** shop -> its counted price */
@@ -41,7 +41,7 @@ export function estimateMissing(items: EstimateItem[], stores: readonly string[]
       if (i.real.has(store) || i.blocked?.has(store) || !others.length) continue;
       const cents = Math.round(average(i) * level);
       const [down, up] = others.length > 1 ? [1, 1] : [LEVEL_MIN, LEVEL_MAX];
-      const doubt = (p: RealPrice) => (p.unsure ? 2 : 1);
+      const doubt = (p: RealPrice) => (p.unsure ?? 1);
       const low = Math.min(cents, ...others.map((p) => Math.round((p.cents * down) / doubt(p)))), high = Math.max(cents, ...others.map((p) => Math.round(p.normal * up * doubt(p))));
       out.set(i.itemId, (out.get(i.itemId) ?? new Map<string, Guess>()).set(store, { cents, low, high }));
     }

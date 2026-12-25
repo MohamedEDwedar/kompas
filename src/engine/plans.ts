@@ -25,6 +25,7 @@ function itemSaving(it: PlanItem, s: string, usual: string): number {
   if (s === usual) return 0;
   const low = (x: string) => it.limits?.get(x)?.low ?? it.perStore.get(x) ?? Infinity;
   const price = it.limits?.get(s)?.high ?? it.perStore.get(s)!, guess = isGuess(it, s);
+  if (price === Infinity) return -Infinity; // nobody knows what is in the pack: then the plan is not said to save (S-68)
   if (it.perStore.has(usual) && !isGuess(it, usual)) return guess ? Math.min(0, low(usual) - price) : low(usual) - price;
   // The usual shop is not known to have it: without the plan it would be bought where it is cheapest, or at the usual shop after all, for its guess or a product nobody judged.
   const elsewhere = !guess && it.perStore.get(s) === realLow(it) ? 0 : Math.min(...[...it.perStore.keys()].filter((x) => !isGuess(it, x)).map(low)) - price;

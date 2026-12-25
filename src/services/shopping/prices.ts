@@ -73,8 +73,16 @@ function costOf(q: Quote, qty: number, unit: Quote['unit'] | undefined, day: str
 type Way = 'shown' | 'packs' | 'perUnit';
 /** What it costs one way, as far as anybody can tell. */
 const said = (c: Cost, way: Way): number => c[way] ?? c.about;
-/** Between which amounts that lies: when nobody knows what is in the pack between half and twice as much (S-35), because only packs within that range are compared. */
-const range = (c: Cost, way: Way): Limits => { const cents = said(c, way); return c[way] != null && !c.anyNumber ? { low: cents, high: cents } : { low: Math.floor(cents / 2), high: cents * 2 }; };
+/**
+ * Between which amounts that lies. When nobody knows what is in the pack: between half and twice as much (S-35), because only packs within that range are
+ * compared. But for an item in kilos or litres any size is (S-50), so there it can be anything, and nothing that is said may lean on it (S-68). The
+ * plans say nothing with their order (`claim` false): they still take it for half to twice.
+ */
+const range = (c: Cost, way: Way, claim = true): Limits => {
+  const cents = said(c, way);
+  if (c[way] != null && !c.anyNumber) return { low: cents, high: cents };
+  return claim && c.anyNumber ? { low: 0, high: Infinity } : { low: Math.floor(cents / 2), high: cents * 2 };
+};
 /** Whether another product of the shop can be the cheaper one: at the till and for as much (S-36). One that is only a smaller pack would never be the shop's price. */
 const cheaper = (x: Cost, than: Cost): boolean => (['packs', 'perUnit'] as const).every((way) => range(x, way).low < range(than, way).high);
 /** Whether it surely is, in all three ways. A product of which nobody knows what is in it never is. */
@@ -88,10 +96,11 @@ interface Doubt { quote: Quote; cost: Cost; ask: boolean; counts: boolean }
 /** What one shop has for an item. `doubts` is the one place where they are worked out: the limits of a price, the questions to the owner and every claim follow it. */
 interface AtShop { store: string; /** Its price, the same without an offer, and the line that shows it; null when it has none. */ price: { cost: Cost; plain: Cost; line: StoreLine } | null; doubts: Doubt[] }
 
-/** Two sources can give the same product: it is one question, and one answer. */
+/** Two sources can give the same product: it is one question, and one answer, which holds for both. */
+const productKey = (q: Quote): string => `${q.store}|${itemNorm(q.title)}|${q.unit}|${q.sizeNorm}`;
 function onePerProduct<T extends { quote: Quote }>(rows: T[]): T[] {
   const seen = new Set<string>();
-  return rows.filter(({ quote: q }) => { const key = `${q.store}|${itemNorm(q.title)}|${q.unit}|${q.sizeNorm}`, first = !seen.has(key); seen.add(key); return first; });
+  return rows.filter(({ quote }) => { const key = productKey(quote), first = !seen.has(key); seen.add(key); return first; });
 }
 
 export function buildPriceModel(items: { id: number; qty: number; unit?: Quote['unit'] }[], judged: Map<number, Judged[]>, usualKey: string | null, shoppingDay: string, wanted?: Map<number, Wanted>, o: { /** False: the check left a question open, so nothing is named (S-21). */ complete?: boolean; /** item -> the shops no guess may be made for */ blocked?: ReadonlyMap<number, ReadonlySet<string>> } = {}): PriceModel {
@@ -136,7 +145,7 @@ export function buildPriceModel(items: { id: number; qty: number; unit?: Quote['
       // A right product that is not the price is a doubt when nobody knows what is in it, or only the price file has it; an older price of a pack the app gave as well says nothing.
       const replaced = (q: Quote) => q.kind === 'file' && all.some((x) => x.kind === 'app' && itemNorm(x.title) === itemNorm(q.title) && x.unit === q.unit && x.sizeNorm === q.sizeNorm);
       const others = [
-        ...maybe.filter((q) => q.store === store).map((quote) => ({ quote, ask: true, counts: priceOf(current([...known, quote]))?.chosen === quote })),
+        ...maybe.filter((q) => q.store === store).map((quote) => ({ quote, ask: true, counts: priceOf(current([...known, ...maybe.filter((q) => productKey(q) === productKey(quote))]))?.chosen === quote })),
         ...(p ? all.filter((q) => basis.counts(q) && q !== p.chosen && !replaced(q)).map((quote) => ({ quote, ask: false, counts: false })) : []),
       ].map((d): Doubt => ({ ...d, cost: cost(d.quote) }));
       if (!p) return { store, price: null, doubts: others };
@@ -148,7 +157,9 @@ export function buildPriceModel(items: { id: number; qty: number; unit?: Quote['
     });
     const waits = new Set(verdicts.filter((j) => j.unjudged).map((j) => j.quote));
     const asks = [...shops].sort((a, b) => (a.store < b.store ? -1 : 1)).flatMap((s): Ask[] => {
-      const open = s.doubts.filter((d) => d.ask).map(({ quote, cost: c, counts }) => ({ quote, cents: c.shown, counts }));
+      const all = s.doubts.filter((d) => d.ask).map(({ quote, cost: c, counts }) => ({ quote, cents: c.shown, counts }));
+      // of one product the source that would be the price, when a yes counts (S-69)
+      const open = all.filter((a) => a.counts || !all.some((b) => b.counts && productKey(b.quote) === productKey(a.quote)));
       return onePerProduct([...open.filter((a) => !waits.has(a.quote)).sort((a, b) => a.cents - b.cents), ...open.filter((a) => waits.has(a.quote))]).slice(0, ASKS_PER_SHOP);
     });
     const answered = onePerProduct(verdicts.filter((j) => j.owner).map((j): Answered => ({ quote: j.quote, cents: cost(j.quote).shown, yes: j.verdict === 'use' })).sort((a, b) => a.cents - b.cents));
@@ -156,19 +167,17 @@ export function buildPriceModel(items: { id: number; qty: number; unit?: Quote['
     const lines = shops.flatMap((s) => (s.price ? [s.price.line] : [])).sort(cheapestFirst), priced = new Set(lines.map((l) => l.store));
     const spare = (q: Quote) => q.kind === 'receipt' && priced.has(q.store); // another size of an old receipt, at a shop that has a price
     const found = [...verdicts.filter((j) => j.verdict === 'alternative' && !spare(j.quote)).map((j) => j.quote), ...notPicked];
-    // Nobody knows how much of an item in kilos or litres a pack without a size holds. The list takes it for half to twice the usual one (S-35), but since any size is compared there (S-50) one item is not called the cheapest on that.
-    const vague = shops.some((s) => s.price?.cost.anyNumber || s.doubts.some((d) => d.cost.anyNumber));
-    return { id, shops, lines, best: lines[0] ?? null, vague, asks, answered, alternatives: found.filter((q) => !said.has(q)), /** The shops that have another product for it. */ others: new Set(found.map((q) => q.store)) };
+    return { id, shops, lines, best: lines[0] ?? null, asks, answered, alternatives: found.filter((q) => !said.has(q)), /** The shops that have another product for it. */ others: new Set(found.map((q) => q.store)) };
   });
   const stores = [...new Set(drafts.flatMap((d) => d.lines.map((l) => l.store)))].sort();
 
   /** The list counted one way: what is known, and a guess for what a shop lacks. No guess over another product the shop has for it (that one is among the alternatives), nor where the caller blocks it. */
-  const countedAs = (way: Way): { items: PlanItem[]; guesses: Map<number, Map<string, Guess>> } => {
-    const lowest = (doubts: Doubt[]) => Math.min(...doubts.map((d) => range(d.cost, way).low));
+  const countedAs = (way: Way, claim: boolean): { items: PlanItem[]; guesses: Map<number, Map<string, Guess>> } => {
+    const lowest = (doubts: Doubt[]) => Math.min(...doubts.map((d) => range(d.cost, way, claim).low));
     const known = drafts.map((d) => new Map(d.shops.flatMap(({ store, price, doubts }): [string, RealPrice & { limits?: Limits }][] => {
       if (!price) return [];
-      const own = range(price.cost, way), low = Math.min(own.low, lowest(doubts));
-      return [[store, { cents: said(price.cost, way), normal: said(price.plain, way), ...(own.low < own.high ? { unsure: true } : {}), ...(low < own.high ? { limits: { low, high: own.high } } : {}) }]];
+      const own = range(price.cost, way, claim), low = Math.min(own.low, lowest(doubts));
+      return [[store, { cents: said(price.cost, way), normal: said(price.plain, way), ...(own.low < own.high ? { unsure: own.high === Infinity ? Infinity : 2 } : {}), ...(low < own.high ? { limits: { low, high: own.high } } : {}) }]];
     })));
     const guesses = estimateMissing(drafts.map((d, n) => ({ itemId: d.id, real: known[n], blocked: new Set([...d.others, ...(o.blocked?.get(d.id) ?? [])]) })), stores);
     return {
@@ -183,20 +192,20 @@ export function buildPriceModel(items: { id: number; qty: number; unit?: Quote['
       }),
     };
   };
-  const shown = countedAs('shown');
+  const shown = countedAs('shown', false);
   // What is on the shelf is what the page shows. What is named has to hold at the till and for as much too, in each of the three ways (S-25).
-  const ways = [shown.items, countedAs('packs').items, countedAs('perUnit').items];
+  const ways = (['shown', 'packs', 'perUnit'] as const).map((way) => countedAs(way, true).items);
 
   const out = new Map<number, ItemPrice>();
   let pricedAt: string | null = null;
-  for (const [n, { id, lines, best, vague, alternatives, asks, answered }] of drafts.entries()) {
+  for (const [n, { id, lines, best, alternatives, asks, answered }] of drafts.entries()) {
     if (best && (pricedAt === null || best.chosen.fetchedAt > pricedAt)) pricedAt = best.chosen.fetchedAt;
     const guessed = shown.guesses.get(id);
     const all = !guessed || !best ? lines : [...lines, ...[...guessed].map(([store, g]): StoreLine => ({
       store, cents: g.cents, estimated: true, limits: { low: g.low, high: g.high }, state: 'single', offerApplied: false, quotes: [],
       chosen: { store, title: wanted?.get(id)?.name ?? '', sizeNorm: null, unit: null, priceCents: g.cents, unitPriceCents: null, kind: 'file', sourceId: 'estimate', fetchedAt: best.chosen.fetchedAt },
     }))].sort(cheapestFirst);
-    const named = best !== null && o.complete !== false && !vague && !asks.some((a) => a.quote.store === best.store) && ways.every((its) => surelyCheapest(its[n], best.store));
+    const named = best !== null && o.complete !== false && !asks.some((a) => a.quote.store === best.store) && ways.every((its) => surelyCheapest(its[n], best.store));
     out.set(id, { itemId: id, lines: all, best, alternatives, asks, answered, named });
   }
   const p = plans(shown.items, usual);

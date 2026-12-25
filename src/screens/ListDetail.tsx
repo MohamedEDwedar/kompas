@@ -298,7 +298,7 @@ export function ListDetail({ id, priceSources }: { id: string; priceSources?: Pr
   // What the last check came to: not without one, nor once its first prices drop out, nor when the shops cannot be compared.
   const whole = phase === 'prices' && model && pr.outcome && pr.outcome.status !== 'over' && comparable(model) ? { model, outcome: pr.outcome } : null;
   const cheaperPair = whole && pr.claims && model?.cheaper.split ? planStops(model.plans.two_stores, model).map((x) => storeLabel(x.store, m.storeNames)).join(' + ') : undefined;
-  const old = phase === 'plan' ? oldPlanDay(items, today, pr.outcome?.askedOn) : null;
+  const old = phase === 'plan' && pr.read ? oldPlanDay(items, today, pr.outcome?.askedOn) : null;
   // The plan that was chosen is called cheaper only while the shops still ask just what it cost.
   const plan = model && list.chosenPlan && list.chosenPlan in PLAN_TITLE ? (list.chosenPlan as keyof typeof PLAN_TITLE) : null;
   const planCheaper = !old && pr.claims && plan && model?.cheaper.plans[plan] && model.plans[plan].totalCents === plannedTotal;

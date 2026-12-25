@@ -13,12 +13,13 @@ import { ProgressBar } from './charts/ProgressBar';
 import type { IconName } from './icons.gen';
 import { textEnd } from './Table';
 import { useSession } from '@/state/session';
+import { largeText } from '@/lib/largeText';
 import { useTheme } from '@/lib/theme';
 
 // prototype/parts/4d-shopping-sharing-screens.html `.card.list-card[data-component=ListCard]` (Screen/Lists): a list
 // coloured by its rhythm, its name, rhythm chip and period, the planned total, the ticked progress. Every text is made by
 // the screen once per data change; the card only draws. The words under the total take 45 % of the card at the most and wrap; when the name then has
-// less than 88 px (at the size of the text) beside them, they go under it (ruling S-66).
+// less than 88 px (at the size of the text) beside them, they go under it (ruling S-66), at large text over the whole width: an amount must not break in two.
 export interface ListCardView { id: number; name: string; chip: string; period: string; plannedCents: number | null; planned: string; fraction: number; progress: string; ticked: string; /** Without a plan: the total of the cheapest shop found. */ best?: { cents: number; words: string; shop: string } | null; icon: IconName; category: (typeof CATEGORY_KEY)['coffee'] | (typeof CATEGORY_KEY)['delivery'] | 'vers' | (typeof CATEGORY_KEY)['savings'] }
 
 export const ListCard = memo(function ListCard({ v, first, onOpen }: { v: ListCardView; first?: boolean; onOpen: (id: number) => void }) {
@@ -40,7 +41,7 @@ export const ListCard = memo(function ListCard({ v, first, onOpen }: { v: ListCa
               <Txt style="meta" color={color['ink-2']}>{v.period}</Txt>
             </View>
           </View>
-          <View testID="list-total" style={{ maxWidth: '45%', flexShrink: 1, marginStart: 'auto', alignItems: 'flex-end' }}>
+          <View testID="list-total" style={{ maxWidth: largeText() ? '100%' : '45%', flexShrink: 1, marginStart: 'auto', alignItems: 'flex-end' }}>
             {total != null ? <MoneyText cents={total} size="m" /> : <Txt style="amount">–</Txt>}
             <Txt style="small" color={color['ink-2']} textStyle={end}>{found ? found.words : v.planned}</Txt>
             {found ? <DataText style="small" color={color['ink-2']}>{found.shop}</DataText> : null}

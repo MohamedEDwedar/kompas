@@ -46,9 +46,10 @@ function productOf(q: Quote): string {
 }
 /** The words before the day of a line's price. */
 const FROM: Record<PriceKind, string> = { app: 'app', file: 'price file', receipt: 'from your receipts' };
-/** Why a product that was found has no part in the prices, beside one that has; null when it only costs more. A receipt line is the product itself: only its size can be wrong, or missing. */
-function notCounted(q: Quote, beside: Quote | undefined): string | null {
+/** Why a product that was found has no part in the prices, beside one that has; null when it only costs more. A receipt line is the product itself: only its size can be wrong, or missing. `unit`: of an item in kilos or litres packs of every size are compared. */
+function notCounted(q: Quote, beside: Quote | undefined, unit: Quote['unit']): string | null {
   if (q.kind === 'receipt') return q.sizeNorm == null ? 'not counted: size unknown' : 'not counted: other size';
+  if ((unit === 'kg' || unit === 'l') && q.unit === unit && q.sizeNorm != null) return null;
   const same = beside?.sizeNorm != null ? sameSize(q, beside) : true;
   return same ? null : same === false ? 'not counted: other size' : 'not counted: size unknown';
 }
@@ -132,10 +133,10 @@ function Body({ itemId, listId, frame }: { itemId: number; listId?: number; fram
   /** What counts at a product's own shop, else the item's cheapest. */
   const beside = (q: Quote) => (p?.lines.find((l) => l.store === q.store && !l.estimated) ?? p?.best)?.chosen;
   /** Under a question whose yes would change nothing: why. */
-  const whyNot = (q: Quote) => tr(notCounted(q, beside(q)) ?? (beside(q)?.kind === 'app' ? 'counted: app' : 'counted: file'), lang);
+  const whyNot = (q: Quote) => tr(notCounted(q, beside(q), item.unit) ?? (beside(q)?.kind === 'app' ? 'counted: app' : 'counted: file'), lang);
   const asked = new Set(p?.asks.map((a) => a.quote));
   const others: PriceLineView[] = (p?.alternatives ?? []).filter((q) => !asked.has(q)).map((q, n) => {
-    const why = notCounted(q, beside(q));
+    const why = notCounted(q, beside(q), item.unit);
     return { key: `alt-${n}`, ...other(q), l3: dotLine([q.title, ...(why ? [tr(why, lang)] : [])], lang), cents: q.priceCents, faded: true };
   });
   const wanted = { id: item.id, wanted: item.canonicalName ?? item.text };
@@ -145,9 +146,10 @@ function Body({ itemId, listId, frame }: { itemId: number; listId?: number; fram
     setBusy(true);
     try { await pr.withdraw(wanted, q); } catch (e) { failed(e); } finally { setBusy(false); }
   };
-  const answered: PriceLineView[] = (p?.answered ?? []).map(({ quote: q, cents, yes }, n) => ({
-    key: `said-${n}`, ...product(q), l3: dotLine([q.title, tr(yes ? 'your answer: this is it' : 'your answer: not this', lang)], lang), cents, action: { label: t('change', lang), onPress: () => { void change(q); } },
-  }));
+  const answered = (p?.answered ?? []).map(({ quote: q, cents, yes }, n): PriceLineView => {
+    const why = yes ? notCounted(q, beside(q), item.unit) : null; // its shop has a pack with a size by now
+    return { key: `said-${n}`, ...product(q), l3: dotLine([q.title, tr(yes ? 'your answer: this is it' : 'your answer: not this', lang), ...(why ? [tr(why, lang)] : [])], lang), cents, action: { label: t('change', lang), onPress: () => { void change(q); } } };
+  });
   const answer = async ({ quote }: Ask, yes: boolean) => {
     if (busy) return;
     setBusy(true);

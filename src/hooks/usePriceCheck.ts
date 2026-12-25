@@ -113,7 +113,7 @@ export function useListPrices(idParam: string, enabled = true, frame: string = '
     if (demo) demoWithdraw(item.id, quote); else await withdrawAnswer(getDb(), item.wanted, quote, getClock()());
     await (demo ? client.invalidateQueries({ queryKey: [qk.listPrices] }) : invalidate(client, 'priceCheck'));
   }, [demo, client]);
-  return { ...(q.data ?? NONE), claims, choose, unchoose, answer, withdraw };
+  return { ...(q.data ?? NONE), /** Whether the kept prices and outcome were read at all. */ read: !q.isPending, claims, choose, unchoose, answer, withdraw };
 }
 
 const IDLE: CheckProgress = [];
@@ -166,9 +166,9 @@ export function usePriceCheck(idParam: string, o: { sources?: PriceSource[] } = 
       // The check itself is done: when its outcome cannot be kept, the older one must not stay either.
       await refreshListBest(db, id, now, { complete: r.skipped === 0 && !Object.keys(r.unanswered).length, failed: r.unanswered }, sig)
         .catch(async (e) => { log.warn('priceCheck: outcome not kept', safeErr(e)); await setListCheck(db, id, null).catch(() => undefined); });
-      // The plan that was chosen is made of older prices ("Check again" under an old plan): the owner sees the new ones and chooses again.
-      // A plan chosen on another phone of the household has its shops there (they are not shared), and stays.
-      if (list?.chosenPlan && !offline && r.quotes.size && (await listItems(db, id)).some((i) => i.plannedStore != null)) await clearPlan(db, id, now);
+      // The plan that was chosen is made of older prices ("Check again" under an old plan): the owner sees the new ones and chooses again. The shops of a plan are
+      // not shared, so only they tell that it was chosen here: which plan it is, is shared, and another phone of the household can set or clear that.
+      if (!offline && r.quotes.size && (await listItems(db, id)).some((i) => i.plannedStore != null)) await clearPlan(db, id, now);
       return { ...r, failed };
     },
     onSettled: () => { if (refresh.current) { clearTimeout(refresh.current); refresh.current = null; } return invalidate(client, 'priceCheck'); },
