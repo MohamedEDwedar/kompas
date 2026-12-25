@@ -179,7 +179,7 @@ defineTool({
         usual_per_day_cents: r.sum.usualPerDayCents, due_cents: r.takenOff.reduce((sum, x) => sum + x.amountCents, 0),
       },
       period: { start: r.period.start, end: r.period.end },
-      short: shortOut(r.short), fits_on: r.fitsOn,
+      short: shortOut(r.short), later_short: shortOut(r.laterShort), fits_on: r.fitsOn,
       plan: r.plan && { per_period_cents: r.plan.perPeriodCents, periods: r.plan.periods, last_cents: r.plan.lastCents, starts_on: r.plan.startsOn, ready_on: r.plan.readyOn },
       balance_known: r.balance === 'known', balance_as_of: r.balanceAsOf, amounts_not_known: r.unknown,
       ...(b && { category: b.key, category_after_cents: b.spentCents + a.amount_cents, category_limit_cents: b.limitCents }),
