@@ -10,7 +10,9 @@ export const LEVEL_MAX = 1.4;
 /** Between these the real price is taken to lie. */
 export interface Limits { low: number; high: number }
 export interface Guess extends Limits { cents: number }
-/** What the quantity on the list costs at a shop: on the shopping day, offers applied, and without any offer. */
+/** Nothing is known about an amount. The top is a number no list reaches, so that sums and differences stay numbers. */
+export const ANYTHING: Limits = { low: 0, high: 1e9 };
+/** What the quantity on the list costs at a shop: on the shopping day, offers applied, and without any offer. `unsure`: it cannot be told, so it sets no limit to a guess. */
 export interface RealPrice { cents: number; normal: number; unsure?: boolean }
 export interface EstimateItem {
   itemId: number;
@@ -26,7 +28,7 @@ const median = (xs: number[]) => {
   return s.length % 2 ? s[(s.length - 1) / 2] : (s[s.length / 2 - 1] + s[s.length / 2]) / 2;
 };
 
-/** item -> shop -> the guess for what is missing there. Its limits: the cheapest and the dearest real price elsewhere, or the guess itself when it lies outside them. */
+/** item -> shop -> the guess for what is missing there. Its limits: the cheapest and the dearest real price elsewhere; with one other price, LEVEL_MIN and LEVEL_MAX times that (S-19); the guess itself when it lies outside them. */
 export function estimateMissing(items: EstimateItem[], stores: readonly string[]): Map<number, Map<string, Guess>> {
   const out = new Map<number, Map<string, Guess>>();
   for (const store of stores) {
@@ -40,7 +42,9 @@ export function estimateMissing(items: EstimateItem[], stores: readonly string[]
       const others = elsewhere(i);
       if (i.real.has(store) || i.blocked?.has(store) || !others.length) continue;
       const cents = Math.round(average(i) * level);
-      const guess = { cents, low: Math.min(cents, ...others.map((p) => p.cents)), high: Math.max(cents, ...others.map((p) => p.normal)) };
+      const [down, up] = others.length > 1 ? [1, 1] : [LEVEL_MIN, LEVEL_MAX];
+      const guess = others.some((p) => p.unsure) ? { cents, ...ANYTHING }
+        : { cents, low: Math.min(cents, ...others.map((p) => Math.round(p.cents * down))), high: Math.max(cents, ...others.map((p) => Math.round(p.normal * up))) };
       out.set(i.itemId, (out.get(i.itemId) ?? new Map<string, Guess>()).set(store, guess));
     }
   }

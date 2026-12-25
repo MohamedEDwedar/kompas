@@ -1,5 +1,6 @@
 import { and, eq } from 'drizzle-orm';
 import type { Db } from '@/data/db';
+import { forgetList } from '@/data/repos/settings';
 import { products, shareLinks, shoppingItems, shoppingLists, shoppingWordLinks } from '@/data/schema';
 import { nameNorm } from '@/normalise/item';
 import { bindLink, localIdOf } from '../repo';
@@ -45,6 +46,7 @@ export const listAdapter: Adapter = {
     const have = await localIdOf(db, 'list', shareId);
     if (have != null && (await db.select({ id: shoppingLists.id }).from(shoppingLists).where(eq(shoppingLists.id, have)))[0]) {
       await db.update(shoppingLists).set(set).where(eq(shoppingLists.id, have));
+      if (status && status !== 'open') await forgetList(db, have);
       return { localId: have, area: AREA };
     }
     const day = amsterdamDay(ctx.now);
@@ -57,6 +59,7 @@ export const listAdapter: Adapter = {
     for (const i of items) await db.delete(shareLinks).where(and(eq(shareLinks.entityType, 'listItem'), eq(shareLinks.localId, i.id)));
     await db.delete(shoppingItems).where(eq(shoppingItems.listId, id));
     await db.delete(shoppingLists).where(eq(shoppingLists.id, id));
+    await forgetList(db, id);
     return { area: AREA };
   },
   async *snapshot(db) {

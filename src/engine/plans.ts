@@ -6,7 +6,7 @@ export interface PlanItem {
   perStore: ReadonlyMap<string, number>;
   /** the shops whose price is a guess (engine/estimate.ts) */
   estimated?: ReadonlySet<string>;
-  /** where a price is not certain: between which amounts it lies */
+  /** Where an amount is not certain: between which amounts it lies. A guess has its own limits; a real price can turn out lower when the shop has a product nobody judged yet. */
   limits?: ReadonlyMap<string, Limits>;
 }
 export type PlanKind = 'per_item' | 'one_store' | 'two_stores';
@@ -19,7 +19,7 @@ const isGuess = (it: PlanItem, s: string) => it.estimated?.has(s) === true;
 const realLow = (it: PlanItem) => Math.min(...[...it.perStore].filter(([s]) => !isGuess(it, s)).map(([, c]) => c));
 
 // Each priced item bought at its cheapest store within `stores`; the rest are notHere. A guess competes only for an item no store of the
-// set has a real price for, and saves nothing. A tie goes to the store that is cheapest for the most items of the list (then the usual
+// set has a real price for; it saves nothing, and what it can cost comes off the saving. A tie goes to the store that is cheapest for the most items of the list (then the usual
 // store, then the id), so a tie never adds a stop.
 export function buyAt(priced: PlanItem[], unpriced: number, stores: string[], usual: string | null, whole = true): Weighed {
   const byStore: Record<string, number[]> = {};
@@ -37,14 +37,13 @@ export function buyAt(priced: PlanItem[], unpriced: number, stores: string[], us
     let pick: string | null = null;
     for (const s of order) if (from.includes(s) && (pick === null || it.perStore.get(s)! < it.perStore.get(pick)!)) pick = s;
     if (pick === null) { notHere.push(it.itemId); gap += realLow(it); continue; }
-    const cents = it.perStore.get(pick)!, guess = isGuess(it, pick) ? it.limits?.get(pick) : undefined;
+    const cents = it.perStore.get(pick)!, limits = it.limits?.get(pick);
     total += cents;
-    low += guess?.low ?? cents;
-    high += guess?.high ?? cents;
+    low += limits?.low ?? cents;
+    high += limits?.high ?? cents;
     (byStore[pick] ??= []).push(it.itemId);
-    if (guess) { estimatedItems++; continue; }
-    saving += (usual !== null && !isGuess(it, usual) ? it.perStore.get(usual) : undefined) ?? realLow(it);
-    saving -= cents;
+    const base = (usual !== null && !isGuess(it, usual) ? it.perStore.get(usual) : undefined) ?? realLow(it);
+    if (isGuess(it, pick)) { estimatedItems++; saving += Math.min(0, base - (limits?.high ?? cents)); } else saving += base - cents; // a guess is no saving, and may be a loss (S-20)
   }
   // Two sets of stores are compared with every guess at its dearest, so a guess is no reason to go to a shop, and with what they lack at the
   // cheapest price elsewhere, so a shop is not the cheaper one because it lacks the coffee.

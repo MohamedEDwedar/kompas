@@ -24,6 +24,7 @@ import { DEMO_PRICE_ITEMS } from '@/data/demo/listPrices';
 import { useListDetail } from '@/hooks/useListDetail';
 import { useListPrices } from '@/hooks/usePriceCheck';
 import type { PriceKind, Quote } from '@/engine/priceTypes';
+import { buyingDay } from '@/engine/offers';
 import type { StoreLine } from '@/services/shopping/prices';
 
 // prototype/parts/5c-shopping-sharing-sheets.html Sheet/ItemPrices and -Differ: every quote of one item, per store of the list
@@ -76,7 +77,7 @@ function Body({ itemId, listId }: { itemId: number; listId?: number }) {
   if (!item) return null;
 
   const p = pr.model?.items.get(item.id);
-  const shoppingDay = d.list?.shoppingDay ?? amsterdamDay(now);
+  const shoppingDay = buyingDay(d.list?.shoppingDay, amsterdamDay(now));
   const money = (c: number) => formatCents(c, { lang });
   const order = [...new Set([...(d.list?.storeKeys ?? []).map((k) => priceStoreOf(k) ?? k), ...(p?.lines.map((l) => l.store) ?? [])])];
   const appDown = new Set((pr.check?.failed ?? []).filter((f) => f.kind === 'app').map((f) => f.store));

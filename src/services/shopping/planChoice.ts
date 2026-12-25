@@ -9,11 +9,11 @@ const sameAs = (a: PlanKind, b: PlanKind, m: PriceModel): boolean =>
 /** Some of the plans are the same: the sheet says so. */
 export const plansCoincide = (m: PriceModel): boolean => sameAs('two_stores', 'one_store', m) || sameAs('two_stores', 'per_item', m) || sameAs('per_item', 'one_store', m);
 
-/** Two shops are worth it when they save enough, or have a product, at a real price, that no single shop has. */
+/** Two shops are worth it when they save enough, or have a real price for something the single shop has not, or has only on a guess (S-24). */
 export function worthSplitting(m: PriceModel): boolean {
   const { one_store: one, two_stores: two } = m.plans;
   const real = (p: Plan) => p.priced - p.notHere.length - p.estimatedItems;
-  return m.splitSavingCents != null || (two.notHere.length < one.notHere.length && real(two) > real(one));
+  return m.splitSavingCents != null || real(two) > real(one);
 }
 
 /** What the cheapest shop per product saves on the best two shops, without the products those two have only a guess for. */

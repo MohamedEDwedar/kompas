@@ -7,7 +7,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { invalidate, qk } from './queryKeys';
 import { usualStoreCached } from './useUsualStore';
 import { getDb } from '@/data/db';
-import { getList, listItems, type ItemRow, type List } from '@/data/repos/shopping';
+import { getList, listItems, setListCheck, type ItemRow, type List } from '@/data/repos/shopping';
 import { demoCheck, demoPriceModel } from '@/data/demo/listPrices';
 import type { PlanKind } from '@/engine/plans';
 import type { PriceKind } from '@/engine/priceTypes';
@@ -120,7 +120,9 @@ export function usePriceCheck(idParam: string, o: { sources?: PriceSource[] } = 
       const offline = apps.length > 0 && apps.every((p) => failed.some((f) => f.store === p.store && f.sourceId !== '' && f.kind !== 'file'))
         && failed.some((f) => f.kind !== 'file' && noConnection(f.reason));
       last.set(id, { failed, skipped: r.skipped, at: now.toISOString(), offline, asked });
-      await refreshListBest(db, id, now, { complete: r.skipped === 0, failed: r.unanswered }).catch((e) => log.warn('priceCheck: best shop not kept', safeErr(e))); // the check itself is done
+      // The check itself is done: when its outcome cannot be kept, the older one must not stay either.
+      await refreshListBest(db, id, now, { complete: r.skipped === 0 && !Object.keys(r.unanswered).length, failed: r.unanswered })
+        .catch(async (e) => { log.warn('priceCheck: outcome not kept', safeErr(e)); await setListCheck(db, id, null).catch(() => undefined); });
       return { ...r, failed };
     },
     onSettled: () => { if (refresh.current) { clearTimeout(refresh.current); refresh.current = null; } return invalidate(client, 'priceCheck'); },

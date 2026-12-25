@@ -17,8 +17,14 @@ export function lidlConfig(o: { appVersion?: string | null } = {}): LidlConfig {
   };
 }
 
-/** Cents from the API's numbers and the receipt's printed amounts ("12,34", "12.34", "1.234,50", "1.299", 14.93), read in the Dutch notation; NaN when the text is no amount. */
-export const parseEuro = (v: string | number): number => (typeof v === 'number' ? Math.round(v * 100) : parseAmount(v, 'nl') ?? NaN);
+/** Cents from the API's numbers and the receipt's printed amounts ("12,34", "12.34", "1.234,50", "1.299", 14.93), read in the Dutch notation; an empty text is 0.
+ * NaN when the text is no amount, or in doubt: "0.999" does not group thousands (src/engine/offers.ts has the same guard). */
+export function parseEuro(v: string | number): number {
+  if (typeof v === 'number') return Math.round(v * 100);
+  const s = v.trim();
+  if (!s) return 0;
+  return /^\D*0[.,]\d{3}$/.test(s) ? NaN : parseAmount(s, 'nl') ?? NaN;
+}
 
 async function tokenCall(cfg: LidlConfig, form: Record<string, string>, f: typeof fetch): Promise<Tokens> {
   const r = await postForm(`${cfg.authBase}/connect/token`, form, { Authorization: `Basic ${btoa(`${cfg.clientId}:secret`)}` }, f);

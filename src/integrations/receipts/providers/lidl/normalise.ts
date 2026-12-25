@@ -16,6 +16,8 @@ const AMOUNT = /-?\d{1,3}(?:\.\d{3})+,\d{2}|-?\d+[.,]\d{2}/g; // "1.299,00" whol
 const WEIGHED = /([\d.,]+)\s*kg\s*x\s*([\d.,]+)/i;
 const lastAmount = (t: string) => t.match(AMOUNT)?.pop();
 
+const known = (cents: number): number | null => (Number.isNaN(cents) ? null : cents); // a unit price that cannot be read is left out
+
 type Item = NormalisedReceipt['items'][number];
 type Line = { attrs: Record<string, string>; discount: boolean; text: string };
 
@@ -47,13 +49,13 @@ export function normaliseLidl(raw: LidlTicket): NormalisedReceipt & { externalId
     const w = a['data-art-id'] === artId && items.length ? WEIGHED.exec(text) : null;
     if (w) {
       // Weighed: the article above carries the weight and the per-kg price; its printed price stays the line total.
-      Object.assign(items[items.length - 1], { qty: Number(w[1].replace(',', '.')), unit: 'kg', unit_price_cents: parseEuro(w[2]) });
+      Object.assign(items[items.length - 1], { qty: Number(w[1].replace(',', '.')), unit: 'kg', unit_price_cents: known(parseEuro(w[2])) });
     } else if (a['data-art-description'] && !discount) {
       artId = a['data-art-id'] ?? '';
       const qty = a['data-art-quantity'] ? Number(a['data-art-quantity'].replace(',', '.')) : 1;
       const unit = parseEuro(a['data-unit-price'] || '0');
-      const line = printed ? parseEuro(printed) : Math.round(qty * unit);
-      items.push({ name: articleName(decode(a['data-art-description']).trim(), a['data-art-id']), qty, unit: null, unit_price_cents: a['data-art-quantity'] ? unit : null, line_total_cents: line, discount_cents: 0 });
+      const line = printed ? parseEuro(printed) : known(Math.round(qty * unit)) ?? 0; // 0: the receipt then does not add up, and says so
+      items.push({ name: articleName(decode(a['data-art-description']).trim(), a['data-art-id']), qty, unit: null, unit_price_cents: a['data-art-quantity'] ? known(unit) : null, line_total_cents: line, discount_cents: 0 });
     } else if (printed && printed.startsWith('-') && !discount && /emballage|retour|statiegeld/i.test(text)) {
       // A returned deposit is its own negative item (as in classify.ts 'Statiegeld & korting'), not a discount.
       const name = text.replace(printed, '').replace(/\[\w\]/, '').trim();

@@ -1,11 +1,11 @@
 import { inArray } from 'drizzle-orm';
 import type { Db } from '@/data/db';
-import { cachedQuotesFor, clearPlanned, getList, listItems, setPlanned, setPlannedDays, updateList, usualSizes, type ItemRow, type List, type Outcome } from '@/data/repos/shopping';
+import { cachedQuotesFor, clearPlanned, getList, listItems, pastProductsFor, setPlanned, setPlannedDays, standingCheck, updateList, usualSizes, type ItemRow, type List, type Outcome } from '@/data/repos/shopping';
 import { products } from '@/data/schema';
 import { shopTotals, splitSaving, type ShopTotal } from '@/engine/basketTotals';
 import { crossCheck, type CheckState } from '@/engine/crossCheck';
-import { estimateMissing, type Guess } from '@/engine/estimate';
-import { priceFor } from '@/engine/offers';
+import { ANYTHING, estimateMissing, type Guess, type Limits, type RealPrice } from '@/engine/estimate';
+import { buyingDay, priceFor } from '@/engine/offers';
 import { plans, type Plan, type PlanItem, type PlanKind } from '@/engine/plans';
 import type { PriceKind, Quote } from '@/engine/priceTypes';
 import { priceStoreOf } from '@/integrations/prices';
@@ -20,7 +20,7 @@ import { itemNorm } from '@/normalise/item';
 // that were found but are not counted (alternatives), and the three plans over the counted prices; in the whole-list form also a guess
 // for what a shop lacks and the total per shop. Pure: the quotes and their verdicts come in, so the screen, the sheets and the tests
 // share one reading.
-export interface StoreLine { store: string; cents: number; chosen: Quote; state: CheckState; offerApplied: boolean; quotes: Quote[]; /** A guess from the other shops' prices (engine/estimate.ts): it has no quotes, is never an item's best price, and `chosen` is a stand-in with the source 'estimate'. */ estimated?: true }
+export interface StoreLine { store: string; cents: number; chosen: Quote; state: CheckState; offerApplied: boolean; quotes: Quote[]; /** How many whole packs `cents` buys, in the whole-list form; not for goods by weight. */ packs?: number; /** A guess from the other shops' prices (engine/estimate.ts): it has no quotes, is never an item's best price, and `chosen` is a stand-in with the source 'estimate'. */ estimated?: true }
 export interface ItemPrice { itemId: number; lines: StoreLine[]; best: StoreLine | null; alternatives: Quote[] }
 /** `totals`: the whole list per shop, empty in the form without guesses (SHOW_WHOLE_LIST). `splitSavingCents`: what the best two shops save, null when it is not worth naming. */
 export interface PriceModel { items: Map<number, ItemPrice>; plans: Record<PlanKind, Plan>; usual: string | null; pricedAt: string | null; totals: ShopTotal[]; splitSavingCents: number | null }
@@ -79,10 +79,30 @@ const comparable = (q: Quote, pack: Pack): boolean =>
   q.sizeNorm == null || q.unit == null || (q.unit === pack.unit && q.sizeNorm >= pack.sizeNorm! / 2 && q.sizeNorm <= pack.sizeNorm! * 2);
 const cheapestFirst = (a: StoreLine, b: StoreLine) => a.cents - b.cents || Number(!!a.estimated) - Number(!!b.estimated) || (a.store < b.store ? -1 : 1);
 
-export function buildPriceModel(items: { id: number; qty: number; unit?: Quote['unit'] }[], judged: Map<number, Judged[]>, usualKey: string | null, shoppingDay: string, wanted?: Map<number, Wanted>, o: { whole?: boolean; complete?: boolean; blocked?: ReadonlyMap<number, ReadonlySet<string>> } = {}): PriceModel {
+/**
+ * One product as the price of a quantity, counted in the ways a shop is judged by (S-18). `packs`: at the till, in whole packs. `perUnit`: the
+ * same for exactly as much as the list asks for; null when the product has no size. `shown`: what the list says, as at the till; only goods of
+ * 1 kg go by weight, because loose bananas cannot be told from a pack of 1 kg (then `packs` has to agree as well).
+ */
+interface Cost { shown: number; packs: number; perUnit: number | null }
+function costOf(q: Quote, qty: number, unit: Quote['unit'] | undefined, day: string, pack: Pack | null): Cost & { line: Pick<StoreLine, 'offerApplied' | 'packs'> } {
+  const bySize = (unit === 'kg' || unit === 'l') && q.unit === unit && !!q.sizeNorm;
+  const count = Math.max(1, Math.ceil((bySize ? qty / q.sizeNorm! : qty) - 1e-9));
+  const till = priceFor(q, count, day);
+  const loose = bySize && unit === 'kg' && q.sizeNorm === 1 ? priceFor(q, qty, day, unit) : null;
+  const asked = bySize ? qty : pack && q.unit === pack.unit ? qty * pack.sizeNorm! : null;
+  return {
+    shown: (loose ?? till).cents, packs: till.cents, perUnit: q.sizeNorm && asked != null ? Math.round((till.cents * asked) / (count * q.sizeNorm)) : null,
+    line: { offerApplied: (loose ?? till).offerApplied, ...(loose ? {} : { packs: count }) },
+  };
+}
+/** The three ways; the best shop and a saving have to hold in each, with the guesses made from that way's own prices. */
+type Way = keyof Cost;
+
+export function buildPriceModel(items: { id: number; qty: number; unit?: Quote['unit'] }[], judged: Map<number, Judged[]>, usualKey: string | null, shoppingDay: string, wanted?: Map<number, Wanted>, o: { whole?: boolean; /** False: the check left a question open, so nothing is named (S-21). */ complete?: boolean; /** item -> the shops no guess may be made for */ blocked?: ReadonlyMap<number, ReadonlySet<string>> } = {}): PriceModel {
   const whole = o.whole ?? SHOW_WHOLE_LIST;
   const usual = usualKey != null ? priceStoreOf(usualKey) ?? usualKey : null;
-  const priced = items.map(({ id, qty, unit }) => {
+  const drafts = items.map(({ id, qty, unit }) => {
     const want = wanted?.get(id);
     const verdicts = judged.get(id) ?? [];
     const byStore = new Map<string, Quote[]>();
@@ -93,45 +113,92 @@ export function buildPriceModel(items: { id: number; qty: number; unit?: Quote['
       return { store, all: live.length ? live : [qs.reduce((a, b) => (b.fetchedAt > a.fetchedAt ? b : a))] };
     });
     const pack = whole ? packOf(want, counted.flatMap((c) => c.all)) : null;
+    const cost = (q: Quote) => costOf(q, qty, unit, shoppingDay, pack);
     const lines: StoreLine[] = [];
-    const normal = new Map<string, number>(); // shop -> the same without an offer
+    const rows: { store: string; cost: Cost; plain: Cost; rest: Cost[] }[] = []; // the whole-list form: the line, the same without an offer, and what else the shop has that could be cheaper
     const notPicked: Quote[] = []; // counted products of a store that are not its pick, or of another size: shown as alternatives
     for (const { store, all } of counted) {
       const quotes = pickPerSource(all, pack ?? want).filter((q) => !pack || comparable(q, pack));
-      notPicked.push(...all.filter((q) => !quotes.includes(q)));
+      const spare = all.filter((q) => !quotes.includes(q));
+      notPicked.push(...spare);
       const c = crossCheck(quotes);
       if (!c) continue;
-      const cost = priceFor(c.chosen, qty, shoppingDay, unit);
-      lines.push({ store, cents: cost.cents, chosen: c.chosen, state: c.state, offerApplied: cost.offerApplied, quotes });
-      normal.set(store, priceFor({ ...c.chosen, offer: undefined }, qty, shoppingDay, unit).cents);
+      const base = { store, chosen: c.chosen, state: c.state, quotes };
+      if (!whole) {
+        const { cents, offerApplied } = priceFor(c.chosen, qty, shoppingDay, unit);
+        lines.push({ ...base, cents, offerApplied });
+        continue;
+      }
+      const { line, ...own } = cost(c.chosen);
+      lines.push({ ...base, cents: own.shown, ...line });
+      const fits = (q: Quote) => !pack || comparable(q, pack);
+      // S-22: a product nobody judged yet can be the shop's cheapest. So can one that counts but has not quite the size, if it is cheaper both ways.
+      const unjudged = verdicts.filter((j) => j.unjudged && j.quote.store === store && fits(j.quote)).map((j) => cost(j.quote));
+      const cheaper = spare.filter(fits).map(cost).filter((x) => x.packs < own.packs && x.perUnit != null && own.perUnit != null && x.perUnit < own.perUnit);
+      rows.push({ store, cost: own, plain: cost({ ...c.chosen, offer: undefined }), rest: [...unjudged, ...cheaper] });
     }
-    const spare = (q: Quote) => q.kind === 'receipt' && normal.has(q.store); // another size of an old receipt, at a shop that has a price
+    const priced = new Set(lines.map((l) => l.store));
+    const spare = (q: Quote) => q.kind === 'receipt' && priced.has(q.store); // another size of an old receipt, at a shop that has a price
+    const sized = lines.some((l) => l.chosen.sizeNorm != null);
     lines.sort(cheapestFirst);
-    return { id, lines, normal, best: lines[0] ?? null, alternatives: [...verdicts.filter((j) => j.verdict === 'alternative' && !spare(j.quote)).map((j) => j.quote), ...notPicked] };
+    return { id, lines, rows, sized, best: lines[0] ?? null, alternatives: [...verdicts.filter((j) => j.verdict === 'alternative' && !spare(j.quote)).map((j) => j.quote), ...notPicked] };
   });
+  const stores = [...new Set(drafts.flatMap((d) => d.lines.map((l) => l.store)))].sort();
 
-  // What a shop lacks is guessed, never over another product the shop has for it: that one is among the alternatives.
-  const guesses = !whole ? new Map<number, Map<string, Guess>>() : estimateMissing(
-    priced.map((p) => ({ itemId: p.id, real: new Map(p.lines.map((l) => [l.store, { cents: l.cents, normal: p.normal.get(l.store)! }])), blocked: new Set(p.alternatives.map((q) => q.store)) })),
-    [...new Set(priced.flatMap((p) => p.lines.map((l) => l.store)))].sort(),
-  );
+  /** The list counted one way: what is known, and a guess for what a shop lacks. No guess over another product the shop has for it (that one is among the alternatives), nor where the caller blocks it. */
+  const countedAs = (way: Way): { items: PlanItem[]; guesses: Map<number, Map<string, Guess>> } => {
+    const known = drafts.map((d) => new Map(d.rows.map(({ store, cost, plain, rest }): [string, RealPrice & { limits?: Limits }] => {
+      // Beside products with a size, one without a size confirms nothing: per unit it can cost anything (S-18).
+      const count = (c: Cost): number | null => (way === 'perUnit' && !d.sized ? c.packs : c[way]);
+      const cents = count(cost);
+      if (cents == null) return [store, { cents: cost.packs, normal: plain.packs, unsure: true, limits: ANYTHING }];
+      const low = Math.min(cents, ...rest.map((r) => count(r) ?? r.packs));
+      return [store, { cents, normal: count(plain) ?? cents, ...(low < cents ? { limits: { low, high: cents } } : {}) }];
+    })));
+    const guesses = estimateMissing(drafts.map((d, n) => ({ itemId: d.id, real: known[n], blocked: new Set([...d.alternatives.map((q) => q.store), ...(o.blocked?.get(d.id) ?? [])]) })), stores);
+    return {
+      guesses,
+      items: drafts.map((d, n) => {
+        const guessed = guesses.get(d.id) ?? new Map<string, Guess>();
+        return {
+          itemId: d.id, estimated: new Set(guessed.keys()),
+          perStore: new Map([...known[n], ...guessed].map(([s, p]): [string, number] => [s, p.cents])),
+          limits: new Map<string, Limits>([...[...known[n]].flatMap(([s, p]): [string, Limits][] => (p.limits ? [[s, p.limits]] : [])), ...guessed]),
+        };
+      }),
+    };
+  };
+  const shown = whole ? countedAs('shown') : null;
+  const planItems = shown?.items ?? drafts.map((d): PlanItem => ({ itemId: d.id, perStore: new Map(d.lines.map((l) => [l.store, l.cents])) }));
+
   const out = new Map<number, ItemPrice>();
-  const planItems: PlanItem[] = [];
   let pricedAt: string | null = null;
-  for (const { id, lines, best, alternatives } of priced) {
+  for (const { id, lines, best, alternatives } of drafts) {
     if (best && (pricedAt === null || best.chosen.fetchedAt > pricedAt)) pricedAt = best.chosen.fetchedAt;
-    const guessed = guesses.get(id);
+    const guessed = shown?.guesses.get(id);
     const all = !guessed || !best ? lines : [...lines, ...[...guessed].map(([store, g]): StoreLine => ({
       store, cents: g.cents, estimated: true, state: 'single', offerApplied: false, quotes: [],
       chosen: { store, title: wanted?.get(id)?.name ?? '', sizeNorm: null, unit: null, priceCents: g.cents, unitPriceCents: null, kind: 'file', sourceId: 'estimate', fetchedAt: best.chosen.fetchedAt },
     }))].sort(cheapestFirst);
     out.set(id, { itemId: id, lines: all, best, alternatives });
-    planItems.push({ itemId: id, perStore: new Map(all.map((l) => [l.store, l.cents])), estimated: guessed && new Set(guessed.keys()), limits: guessed });
   }
   const p = plans(planItems, usual, whole);
-  const claims = o.complete ?? true;
-  return { items: out, plans: p, usual, pricedAt, totals: !whole ? [] : shopTotals(planItems).map((t) => ({ ...t, best: claims && t.best })), splitSavingCents: whole && claims ? splitSaving(planItems, p) : null };
+  if (!shown) return { items: out, plans: p, usual, pricedAt, totals: [], splitSavingCents: null };
+
+  // The amounts are those on the shelf; what is named has to hold at the till and per unit too.
+  const others = o.complete === false ? [] : [countedAs('packs').items, countedAs('perUnit').items];
+  const bestOf = (its: PlanItem[]) => shopTotals(its).find((t) => t.best)?.store;
+  const totals = shopTotals(shown.items);
+  const best = others.length > 0 && others.every((its) => bestOf(its) === totals[0]?.store) ? totals[0]?.store : undefined;
+  return {
+    items: out, plans: p, usual, pricedAt,
+    totals: totals.map((t) => ({ ...t, best: t.best && t.store === best })),
+    splitSavingCents: others.length > 0 && others.every((its) => splitSaving(its, p) != null) ? splitSaving(shown.items, p) : null,
+  };
 }
+
+/** Prices asked before this no longer count. */
+const sinceOf = (now: Date): string => new Date(now.getTime() - config.limits.quoteTtlHours * 3_600_000).toISOString();
 
 /** What the list wants and what the cache holds for it (quotes within their time to live), per item. `askedAt`: when the oldest of those was asked. */
 export async function cachedListQuotes(db: Db, listId: number, now: Date, known?: List | null): Promise<{ items: ItemRow[]; wanted: Map<number, Wanted>; found: Map<number, Quote[]>; askedAt: string | null }> {
@@ -153,8 +220,7 @@ export async function cachedListQuotes(db: Db, listId: number, now: Date, known?
     wanted.set(i.id, { name: p?.name ?? i.text, unit: p?.unit ?? sized?.unit ?? null, sizeNorm: sized?.sizeNorm ?? null });
     queryOf.set(i.id, itemNorm(p?.name ?? i.text));
   }
-  const since = new Date(now.getTime() - config.limits.quoteTtlHours * 3_600_000).toISOString();
-  const rows = (await cachedQuotesFor(db, [...new Set(queryOf.values())], since)).filter((r) => stores.has(r.storeKey));
+  const rows = (await cachedQuotesFor(db, [...new Set(queryOf.values())], sinceOf(now))).filter((r) => stores.has(r.storeKey));
   const askedAt = rows.map((r) => r.cachedAt ?? r.fetchedAt).sort()[0] ?? null;
   const byQuery = new Map<string, Quote[]>();
   for (const r of rows) byQuery.set(r.queryNorm, [...(byQuery.get(r.queryNorm) ?? []), toQuote(r)]);
@@ -168,19 +234,36 @@ const dayOf = (q: Quote): string => amsterdamDay(new Date(q.fetchedAt));
 const MAX_AGE_DAYS: Partial<Record<PriceKind, number>> = { file: config.limits.fileMaxAgeDays, receipt: config.limits.receiptMaxAgeDays };
 const current = (q: Quote, today: string): boolean => { const days = MAX_AGE_DAYS[q.kind]; return days == null || dayOf(q) >= addDays(today, -days); };
 
+/** The shops that had a price for an item which no longer counts, by its age: such a price is not guessed again (S-24). Not one that was judged to be another product. */
+async function pastPrices(db: Db, stores: string[], wanted: Map<number, Wanted>, kept: Map<number, Quote[]>, found: Map<number, Quote[]>, before: string): Promise<Map<number, Set<string>>> {
+  const lacking = [...wanted].map(([id, w]) => ({ id, query: itemNorm(w.name), stores: stores.filter((s) => !found.get(id)?.some((q) => q.store === s)) })).filter((x) => x.stores.length > 0);
+  const byQuery = new Map<string, Quote[]>();
+  for (const r of await pastProductsFor(db, [...new Set(lacking.map((x) => x.query))], before)) {
+    byQuery.set(r.queryNorm, [...(byQuery.get(r.queryNorm) ?? []), { store: r.storeKey, title: r.title, sizeNorm: r.sizeNorm, unit: r.unit, kind: r.kind, priceCents: 0, unitPriceCents: null, sourceId: '', fetchedAt: '' }]);
+  }
+  const past = new Map(lacking.map((x): [number, Quote[]] => [x.id, [...(byQuery.get(x.query) ?? []), ...(kept.get(x.id) ?? [])].filter((q) => x.stores.includes(q.store))]).filter(([, qs]) => qs.length > 0));
+  if (!past.size) return new Map();
+  return new Map([...await readVerdicts(db, wanted, past)].map(([id, js]) => [id, new Set(js.filter((j) => j.verdict !== 'drop').map((j) => j.quote.store))]));
+}
+
 /**
  * A list's prices from what the phone keeps: the one reading behind the list's own screen and the best shop kept for the Shopping page
- * (listBest.ts). `usual` is asked for only when there is a price. `skipped`: how many questions the last check left out; what was not
- * asked can be the cheaper one, so then no shop is the best and no saving is named. The model is null when nothing is kept.
+ * (listBest.ts). `usual` is asked for only when there is a price. `outcome`: what a check that just ended came to. Without it the kept one
+ * holds (S-21): a best shop or a saving is named only while that stands, had no question open, and says the same shop. The model is null when no price is kept.
  */
 export async function listPriceModel(db: Db, list: List, now: Date, usual: () => Promise<string | null>, o: { whole?: boolean; outcome?: Outcome } = {}): Promise<{ items: ItemRow[]; model: PriceModel | null; askedAt: string | null }> {
   const whole = o.whole ?? SHOW_WHOLE_LIST;
   const today = amsterdamDay(now);
+  const last = whole && !o.outcome ? await standingCheck(db, list, now) : null;
+  const outcome: Outcome = o.outcome ?? { complete: !!last?.stands && last.check.complete, failed: last?.check.failed ?? {} };
   const { items, wanted, found: kept, askedAt } = await cachedListQuotes(db, list.id, now, list);
   const found = !whole ? kept : new Map([...kept].map(([id, qs]): [number, Quote[]] => [id, qs.filter((q) => current(q, today))]).filter(([, qs]) => qs.length > 0));
   if (!found.size) return { items, model: null, askedAt };
   const judged = await readVerdicts(db, wanted, found);
-  const model = buildPriceModel(items.map((i) => ({ id: i.id, qty: i.qty, unit: i.unit })), judged, await usual(), list.shoppingDay ?? today, wanted, { whole, complete: o.outcome?.complete });
+  const blocked = whole ? await pastPrices(db, listPriceStores(list.storeKeys), wanted, kept, found, sinceOf(now)) : new Map<number, Set<string>>();
+  for (const [store, ids] of Object.entries(outcome.failed)) for (const id of ids) blocked.set(id, new Set([...(blocked.get(id) ?? []), store]));
+  const model = buildPriceModel(items.map((i) => ({ id: i.id, qty: i.qty, unit: i.unit })), judged, await usual(), buyingDay(list.shoppingDay, today), wanted, { whole, complete: outcome.complete, blocked });
+  if (last) model.totals = model.totals.map((t) => ({ ...t, best: t.best && t.store === last.check.best?.store }));
   return { items, askedAt, model };
 }
 

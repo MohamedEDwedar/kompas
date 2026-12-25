@@ -1,7 +1,7 @@
 import { and, asc, desc, eq, gte, inArray, isNull, lt, or, sql } from 'drizzle-orm';
 import type { Db } from '../db';
 import type { RhythmInput } from '@/engine/shopping';
-import { deleteSetting, getSetting, getSettings, listCheckKey, setSetting } from './settings';
+import { deleteSetting, forgetList, getSetting, getSettings, listCheckKey, plannedDaysKey, setSetting } from './settings';
 import { chainOf } from './products';
 import { recordLocalChange } from '@/sharing/record';
 import { onlyShareable } from '@/sharing/shareable';
@@ -55,6 +55,7 @@ export async function closedLists(db: Db, page: { before?: { closedAt: string; i
 export async function closeList(db: Db, id: number, status: 'done' | 'expired', now: Date): Promise<void> {
   const at = now.toISOString();
   await db.update(shoppingLists).set({ status, closedAt: at, updatedAt: at }).where(eq(shoppingLists.id, id));
+  await forgetList(db, id);
   await share(db, 'list', id, { status }, now);
 }
 
@@ -101,8 +102,7 @@ export async function deleteList(db: Db, id: number, now: Date = new Date()): Pr
   await share(db, 'list', id, 'deleted', now);
   await db.delete(shoppingItems).where(eq(shoppingItems.listId, id));
   await db.delete(shoppingLists).where(eq(shoppingLists.id, id));
-  await setPlannedDays(db, id, null);
-  await setListCheck(db, id, null);
+  await forgetList(db, id);
 }
 
 export async function removeItem(db: Db, id: number, now: Date = new Date()): Promise<void> {
@@ -162,6 +162,16 @@ export async function cachedQuotesFor(db: Db, queryNorms: string[], since: strin
   const rows: QuoteRow[] = [];
   for (let n = 0; n < queryNorms.length; n += 500) { // SQLite allows 999 bound values per statement
     rows.push(...await db.select().from(priceQuotes).where(and(inArray(priceQuotes.queryNorm, queryNorms.slice(n, n + 500)), gte(sql`coalesce(${priceQuotes.cachedAt}, ${priceQuotes.fetchedAt})`, since))).orderBy(asc(priceQuotes.fetchedAt), asc(priceQuotes.id)));
+  }
+  return rows;
+}
+
+/** The products that were found for these words before `before` and are still kept (30 days), each once; no price: it no longer counts. Served by price_quotes_lookup_idx. */
+export async function pastProductsFor(db: Db, queryNorms: string[], before: string): Promise<Pick<QuoteRow, 'queryNorm' | 'storeKey' | 'title' | 'sizeNorm' | 'unit' | 'kind'>[]> {
+  const rows: Awaited<ReturnType<typeof pastProductsFor>> = [];
+  for (let n = 0; n < queryNorms.length; n += 500) {
+    rows.push(...await db.selectDistinct({ queryNorm: priceQuotes.queryNorm, storeKey: priceQuotes.storeKey, title: priceQuotes.title, sizeNorm: priceQuotes.sizeNorm, unit: priceQuotes.unit, kind: priceQuotes.kind }).from(priceQuotes)
+      .where(and(inArray(priceQuotes.queryNorm, queryNorms.slice(n, n + 500)), lt(sql`coalesce(${priceQuotes.cachedAt}, ${priceQuotes.fetchedAt})`, before))));
   }
   return rows;
 }
@@ -230,7 +240,13 @@ export async function setPlanned(db: Db, listId: number, itemIds: number[], plan
       where list_id = ${listId} and id in (${sql.join(ids.map((id) => sql`${id}`), sql`, `)})`);
   }
 }
+/** Whether a price check got an answer to every question (`complete`), and per shop the items it got none about, also when asked again (S-21). */
 export interface Outcome { complete: boolean; failed: Record<string, number[]> }
+/**
+ * What the last price check of a list came to: the list's own screen and the Shopping page both follow it, also after a restart. `best`: the
+ * shop that is surely the best for the whole list, with a guess in the amount or not. `sig`: the list as it was (listSig). `until`: from then
+ * on the list no longer has these prices. A setting: small, and it stays on this phone.
+ */
 export interface ListCheck extends Outcome { sig: string; until: string; best: { store: string; cents: number; estimated: boolean } | null }
 /** What a list's prices depend on: its shops, its shopping day and what each item asks for. A tick or a new name is not in it. */
 export const listSig = (l: Pick<List, 'storeKeys' | 'shoppingDay'>, p: ListProgress | undefined): string =>
@@ -240,11 +256,15 @@ export async function readListChecks(db: Db, ids: number[]): Promise<Map<number,
   const kept = await getSettings<ListCheck>(db, ids.map(listCheckKey));
   return new Map(ids.flatMap((id): [number, ListCheck][] => { const c = kept.get(listCheckKey(id)); return c ? [[id, c]] : []; }));
 }
+/** The kept check of one list, and whether it still stands: the list is as it was, and has the same prices. */
+export async function standingCheck(db: Db, list: List, now: Date): Promise<{ check: ListCheck; stands: boolean } | null> {
+  const check = (await readListChecks(db, [list.id])).get(list.id);
+  return check ? { check, stands: check.until > now.toISOString() && check.sig === listSig(list, (await listProgress(db, [list.id]))[0]) } : null;
+}
 export async function setListCheck(db: Db, id: number, check: ListCheck | null): Promise<void> {
   if (check) await setSetting(db, listCheckKey(id), check); else await deleteSetting(db, listCheckKey(id));
 }
 
-const plannedDaysKey = (listId: number) => `list.planned.${listId}`;
 /** item -> the day its planned price is from ('YYYY-MM-DD'): a chosen plan keeps its amounts for days. A setting, so it stays on this phone. Empty for a plan chosen before Kompas kept it. */
 export async function plannedDays(db: Db, listId: number): Promise<Record<number, string>> {
   return (await getSetting<Record<number, string>>(db, plannedDaysKey(listId))) ?? {};

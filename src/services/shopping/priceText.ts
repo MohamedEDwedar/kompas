@@ -19,7 +19,7 @@ export type Chip = Extract<SubPart, { chip: string }>;
 export function offerChip(line: StoreLine, qty: number, shoppingDay: string, lang: Lang, unit?: Quote['unit']): Chip | null {
   const o = line.chosen.offer;
   if (!o) return null;
-  const priced = priceFor(line.chosen, qty, shoppingDay, unit);
+  const priced = line.packs != null ? priceFor(line.chosen, line.packs, shoppingDay) : priceFor(line.chosen, qty, shoppingDay, unit);
   if (!priced.offerApplied) return o.kind === 'nth_half' && priced.offerIgnored === 'qty' ? { chip: tr('2nd half price: buy 2', lang), tone: 'plain' } : null;
   const label = o.kind === 'percent' ? tr(`${o.percent} % off`, lang)
     : o.kind === 'x_for_y' ? tr(`${o.x} for ${formatCents(o.yCents ?? 0, { lang, whole: (o.yCents ?? 0) % 100 === 0 })}`, lang)

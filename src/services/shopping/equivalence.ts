@@ -12,7 +12,7 @@ import { EQUIVALENCE_VERSION, MAX_EQUIVALENCE_PAIRS, PRODUCT_EQUIVALENCE_TASK, e
 // and the owner's own receipts, which are never asked about.
 
 export interface Wanted { name: string; unit: 'kg' | 'l' | 'pc' | null; sizeNorm: number | null }
-export type Judged = { quote: Quote; verdict: 'use' | 'alternative' | 'drop'; yes: number | null; unjudged?: true };
+export type Judged = { quote: Quote; verdict: 'use' | 'alternative' | 'drop'; yes: number | null; /** An alternative only because nobody has judged it yet (readVerdicts). */ unjudged?: true };
 
 export const exact = (w: Wanted, q: Quote) => itemNorm(w.name) === itemNorm(q.title) && w.unit === q.unit && w.sizeNorm === q.sizeNorm;
 /** The size the list asks for: the one usually bought, else the one in the words on the list ("Cola 1,5 L"); null when neither is known. */
@@ -48,7 +48,10 @@ export async function readVerdicts(db: Db, wanted: Map<number, Wanted>, found: M
   const out = new Map<number, Judged[]>();
   for (const [id, quotes] of found) {
     const w = wanted.get(id);
-    if (w) out.set(id, quotes.map((quote) => ({ quote, verdict: settled(w, quote) ?? kept.get(keyOf(w, quote)) ?? 'alternative', yes: null })));
+    if (w) out.set(id, quotes.map((quote): Judged => {
+      const verdict = settled(w, quote) ?? kept.get(keyOf(w, quote));
+      return verdict ? { quote, verdict, yes: null } : { quote, verdict: 'alternative', yes: null, unjudged: true };
+    }));
   }
   return out;
 }

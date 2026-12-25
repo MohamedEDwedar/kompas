@@ -26,20 +26,19 @@ export function shopTotals(items: PlanItem[]): ShopTotal[] {
 }
 
 /**
- * What the best two shops save on the best single one, over the items with a real price in both plans: a guess is never a saving. Null when
- * the plans do not buy the same items, when it is not worth the stop, and when the guessed prices could still turn out so that it is not.
+ * What the best two shops surely save on the best single one (S-20): a guess is never a saving, and what it can cost comes off; the single
+ * shop is taken at the least it may ask (S-22). Null when the plans do not buy the same items, or when it is not worth the stop.
  */
 export function splitSaving(items: PlanItem[], p: Record<PlanKind, Plan>): number | null {
   if (p.one_store.notHere.join() !== p.two_stores.notHere.join()) return null;
   const shopOf = (plan: Plan) => new Map(Object.entries(plan.byStore).flatMap(([s, ids]) => ids.map((id): [number, string] => [id, s])));
   const from = shopOf(p.one_store), to = shopOf(p.two_stores);
-  let cents = 0, loss = 0;
+  let cents = 0;
   for (const it of items) {
     const a = from.get(it.itemId), b = to.get(it.itemId);
     if (a === undefined || b === undefined || a === b) continue;
-    const pa = it.perStore.get(a)!, pb = it.perStore.get(b)!, ga = it.estimated?.has(a) ? it.limits?.get(a) : undefined, gb = it.estimated?.has(b) ? it.limits?.get(b) : undefined;
-    if (ga || gb) loss += Math.min(0, (ga?.low ?? pa) - (gb?.high ?? pb));
-    else cents += pa - pb;
+    const sure = (it.limits?.get(a)?.low ?? it.perStore.get(a)!) - (it.limits?.get(b)?.high ?? it.perStore.get(b)!);
+    cents += it.estimated?.has(a) || it.estimated?.has(b) ? Math.min(0, sure) : sure;
   }
-  return cents + loss >= SPLIT_MIN_CENTS ? cents : null;
+  return cents >= SPLIT_MIN_CENTS ? cents : null;
 }

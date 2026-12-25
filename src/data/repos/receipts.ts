@@ -168,6 +168,7 @@ export async function insertReceipt(db: Db, r: NewReceipt, items: NewReceiptItem
     const [it] = await db.insert(receiptItems).values({ receiptId: row.id, name: i.name, nameNorm: nameNorm(i.name), qty: i.qty, unitPriceCents: i.unitPriceCents, lineTotalCents: i.lineTotalCents, discountCents: i.discountCents, needsReview: i.needsReview ? 1 : 0 }).returning({ id: receiptItems.id });
     itemIds.push(it.id);
   }
+  await forgetListChecks(db);
   return { id: row.id, itemIds };
 }
 

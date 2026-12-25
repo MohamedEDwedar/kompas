@@ -36,6 +36,7 @@ import { formatCents } from '@/lib/money';
 import { storeLabel } from '@/services/shopping/storeName';
 import { useListDetail, useListSuggestions } from '@/hooks/useListDetail';
 import { useListPrices, usePriceCheck } from '@/hooks/usePriceCheck';
+import { buyingDay } from '@/engine/offers';
 import { defaultPlan } from '@/services/shopping/planChoice';
 import { planStops, type ItemPrice } from '@/services/shopping/prices';
 import { priceStoreOf, sourcesFor } from '@/integrations/prices';
@@ -194,7 +195,7 @@ export function ListDetail({ id, priceSources }: { id: string; priceSources?: Pr
   const phase: Phase = mode !== 'open' ? 'open'
     : demo ? (['checking', 'prices', 'offline', 'plan'].includes(demoState ?? '') ? (demoState as Phase) : 'open')
     : check.running ? 'checking' : grouped ? 'plan' : pr.check?.offline && hasPrices ? 'offline' : hasPrices ? 'prices' : 'open';
-  const shoppingDay = list?.shoppingDay ?? today;
+  const shoppingDay = buyingDay(list?.shoppingDay, today);
 
   const sections = useMemo<Section[]>(() => {
     if (!items || !items.length) return [];

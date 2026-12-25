@@ -31,8 +31,11 @@ function parsed<T>(key: string, value: string): T | null {
   }
 }
 
-/** The best shop a price check found for a list (services/shopping/listBest.ts). It can rest on receipts, so it goes with them. */
+/** What the last price check of a list came to (ListCheck, repos/shopping.ts), and the days of its chosen plan's prices. They go when the list is finished or deleted. */
 export const listCheckKey = (listId: number): string => `list.check.${listId}`;
+export const plannedDaysKey = (listId: number): string => `list.planned.${listId}`;
+export const forgetList = async (db: Db, listId: number): Promise<void> => { await db.delete(settings).where(inArray(settings.key, [listCheckKey(listId), plannedDaysKey(listId)])); };
+/** The outcomes rest on receipts: on their prices, and on the size that is usually bought. They go when receipts come or go; the next check makes new ones. */
 export const forgetListChecks = async (db: Db): Promise<void> => { await db.delete(settings).where(like(settings.key, 'list.check.%')); };
 
 /** When the newest mail invoice used for a fixed cost was received (integrations/mail/match.ts). */
