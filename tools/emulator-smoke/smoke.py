@@ -6,6 +6,7 @@
 It REMOVES the app and its data from the device first, so it refuses anything but an emulator.
 """
 import argparse
+import contextlib
 import json
 import re
 import sqlite3
@@ -19,8 +20,9 @@ from pathlib import Path
 from device import PKG, Device, Failed, norm, troubles
 
 DAY = date.today() + timedelta(days=3)
+LIST, LIST_AH = 'Smoke list', 'Smoke list two'
 REMINDER, FIXED, CASH_NOTE = 'Smoke reminder', 'Smoke gym', 'Smoke market'
-AR = json.loads((Path(__file__).resolve().parents[2] / 'i18n/ar.json').read_text('utf8'))
+AR, NL, EN = (json.loads((Path(__file__).resolve().parents[2] / f'i18n/{lang}.json').read_text('utf8')) for lang in ('ar', 'nl', 'en'))
 in_cents = lambda shown: int(re.sub(r'\D', '', shown)) * (-1 if shown[0] in '−-' else 1)  # noqa: E731 - '−€1,234.56' as the app writes it
 AMOUNT = re.compile(r'^[−-]? ?€[\d,]+(?:\.\d\d)?$')
 euro = lambda cents: f'€{cents / 100:,.2f}'  # noqa: E731
@@ -211,22 +213,60 @@ def day_in(n, day):
     return first - timedelta(days=1) if day == 0 else first.replace(day=day)
 
 
+@contextlib.contextmanager
+def written(d):
+    """The real database, to write in: the app is stopped, a copy comes here, and goes back as the file it was."""
+    d.stop()
+    folder = f'/data/data/{PKG}/files/SQLite'
+    with tempfile.TemporaryDirectory() as tmp:
+        for ext in ('', '-wal'):
+            d.adb('pull', f'{folder}/kompas.db{ext}', f'{tmp}/kompas.db{ext}', check=not ext)
+        db = sqlite3.connect(f'{tmp}/kompas.db')
+        yield db
+        db.commit()
+        db.execute('pragma wal_checkpoint(truncate)')
+        db.close()
+        owner = d.sh(f"stat -c '%u:%g' {folder}/kompas.db").strip()
+        d.sh(f'rm -f {folder}/kompas.db-wal {folder}/kompas.db-shm')
+        d.adb('push', f'{tmp}/kompas.db', f'{folder}/kompas.db')
+        d.sh(f'chown {owner} {folder}/kompas.db && chmod 660 {folder}/kompas.db && restorecon {folder}/kompas.db')
+
+
+def adder(db):
+    return lambda table, **row: db.execute(f"insert into {table} ({', '.join(row)}) values ({', '.join('?' * len(row))})", list(row.values())).lastrowid
+
+
+# What Lidl and PLUS asked ten days ago, in cents: neither shop is asked anything on an emulator, so these receipts are their prices. PLUS has no eggs.
+GOODS = (('Halfvolle melk', 'l', 1, 109, 139), ('Volkoren brood', 'pc', 1, 139, 179), ('Jong belegen kaas', 'kg', .5, 449, 599), ('Filterkoffie', 'kg', .5, 549, 699), ('Eieren', 'pc', 10, 249, None))
+
+
+def put_lists(d):
+    """Two shopping lists of five products and the two receipts behind their prices. The first compares Lidl and PLUS, the second Lidl and Albert Heijn, which is really asked."""
+    today, now = date.today(), f'{date.today()}T08:00:00.000Z'
+    with written(d) as db:
+        add, sub = adder(db), db.execute('select min(id) from subcategories').fetchone()[0]
+        product = {name: add('products', subcategory_id=sub, canonical_name=name, unit=unit, created_at=now) for name, unit, *_ in GOODS}
+        for shop, at in (('Lidl', 3), ('PLUS', 4)):
+            lines = [g for g in GOODS if g[at]]
+            receipt = add('receipts', source='photo', merchant=shop, purchased_at=str(today - timedelta(days=10)), total_cents=sum(g[at] for g in lines), status='confirmed', created_at=now)
+            for g in lines:
+                add('receipt_items', receipt_id=receipt, name=g[0].upper(), name_norm=g[0].lower(), qty=1, unit_price_cents=g[at], line_total_cents=g[at], product_id=product[g[0]], subcategory_id=sub, quantity_norm=g[2], unit_norm=g[1])
+        monday = today - timedelta(days=today.weekday())
+        for name, stores in ((LIST, '["lidl","plus"]'), (LIST_AH, '["lidl","ah"]')):
+            one = add('shopping_lists', name=name, rhythm='week', starts_on=str(monday), ends_on=str(monday + timedelta(days=6)), stores=stores, created_at=now, updated_at=now)
+            for n, g in enumerate(GOODS):
+                add('shopping_items', list_id=one, text=g[0], product_id=product[g[0]], origin='typed', sort=n, updated_at=now)
+    return 'two lists of five products; receipts of Lidl for €14.95 and of PLUS for €16.16, without eggs'
+
+
 def put_data(d):
     """
     A bank account with its payments, a salary and payday, a rent, a quarterly bill, a yearly bill still due in this period, two yearly costs with
     their set-aside and an order paid later: written into the older version's database, because nothing on an emulator can bring them in. Only columns every version has.
     """
-    d.stop()
-    folder = f'/data/data/{PKG}/files/SQLite'
     today, now = date.today(), f'{date.today()}T08:00:00.000Z'
-    with tempfile.TemporaryDirectory() as tmp:
-        for ext in ('', '-wal'):
-            d.adb('pull', f'{folder}/kompas.db{ext}', f'{tmp}/kompas.db{ext}', check=not ext)
-        db = sqlite3.connect(f'{tmp}/kompas.db')
-
-        def add(table, **row):
-            return db.execute(f"insert into {table} ({', '.join(row)}) values ({', '.join('?' * len(row))})", list(row.values())).lastrowid
-
+    with written(d) as db:
+        add = adder(db)
         cat = dict(db.execute('select key, id from categories').fetchall())
         for key, value in (('payday', '24'), ('payday.source', '"manual"')):
             db.execute('insert or replace into settings (key, value, updated_at) values (?, ?, ?)', (key, value, now))
@@ -262,13 +302,6 @@ def put_data(d):
             add('provisions', label=label, annual_amount_cents=year, monthly_set_aside_cents=month, next_due=str(day_in(5, 1)), category_id=cat['sparen'], active=1)
         klarna = add('liabilities', label='Klarna', provider='klarna', opening_balance_cents=7500, current_balance_cents=7500, updated_at=now)
         add('liability_purchases', liability_id=klarna, merchant='Smoke shop', amount_cents=7500, plan='pay_later_30', first_due=str(today + timedelta(days=9)), instalments=1, remaining_cents=7500, source='mail', created_at=now)
-        db.commit()
-        db.execute('pragma wal_checkpoint(truncate)')
-        db.close()
-        owner = d.sh(f"stat -c '%u:%g' {folder}/kompas.db").strip()
-        d.sh(f'rm -f {folder}/kompas.db-wal {folder}/kompas.db-shm')
-        d.adb('push', f'{tmp}/kompas.db', f'{folder}/kompas.db')
-        d.sh(f'chown {owner} {folder}/kompas.db && chmod 660 {folder}/kompas.db && restorecon {folder}/kompas.db')
     return f'{n} payments, a salary, a rent, a quarterly bill, a yearly bill of €600 due on {due}, two yearly costs and an order paid later'
 
 
@@ -448,7 +481,93 @@ def walk(r, a):
         'Smoke holiday', '€1,200.00', '€100 per month set aside', 'Smoke insurance', '€385.00', '€30 per month set aside', 'Smoke water', 'quarterly', 'Smoke car', '€600.00', scroll=2))[2], needs=(updated,))
     step('Update: Due', lambda: (r.tab('Plan', 'screen-plan'), d.scroll_to(text='Due'), d.tap(text='Due'), r.read('Due this period', 'Klarna', '€75.00', 'Smoke rent', '€900.00', 'Smoke car', '€600.00', id='screen-plan-due', scroll=3))[3], needs=(updated,))
 
-    # --------------------------------------------------------------------------------------------------------- 2. demo
+    # ------------------------------------------------------------------------------------------ 2. shopping lists on real data
+    # Clarity C11, without an AI key: what the receipts say, the page's words about it, and what the owner can say. Lidl and PLUS are asked nothing.
+    def follow(**want):
+        def run():
+            d.scroll_to(**want)
+            d.tap(**want)
+        return run
+
+    def open_list(name=LIST, tab='Shopping'):
+        r.tab(tab, 'screen-shopping')
+        r.top()
+        follow(text=name)()
+
+    def lists():
+        note = put_lists(d)
+        d.launch()
+        d.wait(60, id='screen-today')
+        return note
+
+    def close_sheet():
+        d.back()
+        d.wait(gone=True, id='sheet-panel')
+
+    def whole_list(words, id='screen-list-detail-prices', shots=None):
+        """The card with the shops: Lidl is the cheapest found for the five products; PLUS has a guess for the eggs."""
+        r.top()
+        r.read(words['suggested-plan'], words['the-whole-list-per-shop'], 'Lidl', words['cheapest-found'], words['from-the-prices-kompas-found'], id=id, scroll=6, shots=shots)
+
+    said_no = 'Albert Heijn prices are not available right now.'
+
+    def ask_ah():
+        """Albert Heijn is really asked, as the app does it without an account. What it says is not up to this test: either its products are there and nobody judged them, or the page names it."""
+        open_list(LIST_AH)
+        follow(text='Check prices')()
+        d.wait(90, text='Check again')
+        texts = d.dump().texts()
+        if norm('Without an AI key, Kompas counts few prices.') in texts:
+            figures['ah'] = True
+            r.read('Add a key', 'alternative?', scroll=5, shots='list-no-key')
+            return 'Albert Heijn answered: the page says that without a key few of its prices count'
+        r.read(said_no, 'No cheapest shop is named, because Albert Heijn did not answer.', scroll=4)
+        return 'Albert Heijn did not answer: the page says so and names no shop'
+
+    def this_is_it():
+        if not figures.get('ah'):
+            return 'not tried: Albert Heijn did not answer'
+        r.top()
+        follow(text=GOODS[0][0])()
+        r.read('Is this it?', 'This is it', 'Not this', scroll=4)
+        d.scroll_to(text='This is it')
+        d.tap(text='This is it')
+        time.sleep(3)
+        with written(d) as db:
+            kept = db.execute("select title_norm, verdict from price_verdicts where prompt_version = 'owner'").fetchall()
+        d.launch()
+        d.wait(60, id='tab-bar')
+        if len(kept) != 1 or kept[0][1] != 'use':
+            raise Failed(f"the owner's answer is not in the database: {kept}")
+        return f'kept: {kept[0][0]}'
+
+    ready = 'Lists: two lists and two receipts in the database'
+    step(ready, lists, needs=(updated,))
+    checked = 'Lists: check prices without a key'
+    step(checked, lambda: (open_list(), follow(text='Check prices')(), d.wait(60, text='Check again'), whole_list(EN, shots='list-real'), r.read('€14.95', '1 estimated', scroll=1))[4], needs=(ready,))
+    step('Lists: a guess in an item', lambda: (follow(text='Eieren')(), r.read('Cheapest found: Lidl', 'Estimated', 'based on the other shops', 'An estimate is never the cheapest price.', scroll=3))[1], needs=(checked,))
+    step('Lists: the plans, choose one, and back to the prices', lambda: (close_sheet(), r.top(), follow(text='Suggested plan')(), r.read('Plans', 'One shop', 'From the prices Kompas found.', scroll=3), d.tap(text='Use this plan'),
+                                                                           r.read('One shop', 'Change plan', id='screen-list-detail-plan'), follow(text='Back to prices')(), whole_list(EN))[7], needs=(checked,))
+
+    def change():
+        """Two packs of eggs instead of one: what was checked is another list by now."""
+        r.top()
+        follow(text='Eieren')()
+        follow(text='Edit item')()
+        d.tap(desc=EN['more'])
+        d.tap(text='Save')
+        d.wait(gone=True, id='sheet-panel')
+        r.top()
+        r.read('The list or the day changed after this check. Check again to compare the shops.', scroll=4)
+        if d.dump().find(text='Cheapest found'):
+            raise Failed('a shop is still called the cheapest')
+
+    step('Lists: after a change nothing is named until the next check', lambda: (change(), follow(text='Check again')(), d.wait(60, text='Cheapest found'), whole_list(EN))[3], needs=(checked,))
+    step('Lists: the Shopping page has the cheapest shop found', lambda: (d.back(), r.read(LIST, 'cheapest found', 'Lidl', id='screen-shopping', scroll=3))[1], needs=(checked,))
+    step('Lists: Albert Heijn, without a key', ask_ah, needs=(ready,))
+    step('Lists: "This is it"', this_is_it, needs=('Lists: Albert Heijn, without a key',))
+
+    # --------------------------------------------------------------------------------------------------------- 3. demo
     def settings(label='Settings'):
         d.tap(desc=label)
         d.wait(id='screen-settings')
@@ -488,12 +607,6 @@ def walk(r, a):
     read = lambda *t, **k: lambda: r.read(*t, **k)  # noqa: E731
     tap = lambda **k: lambda: d.tap(**k)  # noqa: E731
     tab = lambda label, id: lambda: r.tab(label, id)  # noqa: E731
-
-    def follow(**want):
-        def run():
-            d.scroll_to(**want)
-            d.tap(**want)
-        return run
 
     page('Today', tab('Today', 'screen-today'),
          read('Left to spend', '€309.30', 'Balance', '€2,052.55', 'Fixed costs still to pay', '€1,150.00', 'Outstanding', '€412.00', 'Coming up', 'Odido', 'Budgets', 'Latest transactions', scroll=8, shots='today-scroll'))
@@ -535,8 +648,9 @@ def walk(r, a):
     page('A list', r.top, follow(id='list-card-1'), read('0 of 12', 'Check prices', id='screen-list-detail', scroll=2))
     page('The shops of a list', follow(text='Shops'), read('Shops for this list', 'shop app signed in · offers included', 'Lidl Plus offers · prices from your own receipts', 'from your receipts only', scroll=2))
     page('Back closes the shops of the list', back_to('screen-list-detail'), lambda: d.wait(gone=True, id='sheet-panel'))
-    page('Check prices', follow(text='Check prices'), read('Best plan', 'Check again', id='screen-list-detail-prices', scroll=5, shots='list-prices'))
-    page('Where an item is cheapest', follow(id='item-4'), read('Edit item', scroll=2))
+    whole = ('Suggested plan', 'The whole list per shop', 'Jumbo', '€40.70', 'Cheapest found', '1 estimated', '€34.46', '1 item missing', 'Cheaper at two shops: Lidl + Albert Heijn', 'From the prices Kompas found.', 'Check again')
+    page('Check prices', follow(text='Check prices'), read(*whole, id='screen-list-detail-prices', scroll=5, shots='list-prices'))
+    page('Where an item is cheapest', follow(id='item-4'), read('Cheapest found: Albert Heijn with the offer', 'Edit item', scroll=2))
     page('Back returns from the item to the list, and to Shopping', back_to('screen-list-detail-prices'), lambda: d.wait(gone=True, id='sheet-panel'), back_to('screen-shopping'))
 
     # What only a phone shows: the longest rows of Clarity C6 at the largest text of Android's own settings.
@@ -544,6 +658,8 @@ def walk(r, a):
     step(big, lambda: (text_size('2.0'), r.read('Left to spend'))[1], needs=(on,))
     step('Largest text: Due', lambda: (r.tab('Plan', 'screen-plan'), follow(text='Due')(), due())[2], needs=(big,))
     step('Largest text: Yearly and quarterly', lambda: (r.tab('Plan', 'screen-plan'), yearly(), fixed_yearly())[2], needs=(big,))
+    step("Largest text: a list's prices", lambda: (r.tab('Shopping', 'screen-shopping'), follow(id='list-card-1')(), follow(text='Check prices')(), r.read(*whole, id='screen-list-detail-prices', scroll=9, shots='large-list'))[3], needs=(big,))
+    step('Largest text: the plans of a list', lambda: (r.top(), follow(text='Suggested plan')(), r.read('Two shops', 'cheaper than your usual shop', 'Three stops.', 'One shop', 'Use this plan', scroll=8, shots='large-plans'))[2], needs=(big,))
     step('Largest text: back to the normal size', lambda: text_size('1.0'), needs=(on,))
     page('Inbox with alerts', tab('Today', 'screen-today'), tap(starts='Inbox'), read('Energy ends on 1 Mar', 'bol.com receipt recorded', '€23 today', id='screen-inbox', scroll=2))
     page('Back returns from the Inbox to Today', back_to('screen-today'))
@@ -551,13 +667,40 @@ def walk(r, a):
     page('Settings Banks', tap(text='Bank'), read('ABN AMRO', 'connected', 'bunq', 'expires in 3 days', 'Imported statements', 'Add bank', id='screen-settings-banks'))
     page('Back returns from Banks step by step to Today', back_to('screen-settings-sources'), back_to('screen-settings'), back_to('screen-today'))
 
-    # ------------------------------------------------------------------------------------------------------- 3. Arabic
-    # Real data first: there the language is kept over the restart that the mirrored layout needs. Then the demo, in Arabic.
-    def arabic():
+    # ------------------------------------------------------------------------------------------- 4. Dutch and Arabic on real data
+    # Demo mode does not keep the language over the start that the text size needs, so both read the real list.
+    def dutch():
         demo_switch()
         d.wait(gone=True, text='€309.30')
         settings()
         d.tap(text='Language')
+        d.tap(id='lang-nl')
+        d.wait(text=NL['language'])
+        text_size('2.0')
+
+    def list_prices(words, prefix):
+        """The list, an item with a guess and the plans, at the largest text: the pictures show whether anything is cut off."""
+        open_list(tab=words['shopping'])
+        whole_list(words, shots=f'{prefix}-list')
+        follow(text='Eieren')()
+        r.read(words['estimated'], words['based-on-the-other-shops'], words['an-estimate-is-never-the-cheapest-price'], scroll=6, shots=f'{prefix}-item')
+        close_sheet()
+        r.top()
+        follow(text=words['suggested-plan'])()
+        r.read(words['one-shop'], words['from-the-prices-kompas-found'], scroll=6, shots=f'{prefix}-plans')
+        close_sheet()
+
+    nl_big = 'Dutch, largest text: switch the language and start the app at 200 %'
+    step(nl_big, dutch, needs=(updated,))
+    step("Dutch, largest text: a list's prices, an item and the plans", lambda: list_prices(NL, 'dutch-large'), needs=(nl_big, checked))
+    step('Dutch, largest text: back to the normal size, and to demo mode', lambda: (text_size('1.0'), demo_switch(NL['settings'], NL['diagnostics'], NL['demo-data'], NL['today']))[1], needs=(updated,))
+
+    # Real data first: there the language is kept over the restart that the mirrored layout needs. Then the demo, in Arabic.
+    def arabic():
+        demo_switch(NL['settings'], NL['diagnostics'], NL['demo-data'], NL['today'])
+        d.wait(gone=True, text='€ 309,30')
+        settings(NL['settings'])
+        d.tap(text=NL['language'])
         old = d.pid()
         d.tap(id='lang-ar')
         time.sleep(5)
@@ -580,6 +723,7 @@ def walk(r, a):
     step('Arabic, largest text: Due', lambda: (r.tab('الخطة', 'screen-plan'), follow(text=AR['due'])(), r.read(AR['due'], 'Klarna', 'Smoke rent', id='screen-plan-due', scroll=5, shots='arabic-large-due'))[2], needs=(ar_big,))
     step('Arabic, largest text: Yearly and quarterly', lambda: (r.tab('الخطة', 'screen-plan'), yearly(AR['yearly-and-quarterly']), r.read(
         'Smoke holiday', 'Smoke insurance', 'Smoke water', scroll=5, shots='arabic-large-yearly'))[2], needs=(ar_big,))
+    step("Arabic, largest text: a list's prices, an item and the plans", lambda: list_prices(AR, 'arabic-large'), needs=(ar_big, checked))
     step('Arabic, largest text: back to the normal size', lambda: (text_size('1.0'), mirrored())[1], needs=(ar,))
     ar_on = 'Arabic: switch demo mode on'
     step(ar_on, lambda: (demo_switch('الإعدادات', 'التشخيص', 'بيانات تجريبية', 'اليوم'), mirrored(), r.read('المتاح للإنفاق'))[2], needs=(ar,))
@@ -599,7 +743,7 @@ def walk(r, a):
     step('Arabic: the shops of a list', lambda: (r.tab('التسوق', 'screen-shopping'), r.top(), follow(id='list-card-1')(), d.wait(30, id='screen-list-detail'), follow(text=AR['shops'])(), r.read(
         AR['shops-for-this-list'], AR['lidl-plus-offers-prices-from-your-own-receipts'], AR['from-your-receipts-only'], scroll=2))[5], needs=(ar_on,))
     step('Arabic: Check prices', lambda: (back_to('screen-list-detail')(), d.wait(gone=True, id='sheet-panel'), follow(text=AR['check-prices'])(), r.read(
-        AR['best-plan'], AR['check-again'], id='screen-list-detail-prices', scroll=5, shots='arabic-list-prices'))[3], needs=('Arabic: the shops of a list',))
+        AR['suggested-plan'], AR['the-whole-list-per-shop'], AR['cheapest-found'], AR['check-again'], id='screen-list-detail-prices', scroll=5, shots='arabic-list-prices'))[3], needs=('Arabic: the shops of a list',))
 
 
 def finish(r):

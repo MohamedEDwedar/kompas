@@ -556,7 +556,7 @@ describe('an old price that drops out overnight', () => {
 
 test('a list whose check left a question open names no best shop and no saving; nor does one that was never checked by this version', async () => {
   const { read } = await kept([['melk', 'ah', 300, 'app', TODAY], ['melk', 'lidl', 500, 'app', TODAY], ['brood', 'ah', 500, 'app', TODAY], ['brood', 'lidl', 280, 'app', TODAY]]);
-  const all = await read(NOW.toISOString()), some = await read(NOW.toISOString(), { outcome: { complete: false, failed: {} } }), never = await read(NOW.toISOString());
+  const all = await read(NOW.toISOString()), some = await read(NOW.toISOString(), { outcome: { complete: false, failed: {} } }), never = await read(NOW.toISOString(), {});
   expect([best(all), all.cheaper.split]).toEqual(['lidl', true]); // 7,80 against 8,00; both shops 5,80
   for (const m of [some, never]) expect([best(m), m.cheaper.split, m.totals.map((t) => t.totalCents)]).toEqual([null, false, [780, 800]]);
 });

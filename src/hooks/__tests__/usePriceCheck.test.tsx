@@ -22,6 +22,11 @@ jest.mock('@/services/shopping/listBest', () => {
   const actual = jest.requireActual('@/services/shopping/listBest');
   return { ...actual, refreshListBest: (...a: unknown[]) => (mockKeep ? mockKeep() : actual.refreshListBest(...a)) };
 });
+let mockWait: Promise<void> | null = null; // holds a reading of the prices
+jest.mock('../useUsualStore', () => {
+  const actual = jest.requireActual('../useUsualStore');
+  return { ...actual, usualStoreCached: async (...a: unknown[]) => { await mockWait; return actual.usualStoreCached(...a); } };
+});
 const OLD: ListCheck = { complete: true, failed: {}, sig: 'x', until: '2027-01-01T00:00:00.000Z', best: { store: 'lidl', cents: 1, estimated: false } };
 let mockNet: { isConnected?: boolean; isInternetReachable?: boolean } = { isConnected: true, isInternetReachable: true };
 jest.mock('expo-network', () => ({ getNetworkStateAsync: jest.fn(async () => mockNet) }));
@@ -31,7 +36,7 @@ jest.mock('@/lib/clock', () => {
   return { ...actual, getClock: () => () => new Date('2026-09-23T10:00:00Z'), useClock: () => new Date('2026-09-23T10:00:00Z') };
 });
 
-beforeEach(() => { mockKeep = null; mockNet = { isConnected: true, isInternetReachable: true }; useSession.setState({ lang: 'en', demo: false, state: null }); forgetChecks(); });
+beforeEach(() => { mockKeep = null; mockWait = null; mockNet = { isConnected: true, isInternetReachable: true }; useSession.setState({ lang: 'en', demo: false, state: null }); forgetChecks(); });
 afterAll(() => useSession.setState({ lang: 'en', demo: false, state: null }));
 
 const PRICES: Record<string, Record<string, number>> = { ah: { melk: 150, brood: 200 }, lidl: { melk: 120, brood: 220, kaas: 300 } };
@@ -303,19 +308,22 @@ test('a check that brings prices ends the chosen plan; one without a connection 
 
 test('nothing is claimed about the prices of the list as it was: not while the new ones are read, and not after it', async () => {
   const { db, list, ids } = await fixture();
-  const seen: boolean[] = [];
   const using = [await shopAt(db, 'ah', 100), await shopAt(db, 'lidl', 90)];
   const client = new QueryClient({ defaultOptions: { queries: { retry: 0, gcTime: Infinity, staleTime: Infinity }, mutations: { gcTime: Infinity } } });
   const wrapper = ({ children }: { children: ReactNode }) => <QueryClientProvider client={client}>{children}</QueryClientProvider>;
-  const r = await renderHook(() => { const prices = useListPrices(String(list)); seen.push(prices.claims); return { check: usePriceCheck(String(list), { sources: using }), prices }; }, { wrapper });
+  const r = await renderHook(() => ({ check: usePriceCheck(String(list), { sources: using }), prices: useListPrices(String(list)) }), { wrapper });
   await act(async () => { r.result.current.check.start(); });
   await waitFor(() => expect(r.result.current.check.running).toBe(false));
   await waitFor(() => expect(r.result.current.prices.claims).toBe(true));
   await updateItem(db, ids[0], { qty: 2 }, NOW);
-  seen.length = 0;
-  await act(async () => { await client.invalidateQueries({ queryKey: ['listPrices'] }); });
-  await waitFor(() => expect(r.result.current.prices.model!.items.get(ids[0])!.best!.cents).toBe(180));
-  expect([seen.length > 1, seen.some((x) => x)]).toEqual([true, false]);
+  const melk = () => r.result.current.prices.model!.items.get(ids[0])!.best!.cents, gate = holdSources();
+  mockWait = gate.open;
+  let read!: Promise<void>;
+  await act(async () => { read = client.invalidateQueries({ queryKey: ['listPrices'] }); await new Promise((done) => setTimeout(done, 10)); });
+  expect([melk(), r.result.current.prices.claims]).toEqual([90, false]); // still the amounts of one pack
+  await act(async () => { gate.release(); await read; });
+  await waitFor(() => expect(melk()).toBe(180));
+  expect([r.result.current.prices.claims, r.result.current.prices.outcome?.status]).toEqual([false, 'changed']);
 });
 
 test('when the outcome cannot be kept, the older one goes too', async () => {

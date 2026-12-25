@@ -349,7 +349,7 @@ test('how often an ordinary list of 12 products at three shops gets a best shop,
 // 200 lists say too little about how often a claim is right: many more, with every question answered.
 test('how far off the claims are, on many lists', async () => {
   const MANY = 3000, next = random(20261225), { db } = makeTestDb();
-  const kind = { badge: { named: 0, wrong: 0 }, split: { named: 0, wrong: 0 } };
+  const strict = { anyBadge: { named: 0, wrong: 0 }, anyShop: { named: 0, wrong: 0 } };
   const all: Claim[] = [], named = { badge: 0, anyBadge: 0, split: 0, anyShop: 0, third: 0, saves: 0 };
   for (let n = 0; n < MANY; n++) {
     const w = ordinaryList(next);
@@ -360,8 +360,10 @@ test('how far off the claims are, on many lists', async () => {
     })]));
     const m = price(w, judged), mine = claims(w, m, judged);
     all.push(...mine);
-    const js = settled(w, judged, 'kind'), other = claims(w, price(w, js), js);
-    for (const what of ['badge', 'split'] as const) for (const x of other) if (x.what === what) { kind[what].named++; kind[what].wrong += Number(x.short > WRONG); }
+    // a shop that misses something as a rival too: what it misses at 0,6 times the cheapest price elsewhere, as a guess is taken at its least
+    const least = (s: string) => [...m.items.values()].reduce((a, x) => a + (x.best ? x.lines.find((l) => l.store === s)?.cents ?? 0.6 * x.best.cents : 0), 0);
+    const kept = { badge: m.totals.every((t) => t.best || !t.missing || least(t.store) > (m.totals.find((x) => x.best)?.totalCents ?? 0)), split: m.totals.every((t) => !t.missing || least(t.store) >= m.plans.two_stores.totalCents + 200) };
+    for (const x of mine) if ((x.what === 'anyBadge' && kept.badge) || (x.what === 'anyShop' && kept.split)) { const k = strict[x.what]; k.named++; k.wrong += Number(x.short > WRONG); }
     for (const what of ['badge', 'anyBadge', 'split', 'anyShop', 'third', 'saves'] as const) if (mine.some((x) => x.what === what)) named[what]++;
   }
   const of = (what: Claim['what']) => all.filter((x) => x.what === what);
@@ -371,7 +373,7 @@ test('how far off the claims are, on many lists', async () => {
     const xs = of(what), wrong = off(xs, WRONG);
     return `S-51 on ${MANY} lists, ${what}: ${xs.length} on ${percent(named[what], MANY)} of them; ${percent(wrong.length, xs.length)} really more than € 0.10 dearer, by € ${(wrong.reduce((a, x) => a + x, 0) / Math.max(1, wrong.length) / 100).toFixed(2)} on average, ${((wrong[0] ?? 0) / 100).toFixed(2)} at worst`;
   }).join('\n'));
-  console.log(`S-52 on ${MANY} lists, asked about the product alone: ${JSON.stringify(kind)}`);
+  console.log(`on ${MANY} lists, a shop that misses something taken as a rival: ${JSON.stringify(strict)}`);
   // ceilings a little above what was measured: 7,5, 2,4 and 1,8 %
   const wrong = (what: Claim['what']) => off(of(what), WRONG).length / of(what).length;
   expect([of('badge').length > 200, wrong('badge') <= 0.09, wrong('split') <= 0.04, wrong('saves') <= 0.03]).toEqual([true, true, true, true]);

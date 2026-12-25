@@ -1,4 +1,4 @@
-import { act, fireEvent, render, waitFor } from '@testing-library/react-native';
+import { act, fireEvent, render, waitFor, within } from '@testing-library/react-native';
 import { StyleSheet } from 'react-native';
 import { eq } from 'drizzle-orm';
 import { color } from '@theme';
@@ -301,7 +301,7 @@ describe('Check prices: real data, fake sources', () => {
     expect(r.getAllByText('€1.20').length).toBeGreaterThan(0); // melk at Lidl (1,20 against AH 1,50)
     expect(r.getAllByText('€2.00').length).toBeGreaterThan(0);
     expect(r.getAllByText('no price').length).toBe(1); // Tahin
-    expect(r.getByText('Albert Heijn + Lidl')).toBeTruthy(); // the bigger spend first
+    expect(within(r.getByTestId('plan-teaser')).getByText('€3.50')).toBeTruthy(); // Albert Heijn for both: 30 cents are not worth a second stop
   });
 
   test('a price from the owner\'s receipts has the receipt icon and its day, in the prices, when no shop can be reached, and in a chosen plan', async () => {
@@ -504,14 +504,14 @@ describe('Check prices: real data, fake sources', () => {
   });
 
   test('no AI key: what was found under another name is not counted, the page says why, and each such product can be opened', async () => {
-    const { list, ids } = await fixture(['Melk', 'Brood'], ['ah', 'lidl']);
+    const { list, ids } = await fixture(['Melk', 'Tahin'], ['ah', 'lidl']);
     const other = (store: string) => fakeSource({ id: `${store}-app`, stores: [store], search: async (q) => [fakeQuote(store, store === 'lidl' && q.text === 'Melk' ? 'Melk' : `${store} ${q.text}`, { sourceId: `${store}-app` })] });
     const r = await renderReal(list, [other('ah'), other('lidl')]);
     await act(async () => { fireEvent.press(r.getByText('Check prices')); });
     await waitFor(() => expect(r.getByText(KEY)).toBeTruthy(), { timeout: 4000 });
     expect(r.getAllByText('alternative?')).toHaveLength(2);
-    expect(r.getAllByText('no price')).toHaveLength(1); // the bread
-    await act(async () => { fireEvent.press(r.getByText('Brood')); });
+    expect(r.getAllByText('no price')).toHaveLength(1); // the tahini
+    await act(async () => { fireEvent.press(r.getByText('Tahin')); });
     expect(useOverlay.getState().sheet).toMatchObject({ id: 'item-prices', props: { itemId: ids[1] } });
   });
 

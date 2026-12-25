@@ -113,7 +113,8 @@ test('Dutch and Arabic: the frame words, RTL numbers isolated', async () => {
   useSession.setState({ lang: 'nl' });
   let r = await renderLists();
   for (const s of ['Winkelen', '3 open lijsten', 'Nieuwe lijst', 'Afgerond', '3 van 4', '14–20 sep']) expect(r.getByText(s)).toBeTruthy();
-  expect(r.getAllByText('gepland').length).toBe(3);
+  expect(r.getAllByText('gepland').length).toBe(2);
+  expect(r.getByText('goedkoopst gevonden')).toBeTruthy();
   await r.unmount();
   useSession.setState({ lang: 'ar' });
   r = await renderLists();
