@@ -36,7 +36,9 @@ export async function applyMailPurchase(db: Db, provider: { id: string; displayN
   const [done] = await db.select({ id: liabilityPurchases.id }).from(liabilityPurchases).where(eq(liabilityPurchases.receiptId, receiptId));
   if (done) return;
   const plan: BnplPlan = e.bnpl?.plan ?? 'pay_later_30';
-  const day = r.purchasedAt.slice(0, 10);
+  // A later mail may have made the receipt, dated by its arrival: the day this one states is the order's.
+  const bought = r.purchasedAt.slice(0, 10);
+  const day = e.purchased_at && e.purchased_at < bought ? e.purchased_at : bought;
   const schedule = e.bnpl?.instalments.length
     ? e.bnpl.instalments.map((i) => ({ due: i.due, amountCents: i.amount_cents }))
     : plan === 'financing' ? [] : instalmentSchedule(r.totalCents, plan, day);
@@ -45,7 +47,7 @@ export async function applyMailPurchase(db: Db, provider: { id: string; displayN
   const key = storeKeyForName(r.merchant);
   const categoryId = (await getRules(db, [key])).get(key)?.categoryId ?? (await categoryIdByKey(db, CATEGORY_KEY.other));
   const transactionId = await bookReceiptSpend(db, receiptId, categoryId, now);
-  await recordOrderDebt(db, { liabilityId, merchant: r.merchant, amountCents: r.totalCents, plan: PLAN_OF[plan], schedule, source: 'mail', categoryId, transactionId, purchasedAt: day, receiptId }, now);
+  await recordOrderDebt(db, { liabilityId, merchant: r.merchant, amountCents: r.totalCents, plan: PLAN_OF[plan], schedule, source: 'mail', categoryId, transactionId, purchasedAt: day, dayStated: e.purchased_at != null, receiptId }, now);
   await setReceiptPaymentMethod(db, receiptId, provider.id);
 }
 

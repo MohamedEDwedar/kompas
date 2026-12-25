@@ -1,7 +1,7 @@
 import type { Db } from '@/data/db';
 import { syncRuns } from '@/data/schema';
 import { findMessage, insertMessage, listMailAccounts, listSenders, markProcessed, storedMessageIds, updateMailAccount, upsertSender, type MailAccountRow, type MailSenderRow } from '@/data/repos/mail';
-import { insertMailReceipt, orderNumber } from '@/data/repos/receipts';
+import { insertMailReceipt, orderNumber, waitsWithoutMethod } from '@/data/repos/receipts';
 import { getSetting, setSetting } from '@/data/repos/settings';
 import { raiseAlert } from '@/data/repos/alerts';
 import { backfillSourceRefs, bumpTriageTries, CHECK_GUESS, CHECK_READ, findTasksOfSender, getTask, insertTask, isRemovedDouble, joinEdited, markTriaged, pendingTriage, releaseBookingRef, removeDouble, taskSourceRef, updateTask, type TaskRow } from '@/data/repos/tasks';
@@ -284,10 +284,11 @@ async function readPayments(db: Db, account: MailAccountRow, h: MailHeader, send
         const made = await storeOrderReceipt(db, e, { messageRef: ref, receivedAt: h.receivedAt }, now);
         if (!made) continue; // the owner deleted this receipt before: it stays gone
         receiptId = made.id;
-        if (made.created) {
-          // A purchase paid with a pay-later provider lands on that provider's liability, also when Jev and the model disagree (recorded anyway).
-          const method = recordedMethod(e, check);
-          const bnpl = liabilitySources.forPaymentMethod(method);
+        // A purchase paid with a pay-later provider lands on that provider's liability, also when Jev and the model disagree (recorded anyway).
+        const method = recordedMethod(e, check);
+        const bnpl = liabilitySources.forPaymentMethod(method);
+        // Mail is read newest first: a later mail that did not say how the order was paid may have made its receipt.
+        if (made.created || (bnpl && (await waitsWithoutMethod(db, receiptId)))) {
           const asRecorded = { ...e, payment_method: method as Extraction['payment_method'] };
           if (opts.onBnpl) await opts.onBnpl(db, receiptId, asRecorded);
           else if (bnpl) await bnpl.onMailPurchase(db, receiptId, asRecorded, now);

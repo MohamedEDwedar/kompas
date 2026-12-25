@@ -99,6 +99,12 @@ export async function listUnlinkedReceipts(db: Db, range?: { from?: string; to?:
   return rows.map(({ rawJson, ...r }) => ({ ...r, manual: r.source === 'photo' && rawJson == null, itemCount: counts.get(r.id) ?? 0 }));
 }
 
+/** An order that waits for its debit, no mail of which has said how it was paid, and that the owner left as it is. */
+export async function waitsWithoutMethod(db: Db, id: number): Promise<boolean> {
+  const [r] = await db.select({ id: receipts.id }).from(receipts).where(and(eq(receipts.id, id), eq(receipts.paymentMethod, 'unknown'), isNull(receipts.ownerEditedAt), waitsForDebit));
+  return !!r;
+}
+
 export interface ReceiptToMatch {
   id: number; merchant: string; source: string; purchasedAt: string; totalCents: number;
   /** What the shop charged. A part refund read before the debit lowered the total of an order; its mail (raw_json) still says it in full. */
