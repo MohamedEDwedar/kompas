@@ -109,6 +109,9 @@ export function CandidateEdit({
   const categoryKey = initialCategoryKey ?? dflt.categoryKey;
   const seen = initialSeen ?? dflt.seen;
   const [name, setName] = useState(trStored(name0, lang));
+  // The field shows a stored name in the app's language (a seeded one is a Dutch word). Left as it was shown, the stored one is saved: an edit of the amount
+  // must not rename the cost, for a partner it is shared with too.
+  const label = name === trStored(name0, lang) ? name0 : name;
   const [amountCents, setAmountCents] = useState<number | null>(initialAmountCents ?? dflt.amountCents);
   const [frequency, setFrequency] = useState(CADENCE_INDEX[initialCadence ?? dflt.cadence]);
   const [day, setDay] = useState((initialDay ?? dflt.day) != null ? dayOrdinal((initialDay ?? dflt.day)!, lang) : '');
@@ -146,7 +149,7 @@ export function CandidateEdit({
     const dueMonth = cadence === 'monthly' ? null : month;
     // Text that is no amount is not the same as an empty field.
     if (cadence !== 'monthly' && ((reserveCents == null && reserveText?.trim()) || (reserveCents ?? 0) < 0)) return setReserveError(t('enter-an-amount', lang));
-    await run(saveMut.mutateAsync({ ...(id != null && { id }), label: name.trim() || name0 || t('fixed-costs', 'en'), amountCents, cadence, dueDay: parseDayOfMonth(day) ?? initialDay ?? null, dueMonth, reserveCents: cadence === 'monthly' ? null : reserveCents, categoryId, categoryKey, type: contract.type, provider: contract.provider.trim() || null, startDate: startIso, endDate: endIso, noticeDays: contract.notice.trim() ? parseWholeNumber(contract.notice) : null, notes: contract.notes.trim() || null }), 'saved');
+    await run(saveMut.mutateAsync({ ...(id != null && { id }), label: label.trim() || name0 || t('fixed-costs', 'en'), amountCents, cadence, dueDay: parseDayOfMonth(day) ?? initialDay ?? null, dueMonth, reserveCents: cadence === 'monthly' ? null : reserveCents, categoryId, categoryKey, type: contract.type, provider: contract.provider.trim() || null, startDate: startIso, endDate: endIso, noticeDays: contract.notice.trim() ? parseWholeNumber(contract.notice) : null, notes: contract.notes.trim() || null }), 'saved');
   }
   // Delete asks first; the safe choice (Cancel) has the focus. The demo only closes and toasts.
   function onDelete() {
@@ -162,7 +165,7 @@ export function CandidateEdit({
   // "Wijzig": the category sheet's pick mode with the fixed-cost categories; a pick (or a dismiss) reopens this
   // sheet with what the owner typed so far (§5.10, §12 item 17).
   function pickCategory() {
-    const current = { id, name, amountCents: amountCents ?? undefined, cadence: CADENCES[frequency], day: parseDayOfMonth(day) ?? initialDay, month, reserveCents, reserveText, categoryLabel, categoryKey, categoryId, seen, contract };
+    const current = { id, name: label, amountCents: amountCents ?? undefined, cadence: CADENCES[frequency], day: parseDayOfMonth(day) ?? initialDay, month, reserveCents, reserveText, categoryLabel, categoryKey, categoryId, seen, contract };
     openSheet('category-pick', {
       group: 'fixed',
       selectedKey: categoryKey,
