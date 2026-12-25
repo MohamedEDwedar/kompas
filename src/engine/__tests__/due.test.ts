@@ -3,7 +3,7 @@ import { addDays } from '@/lib/dateMath';
 import { buildAgenda } from '../agenda';
 import { commitmentPayments, liabilityPayments, reminderPayments } from '../agendaPayments';
 import { incomeBetween, type CommitmentRow, type IncomeRow } from '../budget';
-import { DUE_DAYS, dueList, ordinaryPerDayCents } from '../due';
+import { DUE_DAYS, dueList, leftAfterOn, moneyAhead, ordinaryPerDayCents } from '../due';
 import type { LiabilityFacts } from '../outstanding';
 
 const TODAY = '2026-09-13';
@@ -180,5 +180,38 @@ describe('the daily allowance past the period', () => {
       .map(([label, day, cents]) => pay(day, cents, label));
     const list = dueList({ payments, today: TODAY, incomes: [income({ amountCents: 330000 })], balanceNowCents: 205255, perDayCents: 2812, periodEnd: '2026-09-23', nextPerDayCents: next });
     expect(list.map((x) => [x.label, x.leftAfterCents])).toEqual([['Odido', 196931], ['Rent', 386623], ['Health insurance', 360139], ['Klarna', 339539], ['Energy', 315826], ['Gym', 312926], ['Car insurance', 299984], ['Klarna', 283542], ['Netflix', 279271]]);
+  });
+});
+
+// Clarity C7: "Can I afford it?" reads what is left on any day from the same formula.
+describe('leftAfterOn', () => {
+  const pay = (day: string, amountCents: number | null, label = 'x') => ({ key: `${label}:${day}`, source: 'fixed_cost' as const, label, amountCents, day, target: { type: 'commitment' as const, id: 1 } });
+  const demo = {
+    today: TODAY, incomes: [income({ amountCents: 330000 })], balanceNowCents: 205255, perDayCents: 2812, periodEnd: '2026-09-23', nextPerDayCents: 3071,
+    payments: [pay('2026-09-15', 2700, 'Odido'), pay('2026-09-24', 115000, 'Rent'), pay('2026-09-28', 14200, 'Health insurance'), pay('2026-09-28', 20600, 'Klarna'), pay('2026-10-01', 14500, 'Energy'), pay('2026-10-08', null, 'Notice')],
+  };
+
+  test('on the day of a payment it is that row of Due; with two on one day, the last of them', () => {
+    const m = moneyAhead(demo);
+    const rows = new Map(dueList(demo).filter((x) => x.leftAfterCents != null).map((x) => [x.day, x.leftAfterCents]));
+    expect([...rows]).toEqual([['2026-09-15', 196931], ['2026-09-24', 386623], ['2026-09-28', 339539], ['2026-10-01', 315826]]);
+    for (const [day, left] of rows) expect([day, leftAfterOn(m, day)]).toEqual([day, left]);
+  });
+  test('on any other day: today, the last day of the period, payday, and past the last amount per day', () => {
+    const m = moneyAhead(demo);
+    expect(leftAfterOn(m, TODAY)).toBe(205255);
+    expect(leftAfterOn(m, '2026-09-23')).toBe(205255 - 2700 - 10 * 2812); // the day itself is still to be spent
+    expect(leftAfterOn(m, '2026-09-24')).toBe(205255 - 2700 - 11 * 2812 + 330000 - 115000);
+    expect(leftAfterOn(m, '2026-10-24')).toBe(205255 - 2700 - 11 * 2812 + 660000 - 115000 - 34800 - 14500 - 30 * 3071);
+    expect(leftAfterOn(m, '2026-09-01')).toBe(205255); // a day before today is today
+  });
+  test('a salary that came early, bills not booked yet, no balance', () => {
+    const early = { ...demo, today: '2026-09-22', periodEnd: '2026-10-23', received: { incomeId: 1, until: '2026-09-25' }, openCents: 5000 };
+    expect(leftAfterOn(moneyAhead(early), '2026-09-24')).toBe(205255 - 5000 - 115000 - 2 * 2812);
+    expect(leftAfterOn(moneyAhead(early), '2026-10-24')).toBe(205255 - 5000 + 330000 - 115000 - 34800 - 14500 - 32 * 2812);
+    expect(leftAfterOn(moneyAhead({ ...demo, balanceNowCents: null }), '2026-09-24')).toBeNull();
+  });
+  test('without the end of a period the amount per day goes on', () => {
+    expect(leftAfterOn(moneyAhead({ payments: [], today: TODAY, incomes: [], balanceNowCents: 100000, perDayCents: 1000 }), '2026-10-13')).toBe(70000);
   });
 });
