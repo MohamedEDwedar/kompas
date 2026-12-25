@@ -43,7 +43,7 @@ describe('the table of the amendments, on the demo', () => {
     expect(ask(12000)).toEqual({
       answer: 'yes', reason: 'fits', period: { start: '2026-08-24', end: '2026-09-23', isLater: false },
       sum: { leftCents: 30930, thisCents: 12000, remainingCents: 18930, days: 11, perDayAfterCents: 1720, usualPerDayCents: 3071 },
-      fullCents: 12000, takenOff: [{ label: 'Odido', amountCents: 2700 }], short: null, laterShort: null, fitsOn: null, plan: null, balance: 'known', balanceAsOf: '2026-09-12', since: null, noBalance: [], unknown: [],
+      fullCents: 12000, takenOff: [{ label: 'Odido', amountCents: 2700 }], short: null, laterShort: null, fitsOn: null, plan: null, balance: 'known', balanceAsOf: '2026-09-12', since: null, noBalance: [], savedCents: 0, unknown: [],
     });
   });
   test('140,39 is yes, 140,40 not yet: tight, on 24 September', () => {
@@ -210,17 +210,18 @@ describe('the saving plan and the money', () => {
     expect(ask(200000, {}, { fullCents: 6000000 })).toMatchObject({ answer: 'no', plan: null });
   });
   test('what was put aside for it comes off the budget, not off the till', () => {
+    const saving = { startsOn: '2026-09-24', deadline: '2027-02-24', monthlyCents: 33400, targetCents: 200000 };
     const o = { today: '2027-02-24', day: '2027-02-24', target: P('2027-02-24', '2027-03-23', 28, 72500, 3768), later: REST.slice(3, 6), ahead: REST.slice(3), payments: [] };
-    expect(ask(200000, { ...o, balance: 280000 }, { savedCents: 200000 })).toMatchObject({ answer: 'yes', sum: { thisCents: 0, remainingCents: 72500 }, fullCents: 200000 }); // 2.800 - 2.000 - 725 = 75
-    expect(ask(200000, { ...o, balance: 150000 }, { savedCents: 200000 })).toMatchObject({ reason: 'short', short: { day: '2027-02-24', cents: 50000 }, plan: null });
-    expect(ask(200000, { ...o, balance: 280000 }, { savedCents: 167000 }).sum).toMatchObject({ thisCents: 33000, remainingCents: 39500 });
+    expect(ask(200000, { ...o, balance: 280000 }, { saving })).toMatchObject({ answer: 'yes', sum: { thisCents: 0, remainingCents: 72500 }, fullCents: 200000, savedCents: 200000 }); // 2.800 - 2.000 - 725 = 75
+    expect(ask(200000, { ...o, balance: 150000 }, { saving })).toMatchObject({ reason: 'short', short: { day: '2027-02-24', cents: 50000 }, plan: null });
+    expect(ask(200000, { ...o, balance: 280000 }, { saving: { ...saving, targetCents: 167000 } }).sum).toMatchObject({ thisCents: 33000, remainingCents: 39500 });
   });
 });
 
 test('no amount, none of your own, or one that makes no sense gives no answer', () => {
   const none = (r: AffordRequest) => affordAnswer(view(), r);
   for (const r of [{ yourCents: 0, fullCents: 0 }, { yourCents: 0, fullCents: 12000 }, { yourCents: -12000, fullCents: -12000 }, { yourCents: 12000, fullCents: 6000 }, { yourCents: NaN, fullCents: 12000 }, { yourCents: Infinity, fullCents: Infinity },
-    { yourCents: 100.5, fullCents: 100.5 }, { yourCents: 100, fullCents: 100, savedCents: -1 }]) expect([r, none(r)]).toEqual([r, null]);
+    { yourCents: 100.5, fullCents: 100.5 }]) expect([r, none(r)]).toEqual([r, null]);
 });
 
 // The answer against the Due page itself: the thing is put on Due as one more payment, its cost out of the amount per day, and Due is read on every day.

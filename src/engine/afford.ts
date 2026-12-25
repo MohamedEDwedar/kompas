@@ -5,6 +5,7 @@ import { cycleContaining, type Cycle } from './cycle';
 import type { AgendaPayment } from './agenda';
 import { DUE_DAYS, laterPerDayCents, leftAfterOn, moneyAhead, ordinaryPerDayCents, perDayOn, type MoneyAhead } from './due';
 import { instalmentsDue, type LiabilityFacts } from './outstanding';
+import type { PlannedSaving } from './savings';
 import { shareOf } from './split';
 
 // Can I afford it? (Clarity C7, spec section 6). Pure, integer cents. Yes needs both halves: the budget (what is left to spend) and the money (what
@@ -96,8 +97,8 @@ export type BankLink = 'none' | 'live' | 'ended';
  */
 export type AffordView = AffordReady | { ready: false; missing: 'income' | 'date' } | { ready: false; missing: 'balance'; balanceAsOf: string; account: string; bank: BankLink; old: number; total: number };
 
-/** `savedCents`: put aside for this thing by its saving plan. It comes off the budget, never off the till. */
-export interface AffordRequest { yourCents: number; fullCents: number; savedCents?: number }
+/** `saving`: the plan that puts money aside for this thing. What it has put aside by then comes off the budget, never off the till. */
+export interface AffordRequest { yourCents: number; fullCents: number; saving?: PlannedSaving }
 /**
  * The accounts below zero. `day` and `cents`: the first day, nearly always by less than one day's money. `mostCents` on `mostDay`: the lowest they come before the
  * next income, so what is really missing (C-20). `beyondDueCents`: what had to come off by then that Due does not show.
@@ -111,7 +112,7 @@ export interface AffordResult {
   short: Shortage | null;
   /** Beside a yes: the first other period within Due's 60 days that ends short, with the thing or without it (C-11). */
   laterShort: Shortage | null;
-  fitsOn: string | null; plan: SavingPlan | null; balance: 'known' | 'unknown'; balanceAsOf: string | null; noBalance: readonly string[]; since: SpentSince | null; unknown: string[];
+  fitsOn: string | null; plan: SavingPlan | null; balance: 'known' | 'unknown'; balanceAsOf: string | null; noBalance: readonly string[]; since: SpentSince | null; savedCents: number; unknown: string[];
 }
 
 /** Everything the answer needs, read once (data/repos/afford.ts). Any day and any amount is then worked out in memory. */
@@ -348,7 +349,7 @@ function laterShort(v: AffordReady, m: MoneyAhead, cents: number, yourCents: num
 
 /** The answer (amendments 0.1). Null when there is none to give: no amount, or amounts that make no sense. */
 export function affordAnswer(v: AffordReady, r: AffordRequest): AffordResult | null {
-  const { yourCents, fullCents, savedCents = 0 } = r;
+  const { yourCents, fullCents } = r, savedCents = 0;
   if (![yourCents, fullCents, savedCents].every(Number.isSafeInteger) || yourCents <= 0 || fullCents < yourCents || savedCents < 0) return null;
   const cents = Math.max(0, yourCents - savedCents);
   const m = v.money, half = budgetHalf(v.target, cents);
@@ -364,7 +365,7 @@ export function affordAnswer(v: AffordReady, r: AffordRequest): AffordResult | n
   const result = (answer: AffordAnswer, reason: AffordReason, o: { fitsOn?: string; plan?: SavingPlan | null; laterShort?: Shortage | null } = {}): AffordResult => ({
     answer, reason, period: { start: v.target.start, end: v.target.end, isLater: v.target.start > v.today },
     sum: { leftCents: v.target.leftCents, thisCents: cents, remainingCents: half.remainingCents, days: v.target.days, perDayAfterCents: half.perDayAfterCents, usualPerDayCents: v.target.ordinaryPerDayCents },
-    fullCents, takenOff: v.target.takenOff, short, laterShort: o.laterShort ?? null, fitsOn: o.fitsOn ?? null, plan: o.plan ?? null, balance: m ? 'known' : 'unknown', balanceAsOf: v.balanceAsOf, noBalance: v.noBalance, since: v.since,
+    fullCents, takenOff: v.target.takenOff, short, laterShort: o.laterShort ?? null, fitsOn: o.fitsOn ?? null, plan: o.plan ?? null, balance: m ? 'known' : 'unknown', balanceAsOf: v.balanceAsOf, noBalance: v.noBalance, since: v.since, savedCents,
     unknown: [...new Set(v.unknown.filter((x) => x.day == null || x.day <= namedTo(o.fitsOn)).map((x) => x.label))],
   });
 

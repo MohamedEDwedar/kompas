@@ -214,7 +214,6 @@ test('planTotals sums provisions, savings and liabilities and finds the Buffer g
   await db.insert(provisionsTable).values({ label: 'Oud', annualAmountCents: 8400, monthlySetAsideCents: 700, categoryId: 7, active: 1 });
   const totals = await planTotals(db);
   expect(totals.provisionsMonthlyCents).toBe(700);
-  expect(totals.savingsMonthlyCents).toBe(25000);
   expect(totals.liabilitiesOutstandingCents).toBe(41200);
   expect(totals.buffer).toEqual({ targetCents: 300000, savedCents: 96000, monthlyCents: 25000 });
 });

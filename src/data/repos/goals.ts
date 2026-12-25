@@ -1,4 +1,5 @@
 import { eq } from 'drizzle-orm';
+import type { PlannedSaving } from '@/engine/savings';
 import type { Db } from '../db';
 import { accounts, goals } from '../schema';
 
@@ -13,6 +14,8 @@ export interface GoalRow {
   /** What the goal shows as saved: see savedCentsOf. */
   savedCents: number;
   isBuffer: boolean;
+  /** The goal of a saving plan (engine/savings.ts), which says what is put aside: `savedCents` is 0 there, for it is not money for a bad month. */
+  plan?: PlannedSaving;
 }
 
 /**
