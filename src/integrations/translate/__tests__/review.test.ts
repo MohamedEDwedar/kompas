@@ -2,21 +2,23 @@ import { leaks, prepare, restore, settle } from '../mask';
 import type { TextKind } from '../types';
 
 // The attack texts of the privacy review of 25 Dec 2026, by their number there (49, the call without a key, is in
-// providers/__tests__/google.test.ts), and more on the same weak spots. Every name, number and address is made up.
+// providers/__tests__/google.test.ts), and more on the same weak spots. Every name, number and address is made up. What
+// goes now follows the rulings of the second round (review2.test.ts); `null`: the text is not sent at all.
 
-function sound(kind: TextKind, raw: string, known: readonly string[] = []) {
+type Row = [raw: string, source: string | null, known?: readonly string[]];
+function gives(kind: TextKind, raw: string, source: string | null, known: readonly string[] = []) {
   const p = prepare(kind, raw, known);
   expect(restore(p.source, p.tokens, 'en')).toBe(raw.replace(/\s+/g, ' ').trim());
   expect(leaks(p.source, known, kind)).toBe(false);
-  return p;
+  if (source === null) expect([p.source, p.sendable]).toEqual(['⟦1⟧', false]);
+  else expect(p.source).toBe(source);
 }
-type Row = [raw: string, source: string, known?: readonly string[]];
 
 describe('bank texts of the review', () => {
   const ROWS: Row[] = [
     ['HUUR MEVR LISA JANSEN SEPTEMBER', 'HUUR MEVR ⟦1⟧ SEPTEMBER'], // 1
     ['HUUR TNV LISA JANSEN', 'HUUR TNV ⟦1⟧'], // 2
-    ['LISA JANSEN', '⟦1⟧'], // 3
+    ['LISA JANSEN', null], // 3
     ['HUUR SEPTEMBER JANSEN', 'HUUR SEPTEMBER ⟦1⟧'], // 4
     ['HUUR FAMILIE JANSEN', 'HUUR FAMILIE ⟦1⟧'], // 5
     ['huur familie jansen', 'huur familie ⟦1⟧'], // 6
@@ -27,34 +29,33 @@ describe('bank texts of the review', () => {
     ['boete kenteken ab 12 cd', 'boete kenteken ⟦1⟧'], // 11
     ['BOETE KENTEKEN AB 12 CD', 'BOETE KENTEKEN ⟦1⟧'], // 12
     ['huur oude gracht 12', 'huur ⟦1⟧'], // 13
-    ['boete honderd euro', 'boete honderd euro'], // 14: a known miss, an amount in words
+    ['boete honderd euro', 'boete ⟦1⟧ euro'], // 14
     ['wachtwoord zonnebloem', 'wachtwoord ⟦1⟧'], // 15
     ['cadeau lisajansen', 'cadeau ⟦1⟧', ['Lisa Jansen']], // 16
     ['cadeau ben', 'cadeau ⟦1⟧', ['Ben Jansen']], // 17
-    ['هدية مُحمد', 'هدية ⟦1⟧', ['محمد']], // 18
-    ['هدية للسيد أحمد علي حسن', 'هدية للسيد ⟦1⟧'], // 19
-    ['موعد مع د/ أحمد علي', 'موعد مع د/ ⟦1⟧'], // 20
-    ['12-09-2026 Lisa verjaardag', '⟦1⟧ ⟦2⟧ verjaardag'], // 21: the review allows the name to leave; it does not
+    ['هدية مُحمد', null, ['محمد']], // 18
+    ['هدية للسيد أحمد علي حسن', null], // 19
+    ['موعد مع د/ أحمد علي', '⟦1⟧/ ⟦2⟧'], // 20
+    ['12-09-2026 Lisa verjaardag', '⟦1⟧ verjaardag'], // 21
     ['Lisa: huur september', '⟦1⟧: huur september'], // 22
   ];
-  test.each(ROWS)('%s', (...[raw, source, known]) => expect(sound('tx_text', raw, known).source).toBe(source));
-  test('3: a name alone is not sent', () => expect(prepare('tx_text', 'LISA JANSEN').sendable).toBe(false));
+  test.each(ROWS)('%s', (...[raw, source, known]) => gives('tx_text', raw, source, known));
 });
 
 describe('order and receipt lines of the review', () => {
   const ROWS: Row[] = [
-    ['Fotoboek familie Jansen', 'Fotoboek familie ⟦1⟧'], // 23
-    ['FOTOBOEK FAMILIE DE BOER', 'FOTOBOEK FAMILIE ⟦1⟧'], // 24
-    ['Verzending Kerkstraat 12, 5461 TE Veghel', 'Verzending ⟦1⟧ ⟦2⟧'], // 25
-    ['Verzending naar 5461 TE Veghel', 'Verzending naar ⟦1⟧ ⟦2⟧'], // 26
-    ['Bezorging 5461 BE Veghel', 'Bezorging ⟦1⟧ ⟦2⟧'], // 27
-    ['Levering Kerkstraat 12 Veghel', 'Levering ⟦1⟧ ⟦2⟧'], // 28
-    ['Adres: Kerkstraat 12, Veghel', 'Adres: ⟦1⟧'], // 29
-    ['Reiziger: Lisa Jansen', 'Reiziger: ⟦1⟧'], // 30
-    ['Naam kind: Noah', 'Naam kind: ⟦1⟧'], // 31
-    ['Naam: Jansen, Lisa', 'Naam: ⟦1⟧'], // 32
-    ['Ticket op naam van Lisa Jansen', 'Ticket op naam van ⟦1⟧'], // 33
-    ['VERZENDING NAAR LISA JANSEN', 'VERZENDING NAAR ⟦1⟧'], // 34
+    ['Fotoboek familie Jansen', null], // 23
+    ['FOTOBOEK FAMILIE DE BOER', null], // 24
+    ['Verzending Kerkstraat 12, 5461 TE Veghel', null], // 25
+    ['Verzending naar 5461 TE Veghel', null], // 26
+    ['Bezorging 5461 BE Veghel', null], // 27
+    ['Levering Kerkstraat 12 Veghel', null], // 28
+    ['Adres: Kerkstraat 12, Veghel', null], // 29
+    ['Reiziger: Lisa Jansen', null], // 30
+    ['Naam kind: Noah', null], // 31
+    ['Naam: Jansen, Lisa', null], // 32
+    ['Ticket op naam van Lisa Jansen', null], // 33
+    ['VERZENDING NAAR LISA JANSEN', null], // 34
     ['Pincode: 4 8 2 1', 'Pincode: ⟦1⟧'], // 35
     ['Cadeaukaart code 48 21', 'Cadeaukaart code ⟦1⟧'], // 36
     ['Cadeaukaart code: XKQF-PLMW', 'Cadeaukaart code: ⟦1⟧'], // 37
@@ -63,11 +64,11 @@ describe('order and receipt lines of the review', () => {
     ['Cadeaubon van 25', 'Cadeaubon van ⟦1⟧'], // 40
     ['Bezorgkosten 4', 'Bezorgkosten ⟦1⟧'], // 41
     ['Fotoalbum album.pl/lisa-en-tom', 'Fotoalbum ⟦1⟧'], // 42
-    ['Verzending Oude Gracht 12', 'Verzending ⟦1⟧'], // 43
+    ['Verzending Oude Gracht 12', null], // 43
   ];
   test.each(ROWS)('%s', (raw, source) => {
-    expect(sound('order_line', raw).source).toBe(source);
-    expect(sound('receipt_line', raw).source).toBe(source);
+    gives('order_line', raw, source);
+    gives('receipt_line', raw, source);
   });
 });
 
@@ -94,18 +95,16 @@ describe('the second check and the way back', () => {
 
 describe('more on the same weak spots', () => {
   const BANK: Row[] = [
-    // a text without small letters: only words from the lists
     ['PREMIE ZORGVERZEKERING JANUARI 2026 DHR J JANSEN POLIS 123', 'PREMIE ZORGVERZEKERING JANUARI ⟦1⟧ DHR ⟦2⟧ POLIS ⟦3⟧'],
     ['HUUR JANSEN/PIETERSEN', 'HUUR ⟦1⟧/⟦2⟧'],
     ['HUUR BEN', 'HUUR ⟦1⟧'],
     ['JANSEN HUUR t/m SEPTEMBER', '⟦1⟧ HUUR t/m SEPTEMBER'],
-    // behind a title, a role, a relation or a profession: every word up to a sign or an everyday word
-    ['familie jansen en pietersen', 'familie ⟦1⟧'],
-    ['cadeau oom karel van der berg september', 'cadeau oom ⟦1⟧ september'],
+    // behind a title, a role, a relation or a profession
+    ['familie jansen en pietersen', 'familie ⟦1⟧ en ⟦2⟧'],
+    ['cadeau oom karel van der berg september', 'cadeau ⟦1⟧ september'], // "Oom" is a surname too, and it touches one
     ['zwemles dochter sophie', 'zwemles dochter ⟦1⟧'],
-    ['oppas lisa 12-09', 'oppas ⟦1⟧ ⟦2⟧'],
+    ['oppas lisa 12-09', 'oppas ⟦1⟧'],
     ['tandarts jansen', 'tandarts ⟦1⟧'],
-    ['tandarts controle', 'tandarts controle'],
     ['huur tbv lisa', 'huur tbv ⟦1⟧'],
     ['bezorgd bij jansen', 'bezorgd bij ⟦1⟧'],
     ['mevr. Lisa jansen huur', 'mevr. ⟦1⟧ huur'],
@@ -114,8 +113,7 @@ describe('more on the same weak spots', () => {
     ['betaling S. de boer', 'betaling ⟦1⟧'],
     ['kosten i.v.m. verhuizing', 'kosten i.v.m. verhuizing'],
     ['a.u.b. betalen', 'a.u.b. betalen'],
-    // the first word: it stays only in front of an ordinary word
-    ['Jansen 2026-09 huur', '⟦1⟧ ⟦2⟧ huur'],
+    ['Jansen 2026-09 huur', '⟦1⟧ huur'],
     ['Lisa (verjaardag)', '⟦1⟧ (verjaardag)'],
     ['Lisa - huur september', '⟦1⟧ - huur september'],
     // addresses
@@ -133,42 +131,40 @@ describe('more on the same weak spots', () => {
     ['HUUR J.P.', 'HUUR ⟦1⟧.'],
     ['controle a.s. zaterdag', 'controle a.s. zaterdag'],
     ['mail jan (at) example', 'mail ⟦1⟧'],
-    // Arabic: vowel signs, titles without the article
-    ['هدية للسيّد أحمد', 'هدية للسيّد ⟦1⟧'],
-    ['موعد دكتور أحمد علي', 'موعد دكتور ⟦1⟧'],
+    ['موعد دكتور أحمد علي', null],
   ];
-  test.each(BANK)('bank: %s', (...[raw, source, known]) => expect(sound('tx_text', raw, known).source).toBe(source));
+  test.each(BANK)('bank: %s', (...[raw, source, known]) => gives('tx_text', raw, source, known));
 
   const LINES: Row[] = [
-    ['Levering 5461 TE Bergen op Zoom', 'Levering ⟦1⟧ ⟦2⟧'],
-    ['VERZENDING MOLENAKKER 12, 5461 TE VEGHEL', 'VERZENDING ⟦1⟧ ⟦2⟧'],
+    ['Levering 5461 TE Bergen op Zoom', null],
+    ['VERZENDING MOLENAKKER 12, 5461 TE VEGHEL', null],
     ['Cadeaukaart XKQF-PLMW', 'Cadeaukaart ⟦1⟧'],
     ['Voucher: XKQF PLMW', 'Voucher: ⟦1⟧'],
     ['Kaart 12 * 34 * 56', 'Kaart ⟦1⟧'],
     ['Prijs per stuk 3', 'Prijs per stuk ⟦1⟧'],
-    ['Passagier Lisa Jansen', 'Passagier ⟦1⟧'],
-    ['Voor: Lisa', 'Voor: ⟦1⟧'],
-    ['Mok j. de vries', 'Mok ⟦1⟧'],
-    ['AH HALFV MELK 1000 ML BIO', 'AH HALFV MELK ⟦1⟧ BIO'],
+    ['Passagier Lisa Jansen', null],
+    ['Voor: Lisa', null],
+    ['Mok j. de vries', null],
+    ['AH HALFV MELK 1000 ML BIO', 'AH HALFV MELK ⟦1⟧ ML BIO'],
     ['Hoes voor telefoon', 'Hoes voor telefoon'],
-    ['Klant Lisa Jansen', 'Klant ⟦1⟧'],
-    ['Attn: Lisa Jansen', 'Attn: ⟦1⟧'],
-    ['Sold to Lisa Jansen', 'Sold to ⟦1⟧'],
-    ['Geadresseerde: Jansen, Lisa', 'Geadresseerde: ⟦1⟧'],
+    ['Klant Lisa Jansen', null],
+    ['Attn: Lisa Jansen', null],
+    ['Sold to Lisa Jansen', null],
+    ['Geadresseerde: Jansen, Lisa', null],
     ['Cadeaubon 2 x 25', 'Cadeaubon ⟦1⟧'],
     ['Ordernr XKQFPL', 'Ordernr ⟦1⟧'],
     ['Fotoalbum lisa-en-tom.family', 'Fotoalbum ⟦1⟧'],
-    ['Levering Kerkstraat 12 bis Veghel', 'Levering ⟦1⟧ ⟦2⟧'],
-    ['Levering Kerkstraat 12 in Veghel', 'Levering ⟦1⟧'],
-    ['Levering Amsterdam 1012 AB', 'Levering ⟦1⟧'],
+    ['Levering Kerkstraat 12 bis Veghel', null],
+    ['Levering Kerkstraat 12 in Veghel', null],
+    ['Levering Amsterdam 1012 AB', null],
     ['Leeftijd 8', 'Leeftijd ⟦1⟧'],
-    ['Levering Baker Street 221', 'Levering ⟦1⟧'],
+    ['Levering Baker Street 221', null],
   ];
-  test.each(LINES)('line: %s', (raw, source) => expect(sound('order_line', raw).source).toBe(source));
+  test.each(LINES)('line: %s', (raw, source) => gives('order_line', raw, source));
 
   test('a link with an ending nobody knows, on a receipt line', () => {
-    expect(sound('receipt_line', 'Fotoalbum lisa-en-tom.family/x').source).toBe('Fotoalbum ⟦1⟧');
-    expect(sound('receipt_line', 'Kipfil.geh. 500g').source).toBe('Kipfil.geh. 500g'); // the till shortens words with a dot
+    gives('receipt_line', 'Fotoalbum lisa-en-tom.family/x', 'Fotoalbum ⟦1⟧');
+    gives('receipt_line', 'Kipfil.geh. 500g', 'Kipfil.geh. 500g'); // the till shortens words with a dot
   });
 
   // Every pair of capitals behind four digits is a postcode, whatever word it is, with the town behind it.
@@ -195,7 +191,7 @@ describe('more on the same weak spots', () => {
   });
 });
 
-describe('S-6: whether every word that remains is in the lists', () => {
+describe('S-6: whether nothing was held back only because no list has it', () => {
   test.each<[string, boolean]>([
     ['Huur september', true], ['HUUR MEVR LISA JANSEN SEPTEMBER', true], ['Huur september 12-09-2026 S. de Boer', true], ['Tikkie ID 000400000001, NL12ABNA0123456789', true],
     ['alimentatie lisa', false], ['Lisa verjaardag', false], ['zakgeld noah', false], ['Huur l', false], ['إيجار سبتمبر', false], ['huur ben', false],

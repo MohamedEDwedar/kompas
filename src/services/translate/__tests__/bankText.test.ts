@@ -26,7 +26,7 @@ test('a CAMT row holds the text and the structured part: the structured part is 
 test('a payment request: the whole field, and the masking keeps the person and the account back', () => {
   const text = bankFreeText('/TRTP/iDEAL/IBAN/NL44ABNA0000000001/NAME/AAB INZ TIKKIE/REMI/Tikkie ID 000400000001, Boodschappen huis, Sanne de Boer, NL12INGB0001234567/EREF/X');
   expect(text).toBe('Tikkie ID 000400000001, Boodschappen huis, Sanne de Boer, NL12INGB0001234567');
-  expect(prepare('tx_text', text).source).toBe('Tikkie ID ⟦1⟧, ⟦2⟧ huis, ⟦3⟧, ⟦4⟧');
+  expect(prepare('tx_text', text).source).toBe('Tikkie ID ⟦1⟧, Boodschappen huis, ⟦2⟧, ⟦3⟧');
 });
 
 test('an empty field is empty, it does not become the next one', () => {

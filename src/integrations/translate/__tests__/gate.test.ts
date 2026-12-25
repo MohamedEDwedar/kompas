@@ -1,6 +1,6 @@
 import { makeTestDb } from '@/data/__tests__/testDb';
 import { setSetting } from '@/data/repos/settings';
-import { llmCalls } from '@/data/schema';
+import { llmCalls, shareMembers } from '@/data/schema';
 import { fakeClassifierFetch, type FakeRequest } from '@/integrations/classifier/testing';
 import { setTaskConfig } from '@/integrations/model';
 import { log } from '@/lib/log';
@@ -35,9 +35,10 @@ async function ready() {
   await setTaskConfig(db, 'default', { providerId: 'deepseek', baseUrl: 'https://x/v1', model: 'm' });
   return db;
 }
-const text = (source: string, over: Partial<Outgoing> = {}): Outgoing & { machine: string } => ({ kind: 'tx_text', source, known: [], machine: 'Rent September', ...over });
+type Item = Outgoing & { machine: string };
+const text = (source: string, over: Partial<Item> = {}): Item => ({ kind: 'tx_text', source, known: [], person: false, listed: true, machine: 'Rent September', ...over }) as Item;
 type Db = Awaited<ReturnType<typeof ready>>;
-const sendTo = (db: Db, to: (typeof RECEIVERS)[number], items: (Outgoing & { machine: string })[], f: typeof fetch) => {
+const sendTo = (db: Db, to: (typeof RECEIVERS)[number], items: Item[], f: typeof fetch) => {
   const o = { target: 'en' as const, now: NOW, fetchImpl: f };
   return to === 'google' ? send(db, 'google', items, o) : to === 'classifier' ? send(db, 'classifier', items, o) : send(db, 'model', items, o);
 };
@@ -46,7 +47,7 @@ test('what each of the three receives', async () => {
   const db = await ready();
   const p = peers({ google: { translate: (h) => h.replace('Huur september', 'Rent September') }, model: (items) => items.map((i) => ({ id: i.id, text: 'Rent for September ⟦1⟧' })) });
   const { source } = prepare('tx_text', 'Huur september 12-09-2026');
-  const item = text(source, { machine: 'Rent September ⟦1⟧' } as Partial<Outgoing>);
+  const item = text(source, { machine: 'Rent September ⟦1⟧' });
   const o = { target: 'en' as const, now: NOW, fetchImpl: p.f };
   expect(await send(db, 'google', [item], o)).toEqual({ stop: null, withheld: [], answers: [{ text: 'Rent September ⟦1⟧', detected: 'nl' }] });
   expect(await send(db, 'classifier', [item], o)).toEqual({ stop: null, withheld: [], answers: [true] });
@@ -105,7 +106,7 @@ test('the machine’s result is checked as well: a name Google gave a capital st
   const db = await ready();
   const p = peers();
   for (const to of ['classifier', 'model'] as const) {
-    const r = await sendTo(db, to, [text('betaling aan lisa', { machine: 'Payment to Lisa' } as Partial<Outgoing>), text('Huur september', { machine: 'Rent 950' } as Partial<Outgoing>), text('Huur', { machine: 'Rent for sara', known: ['Sara'] } as Partial<Outgoing>)], p.f);
+    const r = await sendTo(db, to, [text('Huur september', { machine: 'Rent September Lisa' }), text('Huur september', { machine: 'Rent 950' }), text('Huur', { machine: 'Rent for sara', known: ['Sara'] })], p.f);
     expect(r.withheld).toEqual([0, 1, 2]);
   }
   expect(p.requests()).toBe(0);
@@ -114,7 +115,7 @@ test('an ordinary result is not held for its first word, its capitals or a word 
   const db = await ready();
   const p = peers();
   const machines = ['Contribution ⟦1⟧', 'Daycare', 'RENT AND SERVICE', 'Dentist checkup', 'إيجار سبتمبر ⟦1⟧', 'Mrs. ⟦1⟧ rent'];
-  const r = await sendTo(db, 'model', machines.map((machine) => text('Huur september ⟦1⟧', { machine } as Partial<Outgoing>)), p.f);
+  const r = await sendTo(db, 'model', machines.map((machine) => text('Huur september ⟦1⟧', { machine })), p.f);
   expect(r.withheld).toEqual([]);
 });
 
@@ -181,4 +182,54 @@ test('no classifier or no model set up: no answer, no request', async () => {
   await setSetting(db, 'ai.default', null);
   for (const to of ['classifier', 'model'] as const) expect(await sendTo(db, to, [text('Huur september')], p.f)).toEqual({ stop: null, withheld: [], answers: [null] });
   expect(p.requests()).toBe(0);
+});
+
+describe('S-14: the names that never leave are read here, not left to the caller', () => {
+  test.each(RECEIVERS)('to %s: a household member and a name from the settings, with an empty list from the caller', async (to) => {
+    const db = await ready();
+    const p = peers();
+    // Names that are words of the lists as well, so nothing but the names can stop them.
+    await db.insert(shareMembers).values([
+      { id: 'a', name: 'Karin School', color: 'c1', publicKey: 'k', joinedAt: 't' },
+      { id: 'b', name: 'Kerst', color: 'c2', publicKey: 'k', joinedAt: 't', removedAt: 't' }, // left the household: still a person
+    ]);
+    await setSetting(db, 'translate.names', ['Noor de Week']);
+    const items = [text('cadeau school'), text('cadeau kerst'), text('huur week'), text('Mok noor', { kind: 'order_line' }), text('huur bank', { known: ['Karel Bank'] }), text('Huur september')];
+    expect((await sendTo(db, to, items, p.f)).withheld).toEqual([0, 1, 2, 3, 4]);
+    expect([p.requests(), p.all().match(/cadeau (?:school|kerst)|huur (?:week|bank)|mok noor/gi)]).toEqual([1, null]);
+  });
+  test('a setting that is no list of names stops nothing and breaks nothing', async () => {
+    const db = await ready();
+    for (const value of [null, 'Noor', { a: 1 }, [1, null, '']]) {
+      await setSetting(db, 'translate.names', value);
+      expect((await sendTo(db, 'google', [text('Huur september')], peers().f)).withheld).toEqual([]);
+    }
+  });
+  test('the names are known to the check of the translation too', async () => {
+    const db = await ready();
+    await setSetting(db, 'translate.names', ['Noor']);
+    expect((await sendTo(db, 'model', [text('Huur september', { machine: 'rent for noor' })], peers().f)).withheld).toEqual([0]);
+  });
+});
+
+test.each(RECEIVERS)('S-15, to %s: a payment to a person goes only when no word was held back for being in no list', async (to) => {
+  const db = await ready();
+  const p = peers();
+  const of = (raw: string, person: boolean) => { const { source, listed } = prepare('tx_text', raw); return text(source, { person, listed }); };
+  const r = await sendTo(db, to, [of('huur sophie september', true), of('huur sophie september', false), of('Huur september', true)], p.f);
+  expect(r.withheld).toEqual([0]);
+  // @ts-expect-error who was paid cannot be left out
+  const forgotten: Outgoing = { kind: 'tx_text', source: 'Huur september', known: [], listed: false };
+  expect((await sendTo(db, to, [{ ...forgotten, machine: 'Rent' }], p.f)).withheld).toEqual([0]);
+});
+
+test('M10: when the counter cannot be written, the answer that was paid for is kept', async () => {
+  const { raw, db } = makeTestDb();
+  mockKeys.clear();
+  mockKeys.set('google-translate', 'k');
+  log.clear();
+  const p = peers({ google: { translate: (h) => { raw.exec('alter table settings rename to settings_gone'); return h.replace('Huur september', 'Rent September'); } } });
+  const r = await send(db, 'google', [text('Huur september')], { target: 'en', now: NOW, fetchImpl: p.f });
+  expect([r.stop, r.answers]).toEqual([null, [{ text: 'Rent September', detected: 'nl' }]]);
+  expect(log.entries().some((e) => e.msg === 'translate.count failed')).toBe(true);
 });

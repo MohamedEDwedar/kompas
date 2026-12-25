@@ -45,6 +45,7 @@ test('sends Bearer key, model and the questions in Jev’s wire form to the endp
   expect(calls).toHaveLength(1);
   expect(calls[0].url).toBe('https://api.typesafe.ai/v1/systemone');
   expect(calls[0].init.method).toBe('POST');
+  expect(calls[0].init.redirect).toBe('error'); // a redirect could carry the request, and a text in it, to another host
   expect(calls[0].init.headers.Authorization).toBe('Bearer k');
   expect(calls[0].init.headers['Content-Type']).toBe('application/json');
   expect(JSON.parse(String(calls[0].init.body))).toEqual({

@@ -22,7 +22,10 @@ import { addChars, canSpend } from './usage';
 
 export type Receiver = 'google' | 'classifier' | 'model';
 /** A masked text (mask.ts prepare), with the names it was masked with. */
-export interface Outgoing { kind: TextKind; source: string; known: readonly string[] }
+interface Masked { source: string; known: readonly string[] }
+export type Outgoing =
+  | (Masked & { kind: 'tx_text'; person: boolean; listed: boolean })
+  | (Masked & { kind: Exclude<TextKind, 'tx_text'> });
 /** Why nothing went, or why the request failed. `bad-reply`: Google could not read the request, or its answer was no answer. */
 export type Stop = 'as-received' | 'no-key' | 'quota' | TranslateErrorCode;
 export interface Sent<T> {

@@ -3,6 +3,10 @@ import type { TextKind } from '../types';
 
 // The privacy contract of the incoming texts: what of a received text may leave the phone. Every name, number and address
 // here is made up. A character that is not in `source` is not sent; `tokens` stay on the phone.
+//   - A bank text: only words of the lists in words.ts, in every case (ruling S-10).
+//   - An order or receipt line: whole or not at all. With any sign of a person or a place it is not sent (S-12): `null` in
+//     the tables. Otherwise its words go, and prices, numbers and codes stay here.
+//   - An agenda text: the owner's own model only, without the names that show themselves.
 
 /** What the reader of a request sees: the source without its placeholders, in small letters. */
 const seen = (source: string) => source.replace(PLACEHOLDER, ' ').toLowerCase();
@@ -19,10 +23,16 @@ function sound(kind: TextKind, raw: string, known: readonly string[] = []) {
   expect(leaks(p.source, known, kind)).toBe(false); // the second check agrees with the first
   return p;
 }
+/** `null`: the text is one private value from end to end, and not sendable. */
+function gives(kind: TextKind, raw: string, source: string | null, known?: readonly string[]) {
+  const p = sound(kind, raw, known);
+  if (source === null) expect([p.source, p.sendable]).toEqual(['⟦1⟧', false]);
+  else expect(p.source).toBe(source);
+}
 
 const SARA = ['Sara'];
 const SAM = ['Sam'];
-type Row = [kind: TextKind, raw: string, source: string, known?: readonly string[]];
+type Row = [kind: TextKind, raw: string, source: string | null, known?: readonly string[]];
 
 describe('the contract: exactly this leaves the phone', () => {
   const TABLE: Row[] = [
@@ -38,24 +48,24 @@ describe('the contract: exactly this leaves the phone', () => {
     ['tx_text', 'kenteken 12-ABC-3 boete', 'kenteken ⟦1⟧ boete', SARA],
     ['tx_text', 'boete 1200', 'boete ⟦1⟧', SARA],
     ['tx_text', '25,- terug', '⟦1⟧ terug', SARA],
-    ['tx_text', 'pin 4821', 'pin ⟦1⟧', SARA],
-    ['tx_text', 'code 482 193', 'code ⟦1⟧ ⟦2⟧', SARA],
-    ['tx_text', 'bel 06-12 34 56 78', 'bel ⟦1⟧', SARA],
+    ['tx_text', 'pin 4821', null, SARA], // "Pin" and "Bel" are names too, so they are in no list
+    ['tx_text', 'bel 06-12 34 56 78', null, SARA],
+    ['tx_text', 'code 482 193', 'code ⟦1⟧', SARA], // neighbours that are held back are one value
     ['tx_text', '+31 6 1234 5678 terugbellen', '⟦1⟧ terugbellen', SARA],
-    ['tx_text', 'levering Kerkstraat 12, 5461 AB Veghel', 'levering ⟦1⟧ ⟦2⟧', SARA],
+    ['tx_text', 'levering Kerkstraat 12, 5461 AB Veghel', 'levering ⟦1⟧, ⟦2⟧', SARA],
     ['tx_text', 'Machtiging NL12ZZZ123456780000', 'Machtiging ⟦1⟧', SARA],
     ['tx_text', 'www.site.nl/x?token=abc123 betaling', '⟦1⟧ betaling', SARA],
-    ['tx_text', 'Factuur 2024-001 € 12,50 NL91ABNA0417164300 op 12-09-2026 naar jan@example.com', 'Factuur ⟦1⟧ € ⟦2⟧ ⟦3⟧ op ⟦4⟧ naar ⟦5⟧', SARA],
-    ['tx_text', 'Tikkie ID 000412345678, Boodschappen, S. de Boer, NL12ABNA0123456789', 'Tikkie ID ⟦1⟧, ⟦2⟧, ⟦3⟧, ⟦4⟧', SARA],
+    ['tx_text', 'Factuur 2024-001 € 12,50 NL91ABNA0417164300 op 12-09-2026 naar jan@example.com', 'Factuur ⟦1⟧ € ⟦2⟧ op ⟦3⟧ naar ⟦4⟧', SARA],
+    ['tx_text', 'Tikkie ID 000412345678, Boodschappen, S. de Boer, NL12ABNA0123456789', 'Tikkie ID ⟦1⟧, Boodschappen, ⟦2⟧, ⟦3⟧', SARA], // S-11: a listed word with a capital
     ['tx_text', 'Boodschappen huis, Sanne de Boer, NL12INGB0001234567', 'Boodschappen huis, ⟦1⟧, ⟦2⟧', SARA],
     ['tx_text', 'verjaardag Lisa', 'verjaardag ⟦1⟧', SARA],
     ['tx_text', 'cadeau voor Lisa en Sam', 'cadeau voor ⟦1⟧ en ⟦2⟧', SARA],
     ['tx_text', 'T.a.v. mevr. Jansen huur', 'T.a.v. mevr. ⟦1⟧ huur', SARA],
-    ['tx_text', 'Betaling aan Sara voor AT&T', 'Betaling aan ⟦1⟧ voor AT&T', SARA],
+    ['tx_text', 'Betaling aan Sara voor AT&T', 'Betaling aan ⟦1⟧ voor ⟦2⟧', SARA],
     ['tx_text', '⟦1⟧ Huur 123456', '⟦1⟧ Huur ⟦2⟧', SARA], // brackets that came with the text are not ours
-    ['tx_text', 'دفعة ١٢٫٥٠ € بتاريخ ١٢-٠٩-٢٠٢٦ رقم ١٢٣٤٥٦٧٨', 'دفعة ⟦1⟧ € بتاريخ ⟦2⟧ رقم ⟦3⟧', SARA],
+    ['tx_text', 'دفعة ١٢٫٥٠ € بتاريخ ١٢-٠٩-٢٠٢٦ رقم ١٢٣٤٥٦٧٨', '⟦1⟧ € ⟦2⟧', SARA], // the lists hold no Arabic words
     ['tx_text', '€ 12,50', '€ ⟦1⟧', SARA],
-    ['tx_text', 'HUUR SEPTEMBER JANSEN', 'HUUR SEPTEMBER ⟦1⟧', SARA], // ruling S-4: without small letters only words from the lists go
+    ['tx_text', 'HUUR SEPTEMBER JANSEN', 'HUUR SEPTEMBER ⟦1⟧', SARA],
     ['tx_text', 'Ziggo abonnement september', '⟦1⟧ abonnement september', ['Ziggo Services B.V.', 'Ziggo']],
     ['agenda_text', 'Tandarts — controle', 'Tandarts — controle', SAM],
     ['agenda_text', 'Gesprek met juf Marieke over Sam', 'Gesprek met juf ⟦1⟧ over ⟦2⟧', SAM],
@@ -67,49 +77,50 @@ describe('the contract: exactly this leaves the phone', () => {
     ['order_line', 'AH Kipfilet 500g', 'AH Kipfilet 500g'],
     ['order_line', 'Melk halfvol 2L', 'Melk halfvol 2L'],
     ['order_line', 'Zwarte Leren Jas maat 52', 'Zwarte Leren Jas maat 52'],
-    ['order_line', 'Philips Hue E27 1100lm', 'Philips Hue ⟦1⟧ ⟦2⟧'],
+    ['order_line', 'Philips Hue E27 1100lm', 'Philips Hue ⟦1⟧'],
     // The whole order number, its short last group too.
     ['order_line', 'Bestelnr 1027 4331 02 lamp', 'Bestelnr ⟦1⟧ lamp'],
     ['order_line', 'Simkaart 0612345678', 'Simkaart ⟦1⟧'],
+    ['order_line', 'Verzending naar Lisa Jansen', null],
   ];
-  test.each(TABLE)('%s: %s', (...[kind, raw, source, known]) => { // a rest parameter: Jest would pass `done` for a missing one
-    expect(sound(kind, raw, known).source).toBe(source);
-  });
+  test.each(TABLE)('%s: %s', (...[kind, raw, source, known]) => gives(kind, raw, source, known)); // a rest parameter: Jest would pass `done` for a missing one
 });
 
-// KNOWN MISSES. The masking is not complete: these names leave the phone, because nothing in the text says that they are
-// names. They stand here so nobody reads the masking as "names are removed". The flow has to limit them: transfers with
-// people are not sent at all, agenda texts never go to Google.
-describe('known misses: a name nothing gives away', () => {
+// KNOWN MISSES. The masking is not complete: these names and places leave the phone. They stand here so nobody reads the
+// masking as "names are removed". In a bank text only a name that is also a word of the lists is left; on a line a name
+// that nothing marks as one.
+describe('known misses', () => {
   const MISSES: Row[] = [
-    ['tx_text', 'Lisa verjaardag', 'Lisa verjaardag'], // the first word of the text
-    ['tx_text', 'betaling aan lisa', 'betaling aan lisa'], // a name in small letters
-    ['order_line', 'Mok met naam Lisa', 'Mok met naam Lisa'], // a name on a product
-    ['tx_text', 'هدية إلى أحمد', 'هدية إلى أحمد'], // a name in Arabic script without a title
-    ['tx_text', 'cadeau Mei', 'cadeau Mei'], // a name that is a month and no other word
-    ['tx_text', 'mail jan apenstaartje example punt com', 'mail jan apenstaartje example punt com'], // a mail address in words
+    ['tx_text', 'cadeau Mei', 'cadeau Mei'], // names that are a word of the lists: Mei, Juli, Sep, Door, To, Om, Er
+    ['tx_text', 'cadeau Sep', 'cadeau Sep'],
+    ['tx_text', 'betaling aan Door', 'betaling aan Door'],
+    ['tx_text', 'cadeau voor Om en To', 'cadeau voor Om en To'],
+    ['tx_text', 'huur Er', 'huur Er'],
+    ['tx_text', 'huur lisa zondag', 'huur ⟦1⟧ zondag'], // a surname that is one, behind a first name
+    ['order_line', 'Mok Lisa', 'Mok Lisa'], // a name on a product, without a word that says so
+    ['order_line', 'Cadeau voor Lisa', 'Cadeau voor Lisa'],
+    ['order_line', 'Kussen "Lisa & Tom"', 'Kussen "Lisa & Tom"'],
+    ['order_line', 'kussen j. jansen', 'kussen j. jansen'], // initials in small letters read like "h. melk"
+    ['order_line', 'Koffer JANSEN/LISA', 'Koffer JANSEN/LISA'], // reads like "ZWART/WIT"
     ['order_line', 'Kaas 4 voor 5', 'Kaas 4 voor 5'], // a small number nothing labels
     ['order_line', 'Folie AB 12 CD', 'Folie AB 12 CD'], // a plate with spaces nothing labels
-    ['tx_text', 'boete honderd euro', 'boete honderd euro'], // an amount in words
     ['order_line', 'Veghel', 'Veghel'], // a town alone
   ];
-  test.each(MISSES)('%s: %s', (...[kind, raw, source, known]) => {
-    expect(sound(kind, raw, known).source).toBe(source);
-  });
+  test.each(MISSES)('%s: %s', (...[kind, raw, source, known]) => gives(kind, raw, source, known));
 });
 
 describe('attacks on a bank text', () => {
-  const T: [raw: string, source: string, known?: readonly string[]][] = [
+  const T: [raw: string, source: string | null, known?: readonly string[]][] = [
     // a name after any sign or number, not only after a letter
     ['Huur Lisa & Tom', 'Huur ⟦1⟧ & ⟦2⟧'],
-    ['Huur 2 Lisa', 'Huur ⟦1⟧ ⟦2⟧'],
-    ['Betaald. Lisa komt later', 'Betaald. ⟦1⟧ komt later'],
-    ['zwemles Noah 2x per week', 'zwemles ⟦1⟧ ⟦2⟧ per week'],
-    ['0612345678 Lisa betaalt', '⟦1⟧ ⟦2⟧ betaalt'],
-    ['NL91ABNA0417164300 Lisa', '⟦1⟧ ⟦2⟧'],
-    ['Kerkstraat 12, 5461 AB Lisa betaalt', '⟦1⟧ ⟦2⟧ betaalt'],
-    ['5461 AB Lisa betaalt', '⟦1⟧ ⟦2⟧ betaalt'],
-    ['Lisa Kerkstraat 12', '⟦1⟧'],
+    ['Huur 2 Lisa', 'Huur ⟦1⟧'],
+    ['Betaald. Lisa komt later', 'Betaald. ⟦1⟧'],
+    ['zwemles Noah 2x per week', 'zwemles ⟦1⟧ week'],
+    ['0612345678 Lisa betaalt', '⟦1⟧ betaalt'],
+    ['NL91ABNA0417164300 Lisa', null],
+    ['Kerkstraat 12, 5461 AB Lisa betaalt', '⟦1⟧, ⟦2⟧ betaalt'],
+    ['5461 AB Lisa betaalt', '⟦1⟧ betaalt'],
+    ['Lisa Kerkstraat 12', null],
     // letters outside Latin-1, a month that is a first name, a particle that is a first name
     ['Betaling aan Şahin', 'Betaling aan ⟦1⟧'],
     ['Betaling aan Łukasz Żółkowska', 'Betaling aan ⟦1⟧'],
@@ -117,7 +128,9 @@ describe('attacks on a bank text', () => {
     ['cadeau Zoe\u0308', 'cadeau ⟦1⟧'],
     ['Betaling aan Jan', 'Betaling aan ⟦1⟧'],
     ['Betaling aan Ben', 'Betaling aan ⟦1⟧'],
-    // capitals between small letters, initials, joined names
+    // small letters, capitals between small letters, initials, joined names
+    ['betaling aan lisa', 'betaling aan ⟦1⟧'],
+    ['Lisa verjaardag', '⟦1⟧ verjaardag'],
     ['Betaling JANSEN huur', 'Betaling ⟦1⟧ huur'],
     ['JANSEN huur september', '⟦1⟧ huur september'],
     ['Betaling aan J Jansen', 'Betaling aan ⟦1⟧'],
@@ -125,7 +138,7 @@ describe('attacks on a bank text', () => {
     ["Huur O'Neill", 'Huur ⟦1⟧'],
     ['cadeau Anne-Fleur', 'cadeau ⟦1⟧'],
     ['LisaJansen huur', '⟦1⟧ huur'],
-    // a title or a role in front gives a name away, small letters or not
+    // the word that gives a name away is sent, the name is not
     ['dhr jansen huur', 'dhr ⟦1⟧ huur'],
     ['betaling mevr. de boer', 'betaling mevr. ⟦1⟧'],
     ['mevr.Jansen huur', '⟦1⟧ huur'],
@@ -136,17 +149,16 @@ describe('attacks on a bank text', () => {
     ['HUUR J. DE VRIES', 'HUUR ⟦1⟧'],
     ['HUUR VAN DER BERG', 'HUUR ⟦1⟧'],
     ['Tikkie, pizza, sanne de boer, NL12INGB0001234567', 'Tikkie, pizza, ⟦1⟧, ⟦2⟧'],
-    // the first word, when what follows shows that it is a name
-    ['Sanne de Boer', '⟦1⟧'],
+    ['Tikkie, pizza, karin zondag, NL12INGB0001234567', 'Tikkie, pizza, ⟦1⟧, ⟦2⟧'], // the field in front of the account is a person, whatever its words
+    ['Sanne de Boer', null],
     ['Lisa Jansen verjaardag', '⟦1⟧ verjaardag'],
     ["Lisa's verjaardag", '⟦1⟧ verjaardag'],
     ['Lisa en Tom huur', '⟦1⟧ en ⟦2⟧ huur'],
     ['Lisa, huur september', '⟦1⟧, huur september'],
-    // a name shown once is a name everywhere in the text, and a text of one unknown word is not sent
-    ['Lisa betaalt huur, groeten Lisa', '⟦1⟧ betaalt huur, groeten ⟦2⟧'],
+    ['Lisa betaalt huur, groeten Lisa', '⟦1⟧ betaalt huur, ⟦2⟧'],
     ['cadeau van lisa aan mevr. Lisa Boersma', 'cadeau van ⟦1⟧ aan mevr. ⟦2⟧'],
-    ['Jansen', '⟦1⟧'],
-    ['JANSEN 2026-09', '⟦1⟧ ⟦2⟧'],
+    ['Jansen', null],
+    ['JANSEN 2026-09', null],
     ['Huur', 'Huur'],
     // addresses
     ['Kerkstraat 12 huur', '⟦1⟧ huur'],
@@ -154,7 +166,7 @@ describe('attacks on a bank text', () => {
     ['lekkage kerkstraat', 'lekkage ⟦1⟧'],
     ['huur Laan van Meerdervoort 12a', 'huur ⟦1⟧'],
     ['rent 12 High Street', 'rent ⟦1⟧'],
-    ['levering kerkstraat 12, 5461 ab veghel', 'levering ⟦1⟧'],
+    ['levering kerkstraat 12, 5461 ab veghel', 'levering ⟦1⟧, ⟦2⟧'],
     // links, mail addresses and account names that are not written by the book
     ['bol.com/x/lisa betaling', '⟦1⟧ betaling'],
     ['tikkie.me/pay/abcdef betaling', '⟦1⟧ betaling'],
@@ -162,35 +174,34 @@ describe('attacks on a bank text', () => {
     ['lisa_jansen huur', '⟦1⟧ huur'],
     ['lisa.jansen huur', '⟦1⟧ huur'],
     ['mail jan @ example.com', 'mail ⟦1⟧'],
+    ['mail jan apenstaartje example punt com', 'mail ⟦1⟧'],
     ['josé@example.com betaald', '⟦1⟧ betaald'],
     ['jan(at)example.com betaald', '⟦1⟧ betaald'],
     ['@lisa huur', '⟦1⟧ huur'],
     // zero-width characters, odd spaces, full-width, raised, circled and drawn digits, a look-alike letter, an emoji
     ['NL91\u200BABNA\u200B0417\u200B164300 huur', '⟦1⟧ huur'],
     ['Huur Li\u200Bsa', 'Huur ⟦1⟧'],
-    ['bel 06\u00A012\u200934\u202F56\u300078', 'bel ⟦1⟧'],
-    ['bel \uFF10\uFF16\uFF11\uFF12\uFF13\uFF14\uFF15\uFF16\uFF17\uFF18', 'bel ⟦1⟧'],
+    ['betaling 06\u00A012\u200934\u202F56\u300078', 'betaling ⟦1⟧'],
+    ['betaling \uFF10\uFF16\uFF11\uFF12\uFF13\uFF14\uFF15\uFF16\uFF17\uFF18', 'betaling ⟦1⟧'],
     ['huur \uFF2C\uFF49\uFF53\uFF41', 'huur ⟦1⟧'],
     ['mail lisa\uFF20example.com', 'mail ⟦1⟧'],
     ['code ①②③④', 'code ⟦1⟧'],
-    ['pin ⁴⁸²¹', 'pin ⟦1⟧'],
-    ['pin 𝟒𝟖𝟐𝟏', 'pin ⟦1⟧'],
+    ['code ⁴⁸²¹', 'code ⟦1⟧'],
+    ['code 𝟒𝟖𝟐𝟏', 'code ⟦1⟧'],
     ['betaling \u0408ansen', 'betaling ⟦1⟧'],
-    ['huur 🏠 Lisa', 'huur ⟦1⟧ ⟦2⟧'],
-    // Arabic and mixed
-    ['دفعة إلى Lisa', 'دفعة إلى ⟦1⟧'],
-    ['هدية للسيد أحمد علي', 'هدية للسيد ⟦1⟧'],
-    ['موعد مع الدكتور أحمد', 'موعد مع الدكتور ⟦1⟧'],
-    ['إيجار شارع الملك فيصل ١٢', 'إيجار ⟦1⟧'],
-    ['اتصل ٠٦ ١٢٣٤ ٥٦٧٨', 'اتصل ⟦1⟧'],
-    ['رقم ۱۲۳۴', 'رقم ⟦1⟧'],
+    ['huur 🏠 Lisa', 'huur ⟦1⟧'],
+    // Arabic: in no list, so nothing of it is sent
+    ['دفعة إلى Lisa', null],
+    ['هدية إلى أحمد', null],
+    ['huur إيجار شارع الملك فيصل ١٢', 'huur ⟦1⟧'],
     // the names Kompas knows, however the bank wrote them
     ['ZOE verjaardag', '⟦1⟧ verjaardag', ['Zoë']],
-    ['zoe verjaardag', '⟦1⟧ verjaardag', ['Zoë']],
     ['Saras verjaardag', '⟦1⟧ verjaardag', SARA],
     ['testa huur', '⟦1⟧ huur', ['Nora Testa via Tikkie']],
     ['abonnement ziggo', 'abonnement ⟦1⟧', ['Ziggo Services B.V.']],
     ['huur سارة', 'huur ⟦1⟧', ['سارة']],
+    // words that say how much: in no list
+    ['boete honderd euro', 'boete ⟦1⟧ euro'],
     // what must still go, or nothing gets translated
     ['12-09-2026 Huur september', '⟦1⟧ Huur september'],
     ['Huur en servicekosten', 'Huur en servicekosten'],
@@ -199,32 +210,48 @@ describe('attacks on a bank text', () => {
     ['Abonnement sportschool maandag en woensdag', 'Abonnement sportschool maandag en woensdag'],
     ['Huur van de woning', 'Huur van de woning', ['Vereniging Van De Eigenaren']],
   ];
-  test.each(T)('%s', (...[raw, source, known]) => {
-    expect(sound('tx_text', raw, known).source).toBe(source);
-  });
+  test.each(T)('%s', (...[raw, source, known]) => gives('tx_text', raw, source, known));
   test('everything at once', () => {
     const { source } = sound('tx_text', 'Huur sept. + servicekosten Kerkstraat 12-A t.n.v. S. de Boer NL12 INGB 0001 2345 67 ref ABCD-EFGH');
-    for (const part of ['kerkstraat', 'boer', 'ingb', 'abcd', 'efgh']) expect(seen(source)).not.toContain(part);
-    expect(source).toMatch(/^Huur sept\. \+ servicekosten /);
+    expect(source).toBe('Huur sept. + servicekosten ⟦1⟧ t.n.v. ⟦2⟧');
   });
 });
 
 describe('attacks on an agenda text', () => {
-  const T: [raw: string, source: string][] = [
+  const T: [raw: string, source: string, known?: readonly string[]][] = [
     ['Kinderfeestje Noah bij Monkey Town', 'Kinderfeestje ⟦1⟧ bij ⟦2⟧'],
     ['Bellen met oma Jansen', 'Bellen met oma ⟦1⟧'],
     ['Afspraak prof. Van den Berg om 14:15 in kamer B12', 'Afspraak prof. ⟦1⟧ om ⟦2⟧ in kamer ⟦3⟧'],
-    ['Beste Lisa, tot dinsdag', 'Beste ⟦1⟧, tot dinsdag'],
+    ['Beste Lisa, tot dinsdag', '⟦1⟧, tot dinsdag'], // "Beste" is a surname too (S-13)
     ['Vriendelijke groet, Sanne', 'Vriendelijke groet, ⟦1⟧'],
     ['Breng je pasje mee. Kom op tijd.', 'Breng je pasje mee. Kom op tijd.'],
+    // small letters: a title, a label or initials give the name away
+    ['gesprek juf marieke over de klas', 'gesprek juf ⟦1⟧ over de klas'],
+    ['controle bij j. de vries', 'controle bij ⟦1⟧'],
+    ['afspraak a jansen', 'afspraak ⟦1⟧'],
+    ['Naam: lisa jansen, controle', 'Naam: ⟦1⟧, controle'],
+    ['bezorgd bij jansen', 'bezorgd bij ⟦1⟧'],
+    ['gesprek v.d. berg', 'gesprek ⟦1⟧'],
+    ['INFORMATIEAVOND LISA JANSEN', 'INFORMATIEAVOND ⟦1⟧'],
+    // addresses, with the words of the street and the town
+    ['bezichtiging lange kerkstraat 12, 5461 ab veghel', 'bezichtiging ⟦1⟧'],
+    ['Bezichtiging Laan van Meerdervoort 12a', 'Bezichtiging ⟦1⟧'],
+    ['afspraak molen weg 3', 'afspraak ⟦1⟧'],
+    ['keuring kerkstraat', 'keuring ⟦1⟧'],
+    // Arabic: a title gives the name away, with vowel signs and behind a Latin title as well
+    ['موعد مع الدكتور أحمد', 'موعد مع الدكتور ⟦1⟧'],
+    ['هدية للسيّد أحمد', 'هدية للسيّد ⟦1⟧'],
+    ['موعد مع د/ أحمد علي', 'موعد مع د/ ⟦1⟧'],
+    ['موعد شارع الملك فيصل ١٢', 'موعد ⟦1⟧'],
+    ['controle t.n.v. أحمد حسن', 'controle t.n.v. ⟦1⟧'],
+    ['هدية مُحمد', 'هدية ⟦1⟧', ['محمد']],
+    ['controle zoe', 'controle ⟦1⟧', ['Zoë']],
   ];
-  test.each(T)('%s', (raw, source) => {
-    expect(sound('agenda_text', raw).source).toBe(source);
-  });
+  test.each(T)('%s', (...[raw, source, known]) => gives('agenda_text', raw, source, known));
 });
 
 describe('attacks on an order or receipt line', () => {
-  const T: [raw: string, source: string][] = [
+  const T: [raw: string, source: string | null][] = [
     // amounts: a small number is a quantity only when nothing says otherwise
     ['Giftcard € 50', 'Giftcard ⟦1⟧'],
     ['Cadeaubon 25 euro', 'Cadeaubon ⟦1⟧'],
@@ -233,7 +260,6 @@ describe('attacks on an order or receipt line', () => {
     ['TEGOED 15,-', 'TEGOED ⟦1⟧'],
     ['بطاقة هدية ٥٠ يورو', 'بطاقة هدية ⟦1⟧'],
     // customer, order, card and phone numbers
-    ['Klant 482', 'Klant ⟦1⟧'],
     ['Pin: 482', 'Pin: ⟦1⟧'],
     ['Bestelnr. 123 lamp', 'Bestelnr. ⟦1⟧ lamp'],
     ['order nr 12 lamp', 'order nr ⟦1⟧ lamp'],
@@ -246,17 +272,20 @@ describe('attacks on an order or receipt line', () => {
     ['Concert vak 124 rij 12 stoel 8', 'Concert vak ⟦1⟧ rij ⟦2⟧ stoel ⟦3⟧'],
     ['Cadeaubon voor lisa@example.com', 'Cadeaubon voor ⟦1⟧'],
     // days
-    ['Levering 12 september 2026', 'Levering ⟦1⟧ september ⟦2⟧'],
+    ['Tickets 12 september 2026', 'Tickets ⟦1⟧ september ⟦2⟧'],
     ['Tickets 3 mei', 'Tickets ⟦1⟧ mei'],
-    // people and addresses
-    ['Verzending Kerkstraat 12', 'Verzending ⟦1⟧'],
-    ['Verzending naar Lisa Jansen, Lange Kerkstraat 12, 5461 AB Veghel', 'Verzending naar ⟦1⟧, ⟦2⟧ ⟦3⟧'],
-    ['T.n.v. Lisa Jansen', 'T.n.v. ⟦1⟧'],
-    ['Bestelling J. de Boer', 'Bestelling ⟦1⟧'],
-    ['Fotoboek familie de Boer', 'Fotoboek familie ⟦1⟧'],
-    ['Naam: Lisa', 'Naam: ⟦1⟧'],
-    ['Mok, gravure: Lisa & Tom', 'Mok, gravure: ⟦1⟧'],
-    ['Mok met tekst "Voor Lisa"', 'Mok met tekst "⟦1⟧"'],
+    // a person or a place: not sent
+    ['Klant 482', null],
+    ['Levering 12 september 2026', null],
+    ['Verzending Kerkstraat 12', null],
+    ['Verzending naar Lisa Jansen, Lange Kerkstraat 12, 5461 AB Veghel', null],
+    ['T.n.v. Lisa Jansen', null],
+    ['Bestelling J. de Boer', null],
+    ['Fotoboek familie de Boer', null],
+    ['Naam: Lisa', null],
+    ['Mok met naam Lisa', null],
+    ['Mok, gravure: Lisa & Tom', null],
+    ['Mok met tekst "Voor Lisa"', null],
     // what must still go
     ['Biologische halfvolle melk 1L', 'Biologische halfvolle melk 1L'],
     ['Toiletpapier 24 rollen', 'Toiletpapier 24 rollen'],
@@ -264,8 +293,11 @@ describe('attacks on an order or receipt line', () => {
     ['Kids Sneaker maat 31', 'Kids Sneaker maat 31'],
   ];
   test.each(T)('%s', (raw, source) => {
-    expect(sound('order_line', raw).source).toBe(source);
-    expect(prepare('receipt_line', raw).source).toBe(source);
+    gives('order_line', raw, source);
+    gives('receipt_line', raw, source);
+  });
+  test('a known name on a line: not sent, in any case', () => {
+    for (const raw of ['Mok noor', 'MOK NOOR', "Noor's mok", 'mok n o o r']) gives('order_line', raw, null, ['Noor Jansen']);
   });
 });
 
@@ -301,9 +333,9 @@ test('a private value is kept back whatever stands in front of it or behind it',
 
 describe('what is sendable and what the cache sees', () => {
   test('only placeholders, no word of three letters, or too long: not sent', () => {
-    for (const raw of ['', '   ', '€ 12,50', '12-09-2026 NL91ABNA0417164300', 'op 12-09-2026', 'mevr. Jansen', 'x'.repeat(501), `huur ${'1 '.repeat(1200)}`]) expect([raw.slice(0, 30), prepare('tx_text', raw).sendable]).toEqual([raw.slice(0, 30), false]);
+    for (const raw of ['', '   ', '€ 12,50', '12-09-2026 NL91ABNA0417164300', 'op 12-09-2026', 'mevr. Jansen', 'هدية لأحمد', 'x'.repeat(501), 'huur '.repeat(101), `huur ${'1 '.repeat(1200)}`]) expect([raw.slice(0, 30), prepare('tx_text', raw).sendable]).toEqual([raw.slice(0, 30), false]);
     expect(prepare('tx_text', 'Huur september').sendable).toBe(true);
-    expect(prepare('tx_text', 'دفعة ١٢').sendable).toBe(true);
+    expect(prepare('agenda_text', 'دفعة ١٢').sendable).toBe(true);
   });
   test('only the first 2,000 characters are looked at, and such a text is not sent', () => {
     const p = prepare('tx_text', 'huur '.repeat(1000));
@@ -324,7 +356,7 @@ describe('leaks: the second check, on texts that never were masked', () => {
     ['a mail address', 'order_line', 'lamp jan@example.com'], ['a mail address with spaces', 'order_line', 'lamp jan @ example'], ['a handle', 'order_line', 'lamp @jan'],
     ['a link', 'order_line', 'zie https://intern/x'], ['a link without a scheme', 'order_line', 'zie album.pl/lisa'], ['a street', 'order_line', 'lamp Kerkstraat 12'], ['a postcode', 'order_line', 'lamp 5461 BE'],
     ['an amount', 'order_line', 'lamp € 50'], ['an amount with its currency behind it', 'order_line', 'lamp 25 euro'], ['a short number behind a label', 'order_line', 'klant 482'], ['a code without a digit', 'order_line', 'code: XKQF'], ['a plate', 'order_line', 'kenteken AB 12 CD'],
-    ['a name behind a title', 'order_line', 'mok mevr. jansen'], ['a name behind a label', 'order_line', 'naam: lisa'], ['initials', 'tx_text', 'betaling j. de vries'], ['a capitalised word', 'tx_text', 'betaling Jansen'], ['a word in capitals', 'tx_text', 'HUUR JANSEN'],
+    ['a name behind a title', 'order_line', 'mok mevr. jansen'], ['a name behind a label', 'order_line', 'naam: lisa'], ['initials', 'tx_text', 'betaling j. de vries'], ['a capitalised word', 'tx_text', 'betaling Jansen'], ['a word in capitals', 'tx_text', 'HUUR JANSEN'], ['a word that is in no list', 'tx_text', 'betaling aan lisa'], ['a label on a line with its value taken out', 'order_line', 'Verzending naar ⟦1⟧'],
     ['any digit in a bank text', 'tx_text', 'boete 12'], ['any digit in an agenda text', 'agenda_text', 'om 9 uur'], ['another script', 'tx_text', 'betaling \u0408ansen'],
   ])('%s', (_what, kind, text) => expect(leaks(text, [], kind)).toBe(true));
   test('a known name, whatever its case, accents, spaces or ending', () => {
@@ -336,7 +368,7 @@ describe('leaks: the second check, on texts that never were masked', () => {
   });
   test('an ordinary masked text passes', () => {
     for (const text of ['Huur september ⟦1⟧', '⟦1⟧ ⟦2⟧ ⟦3⟧ ⟦4⟧ ⟦5⟧ ⟦6⟧ huur', 'T.a.v. mevr. ⟦1⟧ huur', 'Naam: ⟦1⟧, huur', '⟦1⟧ september ⟦2⟧ om ⟦3⟧']) expect([text, leaks(text, ['Lisa'], 'tx_text')]).toEqual([text, false]);
-    for (const text of ['Melk halfvol 2L', 'Batterijen AA 8 stuks', 'Bestelnr ⟦1⟧ lamp', 'Verzending naar ⟦1⟧, ⟦2⟧ ⟦3⟧']) expect([text, leaks(text, ['Lisa'], 'order_line')]).toEqual([text, false]);
+    for (const text of ['Melk halfvol 2L', 'Batterijen AA 8 stuks', 'Bestelnr ⟦1⟧ lamp', 'Tickets ⟦1⟧ september ⟦2⟧']) expect([text, leaks(text, ['Lisa'], 'order_line')]).toEqual([text, false]);
   });
 });
 
