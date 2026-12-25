@@ -26,6 +26,12 @@ export async function upsertAccount(db: Db, a: { iban: string; provider: string;
   return ins.id;
 }
 
+/** The day of the newest row of the bank, per IBAN that has one. */
+export async function newestBankDays(db: Db): Promise<Map<string, string>> {
+  const rows = await db.values<[string, string | null]>(sql`select a.iban, (select t.booking_date from transactions t where t.account_id = a.id and t.source <> 'manual' order by t.booking_date desc limit 1) from accounts a where a.iban is not null`);
+  return new Map((rows as unknown as [string, string | null][]).flatMap(([iban, day]) => (day ? [[iban, day] as const] : [])));
+}
+
 // INSERT OR IGNORE on dedupe_hash: re-importing the same statement inserts nothing. Returns the new ids.
 // No db.transaction (src/data/demo/seed.ts explains the driver trap); each chunk is atomic on its own and a
 // re-run after an interruption simply ignores what already landed.

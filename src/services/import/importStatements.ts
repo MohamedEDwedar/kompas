@@ -3,7 +3,7 @@ import { unzipSync } from 'fflate';
 import { and, eq, inArray, isNotNull, isNull, or, sql } from 'drizzle-orm';
 import type { Db } from '@/data/db';
 import { transactions } from '@/data/schema';
-import { upsertAccount, insertTransactions, recordSyncRun, rekeyLegacyRows, type NewTransaction } from '@/data/repos/import';
+import { insertTransactions, newestBankDays, recordSyncRun, upsertAccount, rekeyLegacyRows, type NewTransaction } from '@/data/repos/import';
 import { listUnfinished } from '@/data/repos/transactions';
 import { statementKeys } from '@/normalise/statementKeys';
 import { dedupeHash, ImportError, importerFor, decodeStatement, type ParsedStatement } from '@/integrations/import';
@@ -117,11 +117,15 @@ export async function importStatementFiles(db: Db, picked: (PickedFile | string)
     if (!prev || (st.closingBalanceDate ?? '') >= (prev.closingBalanceDate ?? '')) latest.set(st.iban, st);
   }
   // The files of one import were taken from the bank together: an account without a booking for days is known up to the newest day of them all (Clarity C7, C-33).
-  // One that ends more than a month before it is an older file, and keeps its own day (C-46).
+  // One that ends more than a month before it is an older file, and keeps its own day (C-46). So does one of an account of which later rows are known: they are
+  // not in its balance, and only its own day says so (C-54).
   const upTo = parsed.reduce<string | null>((day, { st }) => (st.closingBalanceDate && (!day || st.closingBalanceDate > day) ? st.closingBalanceDate : day), null);
   try {
+    const newest = await newestBankDays(db);
+    for (const { st } of parsed) for (const e of st.entries) if (e.bookingDate > (newest.get(st.iban) ?? '')) newest.set(st.iban, e.bookingDate);
     for (const st of latest.values()) {
-      accountIds.set(st.iban, await upsertAccount(db, { iban: st.iban, provider: 'camt', currency: st.currency, balanceCents: st.closingBalanceCents, balanceAsOf: upTo && st.closingBalanceDate && st.closingBalanceDate >= addDays(upTo, -ONE_DOWNLOAD_DAYS) ? upTo : st.closingBalanceDate }));
+      const own = st.closingBalanceDate, withTheRest = upTo && own && own >= addDays(upTo, -ONE_DOWNLOAD_DAYS) && (newest.get(st.iban) ?? '') <= own;
+      accountIds.set(st.iban, await upsertAccount(db, { iban: st.iban, provider: 'camt', currency: st.currency, balanceCents: st.closingBalanceCents, balanceAsOf: withTheRest ? upTo : own }));
     }
   } catch (e) {
     // A database error ends the import cleanly (the screen leaves "reading"); nothing is inserted yet.
