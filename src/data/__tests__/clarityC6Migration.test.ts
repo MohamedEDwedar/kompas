@@ -256,6 +256,47 @@ test('0045 gives no month when the day of the cost and its last payment are 8 to
   }
 });
 
+// Ruling F-4. The detector took the month of the last booking, also of one that slipped over the month's end: the 1st, booked on 31 January, stood in January.
+test('0045 moves a yearly cost of the detector whose month is that of a booking on the other side of the month\'s end', () => {
+  const seen = (o: object = {}) => JSON.stringify({ seen: 3, dates: ['2026-01-31'], ...o });
+  const rows: [string, Row, number | null][] = [
+    ['the 1st, booked on the 31st before', { due_day: 1, due_month: 1, last_seen: '2026-01-31' }, 2],
+    ['the 1st of January, booked in December', { due_day: 1, due_month: 12, last_seen: '2025-12-31' }, 1],
+    ['the 31st, booked on the 1st after', { due_day: 31, due_month: 2, last_seen: '2026-02-01' }, 1],
+    ['the 31st of December, booked in January', { due_day: 31, due_month: 1, last_seen: '2026-01-02' }, 12],
+    ['23 days apart', { due_day: 1, due_month: 3, last_seen: '2026-03-24' }, 4],
+    ['22 days apart', { due_day: 1, due_month: 3, last_seen: '2026-03-23' }, 3],
+    ['on its day', { due_day: 15, due_month: 1, last_seen: '2026-01-15' }, 1],
+    ['another month than the booking', { due_day: 1, due_month: 2, last_seen: '2026-01-31' }, 2],
+    ['edited by the owner', { due_day: 1, due_month: 1, last_seen: '2026-01-31', detected_json: seen({ edited: true }) }, 1],
+    ['not of the detector', { due_day: 1, due_month: 1, last_seen: '2026-01-31', detected_json: '{"manual":true}' }, 1],
+    ['nothing noted', { due_day: 1, due_month: 1, last_seen: '2026-01-31', detected_json: null }, 1],
+    ['not JSON', { due_day: 1, due_month: 1, last_seen: '2026-01-31', detected_json: 'not json' }, 1],
+    ['no booking', { due_day: 1, due_month: 1, last_seen: null }, 1],
+    ['no day', { due_day: null, due_month: 1, last_seen: '2026-01-31' }, 1],
+    ['quarterly', { cadence: 'quarterly', due_day: 1, due_month: 1, last_seen: '2026-01-31' }, 1],
+    ['no longer active', { due_day: 1, due_month: 1, last_seen: '2026-01-31', active: 0 }, 2],
+  ];
+  const raw = old();
+  rows.forEach(([label, r], i) => cost(raw, { id: i + 1, label, amount_cents: 60000, merchant_key: `name:${i}`, detected_json: seen(), ...r }));
+  applyMigration(raw, ID);
+  expect(costs(raw).map((c) => [c.label, c.due_month])).toEqual(rows.map(([label, , month]) => [label, month]));
+  expect(costs(raw).map((c) => [c.due_day, c.amount_cents])).toEqual(rows.map(([, r]) => [r.due_day, 60000]));
+});
+
+// The amount of the seven coming mornings was worked out before the update.
+test('0045 takes the morning notices that are still to come away; those that were shown, and every other alert, stay', () => {
+  const raw = old();
+  const row = (key: string, kind: string, at: string | null, seen: string | null = null) => raw.prepare(`insert into alerts (kind, dedupe_key, payload_json, severity, created_at, scheduled_for, acknowledged_at) values (?, ?, '{}', 'info', 'now', ?, ?)`).run(kind, key, at, seen);
+  row('daily_allowance:2099-01-02', 'daily_allowance', '2099-01-02T07:30:00');
+  row('daily_allowance:2099-01-03', 'daily_allowance', '2099-01-03T07:30:00', 'read');
+  row('daily_allowance:2020-01-02', 'daily_allowance', '2020-01-02T07:30:00');
+  row('commitment_due:1:2099-01-04', 'commitment_due', '2099-01-02T19:00:00');
+  row('new_recurring:commitment:1', 'new_recurring', null);
+  applyMigration(raw, ID);
+  expect(q(raw, 'select dedupe_key k from alerts order by id').map((a) => a.k)).toEqual(['daily_allowance:2099-01-03', 'daily_allowance:2020-01-02', 'commitment_due:1:2099-01-04', 'new_recurring:commitment:1']);
+});
+
 test('0045 gives a yearly cost without a month the day and month of the provision that folds into it', () => {
   const raw = old();
   cost(raw, { id: 1, label: 'No date', amount_cents: 38000 });
@@ -393,6 +434,8 @@ const seeded = () => {
   raw.exec(`insert into categories (id, key, name, kind) values ${TAXONOMY}`);
   potje(raw, { id: 1, label: 'Vakantie', annual: 120000, due: '2027-07-01' });
   event(raw, { id: 1, label: 'Vakantie', month: 7, potje: 1 });
+  cost(raw, { id: 1, label: 'Insurance', amount_cents: 60000, due_day: 1, due_month: 1, merchant_key: 'name:INSURANCE', last_seen: '2026-01-31', detected_json: '{"seen":3,"dates":["2026-01-31"]}' });
+  raw.exec(`insert into alerts (kind, dedupe_key, payload_json, severity, created_at, scheduled_for) values ('daily_allowance', 'daily_allowance:2099-01-02', '{}', 'info', 'now', '2099-01-02T07:30:00')`);
   return raw;
 };
 
@@ -400,7 +443,8 @@ test('a backup from before 0045 is migrated when the app opens it, once', () => 
   const restored = new Database(seeded().serialize());
   migrate(restored, ID);
   const after = costs(restored);
-  expect(after).toEqual([expect.objectContaining({ label: 'Vakantie', merchant_key: 'calendar:vakantie', due_month: 7 })]);
+  expect(after).toEqual([expect.objectContaining({ label: 'Insurance', due_day: 1, due_month: 2 }), expect.objectContaining({ label: 'Vakantie', merchant_key: 'calendar:vakantie', due_month: 7 })]);
+  expect(q(restored, 'select id from alerts')).toEqual([]);
   migrate(restored, ID);
   expect(costs(restored)).toEqual(after);
   expect(q(restored, 'select active from provisions')).toEqual([{ active: 0 }]);
@@ -414,5 +458,5 @@ test('0045 changes nothing when it fails halfway, and can run again', () => {
   expect(q(raw, 'select active from provisions')).toEqual([{ active: 1 }]);
   raw.exec('drop table _c6_map');
   migrate(raw, ID);
-  expect(costs(raw)).toHaveLength(1);
+  expect(costs(raw)).toHaveLength(2);
 });

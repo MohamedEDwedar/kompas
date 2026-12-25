@@ -53,15 +53,23 @@ test('loadCycleInputs hands the engine each fixed cost\'s contract, reserve and 
   await cost('Waterschap', 24000, 'yearly', 12, 3, { reserveCents: 2500, merchantKey: 'provision:1', detectedJson: '{"origin":"provision"}' });
   await cost('Netflix', 1200, 'monthly', 6, null, { startDate: '2026-01-01', endDate: '2026-12-31', noticeDays: 30, detectedJson: '{"seen":6}' });
   await cost('Sport', 3000, 'monthly', 6, null, { merchantKey: 'name:SPORT', detectedJson: '{"seen":6}' });
-  await cost('Vakantie', 60000, 'yearly', 1, 7, { merchantKey: 'calendar:vakantie', detectedJson: '{"origin":"provision","edited":true}' });
+  const EDITED = { merchantKey: 'calendar:vakantie', detectedJson: '{"origin":"provision","edited":true}' };
+  await cost('Vakantie', 60000, 'yearly', 1, 7, EDITED);
+  await cost('Kast', 60000, 'yearly', 1, 7, { ...EDITED, endDate: '2030-01-01' });
+  await cost('Niets', 6000, 'yearly', 1, 7, { ...EDITED, reserveCents: 0 });
+  await cost('Maand', 1000, 'monthly', 1, null, EDITED);
   const i = await loadCycleInputs(db, SEP);
   const by = Object.fromEntries(i.commitments.map((c) => [c.label, c]));
   expect(by.Waterschap).toMatchObject({ startDate: null, endDate: null, noticeDays: null, reserveCents: 2500, certain: false, estimate: true });
   expect(by.Netflix).toMatchObject({ startDate: '2026-01-01', endDate: '2026-12-31', noticeDays: 30, reserveCents: null, certain: true, estimate: false });
   expect(by.Sport).toMatchObject({ certain: false, estimate: false });
-  expect(by.Vakantie).toMatchObject({ certain: true, estimate: false });
+  // Ruling F-2: the owner's edit does not make it a bill, the bank has never shown one. Only a monthly one, or one that sets nothing aside: else it would count nowhere.
+  expect(by.Vakantie).toMatchObject({ certain: false, estimate: true });
+  expect(by.Kast).toMatchObject({ certain: false, estimate: true });
+  expect(by.Niets).toMatchObject({ certain: true, estimate: false });
+  expect(by.Maand).toMatchObject({ certain: true, estimate: false });
   const q = cycleQuantities(i);
-  expect([q.fixedForLeftCents, q.setAsideCents]).toEqual([4200, 7500]);
+  expect([q.fixedForLeftCents, q.setAsideCents]).toEqual([5200, 12500]);
 });
 
 test('the batch reader (closed periods) agrees on contracts and reserve', async () => {
@@ -161,9 +169,9 @@ test('every kind of fixed cost: each is in one term of Left to spend, once', asy
   expect(q.setAsideCents).toBe(22300);
   expect(q.instalmentsDueCents).toBe(6667);
   expect(q.safeCents).toBe(330000 - 124100 - 6667 - 22300 - 25000 - 6000);
-  // What falls due keeps its full amounts (the Fixed screen): the estimate is no bill, and the settle-up paid Alarm, not the spread Fonds.
-  expect(q.fixedDueCents).toBe(173600);
-  expect(q.remaining.map((r) => [r.label, r.amountCents])).toEqual([['Internet', 4000], ['APK', 6000], ['Gemeente', 6000], ['Contributie', 5000]]);
+  // What falls due keeps its full amounts (the Fixed screen): an estimate is no bill, edited (APK) or not, and the settle-up paid Alarm, not the spread Fonds.
+  expect(q.fixedDueCents).toBe(167600);
+  expect(q.remaining.map((r) => [r.label, r.amountCents])).toEqual([['Internet', 4000], ['Gemeente', 6000], ['Contributie', 5000]]);
 
   const m = cycleQuantities(await loadCycleInputs(db, MAR));
   expect([m.fixedForLeftCents, m.setAsideCents, m.instalmentsDueCents, m.safeCents]).toEqual([114000, 22300, 0, 168700]);

@@ -11,7 +11,7 @@ import { evaluate } from '../evaluate';
 import { runRules } from '../rules';
 
 // Clarity C6: what the app may say about a yearly or quarterly fixed cost. A wrong "did not come through. Cancelled?" ends the cost on Yes,
-// so a cost no bank payment can be matched to (converted from a provision, or seeded) is never asked about.
+// so a cost no bank payment can be matched to (converted from a provision, or seeded) is never asked about, also after the owner edited it (ruling F-2).
 const at = (day: string) => new Date(`${day}T10:00:00+02:00`);
 type Cost = Partial<typeof commitments.$inferInsert>;
 
@@ -35,8 +35,9 @@ test.each<[string, Cost, string[], string[], string[]]>([
   // the cost, its row, then the alerts 30 days before, 2 days before and 5 days after its day
   ['a converted provision', { merchantKey: 'provision:3', detectedJson: '{"origin":"provision"}' }, [SOON], [SOON], []],
   ['a seeded yearly cost', { merchantKey: 'calendar:vakantie', detectedJson: '{"origin":"calendar"}' }, [SOON], [SOON], []],
-  ['a converted one the owner edited', { merchantKey: 'provision:3', detectedJson: '{"origin":"provision","edited":true}' }, [SOON], [DUE, RISK, SOON], []],
-  ['a seeded one the owner made quarterly', { cadence: 'quarterly', merchantKey: 'calendar:vakantie', detectedJson: '{"origin":"calendar","edited":true}' }, [], [DUE, RISK], []],
+  ['a converted one the owner edited', { merchantKey: 'provision:3', detectedJson: '{"origin":"provision","edited":true}' }, [SOON], [SOON], []],
+  ['a seeded one the owner made quarterly', { cadence: 'quarterly', merchantKey: 'calendar:vakantie', detectedJson: '{"origin":"calendar","edited":true}' }, [], [], []],
+  ['a converted one for which the owner sets nothing aside', { reserveCents: 0, merchantKey: 'provision:3', detectedJson: '{"origin":"provision","edited":true}' }, [SOON], [DUE, RISK, SOON], []],
   ['a detected yearly cost', BANK, [SOON], [DUE, RISK, SOON], [MISSING]],
   ['a yearly cost typed by the owner', {}, [SOON], [DUE, RISK, SOON], []],
   ['a detected quarterly cost', { ...BANK, cadence: 'quarterly', dueMonth: 1 }, [], [DUE, RISK], [MISSING]],

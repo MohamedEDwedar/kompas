@@ -131,21 +131,53 @@ describe('real data', () => {
     expect(m.yearlySummary).toBe(setAsideMonthly(formatCents(10000, { lang: 'en', whole: true }), 'en'));
   });
 
+  // Ruling F-3: one interval and the 14 days a bill may be late, and the bank has not shown it: the owner sees that it stopped, in both lists and on its page.
+  test('a bill that stopped says for how many periods it was not seen, before what is set aside', async () => {
+    const { cost, paid } = await world();
+    const bank = (name: string, lastSeen: string, o: Partial<typeof commitments.$inferInsert> = {}) => cost(name, 24000, { merchantKey: `name:${name}`, detectedJson: JSON.stringify({ seen: 3, lastSeen }), dueDay: 1, dueMonth: 11, ...o });
+    const QUARTER = { cadence: 'quarterly', amountCents: 8700 } as const;
+    const stopped = await bank('Oud water', '2023-11-10', QUARTER);
+    const nomonth = await bank('Oud gas', '2026-05-30', { ...QUARTER, dueMonth: null }); // 106 days ago is 30 May
+    await bank('Net water', '2026-05-29', QUARTER); // 107
+    const yearly = await bank('Oude polis', '2025-08-28'); // 381
+    await bank('Brandpolis', '2025-08-29', { dueMonth: 9, dueDay: 14 }); // 380: it may still come
+    await bank('Opgezegd', '2023-11-10', { endDate: '2024-01-01' }); // over: it is due no more
+    await cost('Zelf getypt', 24000, { dueMonth: 11 });
+    const back = await bank('Toch betaald', '2023-11-10', { ...QUARTER, dueMonth: 9, dueDay: 4 });
+    await paid(back, '2026-09-04', 8700);
+    const m = await read(useFixed);
+    const line = (rows: { label: string; status: { text: string; tone: string } }[]) => Object.fromEntries(rows.map((r) => [r.label, [r.status.text, r.status.tone]]));
+    const list = line(m.yearly);
+    expect(list).toMatchObject({
+      'Oud water': ['not seen for 34 periods', 'tight'], 'Oud gas': ['€29 per month set aside', 'ink-2'], 'Net water': ['not seen for 3 periods', 'tight'],
+      'Oude polis': ['not seen for 12 periods', 'tight'], Brandpolis: ['€20 per month set aside', 'ink-2'], Opgezegd: ['', 'ink-2'], 'Zelf getypt': ['€20 per month set aside', 'ink-2'], 'Toch betaald': ['€29 per month set aside', 'ink-2'],
+    });
+    expect(line(m.groups.flatMap((g) => g.rows))).toMatchObject({ 'Oud water': ['not seen for 34 periods', 'tight'], 'Oude polis': ['not seen for 12 periods', 'tight'], 'Toch betaald': ['paid 4 Sep', 'ink-2'] });
+    expect((await read(() => useFixedDetail(stopped)))!.status).toEqual({ text: 'not seen for 34 periods', tone: 'tight' });
+    expect((await read(() => useFixedDetail(yearly)))!.status.text).toBe('not seen for 12 periods');
+    expect((await read(() => useFixedDetail(nomonth)))!.status.text).toBe('');
+    expect((await read(() => useFixedDetail(back)))!.status).toEqual({ text: 'paid 4 Sep', tone: 'fine' });
+    // It is still set aside for: only the owner knows whether it is over.
+    expect(m.yearlySummary).toBe('€176 per month set aside');
+  });
+
   test('a cost whose amount is unknown says so', async () => {
     const { cost } = await world();
     await cost('Polis', 0, { dueMonth: 3, amountUnknown: 1 });
     expect((await read(useFixed)).yearly[0].status).toEqual({ text: 'amount unknown · Edit', tone: 'tight' });
   });
 
-  test('its own page: the month, what is set aside, no sharing while it is an estimate, sharing once the owner has edited it', async () => {
+  test('its own page: the month, what is set aside, no sharing while it is an estimate, edited or not; one that sets nothing aside is a bill like another', async () => {
     const { db, cost } = await world();
     await household(db);
     const estimate = await cost('Vakantie', 120000, { dueMonth: 7, merchantKey: 'calendar:vakantie', detectedJson: '{"origin":"provision"}' });
+    const corrected = await cost('Kerst', 30000, { dueMonth: 12, merchantKey: 'calendar:sinterklaas-kerst', detectedJson: '{"origin":"provision","edited":true}' });
     const edited = await cost('Belasting', 24000, { dueMonth: 2, reserveCents: 0, merchantKey: 'calendar:gemeentelijke-belastingen', detectedJson: '{"origin":"provision","edited":true}' });
     const a = (await read(() => useFixedDetail(estimate))) as FixedDetailModel;
     expect(a).toMatchObject({ meta: 'yearly, July', yearly: { dueMonth: 'July', reserveCents: 10000, calculated: true }, household: null, bankSeen: false, status: { text: '' } });
     expect(a.candidate).toMatchObject({ cadence: 'yearly', month: 7 });
     expect(a.candidate.reserveCents ?? null).toBeNull(); // derived: the sheet's field is empty
+    expect((await read(() => useFixedDetail(corrected)))!.household).toBeNull();
     const b = (await read(() => useFixedDetail(edited))) as FixedDetailModel;
     expect(b.yearly).toEqual({ dueMonth: 'February', reserveCents: 0, calculated: false });
     expect(b.candidate.reserveCents).toBe(0); // the owner's 0 is not "derived"
