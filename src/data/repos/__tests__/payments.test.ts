@@ -1,0 +1,131 @@
+import { makeTestDb } from '@/data/__tests__/testDb';
+import { seedTaxonomy } from '@/data/seed';
+import { accounts, calendarEvents, categories, commitments, incomeSources, liabilities, liabilityPurchases, shareSplits, transactions } from '@/data/schema';
+import { DUE_DAYS } from '@/engine/due';
+import { addDays } from '@/lib/dateMath';
+import { loadAgenda } from '@/services/agenda/load';
+import { addMember, createHouseholdRow } from '../shareMembers';
+import { loadDue } from '../payments';
+import { setSetting } from '../settings';
+
+const at = (day: string) => new Date(`${day}T12:00:00+02:00`);
+const NOW = at('2026-09-13');
+
+async function setup(payday: number | null = 24) {
+  const { db } = makeTestDb();
+  await seedTaxonomy(db);
+  if (payday != null) await setSetting(db, 'payday', payday);
+  const cat = Object.fromEntries((await db.select({ id: categories.id, key: categories.key }).from(categories)).map((c) => [c.key, c.id]));
+  const [{ id: accountId }] = await db.insert(accounts).values({ provider: 'camt', iban: 'NL00TEST0000000001', name: 'R', balanceCents: 500000, createdAt: 't' }).returning({ id: accounts.id });
+  const cost = async (label: string, amountCents: number, cadence: 'monthly' | 'quarterly' | 'yearly', dueDay: number, dueMonth: number | null, o: Partial<typeof commitments.$inferInsert> = {}) =>
+    (await db.insert(commitments).values({ label, amountCents, cadence, dueDay, dueMonth, categoryId: cat.wonen, confirmed: 1, active: 1, ...o }).returning({ id: commitments.id }))[0].id;
+  let n = 0;
+  const booked = async (date: string, cents: number, o: Partial<typeof transactions.$inferInsert> = {}) => {
+    n++;
+    await db.insert(transactions).values({ accountId, bookingDate: date, amountCents: cents, descriptionRaw: `t${n}`, merchantKey: `name:t${n}`, source: 'camt', dedupeHash: `h${n}`, createdAt: 't', ...o });
+  };
+  const income = async (o: Partial<typeof incomeSources.$inferInsert> = {}) =>
+    (await db.insert(incomeSources).values({ label: 'Salaris', amountCents: 300000, cadence: 'monthly', dayOfMonth: 24, isPrimary: 1, confirmed: 1, active: 1, ...o }).returning({ id: incomeSources.id }))[0].id;
+  return { db, cost, booked, income };
+}
+
+test('the Due list and the Agenda show the same payments on the same days with the same amounts (without calendar reminders)', async () => {
+  const { db, cost, booked, income } = await setup();
+  await income();
+  const rent = await cost('Huur', 100000, 'monthly', 24, null);
+  await cost('Water', 2900, 'quarterly', 1, 10);
+  await cost('Opstal', 36000, 'yearly', 5, 11);
+  await cost('Oude gym', 2500, 'monthly', 20, null, { endDate: '2026-08-31' }); // ended
+  await cost('Energie', 14500, 'monthly', 1, null, { endDate: '2026-11-15', noticeDays: 30 }); // notice 16 Oct
+  await cost('Vakantie', 120000, 'yearly', 1, 10, { merchantKey: 'provision:1', detectedJson: '{"origin":"provision"}', reserveCents: 10000 }); // converted
+  const paid = await cost('Odido', 2700, 'monthly', 15, null);
+  await booked('2026-09-10', -2700, { commitmentId: paid });
+  await createHouseholdRow(db, { name: 'Thuis', myMemberId: 'me', now: NOW });
+  for (const id of ['me', 'sa']) await addMember(db, { id, name: id, color: 'brand', publicKey: 'AAAA', joinedAt: '2026-01-01T09:00:00.000Z' });
+  await db.insert(shareSplits).values({ shareId: 's1', kind: 'commitment', label: 'Internet', amountCents: 5000, payerId: 'sa', mode: 'equal', since: '2026-02-01', cadence: 'monthly', dueDay: 2, dueMonth: null, categoryKey: 'wonen' });
+  const [{ id: klarna }] = await db.insert(liabilities).values({ label: 'Klarna', provider: 'klarna', openingBalanceCents: 20600, currentBalanceCents: 20600, updatedAt: 't' }).returning({ id: liabilities.id });
+  await db.insert(liabilityPurchases).values({ liabilityId: klarna, merchant: 'Zalando', amountCents: 20600, plan: 'financing', instalments: 2, remainingCents: 20600, source: 'mail', createdAt: 't', scheduleJson: JSON.stringify([{ due: '2026-10-05', amountCents: 10300 }, { due: '2026-12-05', amountCents: 10300 }]) });
+  await db.insert(liabilities).values({ label: 'Lening', provider: 'other', openingBalanceCents: 100000, currentBalanceCents: 100000, instalmentCents: 5000, dueDay: 10, updatedAt: 't' });
+  await db.insert(calendarEvents).values({ label: 'Aangifte', month: 10, day: 1, kind: 'admin' });
+
+  const agenda = await loadAgenda(db, NOW);
+  const until = addDays(agenda.today, DUE_DAYS);
+  const rows = (l: { key: string; day: string; amountCents: number | null }[]) => l.map((p) => [p.key, p.day, p.amountCents]).sort((a, b) => String(a[0]).localeCompare(String(b[0])));
+  const { items } = await loadDue(db, NOW);
+  expect(rows(items)).toEqual(rows(agenda.payments.filter((p) => p.target.type !== 'calendar' && p.day <= until)));
+  // not vacuous: every kind of row is there, the ended and the paid one are not
+  expect(agenda.payments.some((p) => p.target.type === 'calendar')).toBe(true);
+  expect([...new Set(items.map((x) => x.label))].sort()).toEqual(['Energie', 'Huur', 'Internet', 'Klarna', 'Lening', 'Opstal', 'Vakantie', 'Water']);
+  expect(items.some((x) => x.source === 'contract_notice')).toBe(true);
+  expect(items.find((x) => x.label === 'Internet')).toMatchObject({ amountCents: 2500, target: { id: expect.any(Number) } });
+  expect(items.find((x) => x.label === 'Internet')!.target.id).toBeLessThan(0);
+  expect(rent).toBeGreaterThan(0);
+});
+
+test('left after counts from the balance and the daily allowance behind Left to spend', async () => {
+  const { db, cost, income } = await setup();
+  await income();
+  await cost('Huur', 100000, 'monthly', 24, null);
+  const { items, balanceNowCents, q, cycle } = await loadDue(db, NOW);
+  expect(balanceNowCents).toBe(500000);
+  expect(cycle).toMatchObject({ start: '2026-08-24', end: '2026-09-23' });
+  expect(items.map((x) => x.day)).toEqual(['2026-09-24', '2026-10-24']);
+  expect(items[0].leftAfterCents).toBe(500000 + 300000 - 100000 - q.perDayCents * 11);
+});
+
+test('no payday and no balance: a calendar-month period, nothing breaks', async () => {
+  const { db } = makeTestDb();
+  await seedTaxonomy(db);
+  const r = await loadDue(db, NOW);
+  expect(r.items).toEqual([]);
+  expect(r.cycle.source).toBe('calendar');
+  expect(r.balanceNowCents).toBeNull();
+});
+
+// T6-a: a salary that came early is in the balance already, so "Left after" does not add its payday again.
+describe('an early salary', () => {
+  const rent = async (s: Awaited<ReturnType<typeof setup>>) => { await s.cost('Huur', 100000, 'monthly', 1, null); };
+  const left = async (db: Awaited<ReturnType<typeof setup>>['db'], today: string) => {
+    const { items, q } = await loadDue(db, at(today));
+    return { first: items[0].leftAfterCents, second: items[1].leftAfterCents, days: items.map((x) => x.day), perDay: q.perDayCents };
+  };
+
+  test.each([['2026-09-22', 9], ['2026-09-23', 8], ['2026-09-24', 7]])('booked on the 22nd, today %s: the salary of the 24th adds nothing, the next one counts', async (today, days) => {
+    const s = await setup();
+    const id = await s.income();
+    await rent(s);
+    await s.booked('2026-09-22', 300000, { incomeSourceId: id });
+    const r = await left(s.db, today);
+    expect(r.days.slice(0, 2)).toEqual(['2026-10-01', '2026-11-01']);
+    expect(r.first).toBe(500000 - 100000 - r.perDay * days);
+    expect(r.second).toBe(500000 + 300000 - 200000 - r.perDay * (days + 31));
+  });
+
+  test('not early: last month\'s salary on its day, this one not in: the payday counts', async () => {
+    const s = await setup();
+    const id = await s.income();
+    await rent(s);
+    await s.booked('2026-08-24', 300000, { incomeSourceId: id });
+    const r = await left(s.db, '2026-09-22');
+    expect(r.first).toBe(500000 + 300000 - 100000 - r.perDay * 9);
+  });
+
+  test('no main income: nothing is left out', async () => {
+    const s = await setup();
+    const id = await s.income({ isPrimary: 0 });
+    await rent(s);
+    await s.booked('2026-09-22', 300000, { incomeSourceId: id });
+    const r = await left(s.db, '2026-09-22');
+    expect(r.first).toBe(500000 + 300000 - 100000 - r.perDay * 9);
+  });
+
+  test('a calendar-month period: nothing is left out', async () => {
+    const s = await setup(null);
+    const id = await s.income({ dayOfMonth: 2 });
+    await rent(s);
+    await s.booked('2026-09-01', 300000, { incomeSourceId: id });
+    const { items, q } = await loadDue(s.db, at('2026-09-01'));
+    expect(items[0].day).toBe('2026-09-01');
+    expect(items[1].leftAfterCents).toBe(500000 + 300000 - 200000 - q.perDayCents * 30);
+  });
+});

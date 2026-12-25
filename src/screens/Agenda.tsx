@@ -13,7 +13,7 @@ import { t } from '@/i18n';
 import { useAgenda, useAgendaWrites } from '@/hooks/useAgenda';
 import type { AgendaRow, AgendaSection } from '@/hooks/agendaRows';
 import type { AgendaFilter } from '@/engine/agenda';
-import { paymentRoute } from './agendaRoutes';
+import { paymentRoute } from '@/navigation/paymentRoute';
 import { AgendaRowView } from './AgendaRowView';
 
 // prototype Screen/Agenda, -Empty, -Shared (areas/agenda-screens.html; spec 2026-10-05 §4): one list grouped by day, with filters.

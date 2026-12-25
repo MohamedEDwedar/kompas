@@ -59,7 +59,7 @@ test('get_upcoming lists what is still due, soonest first, and the balance after
   const j = await call('get_upcoming', { days: 30 });
   const dates = j.items.map((i: { date: string }) => i.date);
   expect(dates).toEqual([...dates].sort());
-  expect(j.items.every((i: { kind: string }) => ['commitment', 'provision', 'calendar'].includes(i.kind))).toBe(true);
+  expect(j.items.every((i: { kind: string }) => ['commitment', 'instalment'].includes(i.kind))).toBe(true);
   expect(typeof j.balance_after_cents).toBe('number');
 });
 
