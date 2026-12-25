@@ -21,14 +21,14 @@ const BEHIND = `(?=[^A-Za-z\\d${AR}|]*[A-Za-z\\d${AR}|])`;
 const LABEL = new RegExp(`${START}(?:${words(
   'naam[a-z]*', '[a-z]*(?:naam|namen|name|names)', 'initia(?:al|len|l|ls)', 'voorletters?',
   'adres[a-z]*', '[a-z]*(?:adres|adressen|address|addresses)', 'postcode', 'woonplaats', 'plaats', 'locatie', 'location', 'filiaal', 'filialen', 'vestiging(?:en)?', '(?:afhaal|aflever|pakket|service)punt(?:en)?',
-  'gasten', 'guests', 'familie', 'family', 'erven', 't\\.?n\\.?v', 't\\.?a\\.?v', 't\\.?b\\.?v', 'c\\/o', 'p\\/a', 'namens', 'on behalf of', 'in opdracht van', 'ter attentie van', 'voor rekening van', 'ten behoeve van',
+  'gasten', 'guests', 'family', 'erven', 't\\.?n\\.?v', 't\\.?a\\.?v', 't\\.?b\\.?v', 'c\\/o', 'p\\/a', 'namens', 'on behalf of', 'in opdracht van', 'voor rekening van', 'ten behoeve van',
   'bezorging(?:en)?', 'bezorg(?:d|en)', 'levering(?:en)?', 'geleverd', 'leveren', 'aflevering', 'afgeleverd', 'verzonden', 'verzenden', 'verstuurd', 'opgestuurd', 'afhalen', 'afgehaald', 'ophalen', 'opgehaald', 'shipped', 'delivered', 'deliver',
   '(?:verzending(?:en)?|shipping|delivery)(?! (?:kosten|costs?|fees?|charges?)(?![A-Za-z]))',
   '(?:geholpen|bediend|besteld|verkocht|betaald|gekocht|served|helped|ordered|sold|paid|billed|bought) (?:door|bij|voor|aan|by|to|for)',
   '[a-z]*(?:gravure|gravering|graveren|gegraveerd|engraving|engraved|tekst|text|opschrift|opdruk|bedrukking|bedrukt|boodschap|message|geborduurd|borduring|borduren|embroidered|embroidery)', '(?:ge)?personali[sz](?:atie|ation|ed|eerd|eren)',
 )})\\.?${END}${BEHIND}`, 'i');
 /** A person or a flight is meant wherever one of these stands: "Treinkaart … (reiziger)". */
-const ANYWHERE = new RegExp(`${START}(?:${words(...PERSON_LABELS)}|kaarthouder|cardholder|rekeninghouder|overledene|attentie|inzittende|dhr|de[nr]? heer|mevr|mevrouw|mw|mej|mrs|vlucht|vluchtnummer|vliegticket|flight|boarding)(?:s|n|en)?${END}`, 'i');
+const ANYWHERE = new RegExp(`${START}(?:${words(...PERSON_LABELS)}|kaarthouder|cardholder|rekeninghouder|overledene|attentie|inzittende|dhr|mevr|mevrouw|mw|mej|mrs|vlucht|vluchtnummer|vliegticket|flight|boarding)(?:s|n|en)?${END}`, 'i');
 /** A real title or a relation, not as "oma's": any word behind it is a name. */
 const TITLE = new RegExp(`${START}(?:${words(...HONORIFICS, ...RELATIONS)})(?!'s)(?:s|en)?${END}`, 'gi');
 /** The roles that are products too: a person when a number follows, or any word on a line in one case only. */

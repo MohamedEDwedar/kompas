@@ -197,6 +197,6 @@ describe('S-6: whether every word was in a list, or known or marked as a name', 
     ['Huur september', true], ['HUUR MEVR JANSEN SEPTEMBER', true], ['Huur september 12-09-2026 S. de Boer', true], ['Tikkie ID 000400000001, NL12ABNA0123456789', true],
     ['huur lisa jansen september', true, ['Lisa Jansen']], ['HUUR MEVR LISA JANSEN SEPTEMBER', false], // without her name known, "Jansen" is a word no list has
     ['alimentatie lisa', false], ['alimentatie lisa', false, ['Lisa Jansen']], ['huur lisa kelderbox', false, ['Lisa Jansen']],
-    ['Lisa verjaardag', false], ['zakgeld noah', false], ['Huur l', false], ['إيجار سبتمبر', false], ['huur ben', false],
+    ['Lisa verjaardag', false], ['zakgeld noah', false], ['zwemles dochter sophie', true], ['oppas uren kelderbox', false], ['Huur l', false], ['إيجار سبتمبر', false], ['huur ben', false],
   ])('%s: %s', (...[raw, listed, known]) => expect(prepare('tx_text', raw, known).listed).toBe(listed));
 });

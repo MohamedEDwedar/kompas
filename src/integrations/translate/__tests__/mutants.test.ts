@@ -46,7 +46,7 @@ test('every rule is noticed by some text', () => {
   for (let i = 0; i < 3; i++) mutants.push({ name: `ABROAD[${i}]`, file: 'line', code: src.line.replace('...ABROAD]', `...ABROAD.filter((_r, i) => i !== ${i})]`), kinds: LINES });
   const edit = (name: string, file: File, from: string, to: string, kinds: Kind[]) => { if (!src[file].includes(from)) throw new Error(`gone: ${name}`); mutants.push({ name, file, code: src[file].replace(from, () => to), kinds }); };
   const anywhere = src.line.split('\n').find((l) => l.startsWith('const ANYWHERE'))!;
-  for (const w of ['kaarthouder', 'cardholder', 'rekeninghouder', 'overledene', 'attentie', 'inzittende', 'dhr', 'de[nr]? heer', 'mevr', 'mevrouw', 'mw', 'mej', 'mrs', 'vlucht', 'vluchtnummer', 'vliegticket', 'flight', 'boarding']) edit(`ANYWHERE ${w}`, 'line', anywhere, anywhere.replace(`|${w}`, '|(?!x)x'), LINES);
+  for (const w of ['kaarthouder', 'cardholder', 'rekeninghouder', 'overledene', 'attentie', 'inzittende', 'dhr', 'mevr', 'mevrouw', 'mw', 'mej', 'mrs', 'vlucht', 'vluchtnummer', 'vliegticket', 'flight', 'boarding']) edit(`ANYWHERE ${w}`, 'line', anywhere, anywhere.replace(`|${w}`, '|(?!x)x'), LINES);
   edit('possessive', 'line', "(?!'s)", '', LINES);
   edit('a number behind a role', 'line', 'here(one ? A_WORD : A_NUMBER,', 'here(one ? A_WORD : /(?!)/y,', LINES);
   edit('a word behind a role', 'line', 'here(one ? A_WORD : A_NUMBER,', 'here(A_NUMBER,', LINES);

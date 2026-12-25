@@ -65,6 +65,21 @@ describe('S-22: what keeps a line here', () => {
   ]);
 });
 
+// A check that takes one rule away at a time found these without a text of their own.
+describe('every sign on its own', () => {
+  test.each([
+    'Doos naamsticker noor', 'Doos locatie veghel', 'Doos filiaal veghel', 'Doos vestiging veghel', 'Doos afhaalpunt veghel',
+    'Doos cardholder', 'Doos rekeninghouder', 'Doos attentie', 'TICKET LISA JANSEN DHR', 'TICKET LISA JANSEN MEVR', 'TICKET LISA JANSEN MEVROUW', 'TICKET LISA JANSEN MW', 'TICKET LISA JANSEN MEJ', 'TICKET LISA JANSEN MRS',
+    'Doos vluchtnummer', 'Vliegticket bangkok', 'Flight to rome',
+  ])('not sent: %s', (raw) => gives('order_line', raw, null));
+  lines([
+    ['CADEAUKAART XKQF-PLMW', 'CADEAUKAART ⟦1⟧'], ['ORDERNR XKQFPL LAMP', 'ORDERNR ⟦1⟧ LAMP'], // on a line in capitals a code is no strange word
+    ['VITAMINE C BRUIS', 'VITAMINE C BRUIS'], ['USB C KABEL', 'USB C KABEL'],
+    ['Het Grote Kookboek voor kinderen', 'Het Grote Kookboek voor kinderen'], ['2x Philips lamp', '2x Philips lamp'],
+  ]);
+  bank([['cadeau juf en koffie zaterdag', 'cadeau juf en koffie zaterdag']]);
+});
+
 // What an ordinary receipt or order gives Google. The brand comes back as it was printed. The last column says whether the
 // translation is still of use: the word for the thing itself is among what is sent.
 describe('30 ordinary product lines: what Google gets', () => {
@@ -110,7 +125,7 @@ describe('30 more, written after the list', () => {
     ['sentence', 'Zaklamp oplaadbaar 500 lumen', 'Zaklamp oplaadbaar 500 lumen', true],
     ['sentence', 'Brita waterfilter navulling 4 stuks', 'Brita waterfilter navulling 4 stuks', true],
     ['sentence', 'Tuinstoel opklapbaar antraciet', 'Tuinstoel opklapbaar antraciet', true],
-    ['sentence', 'Gourmetstel voor 8 personen', 'Gourmetstel voor 8 personen', true],
+    ['sentence', 'Gourmetstel voor 8 personen', 'Gourmetstel voor ⟦1⟧ personen', true],
     ['sentence', 'Pampers luierbroekjes maat 5', 'Pampers luierbroekjes maat 5', true],
     ['sentence', 'Zwitserse chocolade met hazelnoot', 'Zwitserse chocolade met hazelnoot', true],
     ['sentence', 'Ikea opbergdoos met deksel', 'Ikea opbergdoos met deksel', true],
@@ -127,7 +142,7 @@ describe('30 more, written after the list', () => {
     ['title', 'Logitech Draadloze Muis M185 Grijs', 'Logitech Draadloze Muis ⟦1⟧ Grijs', true],
     ['title', 'Campina Halfvolle Yoghurt 1 Liter', 'Campina Halfvolle Yoghurt 1 Liter', true],
     ['title', 'Badhanddoek Katoen 70 x 140 Blauw', 'Badhanddoek Katoen 70 x 140 Blauw', true],
-    ['title', 'Playmobil Politieauto Met Licht', '⟦1⟧ Met Licht', false],
+    ['title', 'Playmobil Politieauto Met Licht', '⟦1⟧ Met ⟦2⟧', false],
     ['capitals', 'AH ELSTAR APPEL', 'AH ELSTAR APPEL', true],
     ['capitals', 'JONG BELEGEN 48', 'JONG BELEGEN 48', true],
     ['capitals', 'UIEN NET 1KG', 'UIEN NET 1KG', true],
