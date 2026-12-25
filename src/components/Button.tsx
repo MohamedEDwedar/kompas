@@ -37,7 +37,7 @@ export function Button({ label, variant = 'primary', onPress, icon, style, small
     ...(disabled ? [{ opacity: 0.45 }] : []),
   ];
   const row = (
-    <View style={{ ...(fixed ? { flex: 1 } : { minHeight: height, paddingVertical: 4 }), paddingHorizontal: padH, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
+    <View style={{ ...(fixed ? { flex: 1 } : { minHeight: height }), paddingHorizontal: padH, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
       {icon && <Icon name={icon} color={fg} />}
       <Txt style="section" weight={isText ? '500' : '600'} color={fg} textStyle={{ fontSize, lineHeight, textAlign: 'center' }}>{label}</Txt>
     </View>
