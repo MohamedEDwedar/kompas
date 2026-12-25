@@ -97,7 +97,7 @@ test('the sharing screens: sharing reads sharing + settings; a sync that moved s
 // Sharing S2: a split or a settle-up refreshes plan, sharing (and the bank rows for a settle); never today, plan or fixed gain 'sharing'.
 test('sharing S2: split and settle writes, the sharingSplit read, and no sharing on today, plan or fixed', () => {
   expect(WRITE_AREAS.splitEdit).toEqual(['plan', 'sharing']);
-  expect(WRITE_AREAS.settleUp).toEqual(['plan', 'sharing', 'transactions']);
+  expect(WRITE_AREAS.settleUp).toEqual(['plan', 'sharing', 'transactions', 'alerts', 'outbox']); // its question in the Inbox closes with it (C8 Task 14)
   expect(QUERY_READS.sharingSplit).toEqual(['sharing', 'plan', 'transactions']);
   for (const k of ['today', 'plan', 'fixed'] as const) expect(QUERY_READS[k]).not.toContain('sharing');
 });

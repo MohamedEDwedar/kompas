@@ -5,7 +5,7 @@ import type { Db } from '@/data/db';
 import { insertTransactions, upsertAccount } from '@/data/repos/import';
 import { createList } from '@/data/repos/shopping';
 import { listSplits } from '@/data/repos/split';
-import { categories, commitments, shareOutbox } from '@/data/schema';
+import { categories, commitments, shareOutbox, shareSplits } from '@/data/schema';
 import { seedTaxonomy } from '@/data/seed';
 import type { NoDebt } from '@/sharing/debt';
 import { addMember, createHouseholdRow } from '@/sharing/repo';
@@ -93,6 +93,24 @@ test('a fixed cost: Sara sees its name, the sheet has its terms, and it asks bef
   await flip(r);
   const d = await asked();
   expect([d.id, d.props.title, d.props.lead]).toEqual(['share-stop', 'Stop sharing ⁨Rent⁩?', undefined]);
+});
+
+test('a fixed cost that Sara shares already: asked before it is shared; Cancel shares nothing, Share both does, and from then on it is not asked', async () => {
+  const categoryId = (await mockDb.select().from(categories).where(eq(categories.key, 'wonen')))[0].id;
+  const [{ id }] = await mockDb.insert(commitments).values({ label: 'Rent', amountCents: 99000, cadence: 'monthly', dueDay: 1, categoryId, confirmed: 1, active: 1 }).returning({ id: commitments.id });
+  await mockDb.insert(shareSplits).values({ shareId: 's1', kind: 'commitment', label: 'Flat', amountCents: 99000, payerId: SARA, mode: 'equal', since: '2026-09-24', cadence: 'monthly', dueDay: 2, categoryKey: 'wonen', updatedAt: 't' });
+  const r = await show({ kind: 'commitment', id }, 'Rent');
+  await flip(r, 2);
+  const d = await asked();
+  expect([d.id, d.props.title, d.props.body]).toEqual(['share-twice', '⁨Sara⁩ shares Flat already', 'Is it the same cost? Then take yours out of your plan: your part of it counts already.']);
+  expect(d.props.actions.map((a) => [a.label, !!a.autofocus])).toEqual([['Cancel', true], ['Share both', false]]);
+  await act(async () => { d.props.actions[0].onPress(); });
+  expect([await listSplits(mockDb), useOverlay.getState().dialog]).toEqual([[expect.objectContaining({ payerId: SARA })], null]);
+  await flip(r);
+  const again = await asked();
+  await act(async () => { again.props.actions[1].onPress(); });
+  await waitFor(() => expect(useOverlay.getState().sheet).toMatchObject({ id: 'share-split', props: { cost: { label: 'Rent', amountCents: 99000 } } }));
+  expect((await listSplits(mockDb)).map((s) => s.payerId)).toEqual([SARA, ME]);
 });
 
 test('a list: what comes in return, the first one is shared alone, and off she keeps only what was sent', async () => {

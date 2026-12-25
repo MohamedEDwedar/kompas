@@ -39,6 +39,7 @@ const P: Record<string, Record<string, string | number | boolean | null>> = {
   share_ended: { commitmentId: 1, label: 'Netflix', cadence: 'monthly' },
   share_again_question: { commitmentId: 1, label: 'Netflix', day: '2026-09-12' },
   share_end_question: { commitmentId: 2, label: 'Ziggo', endDate: '2026-08-31' },
+  share_twice_question: { commitmentId: 3, label: 'Rent', name: 'Sara', out: true },
   settle_question: { name: 'Sara', cents: 8640, day: '2026-09-12', from: 'S. Example' },
   settle_recorded: { shareId: 's', name: 'Sara', cents: 4500 },
 };
@@ -101,6 +102,18 @@ test('a sharing that ended, the question when it is paid after all, and the one 
   expect(of('share_end_question').map((x) => x.slice(0, 2))).toEqual([
     ['Has Ziggo ended?', 'It is still shared.'], ['Is Ziggo gestopt?', 'Het wordt nog gedeeld.'], ['هل انتهت Ziggo؟', 'ما زالت مشتركة.'],
   ]);
+});
+
+// Clarity C8, I-6 (a), as drawn in inbox-share-ended.
+test('two members share one cost: who shares it already, what became of mine, by its own name when that is another one, in nl, en and ar', () => {
+  const of = (o: object = {}) => (['en', 'nl', 'ar'] as const).map((lang) => { const x = alertCopy('share_twice_question', { ...P.share_twice_question, ...o } as never, lang); return [x.title, x.body]; });
+  expect(of()).toEqual([
+    ['⁨Sara⁩ shares Rent already', 'Yours is out of your plan now. Are they two costs?'], ['⁨Sara⁩ deelt Huur al', 'Die van jou staat nu niet meer in je plan. Zijn het twee aparte kosten?'],
+    ['تكلفة ⁨الإيجار⁩ مشتركة بالفعل من ⁨Sara⁩', 'لم تعد تكلفتك في خطتك الآن. هل هما تكلفتان مختلفتان؟'],
+  ]);
+  expect(of({ out: false }).map((x) => x[1])).toEqual(['Yours is not shared any more. Are they two costs?', 'Die van jou wordt niet meer gedeeld. Zijn het twee aparte kosten?', 'لم تعد تكلفتك مشتركة. هل هما تكلفتان مختلفتان؟']);
+  expect(of({ mine: 'Vesteda' }).map((x) => x[1]).slice(0, 2)).toEqual(['Vesteda is out of your plan now. Are they two costs?', 'Vesteda staat nu niet meer in je plan. Zijn het twee aparte kosten?']);
+  expect(of({ mine: 'Vesteda', out: false }).map((x) => x[1]).slice(0, 2)).toEqual(['Vesteda is no longer shared. Are they two costs?', 'Vesteda wordt niet meer gedeeld. Zijn het twee aparte kosten?']);
 });
 
 // Clarity C8, Task 14, as drawn in inbox-settled.
