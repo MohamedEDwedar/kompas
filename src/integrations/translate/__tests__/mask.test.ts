@@ -179,6 +179,8 @@ describe('attacks on a bank text', () => {
     // what must still go, or nothing gets translated
     ['12-09-2026 Huur september', '⟦1⟧ Huur september'],
     ['Huur en servicekosten', 'Huur en servicekosten'],
+    ['Boodschappen supermarkt 12-09-2026', 'Boodschappen supermarkt ⟦1⟧'],
+    ['Kaartjes kerstmarkt 2026', 'Kaartjes kerstmarkt ⟦1⟧'],
     ['Abonnement sportschool maandag en woensdag', 'Abonnement sportschool maandag en woensdag'],
     ['Huur van de woning', 'Huur van de woning', ['Vereniging Van De Eigenaren']],
   ];

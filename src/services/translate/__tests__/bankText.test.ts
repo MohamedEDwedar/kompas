@@ -29,6 +29,11 @@ test('a payment request: the whole field, and the masking keeps the person and t
   expect(prepare('tx_text', text).source).toBe('Tikkie ID ⟦1⟧, ⟦2⟧ huis, ⟦3⟧, ⟦4⟧');
 });
 
+test('an empty field is empty, it does not become the next one', () => {
+  expect(bankFreeText('Naam: Jan de Boer Omschrijving: Kenmerk: 12345 IBAN: NL91ABNA0417164300')).toBe('');
+  expect(bankFreeText('Naam: Jan de Boer Omschrijving:')).toBe('');
+});
+
 test('a card line has none, nor a line without a label or without the field', () => {
   expect(bankFreeText('BEA, Betaalpas   ALBERT HEIJN 1633 VEGHEL,PAS123   NR:8H2K3L, 12.09.26/14:31   VEGHEL')).toBe('');
   expect(bankFreeText('BEA, Google Pay  Shop 12 City   NR:87105686, 30.05.26/14:10   CITY, LAND: NLD   KAARTNUMMER: **3308')).toBe('');
