@@ -145,6 +145,20 @@ describe('an invite that was opened', () => {
     expect(usePairing.getState()).toMatchObject({ invite: null, current: { role: 'joiner' } });
   });
 
+  test('the question keeps the tab bar, only the camera takes the whole screen', async () => {
+    const onCamera = jest.fn();
+    await opened();
+    const asks = await render(shell(<SharingJoin onCamera={onCamera} />));
+    await waitFor(() => expect(asks.getByTestId('screen-sharing-join-ask')).toBeTruthy());
+    expect(onCamera).not.toHaveBeenCalled();
+    await asks.unmount();
+    usePairing.getState().forget();
+    const scans = await render(shell(<SharingJoin onCamera={onCamera} />));
+    expect(onCamera.mock.calls).toEqual([[true]]);
+    await scans.unmount();
+    expect(onCamera.mock.calls).toEqual([[true], [false]]);
+  });
+
   test('Cancel forgets it', async () => {
     await opened();
     const r = await render(shell(<SharingJoin />));
