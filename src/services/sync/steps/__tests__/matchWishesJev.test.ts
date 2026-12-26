@@ -94,6 +94,7 @@ describe('M5: the Inbox question', () => {
     expect(q).toMatchObject({ dedupeKey: `wish_match_question:${nike}:${inserted[0]}`, severity: 'info', scheduledFor: null });
     expect(JSON.parse(q.payloadJson)).toMatchObject({ wishId: nike, transactionId: inserted[0], payee: 'Zalando', wish: 'Nike Air Max' });
     expect(alertCopy('wish_match_question', JSON.parse(q.payloadJson), 'en')).toEqual({ title: 'Is this payment to Zalando your Nike Air Max?', body: 'If so, the wish is marked as bought.', action: null });
+    expect(alertCopy('wish_match_question', { ...JSON.parse(q.payloadJson), bought: true }, 'en').body).toBe('If so, it no longer counts twice.'); // the owner marked it already (C7, C-63)
   });
 
   test('only the likeliest wish in the ask band is asked about', async () => {

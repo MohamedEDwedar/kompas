@@ -1,4 +1,4 @@
-import { decideAfter, extendDecide, matchWish, type WishRow } from '../wishlist';
+import { comesUp, decideAfter, extendDecide, matchWish, planOfThing, type WishRow } from '../wishlist';
 
 // Phase 6b Task 4 (§15.5): cooling-off and matching a later debit to a parked wish.
 const w = (o: Partial<WishRow>): WishRow => ({ id: 1, label: 'Sneakers', amountCents: 8000, categoryId: 6, url: null, createdAt: '2026-09-06', decideAfter: '2026-09-13', status: 'parked', decidedAt: null, transactionId: null, ...o });
@@ -9,6 +9,21 @@ test('7 days, 14 days from € 250, a shorter cooling-off setting', () => {
   expect(decideAfter(25000, '2026-09-13')).toBe('2026-09-27');
   expect(decideAfter(8000, '2026-09-06', 3)).toBe('2026-09-09');
   expect(decideAfter(30000, '2026-09-06', 3)).toBe('2026-09-20');
+});
+
+test('saved from an answer: the payday it fits; a yes after its cooling-off, never before the day that was asked about; else a day that the reminders move (C-64)', () => {
+  const day = '2026-10-14', cooledOff = '2026-10-21';
+  expect(comesUp({ answer: 'notYet', fitsOn: '2026-10-24', day }, cooledOff)).toEqual({ fitsOn: '2026-10-24', decideAfter: '2026-10-24' });
+  expect(comesUp({ answer: 'yes', fitsOn: null, day }, cooledOff)).toEqual({ fitsOn: null, decideAfter: cooledOff });
+  expect(comesUp({ answer: 'yes', fitsOn: null, day: '2026-11-01' }, cooledOff)).toEqual({ fitsOn: null, decideAfter: '2026-11-01' });
+  for (const answer of ['no', 'notYet'] as const) expect(comesUp({ answer, fitsOn: null, day }, cooledOff)).toEqual({ fitsOn: cooledOff, decideAfter: cooledOff });
+});
+
+test('the saving plan of a thing: its name, or a part of it, and its price within 2 % (C-72)', () => {
+  const plans = [{ label: 'Red shoes', targetCents: 10000 }, { label: 'Weekend in Rome', targetCents: 200000 }, { label: 'TV', targetCents: 50000 }, { label: 'حذاء جديد', targetCents: 10000 }];
+  const found = (name: string, cents: number) => planOfThing(plans, name, cents)?.label;
+  expect([found('rome', 200000), found('The weekend in Rome', 204000), found('ROME ', 196000), found('tv', 50000), found('حذاء', 10000)]).toEqual(['Weekend in Rome', 'Weekend in Rome', 'Weekend in Rome', 'TV', 'حذاء جديد']);
+  expect([found('Blue shoes', 10000), found('Rome', 204100), found('', 200000), found('  ', 200000), found('Paris', 200000)]).toEqual([undefined, undefined, undefined, undefined, undefined]);
 });
 
 test('"Nog 7 dagen" moves the decide date a week', () => {

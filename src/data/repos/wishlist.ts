@@ -1,10 +1,11 @@
-import { and, asc, eq, gte, isNull, lte } from 'drizzle-orm';
-import { COOLOFF_DAYS, decideAfter, extendDecide, type WishRow } from '@/engine/wishlist';
+import { and, asc, between, eq, gte, inArray, isNull, lte, ne, or, sql } from 'drizzle-orm';
+import { comesUp, COOLOFF_DAYS, decideAfter, extendDecide, type AskedDebits, type SavedFrom, type WishRow } from '@/engine/wishlist';
 import type { SavingPlan } from '@/engine/afford';
 import { amsterdamDay } from '@/lib/dates';
 import { atomic } from '../atomic';
 import { getSetting } from './settings';
 import { dropPendingAlerts } from './alerts';
+import { dropWishQuestions, settleWishQuestions } from './questions';
 import { recordLocalChange } from '@/sharing/record';
 import type { Db } from '../db';
 import { categories, goals, transactions, wishlist } from '../schema';
@@ -40,12 +41,16 @@ export async function listWishes(db: Db): Promise<WishRow[]> {
   return rows.map((w) => ({ id: w.id, label: w.label, amountCents: w.amountCents, categoryId: w.categoryId, url: w.url, createdAt: w.createdAt, decideAfter: w.decideAfter, status: w.status, decidedAt: w.decidedAt, transactionId: w.transactionId, fitsOn: w.fitsOn, yourCents: partOf(w), goalId: w.goalId }));
 }
 
-/** `fitsOn`: saved from "Can I afford it?", it comes up on that day; one typed by hand after its cooling-off. `amountCents` is the full price, also with `yourCents`. */
-export async function addWish(db: Db, w: { label: string; amountCents: number; categoryId?: number | null; url?: string | null; fitsOn?: string | null; yourCents?: number | null; goalId?: number }, now: Date): Promise<number> {
-  const cooloff = (await getSetting<number>(db, 'wishlist.cooloff_days')) ?? COOLOFF_DAYS;
+/**
+ * `from`: the answer of "Can I afford it?" it was saved from, which says when it comes up; `fitsOn`: on that day; neither: after its cooling-off. `amountCents` is the
+ * full price, also with `yourCents`.
+ */
+export async function addWish(db: Db, w: { label: string; amountCents: number; categoryId?: number | null; url?: string | null; from?: SavedFrom; fitsOn?: string | null; yourCents?: number | null; goalId?: number }, now: Date): Promise<number> {
+  const cooledOff = decideAfter(w.amountCents, amsterdamDay(now), (await getSetting<number>(db, 'wishlist.cooloff_days')) ?? COOLOFF_DAYS);
+  const up = w.from ? comesUp(w.from, cooledOff) : { fitsOn: w.fitsOn ?? null, decideAfter: w.fitsOn ?? cooledOff };
   const [row] = await db.insert(wishlist).values({
-    label: w.label, amountCents: w.amountCents, categoryId: w.categoryId ?? null, url: w.url ?? null, fitsOn: w.fitsOn ?? null, yourCents: w.yourCents ?? null, goalId: w.goalId ?? null,
-    createdAt: now.toISOString(), decideAfter: w.fitsOn ?? decideAfter(w.amountCents, amsterdamDay(now), cooloff), status: 'parked', updatedAt: now.toISOString(),
+    label: w.label, amountCents: w.amountCents, categoryId: w.categoryId ?? null, url: w.url ?? null, yourCents: w.yourCents ?? null, goalId: w.goalId ?? null, ...up,
+    createdAt: now.toISOString(), status: 'parked', updatedAt: now.toISOString(),
   }).returning({ id: wishlist.id });
   await recordLocalChange(db, 'wish', row.id, 'created', now);
   return row.id;
@@ -67,6 +72,7 @@ const closeWish = (db: Db, id: number, set: { status: 'bought' | 'dropped'; tran
   const [w] = await db.select({ amountCents: wishlist.amountCents, goalId: wishlist.goalId }).from(wishlist).where(eq(wishlist.id, id));
   const saved = await closePlan(db, w?.goalId, day, now);
   await db.update(wishlist).set({ ...set, decidedAt: now.toISOString(), updatedAt: now.toISOString(), ...(saved != null && set.status === 'bought' && { savedCents: Math.min(saved, w.amountCents) }) }).where(eq(wishlist.id, id));
+  if (set.transactionId != null || set.status === 'dropped') await settleWishQuestions(db, id, set.transactionId, now);
 });
 
 /** What Undo needs to put a thing marked bought back as it was. `wasWish`: it was one of the wishes; else it goes. `plan`: its saving plan, and its last day before that was moved. */
@@ -89,12 +95,36 @@ export async function buyNow(db: Db, w: { label: string; amountCents: number; yo
 /** Undo of either (C-59): the wish waits again, and its saving plan is whole, its ready day too. Once the debit is known it is bought, and nothing changes. */
 export const undoBought = (db: Db, b: Bought, now: Date): Promise<void> => atomic(db, async () => {
   const open = and(eq(wishlist.id, b.id), eq(wishlist.status, 'bought'), isNull(wishlist.transactionId));
-  if (!b.wasWish) return void (await db.delete(wishlist).where(open));
-  const [back] = await db.update(wishlist).set({ status: 'parked', decidedAt: null, savedCents: null, updatedAt: now.toISOString() }).where(open).returning({ id: wishlist.id });
+  const [back] = b.wasWish
+    ? await db.update(wishlist).set({ status: 'parked', decidedAt: null, savedCents: null, updatedAt: now.toISOString() }).where(open).returning({ id: wishlist.id })
+    : await db.delete(wishlist).where(open).returning({ id: wishlist.id });
   if (!back) return;
+  await dropWishQuestions(db, b.id);
+  if (!b.wasWish) return;
   if (b.plan) await db.update(goals).set({ active: 1, deadline: b.plan.deadline, updatedAt: now.toISOString() }).where(eq(goals.id, b.plan.goalId));
   await recordLocalChange(db, 'wish', b.id, { status: 'parked', decidedAt: null }, now);
 });
+
+/** The waiting wish of a saving plan: what was asked about on the sheet is that very thing (C-72). */
+export async function wishOfPlan(db: Db, goalId: number): Promise<number | null> {
+  const [w] = await db.select({ id: wishlist.id }).from(wishlist).where(and(eq(wishlist.goalId, goalId), eq(wishlist.status, 'parked'))).limit(1);
+  return w?.id ?? null;
+}
+
+/** A debit that may have paid for a thing (C-63). `payee`: as the bank names it. */
+export interface LikelyDebit { id: number; amountCents: number; day: string; payee: string }
+/** The debits of these prices and days that are tied to nothing: no wish, no fixed cost, and no move to an own account or to savings. */
+export async function debitsLike(db: Db, wants: readonly AskedDebits[]): Promise<LikelyDebit[]> {
+  const t = transactions;
+  const rows = await db.select({ id: t.id, amountCents: t.amountCents, day: t.bookingDate, displayName: t.displayName, counterpartyName: t.counterpartyName, descriptionRaw: t.descriptionRaw })
+    .from(t).leftJoin(categories, eq(categories.id, t.categoryId))
+    .where(and(
+      or(...wants.map((w) => and(between(t.amountCents, -w.maxCents, -w.minCents), gte(t.bookingDate, w.from), w.to == null ? undefined : lte(t.bookingDate, w.to)))),
+      isNull(t.commitmentId), ne(t.merchantKey, 'transfer:own'), or(isNull(t.categoryId), inArray(categories.kind, ['fixed', 'variable'])),
+      sql`${t.merchantKey} not in (select merchant_key from commitments where active = 1 and merchant_key is not null)`,
+      sql`${t.id} not in (select transaction_id from wishlist where transaction_id is not null)`));
+  return rows.map(({ id, amountCents, day, displayName, counterpartyName, descriptionRaw }) => ({ id, amountCents, day, payee: displayName ?? counterpartyName ?? descriptionRaw }));
+}
 
 /** The saving plan of a wish ends as when it is let go, and the wish stays (C-50). It keeps its day: the reminders move that to one on which it fits by itself. Only this phone's. */
 const stopSaving = (db: Db, id: number, now: Date): Promise<void> => atomic(db, async () => {

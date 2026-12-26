@@ -2,15 +2,16 @@ import { chunks } from '@/lib/chunk';
 import { eq, inArray } from 'drizzle-orm';
 import type { Db } from '@/data/db';
 import { transactions } from '@/data/schema';
-import { closeQuestion, raiseQuestion, saidNoUnder, type OpenQuestion } from '@/data/repos/questions';
-import { linkWishTransaction, listWishes } from '@/data/repos/wishlist';
-import { matchWish, wishesWithin, type WishRow } from '@/engine/wishlist';
+import { closeQuestion, raiseQuestion, saidNoUnder, wishMatchKey, wishMatchPairs, type OpenQuestion } from '@/data/repos/questions';
+import { debitsLike, linkWishTransaction, listWishes } from '@/data/repos/wishlist';
+import { askedDebits, matchWish, openWishes, wishesWithin, type WishRow } from '@/engine/wishlist';
 import { engineFor } from '@/integrations/ai/route';
 import { NAME_WITHHELD } from '@/integrations/ai/classifyQuestions';
 import { descriptionSamples, withheldName } from '@/integrations/ai/samples';
 import { band, classifyBatched, partialAnswers, type YesNoAnswer } from '@/integrations/classifier';
 import { personNamedKeys } from '@/services/stores/identity';
 import { WISH_MATCH_VERSION, wishQuestion } from '@/services/wishes/wishQuestions';
+import { daysBetween } from '@/lib/dateMath';
 import { log } from '@/lib/log';
 
 export const WISH_TASK = 'wishMatch';
@@ -22,11 +23,11 @@ type TxRow = typeof transactions.$inferSelect;
  * word between wish and merchant links at once (today's rule). M5 (Jev everywhere): with a classifier key, the debits
  * that pass a wish's amount and date filters without a shared word are asked about in one fan-out request; the
  * likeliest wish at act (≥ 0.80) is linked; in the ask band the Inbox asks (wish_match_question) and a No is kept.
- * Without a key, or when the classifier fails, today's rule alone.
+ * Without a key, or when the classifier fails, today's rule alone. Then the Inbox asks about what still counts twice (askWhatPaid). `onAsked`: a question was raised.
  */
-export async function matchWishes(db: Db, newTransactionIds: number[], now: Date, opts: { fetchImpl?: typeof fetch } = {}): Promise<number> {
+export async function matchWishes(db: Db, newTransactionIds: number[], now: Date, opts: { fetchImpl?: typeof fetch; onAsked?: () => void } = {}): Promise<number> {
   if (!newTransactionIds.length) return 0;
-  const open = (await listWishes(db)).filter((w) => w.status === 'parked' || (w.status === 'bought' && w.transactionId == null));
+  const open = openWishes(await listWishes(db));
   if (!open.length) return 0;
   const rows: TxRow[] = [];
   for (const p of chunks(newTransactionIds)) rows.push(...(await db.select().from(transactions).where(inArray(transactions.id, p))));
@@ -43,11 +44,12 @@ export async function matchWishes(db: Db, newTransactionIds: number[], now: Date
     linked++;
   }
   if (unsure.length) linked += await matchWithJev(db, unsure, open, now, opts);
+  if (await askWhatPaid(db, now)) opts.onAsked?.();
   if (linked) log.info('wishes matched', { linked });
   return linked;
 }
 
-async function matchWithJev(db: Db, txs: TxRow[], open: WishRow[], now: Date, opts: { fetchImpl?: typeof fetch }): Promise<number> {
+async function matchWithJev(db: Db, txs: TxRow[], open: WishRow[], now: Date, opts: { fetchImpl?: typeof fetch; onAsked?: () => void }): Promise<number> {
   if ((await engineFor(db, WISH_TASK)) !== 'classifier') return 0;
   // A pair the owner said No to is neither asked nor linked again.
   const refused = await saidNoUnder(db, 'wish:');
@@ -75,10 +77,7 @@ async function matchWithJev(db: Db, txs: TxRow[], open: WishRow[], now: Date, op
     const b = best ? band(WISH_TASK, best.v) : 'ignore';
     if (b === 'ask') {
       // The ask band asks the owner (wish_match_question): the likeliest wish for this payment, once.
-      await raiseQuestion(db, {
-        kind: 'wish_match_question', dedupeKey: `wish_match_question:${best.p.w.id}:${t.id}`, pair: `wish:${wishPair(best.p.w.id, t.id)}`,
-        payload: { wishId: best.p.w.id, transactionId: t.id, payee: t.displayName ?? t.counterpartyName ?? t.descriptionRaw, wish: best.p.w.label },
-      }, now);
+      if (await askOwner(db, best.p.w, { id: t.id, payee: t.displayName ?? t.counterpartyName ?? t.descriptionRaw }, now)) opts.onAsked?.();
     }
     if (b !== 'act') continue;
     await linkWishTransaction(db, best.p.w.id, t.id, now);
@@ -89,8 +88,38 @@ async function matchWithJev(db: Db, txs: TxRow[], open: WishRow[], now: Date, op
 }
 
 const wishPair = (wishId: number, txId: number) => `${wishId}:${txId}`;
+/** `bought`: the owner has marked it already, so Yes only ties the payment to it. */
+const askOwner = (db: Db, w: WishRow, t: { id: number; payee: string }, now: Date): Promise<boolean> => raiseQuestion(db, {
+  kind: 'wish_match_question', dedupeKey: wishMatchKey(w.id, t.id), pair: `wish:${wishPair(w.id, t.id)}`,
+  payload: { wishId: w.id, transactionId: t.id, payee: t.payee, wish: w.label, ...(w.status === 'bought' && { bought: true }) },
+}, now);
 
-/** The owner's answer to wish_match_question: Yes marks a still-open wish bought with that payment; No keeps the pair. */
+/**
+ * Clarity C7 (C-63): what was marked bought, or has a saving plan, comes off Left to spend until its payment is known. A payment under a name that says nothing of the
+ * thing would count beside it, so the Inbox asks: with or without a key, and also about one that was in before the owner marked it. One question at a time for a
+ * thing and for a payment, the nearest day first; after a No the next. The price alone never closes anything. Returns how many questions were raised.
+ */
+export async function askWhatPaid(db: Db, now: Date): Promise<number> {
+  const wants = openWishes(await listWishes(db)).flatMap((w) => { const want = askedDebits(w); return want ? [{ w, want }] : []; });
+  if (!wants.length) return 0;
+  const pairs = await wishMatchPairs(db), waiting = pairs.filter((p) => p.open);
+  const still = wants.filter(({ w }) => !waiting.some((p) => p.wishId === w.id));
+  if (!still.length) return 0;
+  const debits = await debitsLike(db, still.map((x) => x.want));
+  const taken = new Set(waiting.map((p) => p.transactionId)), asked = new Set(pairs.map((p) => wishPair(p.wishId, p.transactionId)));
+  let raised = 0;
+  for (const { w, want } of still) {
+    const far = (day: string) => Math.abs(daysBetween(want.near, day));
+    const [t] = debits.filter((d) => !taken.has(d.id) && !asked.has(wishPair(w.id, d.id)) && -d.amountCents >= want.minCents && -d.amountCents <= want.maxCents && d.day >= want.from && (want.to == null || d.day <= want.to))
+      .sort((a, b) => far(a.day) - far(b.day) || a.id - b.id);
+    if (!t) continue;
+    taken.add(t.id);
+    if (await askOwner(db, w, t, now)) raised++;
+  }
+  return raised;
+}
+
+/** The owner's answer to wish_match_question: Yes ties a still-open wish to that payment, so it is bought; No keeps the pair, and another payment can be asked about. */
 export async function answerWishQuestion(db: Db, q: OpenQuestion, yes: boolean, now: Date): Promise<void> {
   if (yes) {
     const w = (await listWishes(db)).find((x) => x.id === Number(q.payload.wishId));
@@ -98,4 +127,5 @@ export async function answerWishQuestion(db: Db, q: OpenQuestion, yes: boolean, 
     if (w && t && (w.status === 'parked' || (w.status === 'bought' && w.transactionId == null))) await linkWishTransaction(db, w.id, t.id, now);
   }
   await closeQuestion(db, q, yes, now);
+  await askWhatPaid(db, now);
 }
