@@ -14,7 +14,7 @@ import { anyView, affordHome, ask, at, viewOf, type AffordHome } from '@/test-ut
 import { loadCycleInputsMany } from '../cycleBatch';
 import { loadCycleInputs } from '../engineInputs';
 import { listGoals } from '../goals';
-import { loadDue } from '../payments';
+import { loadDue, loadPayments } from '../payments';
 import { todayCounts } from '../today';
 import { buildGoals } from '@/hooks/useGoals';
 import { addWish, buyNow, buyWish, decideWish, linkWishTransaction, savePlannedWish, undoBought } from '../wishlist';
@@ -343,6 +343,25 @@ describe('two plans, and their money went to savings (C-57)', () => {
 });
 
 describe('a plan that ended beside one that runs, and their money went to savings (C-73)', () => {
+  // Each plan: its first payday, its last day, whether it runs, and when its thing was bought. The one that runs began on 24 December.
+  const RUNS = ['2026-12-24', '2027-05-24', 1] as const;
+  test.each<[string, (readonly [string, string, number, string?])[], string | null]>([
+    ['no plan runs', [['2026-10-24', '2027-02-23', 0]], null],
+    ['only the one that runs', [RUNS], '2026-12-24'],
+    ['one that ended beside it', [['2026-10-24', '2027-02-23', 0], RUNS], '2026-10-24'],
+    ['one that ended beside that one', [['2026-08-24', '2026-11-23', 0], ['2026-10-24', '2027-02-23', 0], RUNS], '2026-08-24'],
+    ['one that ended long before', [['2026-08-24', '2026-10-23', 0], RUNS], '2026-12-24'],
+    ['one whose thing was bought in the first days of the one that runs: its period had begun with the salary of 21 December', [['2026-08-24', '2026-12-20', 0], RUNS], '2026-08-24'],
+    ['one that was ready in October and bought in January', [['2026-08-24', '2026-10-24', 0, '2027-01-05'], RUNS], '2026-08-24'],
+    ['one that began later', [RUNS, ['2027-01-24', '2027-02-23', 0]], '2026-12-24'],
+  ])('what was moved is counted from the first of them: %s', async (_name, plans, since) => {
+    const h = await home();
+    for (const [startsOn, deadline, active, bought] of plans) {
+      const [{ id: goalId }] = await h.db.insert(goals).values({ label: 'x', targetCents: 100000, monthlyContributionCents: 20000, startsOn, deadline, active }).returning({ id: goals.id });
+      if (bought) await h.db.insert(wishlist).values({ label: 'x', amountCents: 100000, goalId, createdAt: '2026-08-01T10:00:00.000Z', decideAfter: deadline, status: 'bought', decidedAt: `${bought}T10:00:00.000Z` });
+    }
+    expect((await loadPayments(h.db, at('2027-03-26'), 0)).movedSince).toBe(since);
+  });
   const SAVINGS = { counterpartyIban: 'NL00SPAR0000000009' };
   // Rome 2.000 from 24 October (5 x 334 and 330), a bike of 1.000 from 24 December (5 x 167 and 165). Every part was moved. Rome's 1.670 came back on 25 March and
   // the trip was paid. Friday 26 March, 29 days left: 3.000 - 2.300 - 167 = 533 to spend (the trip is filed under a category that Left to spend does not count).

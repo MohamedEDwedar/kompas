@@ -73,7 +73,7 @@ describe('check_purchase', () => {
     expect(await purchase(await ordinary(), { amount_cents: 60000 })).toEqual({
       ready: true, day: TODAY, answer: 'yes', word: 'fits', reason: 'fits', amount_cents: 60000, your_share_cents: 60000, share_note: null,
       sum: { left_cents: 100000, this_cents: 60000, remaining_cents: 40000, days: 10, per_day_after_cents: 4000, usual_per_day_cents: 6667, due_cents: 0 },
-      period: { start: '2026-09-24', end: '2026-10-23' }, short: null, later_short: null, fits_on: null, plan: null, balance_known: true, balance_as_of: '2026-10-13', counted_since: null, amounts_not_known: [], saving_plan_in_the_way: null,
+      period: { start: '2026-09-24', end: '2026-10-23' }, short: null, later_short: null, fits_on: null, plan: null, balance_known: true, balance_as_of: '2026-10-13', counted_since: null, amounts_not_known: [], saving_plan_in_the_way: null, put_aside_for_this_cents: 0,
       as_of: at(TODAY).toISOString(), cycle: { start: '2026-09-24', end: '2026-10-23' },
     });
   });

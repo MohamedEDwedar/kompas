@@ -37,6 +37,7 @@ test('after an import the alert rules run and the phone\'s notices follow; when 
   mockPick.mockResolvedValue([{ uri: 'a', name: 'a' }]);
   const { result } = await renderHook(() => useImport(), { wrapper });
   mockRules.mockClear();
+  mockReschedule.mockClear();
   mockImport.mockImplementation(async (_db: unknown, _files: unknown, on: (p: unknown) => void) => on({ stage: 'done' }));
   await act(async () => { await result.current.pick(); });
   expect([mockRules.mock.calls.length, mockReschedule.mock.calls.length, result.current.progress]).toEqual([1, 1, { stage: 'done' }]);
