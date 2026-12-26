@@ -2,6 +2,7 @@ import { eq } from 'drizzle-orm';
 import { alerts, goals, transactions, wishlist } from '@/data/schema';
 import { cycleQuantities } from '@/engine/budget';
 import { cycleForDay } from '@/engine/cycle';
+import { loadCycleInputsMany } from '@/data/repos/cycleBatch';
 import { loadCycleInputs } from '@/data/repos/engineInputs';
 import { addWish, buyNow, buyWish, linkWishTransaction, savePlannedWish, undoBought } from '@/data/repos/wishlist';
 import { affordHome, ask, at, type AffordHome } from '@/test-utils/affordHome';
@@ -129,4 +130,61 @@ describe('a payment with a name that says nothing of the thing is asked about in
     expect(await asked(h)).toEqual([]);
     expect((await h.db.select().from(alerts).where(eq(alerts.kind, 'wish_match_question'))).every((a) => a.acknowledgedAt)).toBe(true);
   });
+});
+
+describe('its payment is filed under something that is no daily spending (C-76)', () => {
+  // 3.000 - 1.000 - 500 = 1.500 left on the 14th; a phone of 900, and 1.600 is on the account after it was paid.
+  const phone = async (label: string) => {
+    const h = await affordHome({ balance: 160000 });
+    await h.paid('2026-09-24');
+    await h.cost('Huur', 100000, 1, {}, '2026-10-01');
+    await h.groceries('2026-10-05', 50000);
+    await buyNow(h.db, { label, amountCents: 90000, yourCents: null }, at('2026-10-13'));
+    return h;
+  };
+  const pays = async (h: AffordHome, name: string, categoryId: number | undefined) => {
+    await h.booked('2026-10-13', -90000, { displayName: name, categoryId });
+    return matchWishes(h.db, [(await h.db.select().from(transactions)).at(-1)!.id], at(TODAY));
+  };
+  /** Left to spend, also as the reader of many periods has it, and that of the next period. */
+  const lefts = async (h: AffordHome) => {
+    const cycles = [TODAY, '2026-10-24'].map((d) => cycleForDay(24, d)), one = [];
+    for (const c of cycles) one.push(await loadCycleInputs(h.db, c));
+    expect(await loadCycleInputsMany(h.db, cycles)).toEqual(one);
+    return one.map((i) => cycleQuantities(i).safeCents);
+  };
+  test.each(['wonen', 'telefoon', null])('under %s: after Yes 600 is left as before, and a thing of 600 is no yes', async (key) => {
+    const h = await phone('Phone');
+    expect(await pays(h, 'KPN', key ? h.cat[key] : undefined)).toBe(0);
+    expect(await lefts(h)).toEqual([60000, 200000]);
+    await answer(h, true);
+    expect([await lefts(h), await wishes(h)]).toEqual([[60000, 200000], [['Phone', 'bought', true]]]);
+    expect((await ask(h, TODAY, 60000)).answer).not.toBe('yes');
+  });
+  test('tied by a word of its name: the same', async () => {
+    const h = await phone('Phone');
+    expect(await pays(h, 'The Phone House', h.cat.telefoon)).toBe(1);
+    expect(await lefts(h)).toEqual([60000, 200000]);
+  });
+  test('a payment to a pay-later provider, and one that is a fixed cost by now, count by themselves', async () => {
+    const later = await phone('Phone');
+    await pays(later, 'KPN', later.cat.openstaand);
+    await answer(later, true);
+    expect(await lefts(later)).toEqual([150000, 200000]); // its instalments are what comes off
+    const fixed = await phone('Phone');
+    await pays(fixed, 'KPN', fixed.cat.telefoon);
+    await answer(fixed, true);
+    const id = await fixed.cost('KPN', 90000, 13);
+    await fixed.db.update(transactions).set({ commitmentId: id }).where(eq(transactions.displayName, 'KPN'));
+    expect((await lefts(fixed))[0]).toBe(60000);
+  });
+});
+
+test('marked bought long ago and never tied: the payment of today ends the saving plan of the same name (N-5)', async () => {
+  const h = await home();
+  await buyNow(h.db, { label: 'Weekend Rome', amountCents: 200000, yourCents: null }, at('2026-10-01'));
+  await savePlannedWish(h.db, ROME, at(TODAY));
+  expect(await payment(h, '2027-03-25', 200000, 'Rome Travel')).toBe(1);
+  expect(await wishes(h)).toEqual([['Weekend Rome', 'bought', false], ['Weekend Rome', 'bought', true]]);
+  expect(await left(h, '2027-03-25')).toBe(37000);
 });

@@ -210,11 +210,11 @@ describe('bought', () => {
     await linkWishTransaction(h.db, id, await debit(h, '2027-03-23'), at('2027-03-25'));
     expect(await lefts(h)).toEqual([...REST.slice(0, 5), 3600, 70000, 70000, 70000]);
   });
-  test('a debit that is not daily spending changes nothing there', async () => {
+  test('a debit that is not daily spending counts all the same: it is the purchase (C-76)', async () => {
     const h = await home();
     const id = await rome(h);
     await linkWishTransaction(h.db, id, await debit(h, '2027-03-26', h.cat.wonen), at('2027-03-28'));
-    expect(await lefts(h)).toEqual([...REST, 70000, 70000, 70000]);
+    expect(await lefts(h)).toEqual([...REST, 37000, 70000, 70000]);
   });
   test('before the plan began: this period pays all of it', async () => {
     const h = await home();
@@ -364,7 +364,7 @@ describe('a plan that ended beside one that runs, and their money went to saving
   });
   const SAVINGS = { counterpartyIban: 'NL00SPAR0000000009' };
   // Rome 2.000 from 24 October (5 x 334 and 330), a bike of 1.000 from 24 December (5 x 167 and 165). Every part was moved. Rome's 1.670 came back on 25 March and
-  // the trip was paid. Friday 26 March, 29 days left: 3.000 - 2.300 - 167 = 533 to spend (the trip is filed under a category that Left to spend does not count).
+  // the trip was paid. Friday 26 March, 29 days left: 3.000 - 2.300 - 167 = 533 to spend (the last 330 of the trip was put aside before as well).
   const march = async (balance: number) => {
     const h = await home(balance);
     await h.db.insert(goals).values([{ label: 'Rome', targetCents: 200000, monthlyContributionCents: 33400, startsOn: '2026-10-24', deadline: '2027-03-24', active: 1 }, { label: 'Fiets', targetCents: 100000, monthlyContributionCents: 16700, startsOn: '2026-12-24', deadline: '2027-05-24', active: 1 }]);
@@ -372,8 +372,9 @@ describe('a plan that ended beside one that runs, and their money went to saving
     await h.db.insert(accounts).values({ provider: 'x', name: 'Spaar', role: 'savings', iban: 'NL00SPAR0000000009', inBudget: 0, createdAt: 't' });
     for (const [day, cents] of [['2026-10-25', 33400], ['2026-11-25', 33400], ['2026-12-25', 50100], ['2027-01-25', 50100], ['2027-02-25', 50100], ['2027-03-25', -167000]] as const) await h.booked(day, -cents, SAVINGS);
     await h.paid('2027-02-24', '2027-03-24');
-    await h.booked('2027-03-25', -200000, { categoryId: h.cat.wonen });
+    await h.booked('2027-03-25', -200000, { categoryId: h.cat.uiteten });
     await linkWishTransaction(h.db, id, (await h.db.select().from(transactions)).at(-1)!.id, at('2027-03-25'));
+    await h.db.update(wishlist).set({ savedCents: 200000 }).where(eq(wishlist.id, id));
     return h;
   };
   test('501 of the bike is in savings and 167 is here: 100 for another thing is yes', async () => {
