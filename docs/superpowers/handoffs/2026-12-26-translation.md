@@ -8,7 +8,7 @@ Work stopped on the owner's request, in a clean state. This file says where the 
 |---|---|
 | Branch, worktree | `incoming-text`, `.claude/worktrees/text` |
 | Main in it | e023d23c (#75) |
-| Head and runs | see "Runs" at the end |
+| Head | the commit that last changed this file; runs at the end |
 | Spec, plan | `docs/superpowers/specs/2026-10-10-incoming-text-translation-design.md`, `docs/superpowers/plans/2026-10-10-incoming-text-translation.md`. Where they differ from this file, this file wins |
 | Pages | `kompas-ui-spec.md` §5.56 (as built: Google first) |
 
@@ -180,13 +180,13 @@ Also in 10b: the spec, `docs/DECISIONS.md`, `kompas-ui-spec.md` §5.56 and the n
 - At 200 % text size the Agenda sheet was looked at in the browser only.
 
 ## Runs
-https://github.com/MohamedEDwedar/kompas/actions/runs/… The app's code of every row but the last is that of 57cf88c4: what came after it is the tests of 10b (put in and taken back), temporary workflows (removed) and documents.
+https://github.com/MohamedEDwedar/kompas/actions/runs/<number>. The app's code of every row but the last is that of 57cf88c4: what came after it is the tests of 10b (put in and taken back), temporary workflows (removed) and documents.
 
 | Run | On | Result |
 |---|---|---|
-| 51866343607, 51866380735 | 44f90a28 and the commit after it | migrations match the schema; 8,419 tests passed, 3 skipped; perf 174; time zones 5; no drift; red only for "every screen done", the four frames of section 2 |
+| 51866343607, 51866380735, 51867487503 | 44f90a28, the commit after it, and 34d22bc6 (this file) | migrations match the schema; 8,419 tests passed, 3 skipped; perf 174; time zones 5; no drift; red only for "every screen done", the four frames of section 2 |
 | 51866380602 | the same code | visual test: 671 passed, 4 skipped. The Agenda, Past, Today and the sheet of an item looked at in three languages, the sheet also at 200 % |
-| 51866363768 | 44f90a28 | emulator: running while this was written |
+| 51866363768 | 44f90a28 | emulator (Android 15): 76 of 76 steps. The app before Clarity C6 is updated with migration 0047, its rows are unchanged; the Agenda opened in English and Arabic |
 | 51865692226 | b860ba5e | the tests of 10b, red on purpose (4.7) |
 
 Seen at 200 % in Arabic on that sheet: a long place name is cut off at its start. The row is older than this branch (`KvRow`); not touched.
