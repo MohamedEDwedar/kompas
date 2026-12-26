@@ -65,7 +65,8 @@ export interface SyncDeps {
     reconcileAgenda?: (db: Db, now: Date) => Promise<number>;
     /** Shopping lists: a due list is closed and the next one made (one indexed select when nothing is due). */
     renewDueLists?: (db: Db, now: Date) => Promise<unknown>;
-    reschedule?: (db: Db, now: Date) => Promise<unknown>;
+    /** `ask`: the owner may be asked for the permission; not when nothing new is said. */
+    reschedule?: (db: Db, now: Date, ask: boolean) => Promise<unknown>;
     maybeBackup: (db: Db, now: Date) => Promise<unknown>;
     /** Settings → Backup → Keep history: removes what aged out of the window (after the day's backup). Returns the rows removed. */
     keepHistory?: (db: Db, now: Date) => Promise<number>;
@@ -213,8 +214,9 @@ export function createOrchestrator(deps: SyncDeps) {
       // wait for it. Scheduler serialises it; the step's ms is only the time to start it.
       if (deps.steps.reschedule && (changes.alerts > 0 || dropped || trigger === 'manual' || (!planned && trigger !== 'background'))) {
         planned = true;
+        const ask = changes.alerts > 0 || trigger === 'manual';
         const t0 = performance.now();
-        Promise.resolve().then(() => deps.steps.reschedule!(db, deps.now())).catch((e) => log.warn('notifications.reschedule failed', String(e)));
+        Promise.resolve().then(() => deps.steps.reschedule!(db, deps.now(), ask)).catch((e) => log.warn('notifications.reschedule failed', String(e)));
         steps.push({ name: 'reschedule', status: 'ok', ms: Math.round(performance.now() - t0) });
       }
       if ((await run('backup', () => deps.steps.maybeBackup(db, deps.now()))) === 'done') changes.backups = true;

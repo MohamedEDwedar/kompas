@@ -76,7 +76,7 @@ const make = () => createOrchestrator({
     maybeBackup,
     keepHistory: applyKeepHistory,
     // Phase 6a: the local notifications follow the alerts just evaluated.
-    reschedule: (db, now) => NotificationScheduler.reschedule(db, now),
+    reschedule: (db, now, ask) => NotificationScheduler.reschedule(db, now, undefined, ask),
   },
   invalidate: (changes) => invalidate(changes),
   optimize: optimizeDb,

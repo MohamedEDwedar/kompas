@@ -30,15 +30,19 @@ export function decideAfter(amountCents: number, createdOn: string, cooloffDays 
   return addDays(createdOn.slice(0, 10), amountCents >= COOLOFF_LONG_FROM_CENTS ? Math.max(cooloffDays, COOLOFF_LONG_DAYS) : cooloffDays);
 }
 
-/** What a wish is saved from: the answer, the payday it fits, and the day of buying that was asked about. */
-export interface SavedFrom { answer: 'yes' | 'notYet' | 'no'; fitsOn: string | null; day: string }
+/** What a wish is saved from: the answer, the payday it fits, and the day of buying that was asked about. `fitsToday`: of a later day, it would fit today as well. */
+export interface SavedFrom { answer: 'yes' | 'notYet' | 'no'; fitsOn: string | null; day: string; fitsToday?: boolean }
 /**
  * When a wish saved from "Can I afford it?" comes up (Clarity C7, C-64). On the payday it fits; the reminders move that day (services/wishes/reminders.ts). One that
  * fits on no day that is known: after its cooling-off, and by them on the first day it does. One that fits already is saved to be thought over: after its cooling-off,
- * and not before the day that was asked about. That day is the owner's own (`fitsOn` null), or the first sync would remind of it the same evening.
+ * and not before the day that was asked about, or the payday after it on which it fits. That day is the owner's own (`fitsOn` null), or the first sync would remind of
+ * it the same evening.
  */
 export function comesUp(from: SavedFrom, cooledOff: string): { fitsOn: string | null; decideAfter: string } {
-  if (from.answer === 'yes') return { fitsOn: null, decideAfter: from.day > cooledOff ? from.day : cooledOff };
+  if (from.answer === 'yes' || from.fitsToday) {
+    const own = from.fitsOn ?? from.day;
+    return { fitsOn: null, decideAfter: own > cooledOff ? own : cooledOff };
+  }
   const day = from.fitsOn ?? cooledOff;
   return { fitsOn: day, decideAfter: day };
 }

@@ -1,4 +1,4 @@
-import { and, eq, isNull, like, or } from 'drizzle-orm';
+import { and, eq, gte, isNull, like, lt, or } from 'drizzle-orm';
 import type { Db } from '../db';
 import { alerts, settings } from '../schema';
 import { raiseAlert } from './alerts';
@@ -56,7 +56,7 @@ const WISH_MATCH = 'wish_match_question';
 export const wishMatchKey = (wishId: number, transactionId: number): string => `${WISH_MATCH}:${wishId}:${transactionId}`;
 /** Every pair that was ever asked about; `open`: it still waits for its answer. */
 export async function wishMatchPairs(db: Db): Promise<{ wishId: number; transactionId: number; open: boolean }[]> {
-  const rows = await db.select({ key: alerts.dedupeKey, done: alerts.acknowledgedAt }).from(alerts).where(eq(alerts.kind, WISH_MATCH));
+  const rows = await db.select({ key: alerts.dedupeKey, done: alerts.acknowledgedAt }).from(alerts).where(and(gte(alerts.dedupeKey, `${WISH_MATCH}:`), lt(alerts.dedupeKey, `${WISH_MATCH};`))); // by the start of the key: that has an index, the kind has none
   return rows.map(({ key, done }) => { const [, wishId, transactionId] = key.split(':'); return { wishId: Number(wishId), transactionId: Number(transactionId), open: done == null }; });
 }
 /** The wish is closed, or its payment is known: what is still asked about either is settled. No "No" is kept. */

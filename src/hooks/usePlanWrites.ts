@@ -1,13 +1,13 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { getDb, type Db } from '@/data/db';
 import { categoryIdByKey } from '@/data/repos/categories';
-import { addWish, buyNow, buyWish, decideWish, savePlannedWish, undoBought, wishOfPlan, type Bought } from '@/data/repos/wishlist';
-import type { SavedFrom } from '@/engine/wishlist';
+import { buyNow, buyWish, decideWish, savePlannedWish, undoBought, wishOfPlan, type Bought } from '@/data/repos/wishlist';
 import { addCashLog } from '@/data/repos/cashLog';
 import { blockSender, confirmSender } from '@/integrations/mail/senders';
 import { readSender } from '@/integrations/mail/sync';
 import { evaluateAlerts } from '@/services/alerts/evaluateAlerts';
 import { requestReschedule } from '@/services/notifications/Scheduler';
+import { saveAffordWish } from '@/services/wishes/save';
 import {
   candidateFromTransaction, relinkToCommitment, unlinkFromCommitment, deactivateCommitment, deleteCommitment, deleteIncomeSource, saveCommitment, saveGoal, saveIncome, setBudgetLimit,
   type CandidateKind, type CommitmentInput, type GoalInput, type IncomeInput,
@@ -70,7 +70,7 @@ const useWishWrite = <V, R>(write: (db: Db, v: V, now: Date) => Promise<R>) => u
   return r;
 }, 'planAlerts');
 /** `amountCents`: the whole price; `yourCents`: your part of a shared thing. `from`: the answer, which says when it comes up. */
-export const useSaveAffordWish = () => useWishWrite((db, v: { label: string; amountCents: number; yourCents: number | null; from: SavedFrom }, now) => addWish(db, v, now));
+export const useSaveAffordWish = () => useWishWrite(saveAffordWish);
 export const useSavePlannedWish = () => useWishWrite((db, v: Parameters<typeof savePlannedWish>[1], now) => savePlannedWish(db, v, now));
 /** A thing bought at once, or a wish; `goalId`: the thing has that saving plan, so it is the plan's wish. Undo takes what this returns. The bank can have shown it already (C-63). */
 export const useBuy = () => useWishWrite(async (db, v: BuyInput, now) => {
