@@ -3,7 +3,7 @@ import { Txt } from './primitives/Txt';
 import { Button } from './Button';
 import { Icon } from './Icon';
 import type { IconName } from './icons.gen';
-import { largeText } from '@/lib/largeText';
+import { largeText } from '@/lib/bigText';
 import { useTheme, statusColor } from '@/lib/theme';
 import { boxShadow } from '@/lib/shadow';
 

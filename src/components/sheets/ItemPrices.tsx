@@ -18,7 +18,7 @@ import { formatCents } from '@/lib/money';
 import { isolateAmounts, t, tr } from '@/i18n';
 import { dotLine, verbatim } from '@/i18n/compose';
 import { dayLabel, nameOf } from '@/lib/listText';
-import { largeText } from '@/lib/largeText';
+import { largeText } from '@/lib/bigText';
 import { log, safeErr } from '@/lib/log';
 import { sameSize } from '@/services/shopping/packs';
 import { agreementChip, couponHint, estimatedChip, offerChip, priceSourceName, SOURCE, sourceIcons } from '@/services/shopping/priceText';

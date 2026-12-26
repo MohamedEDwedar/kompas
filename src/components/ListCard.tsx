@@ -13,7 +13,7 @@ import { ProgressBar } from './charts/ProgressBar';
 import type { IconName } from './icons.gen';
 import { textEnd } from './Table';
 import { useSession } from '@/state/session';
-import { largeText } from '@/lib/largeText';
+import { largeText } from '@/lib/bigText';
 import { useTheme } from '@/lib/theme';
 
 // prototype/parts/4d-shopping-sharing-screens.html `.card.list-card[data-component=ListCard]` (Screen/Lists): a list

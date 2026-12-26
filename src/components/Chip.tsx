@@ -3,7 +3,7 @@ import { Txt } from './primitives/Txt';
 import { Press } from './primitives/Pressable';
 import { Icon, ICON_SM } from './Icon';
 import type { IconName } from './icons.gen';
-import { largeText } from '@/lib/largeText';
+import { largeText } from '@/lib/bigText';
 import { useTheme, categoryColor, statusColor, tint, mix } from '@/lib/theme';
 
 // prototype/parts/1-head.html `.chip` (radius-chip, pill since 24 Sep 2026). icon: a leading icon (count
