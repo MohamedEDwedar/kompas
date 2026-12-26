@@ -236,7 +236,7 @@ describe('real receipt sources', () => {
     const en = realReceiptSourcesModel(snap, 'en', NOW);
     expect([en[0].sub, en[1].sub, en[1].status, en[4].sub]).toEqual(['last sync 13:58 · 12 receipts', 'last sync 5 Sep · 1 receipt', 'error', 'receipts from approved senders · 4 this period']);
     const ar = realReceiptSourcesModel(snap, 'ar', NOW);
-    expect([ar[0].sub, ar[1].sub, ar[4].sub]).toEqual(['آخر مزامنة ١٣:٥٨ · ١٢ إيصالًا', 'آخر مزامنة ٥ سبتمبر · إيصال واحد', 'إيصالات من مرسلين معتمدين · ٤ في هذه الفترة']);
+    expect([ar[0].sub, ar[1].sub, ar[4].sub]).toEqual(['آخر مزامنة ١٣:٥٨، ١٢ إيصالًا', 'آخر مزامنة ٥ سبتمبر · إيصال واحد', 'إيصالات من مرسلين معتمدين، ٤ في هذه الفترة']);
   });
   // Phase 9: Jumbo logged in reads like the other stores; logged out it keeps the prototype's "bonnen uit de winkel en van de website".
   test('Jumbo logged in: its last sync and receipts, log out', () => {

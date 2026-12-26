@@ -152,11 +152,14 @@ function fmtAmount(sign, num, l){
 // A "+" or "−" right after a letter or a digit belongs to the word before it ("Disney+", "C+", "3+"), not to the amount after it.
 const WORDISH = /[A-Za-z0-9À-ÖØ-öø-ɏ\u0620-\u064a٠-٩]/;
 const brandSign = (a, before) => (WORDISH.test(before || '') ? (/^[−+][ \u00a0]?/.exec(a) || [''])[0] : '');
+// The Arabic zero is a dot: from right to left the "·" between two parts stands beside the number after it, and "· ٥" reads as 50. Before such a number the
+// parts are divided by a comma (F11). With the digits 0 to 9 the dot stays.
+const DOT_BEFORE_DIGIT = / · (?=[\u061c\u200f\u2066-\u2069]*[−+]?[٠-٩])/g;
 const isolateAr = s => s.replace(ISOLATE_RE, (a, at, str) => {
   if (a.startsWith('⁦') || a.startsWith('⁨')) return a;
   const lead = brandSign(a, str[at - 1]);
   return lead + '⁦' + a.slice(lead.length) + '⁩';
-});
+}).replace(DOT_BEFORE_DIGIT, '، ');
 function localizeNumbers(s, l){
   if (l === NUMBER_SOURCE) return s;
   if (!/[0-9]/.test(s)) return l === 'ar' && /[٠-٩]/.test(s) ? isolateAr(s) : s; // nothing to reshape
@@ -222,7 +225,9 @@ function translateNode(n){
   if (n.nodeType === 3){
     if (n.parentElement && n.parentElement.closest('[data-hero]')) return; // laid out whole by localizeHero
     if (!origText.has(n) || (n.nodeValue !== lastSet.get(n) && n.nodeValue !== origText.get(n))) { origText.set(n, n.nodeValue); lastSet.delete(n); }
-    const v = t(origText.get(n));
+    let v = t(origText.get(n));
+    // The dot between two elements ("<span>Klarna</span> · <span>5 Oct</span>"): the number is in the next one.
+    if (lang === 'ar' && numDigits('ar') === 'arab' && / · $/.test(v) && n.nextSibling && /^\s*[\u061c\u200f\u2066-\u2069]*(?:[−+]\s?)?(?:€\s)?[0-9٠-٩]/.test(n.nextSibling.textContent)) v = v.replace(/ · $/, '، ');
     if (n.nodeValue !== v){ lastSet.set(n, v); n.nodeValue = v; }
   } else if (n.nodeType === 1){
     if (n.tagName === 'SCRIPT' || n.tagName === 'STYLE' || n.getAttribute('translate') === 'no') return; // translate="no": shown as written (a language's own name)

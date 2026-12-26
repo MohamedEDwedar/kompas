@@ -298,11 +298,12 @@ export async function deletePurchase(db: Db, id: number): Promise<void> {
 /** What the engine needs per liability to count the instalments due in a cycle. */
 export async function loadInstalmentFacts(db: Db): Promise<LiabilityFacts[]> {
   // One statement (it runs inside every cycle read): the active liabilities with their purchases.
-  const rows = await db.select({ l: liabilities, p: liabilityPurchases }).from(liabilities).leftJoin(liabilityPurchases, eq(liabilityPurchases.liabilityId, liabilities.id)).where(eq(liabilities.active, 1)).orderBy(liabilities.id);
+  const lastPaid = sql<string | null>`(select max(date) from liability_payments where liability_id = ${liabilities.id})`;
+  const rows = await db.select({ l: liabilities, p: liabilityPurchases, lastPaid }).from(liabilities).leftJoin(liabilityPurchases, eq(liabilityPurchases.liabilityId, liabilities.id)).where(eq(liabilities.active, 1)).orderBy(liabilities.id);
   const byId = new Map<number, LiabilityFacts>();
-  for (const { l, p } of rows) {
+  for (const { l, p, lastPaid: paid } of rows) {
     let f = byId.get(l.id);
-    if (!f) byId.set(l.id, (f = { id: l.id, label: l.label, balanceKnown: l.balanceSource !== 'unknown', balanceCents: l.currentBalanceCents, instalmentCents: l.instalmentCents, dueDay: l.dueDay, schedule: [] }));
+    if (!f) byId.set(l.id, (f = { id: l.id, label: l.label, balanceKnown: l.balanceSource !== 'unknown', balanceCents: l.currentBalanceCents, instalmentCents: l.instalmentCents, dueDay: l.dueDay, lastPaid: paid, schedule: [] }));
     if (!p) continue;
     const parts = scheduleFromPlan({ amountCents: p.amountCents, plan: p.plan, firstDue: p.firstDue, scheduleJson: p.scheduleJson }).map((x) => ({ merchant: p.merchant, ...x }));
     f.schedule.push(...parts);

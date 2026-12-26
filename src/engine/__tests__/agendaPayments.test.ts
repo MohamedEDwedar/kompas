@@ -1,4 +1,4 @@
-import { commitmentPayments, liabilityPayments, reminderPayments } from '../agendaPayments';
+import { commitmentPayments, lateInstalmentCents, liabilityPayments, reminderPayments } from '../agendaPayments';
 import { occurrencesBetween } from '../occurrence';
 import type { CommitmentRow } from '../budget';
 import type { LiabilityFacts } from '../outstanding';
@@ -164,4 +164,37 @@ describe('a table that does not add up to its order', () => {
   test('paid off: no part, though the table adds up to more', () => {
     expect(rows(30000, 0)).toEqual([]);
   });
+});
+
+// C6 M-4: a credit card or a loan has no order and no table, only an amount and a day that Kompas learned from its debits. Its days are paid as those of a fixed cost are: by
+// a debit near them. Before, a debit of the day before left the instalment in the list, so it came off twice; one that is late was in nothing at all.
+describe('an instalment without an order: which of its days is paid', () => {
+  const days = (o: Partial<LiabilityFacts>, today = '2026-10-05') => liabilityPayments([L({ balanceCents: 90000, ...o })], today, '2026-11-30').map((x) => x.day);
+  test.each<[name: string, lastPaid: string | null, today: string, days: string[]]>([
+    ['debited the day before', '2026-10-05', '2026-10-05', ['2026-11-06']],
+    ['debited on the day itself', '2026-10-06', '2026-10-06', ['2026-11-06']],
+    ['seven days early', '2026-09-29', '2026-10-05', ['2026-11-06']],
+    ['eight days early: that was something else', '2026-09-28', '2026-10-05', ['2026-10-06', '2026-11-06']],
+    ['the one of last month', '2026-09-06', '2026-10-05', ['2026-10-06', '2026-11-06']],
+    ['no debit known', null, '2026-10-05', ['2026-10-06', '2026-11-06']],
+  ])('%s', (_name, lastPaid, today, expected) => expect(days({ lastPaid }, today)).toEqual(expected));
+
+  test('with a known balance the last one is what is left, after the debit too', () => {
+    const rows = (balanceCents: number, lastPaid: string) => liabilityPayments([L({ balanceCents, lastPaid })], '2026-10-05', '2026-12-31').map((x) => [x.day, x.amountCents]);
+    expect(rows(9000, '2026-09-06')).toEqual([['2026-10-06', 4000], ['2026-11-06', 4000], ['2026-12-06', 1000]]);
+    expect(rows(5000, '2026-10-05')).toEqual([['2026-11-06', 4000], ['2026-12-06', 1000]]); // the debit has lowered it
+  });
+
+  test.each<[name: string, o: Partial<LiabilityFacts>, today: string, cents: number]>([
+    ['three days past, no debit: it is still in the balance', { lastPaid: '2026-09-06' }, '2026-10-09', 4000],
+    ['on its day it is in the list', { lastPaid: '2026-09-06' }, '2026-10-06', 0],
+    ['seven days past', { lastPaid: '2026-09-06' }, '2026-10-13', 4000],
+    ['eight days past: nobody knows any more', { lastPaid: '2026-09-06' }, '2026-10-14', 0],
+    ['debited two days late', { lastPaid: '2026-10-08' }, '2026-10-09', 0],
+    ['debited early', { lastPaid: '2026-10-04' }, '2026-10-09', 0],
+    ['less is owed than that', { lastPaid: '2026-09-06', balanceCents: 1500 }, '2026-10-09', 1500],
+    ['nothing is owed any more', { lastPaid: '2026-09-06', balanceCents: 0 }, '2026-10-09', 0],
+    ['nobody knows what is owed', { lastPaid: '2026-09-06', balanceKnown: false, balanceCents: 0 }, '2026-10-09', 4000],
+    ['typed by hand, never debited: the bank may never show it', { lastPaid: null }, '2026-10-09', 0],
+  ])('late: %s', (_name, o, today, cents) => expect(lateInstalmentCents([L({ balanceCents: 90000, ...o })], today)).toBe(cents));
 });

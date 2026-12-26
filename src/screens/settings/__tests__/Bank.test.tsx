@@ -153,3 +153,31 @@ describe('outside demo (Phase 5)', () => {
     expect(useOverlay.getState().toast?.text).toBe('Disconnected');
   });
 });
+
+// A link to a bank that is not there (disconnected, a stale link) showed an empty screen without a way back.
+describe('a bank that is not found', () => {
+  beforeEach(() => { useSession.setState({ demo: false }); mockReplace.mockClear(); });
+  test.each([
+    ['en', 'This bank was not found.', 'To banks'], ['nl', 'Deze bank is niet gevonden.', 'Naar banken'], ['ar', 'لم يُعثر على هذا البنك.', 'إلى البنوك'],
+  ] as const)('says so, with a way back (%s)', async (lang, text, button) => {
+    useSession.setState({ lang });
+    mockRealBank.mockReturnValue(null);
+    const { getByText, getByTestId } = await render(withQueryClient(<Bank id="999" />));
+    expect(getByTestId('screen-settings-bank-notfound')).toBeTruthy();
+    expect(getByText(text)).toBeTruthy();
+    await fireEvent.press(getByText(button));
+    expect(mockReplace).toHaveBeenCalledWith('/settings/sources/banks');
+  });
+  test('nothing is said while it is still loading, nor on the way out after Disconnect', async () => {
+    mockRealBank.mockReturnValue(undefined);
+    const r = await render(withQueryClient(<Bank id="7" />));
+    expect(r.queryByTestId('screen-settings-bank-notfound')).toBeNull();
+    mockRealBank.mockReturnValue({ name: 'ING', validUntil: '', consentDays: 90, accounts: [], requestsToday: '', connectionId: 7, aspsp: { name: 'ING', country: 'NL' } });
+    await r.rerender(withQueryClient(<Bank id="7" />));
+    await fireEvent.press(r.getByText('Disconnect'));
+    mockActions.disconnect.mockImplementationOnce(async () => { mockRealBank.mockReturnValue(null); await act(async () => { await r.rerender(withQueryClient(<Bank id="7" />)); }); });
+    await act(async () => { await (useOverlay.getState().dialog?.props as { actions: { onPress: () => Promise<void> }[] }).actions[1].onPress(); });
+    expect(r.queryByTestId('screen-settings-bank-notfound')).toBeNull();
+    expect(mockReplace).toHaveBeenCalledWith('/settings/sources/banks');
+  });
+});

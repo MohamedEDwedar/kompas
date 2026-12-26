@@ -1,0 +1,7 @@
+{
+  "_note": "Mail services where anybody has an address, so the sender of such a mail is a person: only the domain goes to the mail check (src/integrations/mail/publicMail.ts). A name ending in .* stands for every country. Never complete.",
+  "domains": [
+    "gmail.com", "googlemail.com", "outlook.*", "hotmail.*", "live.*", "msn.com", "icloud.com", "me.com", "mac.com", "yahoo.*", "ymail.com", "proton.me", "protonmail.com", "pm.me", "gmx.*", "web.de", "mail.com", "zoho.com", "yandex.*", "mail.ru",
+    "ziggo.nl", "kpnmail.nl", "kpnplanet.nl", "planet.nl", "hetnet.nl", "xs4all.nl", "home.nl", "casema.nl", "chello.nl", "upcmail.nl", "quicknet.nl", "telfort.nl", "tele2.nl", "online.nl", "freedom.nl", "solcon.nl", "zeelandnet.nl", "caiway.nl", "telenet.be", "skynet.be", "proximus.be"
+  ]
+}

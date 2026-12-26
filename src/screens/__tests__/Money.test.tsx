@@ -138,7 +138,7 @@ test('Mine / Shared / All shows only with a household, and filters', async () =>
 
 test('the card under the list: What changed, Transactions, Receipts, and Accounts and balance', async () => {
   const r = await show();
-  for (const text of ['Leaks', 'Rising', 'Compare', 'Bank and cash', 'Shop', 'Email', 'Scan', 'Balance per account']) expect(r.getByText(text)).toBeTruthy();
+  for (const text of ['Leaks', 'Rising', 'Compare', 'Your bank accounts', 'Shop', 'Email', 'Scan', 'Balance per account']) expect(r.getByText(text)).toBeTruthy();
   for (const [label, route] of [['What changed', '/money/changed'], ['Transactions', '/money/transactions'], ['Receipts', '/money/receipts']] as const) {
     await press(r.getByText(label));
     expect(mockPush).toHaveBeenLastCalledWith(route);

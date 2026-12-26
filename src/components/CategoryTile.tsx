@@ -6,6 +6,7 @@ import { Chip } from './Chip';
 import { Card } from './Card';
 import { CompassRing } from './CompassRing';
 import { useTheme, categoryColor, statusColor } from '@/lib/theme';
+import { isBigText } from '@/lib/bigText';
 import { tr, trStored } from '@/i18n';
 import { paceWord, rulerLabel } from '@/i18n/compose';
 import { formatCents, formatPercent } from '@/lib/money';
@@ -25,12 +26,12 @@ export function CategoryTile({ categoryKey, label, spentCents, limitCents, statu
       <Card padded={false} testID="category-tile" style={{ flex: 1, padding: 14, gap: 8 }}>
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', gap: 8 }}>
           <CompassRing fraction={pct} color={ringColor} size={56} stroke={6} tick={elapsed}>
-            <LtrText weight="600" textStyle={{ fontSize: 12, lineHeight: 14 }}>{formatPercent(pct * 100, { lang })}</LtrText>
+            <LtrText maxFontSizeMultiplier={1.2} weight="600" textStyle={{ fontSize: 12, lineHeight: 14 }}>{formatPercent(pct * 100, { lang })}</LtrText>
           </CompassRing>
           <Chip variant="status" status={status} sm label={chip} />
         </View>
         <Txt weight="500" textStyle={{ fontSize: 15, lineHeight: 20, marginTop: 2 }} numberOfLines={1}>{trStored(label)}</Txt>
-        <View style={{ flexDirection: 'row', alignItems: 'baseline' }}>
+        <View style={{ flexDirection: 'row', alignItems: 'baseline', ...(isBigText() && { flexWrap: 'wrap' as const }) }}>
           <LtrText style="figure" textStyle={{ fontSize: 21, lineHeight: 26 }}>{formatCents(spentCents, { lang, whole: true })}</LtrText>
           <Txt color={color['ink-2']} textStyle={{ fontSize: 13, lineHeight: 26 }}>{` ${tr(`of ${formatCents(limitCents, { lang, whole: true })}`)}`}</Txt>
         </View>

@@ -318,6 +318,7 @@ svg.i.tab{width:var(--size-icon-tab);height:var(--size-icon-tab)}
 .db-wrap{position:relative}
 .db-line{position:absolute;left:0;right:0;border-top:2px dashed var(--color-brand);opacity:.75;pointer-events:none}
 .db-line span{position:absolute;inset-inline-end:0;top:-20px;font:500 11px/14px var(--font-family);color:var(--color-brand);background:var(--color-brand-soft);padding:1px 7px;border-radius:8px}
+.db-line.start span{inset-inline-end:auto;inset-inline-start:0}
 .daybars i.hi{background:var(--color-tight)}
 .mini-track{height:6px;border-radius:3px;background:color-mix(in srgb,var(--c,var(--color-brand)) 14%,transparent);margin-top:10px;width:100%;overflow:hidden;display:flex;gap:2px}
 .mini-track i{display:block;height:100%;background:var(--c,var(--color-brand));border-radius:3px}
@@ -1314,7 +1315,7 @@ button.kv{width:100%;text-align:start}
           <p class="t-meta ink-2" id="money-by-note" style="margin:10px 4px 0" hidden></p>
           <div class="list card" style="margin-top:24px" data-component="ListRow">
             <button class="row two" onclick="go('money-changed')"><span class="tile" style="--c:var(--cat-uiteten)"><svg class="i"><use href="#i-trend"/></svg></span><div class="main"><div class="l1"><span class="name">What changed</span></div><div class="l2"><span>Leaks</span><span>·</span><span>Rising</span><span>·</span><span>Compare</span></div></div><svg class="i chev"><use href="#i-chev-r"/></svg></button>
-            <button class="row two" onclick="go('transactions')"><span class="tile" style="--c:var(--color-brand)"><svg class="i"><use href="#i-tx"/></svg></span><div class="main"><div class="l1"><span class="name">Transactions</span></div><div class="l2">Bank and cash</div></div><svg class="i chev"><use href="#i-chev-r"/></svg></button>
+            <button class="row two" onclick="go('transactions')"><span class="tile" style="--c:var(--color-brand)"><svg class="i"><use href="#i-tx"/></svg></span><div class="main"><div class="l1"><span class="name">Transactions</span></div><div class="l2">Your bank accounts</div></div><svg class="i chev"><use href="#i-chev-r"/></svg></button>
             <button class="row two" onclick="go('money-receipts')"><span class="tile" style="--c:var(--cat-boodschappen)"><svg class="i"><use href="#i-receipt"/></svg></span><div class="main"><div class="l1"><span class="name">Receipts</span></div><div class="l2"><span>Shop</span><span>·</span><span>Email</span><span>·</span><span>Scan</span></div></div><svg class="i chev"><use href="#i-chev-r"/></svg></button>
             <button class="row two" onclick="openSheet('sh-accounts')"><span class="tile" style="--c:var(--cat-vers)"><svg class="i"><use href="#i-bank"/></svg></span><div class="main"><div class="l1"><span class="name">Accounts and balance</span></div><div class="l2">Balance per account</div></div><svg class="i chev"><use href="#i-chev-r"/></svg></button>
           </div>
@@ -1464,7 +1465,7 @@ button.kv{width:100%;text-align:start}
         </div>
       </section>
 
-      <!-- ================= TRANSACTION DETAIL: not found (shared NotFound state; receipt, review and fixed-cost detail swap the icon, text and target) ================= -->
+      <!-- ================= TRANSACTION DETAIL: not found (shared NotFound state; receipt, review, fixed-cost detail, category and bank swap the icon, text and target) ================= -->
       <section class="screen" id="s-tx-detail-notfound" data-tab="money" data-component="Screen/TransactionDetail-NotFound">
         <div class="header sub"><button class="back" onclick="back()"><svg class="i"><use href="#i-chev-l"/></svg>Transactions</button></div>
         <div class="scroll">
@@ -2836,11 +2837,11 @@ button.kv{width:100%;text-align:start}
           <p class="t-meta ink-2" style="margin:8px 4px 0"><span>Answers your questions in the Assistant.</span> <span>Without a TypeSafe key, this model does the sorting too.</span></p>
           <div class="section-header"><span class="t-section">What is sent</span></div>
           <div class="list card">
-            <div class="row two"><div class="main"><div class="l1"><span class="name">TypeSafe</span></div><div class="l2">Shop and item names, cleaned-up descriptions and amounts</div></div></div>
-            <div class="row two"><div class="main"><div class="l1"><span class="name">Your AI model</span></div><div class="l2">Shop and item names, receipt photos, the figures the Assistant needs and the mail you chose, and with the mail check on also mail that looks important</div></div></div>
+            <div class="row two"><div class="main"><div class="l1"><span class="name">TypeSafe</span></div><div class="l2">Shop and item names, cleaned-up descriptions and amounts, and your question to the Assistant</div></div></div>
+            <div class="row two"><div class="main"><div class="l1"><span class="name">Your AI model</span></div><div class="l2">Shop and item names, cleaned-up descriptions and amounts, receipt photos, the figures the Assistant needs and the mail you chose, and with the mail check on also mail that looks important</div></div></div>
           </div>
-          <!-- 25 Dec 2026 (privacy review): what goes along is said as it is, names of people included. -->
-          <p class="t-meta ink-2" style="margin:8px 4px 0">The Assistant sends the names of people you pay, with amount and day, to your AI model when a question needs them. A name inside a description, an e-mail or a receipt can go along too, also to TypeSafe.</p>
+          <!-- 25 Dec 2026 (privacy review): what goes along is said as it is. The Assistant sends codes for the names of people (K-1). -->
+          <p class="t-meta ink-2" style="margin:8px 4px 0">Your AI model sees a code instead of the names of people you pay. A name you type yourself, or one inside a description, an e-mail or a receipt, can still go along, also to TypeSafe.</p>
         </div>
       </section>
 
@@ -3178,7 +3179,7 @@ button.kv{width:100%;text-align:start}
         <div class="header sub"><button class="back" onclick="back()"><svg class="i"><use href="#i-chev-l"/></svg>Settings</button></div>
         <div class="scroll">
           <div style="display:flex;flex-direction:column;align-items:center;gap:12px;padding:32px 0 8px" data-component="AboutLockup"><span class="mark-sm" style="width:72px;height:72px;border-radius:20px;box-shadow:0 12px 28px rgba(30,63,152,.32)"><svg viewBox="0 0 24 24" style="width:44px;height:44px"><circle cx="12" cy="12" r="8.2" fill="none" stroke="#fff" stroke-width="1.5"/><path d="M12 1.8v2.6" stroke="var(--color-hero-glow)" stroke-width="2.2" stroke-linecap="round"/><path d="M22.2 12h-1.6M1.8 12h1.6M12 22.2v-1.6" stroke="rgba(255,255,255,.55)" stroke-width="1.5" stroke-linecap="round"/><path d="M12 6.6 13.9 12 12 17.4 10.1 12Z" fill="#fff"/></svg></span><div class="wordmark" style="font-size:28px;flex:none">Kompas</div><div class="t-meta ink-2">Know what you can spend today.</div></div>
-          <div class="card" style="margin-top:16px;padding:14px 16px;text-align:center"><div style="font-weight:500">Your data is stored on this phone, not on a server of Kompas.</div><div class="t-meta ink-2">What goes to services you switch on is listed under Assistant.</div></div>
+          <div class="card" style="margin-top:16px;padding:14px 16px;text-align:center"><div style="font-weight:500">Your data is stored on this phone, not on a server of Kompas.</div><div class="t-meta ink-2">What goes to the AI services you switch on is listed under Assistant.</div></div>
           <div class="list card" style="margin-top:16px">
             <div class="row"><div class="main">Version</div><span class="val">0.1 (build 42)</span></div>
             <button class="row"><div class="main">Licences</div><svg class="i chev"><use href="#i-chev-r"/></svg></button>
@@ -3663,6 +3664,8 @@ button.kv{width:100%;text-align:start}
               <button class="kv" onclick="closeSheet();go('plan-liabilities')"><span>Instalments due</span><span class="t-amount">€ 0,00</span></button>
               <div class="kv total"><span>Due this period</span><span class="t-amount">€ 27,00</span></div>
             </div>
+            <!-- What "Left after" takes off besides the payments (K-12): the amount per day, and the savings still to be moved, or those of the next payday. -->
+            <p class="t-meta ink-2" style="margin:4px 0 0">Left after also takes off € 28,12 per day, and € 250,00 for savings on 24 Sep.</p>
           </div>
           <div class="sticky"><button class="btn secondary" onclick="closeSheet()">Close</button></div>
         </div>
@@ -4264,9 +4267,10 @@ button.kv{width:100%;text-align:start}
             <div class="field"><label>Model</label><label class="input"><input value="deepseek-chat"></label></div>
             <!-- Closeout C review I2 (kompas-ui-spec.md §5.27 states): "Anders" selected adds a Basis-URL field, and a
                  missing model or base URL shows the spec's `over` inline line under its field (the same pattern as
-                 "Sleutel niet geaccepteerd"). Both are hidden in this default DeepSeek state. -->
+                 "Sleutel niet geaccepteerd"). Both are hidden in this default DeepSeek state. The line about https is always under
+                 the address field: Android lets a released app reach no other address (K-21). -->
             <div class="t-meta c-over" hidden style="margin-top:6px">Enter a model.</div>
-            <div class="field" hidden><label>Base URL</label><label class="input"><input placeholder="https://…"></label><div class="t-meta c-over" style="margin-top:6px">Enter a base URL.</div></div>
+            <div class="field" hidden><label>Base URL</label><label class="input"><input placeholder="https://…"></label><div class="t-meta c-over" style="margin-top:6px">Enter a base URL.</div><div class="t-meta ink-2" style="margin-top:6px">Only an address with https works in the app.</div></div>
             <div class="field"><label>API key (DeepSeek)</label><label class="input"><input value="sk-••••••••••••••••4f2a"></label><div class="t-meta c-over" hidden style="margin-top:6px">Key not accepted.</div><div class="t-meta c-over" hidden style="margin-top:6px">Provider not reachable.</div></div>
           </div>
           <div class="sticky btn-row" style="margin-top:0"><button class="btn primary" onclick="closeSheet();toast('Saved')">Save</button><button class="btn secondary" onclick="closeSheet();openSheet('sh-ai-test')">Test</button></div>
@@ -4609,7 +4613,8 @@ function catTile(b){
 const DAILY = [31.2,18.5,0,44.1,12.9,9.4,58.3,23.9,35.6,0,14.2,52.0,26.4,8.9,41.7,19.3,0,30.9,103.0,64.5,47.9];
 function daybars(vals, days, allowance){
   const mx = Math.max(...vals, allowance ? allowance*1.15 : 0);
-  const line = (allowance ? `<div class="db-line" style="bottom:${(allowance/mx*100).toFixed(1)}%"><span>${eur0(allowance)} per day</span></div>` : '') + `<i class="db-needle" style="--x:${((vals.length-.5)/days*100).toFixed(1)}%"></i>`;
+  const x = (vals.length-.5)/days; // the label takes about 28 % of the width: where today is under it, it stands at the start of the line
+  const line = `<i class="db-needle" style="--x:${(x*100).toFixed(1)}%"></i>` + (allowance ? `<div class="db-line${x>.72?' start':''}" style="bottom:${(allowance/mx*100).toFixed(1)}%"><span>${eur0(allowance)} per day</span></div>` : '');
   return `<div class="db-wrap"><div class="daybars" aria-hidden="true">${vals.map((v,i)=>`<i class="${i===vals.length-1?'today':''}${v===0?' zero':''}${allowance&&v>allowance?' hi':''}" style="height:${Math.max(4, v/mx*100)}%" title="${eur(v)}"></i>`).join('')}${Array.from({length:days-vals.length},()=>'<i class="rest"></i>').join('')}</div>${line}</div><div class="daybars-foot"><span>24 Aug</span><span class="now" style="--x:${((vals.length-.5)/days*100).toFixed(1)}%">today</span><span>23 Sep</span></div>`;
 }
 function spendHead(){ return `<div class="top" style="display:flex;justify-content:space-between;align-items:baseline;gap:12px"><div><div class="t-kicker ink-2">Spending this period</div><div class="t-figure">${eur(DAILY.reduce((a,b)=>a+b,0))}</div></div><span class="t-meta ink-2" style="text-align:end">€ 31 per day on average</span></div>`; }
@@ -5380,11 +5385,14 @@ function fmtAmount(sign, num, l){
 // A "+" or "−" right after a letter or a digit belongs to the word before it ("Disney+", "C+", "3+"), not to the amount after it.
 const WORDISH = /[A-Za-z0-9À-ÖØ-öø-ɏ\u0620-\u064a٠-٩]/;
 const brandSign = (a, before) => (WORDISH.test(before || '') ? (/^[−+][ \u00a0]?/.exec(a) || [''])[0] : '');
+// The Arabic zero is a dot: from right to left the "·" between two parts stands beside the number after it, and "· ٥" reads as 50. Before such a number the
+// parts are divided by a comma (F11). With the digits 0 to 9 the dot stays.
+const DOT_BEFORE_DIGIT = / · (?=[\u061c\u200f\u2066-\u2069]*[−+]?[٠-٩])/g;
 const isolateAr = s => s.replace(ISOLATE_RE, (a, at, str) => {
   if (a.startsWith('⁦') || a.startsWith('⁨')) return a;
   const lead = brandSign(a, str[at - 1]);
   return lead + '⁦' + a.slice(lead.length) + '⁩';
-});
+}).replace(DOT_BEFORE_DIGIT, '، ');
 function localizeNumbers(s, l){
   if (l === NUMBER_SOURCE) return s;
   if (!/[0-9]/.test(s)) return l === 'ar' && /[٠-٩]/.test(s) ? isolateAr(s) : s; // nothing to reshape
@@ -5450,7 +5458,9 @@ function translateNode(n){
   if (n.nodeType === 3){
     if (n.parentElement && n.parentElement.closest('[data-hero]')) return; // laid out whole by localizeHero
     if (!origText.has(n) || (n.nodeValue !== lastSet.get(n) && n.nodeValue !== origText.get(n))) { origText.set(n, n.nodeValue); lastSet.delete(n); }
-    const v = t(origText.get(n));
+    let v = t(origText.get(n));
+    // The dot between two elements ("<span>Klarna</span> · <span>5 Oct</span>"): the number is in the next one.
+    if (lang === 'ar' && numDigits('ar') === 'arab' && / · $/.test(v) && n.nextSibling && /^\s*[\u061c\u200f\u2066-\u2069]*(?:[−+]\s?)?(?:€\s)?[0-9٠-٩]/.test(n.nextSibling.textContent)) v = v.replace(/ · $/, '، ');
     if (n.nodeValue !== v){ lastSet.set(n, v); n.nodeValue = v; }
   } else if (n.nodeType === 1){
     if (n.tagName === 'SCRIPT' || n.tagName === 'STYLE' || n.getAttribute('translate') === 'no') return; // translate="no": shown as written (a language's own name)
@@ -5527,6 +5537,7 @@ Object.assign(NL, {
 'January':'januari','February':'februari','March':'maart','June':'juni','July':'juli','August':'augustus','September':'september','November':'november','December':'december',
 'This fixed cost was not found.':'Deze vaste last is niet gevonden.','To fixed costs':'Naar vaste lasten',
 'This transaction was not found.':'Deze transactie is niet gevonden.','This receipt was not found.':'Deze bon is niet gevonden.','To transactions':'Naar transacties',
+'This category was not found.':'Deze categorie is niet gevonden.','To Money':'Naar Geld','This bank was not found.':'Deze bank is niet gevonden.','To banks':'Naar banken',
 'Plan':'Plan','Sneakers':'Sneakers','Sneakers · € 80':'Sneakers · € 80','Klarna':'Klarna',
 'Kompas':'Kompas','Inbox':'Inbox','Check':'Check',
 'refunded':'terugbetaald',
@@ -5650,7 +5661,7 @@ Object.assign(NL, {
 'Test the model':'Test het model',
 'What is sent':'Wat wordt verstuurd',
 'TypeSafe':'TypeSafe',
-'Shop and item names, cleaned-up descriptions and amounts':'Winkel- en productnamen, opgeschoonde omschrijvingen en bedragen',
+'Shop and item names, cleaned-up descriptions and amounts, and your question to the Assistant':'Winkel- en productnamen, opgeschoonde omschrijvingen en bedragen, en je vraag aan de assistent',
 'Your AI model':'Je AI-model',
 
 'Alerts':'Meldingen',
@@ -6057,7 +6068,7 @@ Object.assign(NL, {
 'What happens if I cancel the gym?':'Wat gebeurt er als ik de sportschool opzeg?',
 'Put headphones of € 249 on my wishes':'Zet een koptelefoon van € 249 op mijn wensen',
 'looked up: wishes':'opgezocht: wensen',
-'Bank and cash':'Bank en contant',
+'Your bank accounts':'Je bankrekeningen',
 'What changed':'Wat er veranderde',
 'Household@2':'Huishouden',
 'Rising':'Stijgers',
@@ -6134,8 +6145,8 @@ Object.assign(NL, {
 'Only subject and sender were read. On confirming, Kompas reads this sender\'s receipts.':'Alleen onderwerp en afzender zijn gelezen. Na bevestigen leest Kompas de bonnen van deze afzender.',
 'noreply@bol.com · \'Your receipt 12345\' · 11 Sep':'noreply@bol.com · \'Jouw bon 12345\' · 11 sep',
 'no-reply@thuisbezorgd.nl · \'Confirmation #88213\' · 9 Sep':'no-reply@thuisbezorgd.nl · \'Bevestiging #88213\' · 9 sep',
-'Shop and item names, receipt photos, the figures the Assistant needs and the mail you chose, and with the mail check on also mail that looks important':'Winkel- en productnamen, bonfoto\'s, de cijfers die de assistent nodig heeft en de mail die je koos, en met de mailcontrole aan ook mail die belangrijk lijkt',
-'The Assistant sends the names of people you pay, with amount and day, to your AI model when a question needs them. A name inside a description, an e-mail or a receipt can go along too, also to TypeSafe.':'De assistent stuurt de namen van mensen die je betaalt, met bedrag en dag, naar je AI-model als een vraag die nodig heeft. Ook een naam in een omschrijving, een mail of een bon kan mee, ook naar TypeSafe.',
+'Shop and item names, cleaned-up descriptions and amounts, receipt photos, the figures the Assistant needs and the mail you chose, and with the mail check on also mail that looks important':'Winkel- en productnamen, opgeschoonde omschrijvingen en bedragen, bonfoto\'s, de cijfers die de assistent nodig heeft en de mail die je koos, en met de mailcontrole aan ook mail die belangrijk lijkt',
+'Your AI model sees a code instead of the names of people you pay. A name you type yourself, or one inside a description, an e-mail or a receipt, can still go along, also to TypeSafe.':'Je AI-model ziet een code in plaats van de namen van mensen die je betaalt. Een naam die je zelf typt, of die in een omschrijving, een mail of een bon staat, kan nog wel mee, ook naar TypeSafe.',
 'Transactions and receipts older than this are removed from this phone. Yearly costs need 3 years of history to be found.':'Transacties en bonnen die ouder zijn, worden van deze telefoon verwijderd. Voor jaarlijkse kosten is 3 jaar geschiedenis nodig.',
 'Fixed costs, income, budgets, goals and wishes':'Vaste lasten, inkomen, budgetten, doelen en wensen',
 'Mailboxes, senders, and receipts and to-dos from mail':'Mailboxen, afzenders, en bonnen en agenda-items uit mail',
@@ -6313,7 +6324,8 @@ Object.assign(NL, {
 'These accounts have no bank connection. A new statement updates them.':'Deze rekeningen hebben geen bankverbinding. Een nieuw afschrift werkt ze bij.',
 'Switch "Count" off for money that is not for daily life, such as savings. Your balance and Due then leave it out.':'Zet "Meetellen" uit voor geld dat niet voor elke dag is, zoals spaargeld. Je saldo en Te betalen laten het dan weg.',
 'Your data is stored on this phone, not on a server of Kompas.':'Je gegevens staan op deze telefoon, niet op een server van Kompas.',
-'What goes to services you switch on is listed under Assistant.':'Wat naar diensten gaat die jij aanzet, staat bij Assistent.',
+'What goes to the AI services you switch on is listed under Assistant.':'Wat naar de AI-diensten gaat die jij aanzet, staat bij Assistent.',
+'Only an address with https works in the app.':'Alleen een adres met https werkt in de app.',
 /* Clarity C11: where a shop's prices come from (the hints of SPAR and Poiesz are in config/prices.json), and a check that found none. */
 'price file and your receipts':'prijzenbestand en je bonnen','Prices checked. No current price was found for this list.':'Prijzen gecontroleerd. Er is geen actuele prijs gevonden voor deze lijst.',
 'Lidl Plus offers · prices from your own receipts':'Lidl Plus-aanbiedingen · prijzen van je eigen bonnen','from your receipts only':'alleen van je bonnen',
@@ -6650,6 +6662,11 @@ RULES.push([/^(€ [\d.,]+) per day on average$/, '$1 per dag gemiddeld'], [/^Fo
   [/^([3-9]|10) items without a price$/, '$1 producten zonder prijs'],
   [/^(\d+) items without a price$/, '$1 producten zonder prijs'],
   [/^updated (\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec))$/, 'bijgewerkt $1'],
+  [/^Left after also takes off (€ [\d.,]+) per day\.$/, 'In Daarna over is ook $1 per dag afgetrokken.'],
+  [/^Left after also takes off (€ [\d.,]+) per day, and (€ [\d.,]+) for savings on (\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec))\.$/, 'In Daarna over is ook $1 per dag afgetrokken, en $2 voor sparen op $3.'],
+  [/^Left after also takes off (€ [\d.,]+) per day, and (€ [\d.,]+) that has yet to go to savings\.$/, 'In Daarna over is ook $1 per dag afgetrokken, en $2 die nog naar sparen moet.'],
+  [/^Left after also takes off (€ [\d.,]+) for savings on (\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec))\.$/, 'In Daarna over is ook $1 afgetrokken voor sparen op $2.'],
+  [/^Left after also takes off (€ [\d.,]+) that has yet to go to savings\.$/, 'In Daarna over is ook $1 afgetrokken die nog naar sparen moet.'],
   /* RULES anchor (English first): add a new English-anchored rule that produces Dutch above this line, and its Arabic partner at the
      same place above the AR_RULES anchor (extract.mjs pairs RULES[i] with AR_RULES[i]). */
 );
@@ -6694,6 +6711,7 @@ Object.assign(AR, {
 'January':'يناير','February':'فبراير','March':'مارس','June':'يونيو','July':'يوليو','August':'أغسطس','September':'سبتمبر','November':'نوفمبر','December':'ديسمبر',
 'This fixed cost was not found.':'لم يُعثر على هذه التكلفة الثابتة.','To fixed costs':'إلى التكاليف الثابتة',
 'This transaction was not found.':'لم يُعثر على هذه المعاملة.','This receipt was not found.':'لم يُعثر على هذا الإيصال.','To transactions':'إلى المعاملات',
+'This category was not found.':'لم يُعثر على هذه الفئة.','To Money':'إلى المال','This bank was not found.':'لم يُعثر على هذا البنك.','To banks':'إلى البنوك',
 'Klarna':'Klarna',
 'refunded':'مُسترد',
 '1 connection':'ربط واحد','1 account':'حساب واحد','scan with the camera · 1 receipt this period':'مسح بالكاميرا · إيصال واحد هذه الفترة','not signed in':'غير مسجّل الدخول','Choose a folder first':'اختر مجلدًا أولًا','expired':'منتهية','Not available yet':'غير متاح بعد','Provider and model saved':'حُفظ المزوّد والنموذج','The key is not stored yet.':'لا يُحفظ المفتاح بعد.','Set up a provider and API key first.':'اضبط مزوّدًا ومفتاح API أولًا.','Base URL':'عنوان URL الأساسي','Enter a model.':'أدخل نموذجًا.','Enter a base URL.':'أدخل عنوان URL الأساسي.',"Couldn't save. Try again.":'تعذّر الحفظ. حاول مرة أخرى.',
@@ -6815,7 +6833,7 @@ Object.assign(AR, {
 'Test the model':'اختبر النموذج',
 'What is sent':'ما الذي يُرسل',
 'TypeSafe':'TypeSafe',
-'Shop and item names, cleaned-up descriptions and amounts':'أسماء المتاجر والعناصر، والأوصاف المنظفة والمبالغ',
+'Shop and item names, cleaned-up descriptions and amounts, and your question to the Assistant':'أسماء المتاجر والعناصر، والأوصاف المنظفة والمبالغ، وسؤالك للمساعد',
 'Your AI model':'نموذج الذكاء الاصطناعي لديك',
 
 'Alerts':'التنبيهات',
@@ -7223,7 +7241,7 @@ Object.assign(AR, {
 'Put headphones of € 249 on my wishes':'ضع سماعات بقيمة € 249 في أمنياتي',
 'looked up: wishes':'تم البحث: الأمنيات',
 'Household@2':'منزلي',
-'Bank and cash':'البنك والنقد',
+'Your bank accounts':'حساباتك البنكية',
 'What changed':'ما الذي تغيّر',
 'Rising':'في ارتفاع',
 
@@ -7299,8 +7317,8 @@ Object.assign(AR, {
 'Only subject and sender were read. On confirming, Kompas reads this sender\'s receipts.':'قُرئ الموضوع والمرسل فقط. بعد التأكيد يقرأ كومباس إيصالات هذا المرسل.',
 'noreply@bol.com · \'Your receipt 12345\' · 11 Sep':'noreply@bol.com · \'إيصالك 12345\' · 11 سبتمبر',
 'no-reply@thuisbezorgd.nl · \'Confirmation #88213\' · 9 Sep':'no-reply@thuisbezorgd.nl · \'تأكيد #88213\' · 9 سبتمبر',
-'Shop and item names, receipt photos, the figures the Assistant needs and the mail you chose, and with the mail check on also mail that looks important':'أسماء المتاجر والأصناف وصور الإيصالات والأرقام التي يحتاجها المساعد والبريد الذي اخترته، ومع تفعيل فحص البريد أيضًا البريد الذي يبدو مهمًا',
-'The Assistant sends the names of people you pay, with amount and day, to your AI model when a question needs them. A name inside a description, an e-mail or a receipt can go along too, also to TypeSafe.':'يرسل المساعد أسماء الأشخاص الذين تدفع لهم، مع المبلغ واليوم، إلى نموذج الذكاء الاصطناعي الخاص بك عندما يحتاج السؤال إليها. وقد يُرسل أيضًا اسم موجود في وصف أو بريد أو إيصال، وإلى TypeSafe كذلك.',
+'Shop and item names, cleaned-up descriptions and amounts, receipt photos, the figures the Assistant needs and the mail you chose, and with the mail check on also mail that looks important':'أسماء المتاجر والأصناف، والأوصاف المنظفة والمبالغ، وصور الإيصالات، والأرقام التي يحتاجها المساعد والبريد الذي اخترته، ومع تفعيل فحص البريد أيضًا البريد الذي يبدو مهمًا',
+'Your AI model sees a code instead of the names of people you pay. A name you type yourself, or one inside a description, an e-mail or a receipt, can still go along, also to TypeSafe.':'يرى نموذج الذكاء الاصطناعي الخاص بك رمزًا بدلًا من أسماء الأشخاص الذين تدفع لهم. ومع ذلك قد يُرسل اسم تكتبه بنفسك، أو اسم موجود في وصف أو بريد أو إيصال، وإلى TypeSafe كذلك.',
 'Transactions and receipts older than this are removed from this phone. Yearly costs need 3 years of history to be found.':'تُحذف من هذا الهاتف المعاملات والإيصالات الأقدم من ذلك. يلزم سجل 3 سنوات لاكتشاف التكاليف السنوية.',
 'Fixed costs, income, budgets, goals and wishes':'التكاليف الثابتة والدخل والميزانيات والأهداف والأمنيات',
 'Mailboxes, senders, and receipts and to-dos from mail':'صناديق البريد والمرسلون والإيصالات والمهام من البريد',
@@ -7477,7 +7495,8 @@ Object.assign(AR, {
 'These accounts have no bank connection. A new statement updates them.':'هذه الحسابات غير مرتبطة ببنك. يحدّثها كشف حساب جديد.',
 'Switch "Count" off for money that is not for daily life, such as savings. Your balance and Due then leave it out.':'أوقف "احتساب" للمال غير المخصص للحياة اليومية، مثل المدخرات. عندها لا يُحسب في رصيدك ولا في "مستحق الدفع".',
 'Your data is stored on this phone, not on a server of Kompas.':'بياناتك محفوظة على هذا الهاتف، لا على خادم لـ Kompas.',
-'What goes to services you switch on is listed under Assistant.':'ما يُرسل إلى الخدمات التي تفعّلها مذكور في صفحة المساعد.',
+'What goes to the AI services you switch on is listed under Assistant.':'ما يُرسل إلى خدمات الذكاء الاصطناعي التي تفعّلها مذكور في صفحة المساعد.',
+'Only an address with https works in the app.':'لا يعمل في التطبيق إلا عنوان يبدأ بـ https.',
 /* Clarity C11: where a shop's prices come from, and a check that found none. */
 'price file and your receipts':'ملف الأسعار وإيصالاتك','Prices checked. No current price was found for this list.':'تم التحقق من الأسعار. لم يُعثر على سعر حالي لهذه القائمة.',
 'Lidl Plus offers · prices from your own receipts':'عروض Lidl Plus · الأسعار من إيصالاتك','from your receipts only':'من إيصالاتك فقط',
@@ -7802,6 +7821,11 @@ AR_RULES.push([/^(€ [\d.,]+) per day on average$/, '$1 في اليوم في ا
   [/^([3-9]|10) items without a price$/, '$1 منتجات بلا سعر'],
   [/^(\d+) items without a price$/, '$1 منتجًا بلا سعر'],
   [/^updated (\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec))$/, 'حُدّث $1'],
+  [/^Left after also takes off (€ [\d.,]+) per day\.$/, '«يتبقى بعده» يُخصم منه أيضًا $1 في اليوم.'],
+  [/^Left after also takes off (€ [\d.,]+) per day, and (€ [\d.,]+) for savings on (\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec))\.$/, '«يتبقى بعده» يُخصم منه أيضًا $1 في اليوم، إضافةً إلى $2 للادخار في $3.'],
+  [/^Left after also takes off (€ [\d.,]+) per day, and (€ [\d.,]+) that has yet to go to savings\.$/, '«يتبقى بعده» يُخصم منه أيضًا $1 في اليوم، إضافةً إلى $2 لم تُنقل بعد إلى الادخار.'],
+  [/^Left after also takes off (€ [\d.,]+) for savings on (\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec))\.$/, '«يتبقى بعده» يُخصم منه أيضًا $1 للادخار في $2.'],
+  [/^Left after also takes off (€ [\d.,]+) that has yet to go to savings\.$/, '«يتبقى بعده» يُخصم منه أيضًا $1 لم تُنقل بعد إلى الادخار.'],
   /* AR_RULES anchor (English first): add the Arabic partner of a new rule above this line, at the same index as in RULES. */
 );
 setLang(lang);

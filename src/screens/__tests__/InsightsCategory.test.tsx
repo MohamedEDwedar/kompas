@@ -1,11 +1,12 @@
-import { render } from '@testing-library/react-native';
+import { fireEvent, render } from '@testing-library/react-native';
 import { InsightsCategory } from '../InsightsCategory';
 import { useCategory, type CategoryModel } from '@/hooks/useCategory';
 import { useSession } from '@/state/session';
 import { t } from '@/i18n';
 import { arText } from '@/test-utils/arabic';
 
-jest.mock('expo-router', () => ({ useRouter: () => ({ back: jest.fn(), canGoBack: () => true, push: jest.fn() }) }));
+const mockReplace = jest.fn();
+jest.mock('expo-router', () => ({ useRouter: () => ({ back: jest.fn(), canGoBack: () => true, push: jest.fn(), replace: mockReplace }) }));
 jest.mock('@/hooks/useCategory', () => ({ useCategory: jest.fn() }));
 const mockUseCategory = useCategory as unknown as jest.Mock;
 
@@ -107,4 +108,22 @@ test.each([
 test('a category with no shops has no "Shops this period" section', async () => {
   const r = await renderScreen(baseModel({ stores: [] }));
   expect(r.queryByText('Shops this period')).toBeNull();
+});
+
+// A link to a category that is not there (a merged one, a stale link) showed an empty screen without a way back.
+test.each([
+  ['en', 'This category was not found.', 'To Money'], ['nl', 'Deze categorie is niet gevonden.', 'Naar Geld'], ['ar', 'لم يُعثر على هذه الفئة.', 'إلى المال'],
+] as const)('a category that is not found says so, with a way back (%s)', async (lang, text, button) => {
+  useSession.setState({ lang });
+  mockUseCategory.mockReturnValue({ data: null });
+  const { getByText, getByTestId } = await render(<InsightsCategory categoryKey="weg" />);
+  expect(getByTestId('screen-insights-category-notfound')).toBeTruthy();
+  expect(getByText(text)).toBeTruthy();
+  await fireEvent.press(getByText(button));
+  expect(mockReplace).toHaveBeenCalledWith('/money');
+});
+
+test('nothing is said while the category is still loading', async () => {
+  mockUseCategory.mockReturnValue({ data: undefined });
+  expect((await render(<InsightsCategory categoryKey="boodschappen" />)).toJSON()).toBeNull();
 });

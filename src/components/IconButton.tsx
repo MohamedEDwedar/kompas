@@ -60,8 +60,9 @@ export function IconButton({ name, onPress, count, label, glass, round, ref, hit
             justifyContent: 'center',
           }}
         >
+          {/* The dot does not grow with large text: `allowFontScaling` too, for Android scales the line height without it, and the number then falls out of the dot. */}
           {/* Badge text is always white on the always-red over colour, like Avatar's income label. */}
-          <Txt style="small" weight="600" color={white} textStyle={{ fontSize: 11, lineHeight: 18 }}>{formatCount(Number(count), { lang: useSession.getState().lang })}</Txt>
+          <Txt allowFontScaling={false} maxFontSizeMultiplier={1} style="small" weight="600" color={white} textStyle={{ fontSize: 11, lineHeight: 18 }}>{formatCount(Number(count), { lang: useSession.getState().lang })}</Txt>
         </View>
       )}
     </Press>

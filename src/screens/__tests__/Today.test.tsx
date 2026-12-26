@@ -1,4 +1,4 @@
-import { StyleSheet } from 'react-native';
+import { PixelRatio, StyleSheet } from 'react-native';
 import { render, fireEvent, act, within } from '@testing-library/react-native';
 import { withQueryClient } from '@/test-utils/query';
 import { color as palette } from '@theme';
@@ -79,6 +79,8 @@ function renderState(state: string | null, model: TodayModel) {
   return render(withQueryClient(<Today />));
 }
 
+// The frames are drawn at the normal text size; Jest's own is twice that. Large text: components/__tests__/bigText.test.tsx.
+beforeEach(() => { jest.spyOn(PixelRatio, 'getFontScale').mockReturnValue(1); });
 afterEach(() => { useSession.setState({ state: null, lang: 'en' }); mockPush.mockClear(); });
 
 test('the quick actions are one button: Can I afford it?', async () => {

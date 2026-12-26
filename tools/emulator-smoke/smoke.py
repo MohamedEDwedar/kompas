@@ -260,6 +260,7 @@ def database(d):
                 'fixed': db.execute('select label, amount_cents, due_day, reserve_cents from commitments order by id').fetchall(),
                 'notices': db.execute('select kind, dedupe_key, payload_json from alerts where acknowledged_at is null order by id').fetchall(),
                 'synced': synced and synced[0],
+                'chat': db.execute('select role, content from chat_messages order by id').fetchall(), 'asked': db.execute("select task, ok, error from llm_calls where task = 'chat' order by id").fetchall(),
             }
         finally:
             db.close()
@@ -533,6 +534,8 @@ def walk(r, a):
             raise Failed('; '.join(wrong) + '. ' + note)
         return f"Left to spend {after['left']['Left to spend']}, still to pay {euro(after['open'])}, {len(after['due'])} rows of Due and the notices {kinds(figures['new'])}: all the same"
 
+    database_time = lambda: database(d)['synced']  # noqa: E731
+
     def fresh():
         """A better rule does not take a notice away. With all of them gone, the new version gives its own."""
         with edited(d) as db:
@@ -563,6 +566,35 @@ def walk(r, a):
         d.tap(text=chip)
         d.wait(id='screen-plan-fixed-yearly')
 
+    def assistant():
+        """
+        The codes for the names of people run in the phone's own engine: a question goes as far as the network, where nobody answers. Without them it would stop before that.
+        What the request holds is tested in chatNames.test.ts: a release build talks to no server on this machine.
+        """
+        question = 'What did I pay Smoke this month'
+        with edited(d) as db:
+            db.execute("insert or replace into settings (key, value, updated_at) values ('ai.default', ?, ?)", (json.dumps({'providerId': 'custom', 'baseUrl': 'https://127.0.0.1:9/v1', 'model': 'none'}), f'{date.today()}T08:00:00.000Z'))
+        started(d, database_time())
+        r.top()
+        d.tap(desc='Assistant')
+        d.wait(30, id='screen-chat')
+        d.type(question)
+        d.tap(desc='Send')
+        end = time.time() + 60
+        while not (now := database(d))['asked']:
+            if time.time() > end:
+                raise Failed(f"no request was made in 60 s: {now['chat']}")
+            time.sleep(3)
+        r.row['shots'].append(r.shot('assistant-asked'))
+        with edited(d) as db:
+            for q in ("delete from settings where key = 'ai.default'", 'delete from chat_messages', 'delete from llm_calls'):
+                db.execute(q)
+        started(d, database_time())
+        if now['chat'] != [('user', question)] or [x[:2] for x in now['asked']] != [('chat', 0)]:
+            raise Failed(f"the thread {now['chat']}, the requests {now['asked']}")
+        return f"kept as it was typed; the request ended with: {now['asked'][0][2]}"
+
+    step('Assistant: a question goes as far as the network', assistant, needs=(updated,))
     step('Update: the yearly costs are fixed costs', lambda: (r.tab('Plan', 'screen-plan'), yearly(), r.read(
         'Smoke holiday', '€1,200.00', '€100 per month set aside', 'Smoke insurance', '€385.00', '€30 per month set aside', 'Smoke water', 'quarterly', 'Smoke car', '€600.00', scroll=2))[2], needs=(updated,))
 
@@ -760,6 +792,8 @@ def walk(r, a):
     # What only a phone shows: the longest rows of Clarity C6 at the largest text of Android's own settings.
     big = 'Largest text: start the app at 200 %'
     step(big, lambda: (text_size('2.0'), r.read('Left to spend'))[1], needs=(on,))
+    # K-15: every part of Today, to be looked at: no amount or name breaks, and nothing is cut off.
+    step('Largest text: Today', lambda: (r.tab('Today', 'screen-today'), r.top(), r.read('How is this calculated?', '€1,150.00', EN['latest-transactions'], id='screen-today', scroll=12, shots='large-today'))[2], needs=(big,))
     step('Largest text: Due', lambda: (r.tab('Plan', 'screen-plan'), follow(text='Due')(), due())[2], needs=(big,))
     step('Largest text: Yearly and quarterly', lambda: (r.tab('Plan', 'screen-plan'), yearly(), fixed_yearly())[2], needs=(big,))
     step("Largest text: a list's prices", lambda: (r.tab('Shopping', 'screen-shopping'), follow(id='list-card-1')(), follow(text='Check prices')(), r.read(*whole, id='screen-list-detail-prices', scroll=9, shots='large-list'))[3], needs=(big,))
@@ -770,7 +804,7 @@ def walk(r, a):
     page('Settings Sources', settings, tap(text='Sources'), read('Bank', 'Statement import', 'Shop apps', 'E-mail', 'Scan', id='screen-settings-sources', scroll=2))
     page('Settings Banks', tap(text='Bank'), read('ABN AMRO', 'connected', 'bunq', 'expires in 3 days', 'Imported statements', 'Add bank', id='screen-settings-banks'))
     page('Back returns from Banks step by step to Today', back_to('screen-settings-sources'), back_to('screen-settings'), back_to('screen-today'))
-    sent = 'the-assistant-sends-the-names-of-people-you-pay-'  # below the fold of its frame, so no comparison of pictures sees it
+    sent = 'your-ai-model-sees-a-code-instead-of-the-names-o'  # below the fold of its frame, so no comparison of pictures sees it
     page('Settings Assistant says what is sent', settings, follow(text='Assistant'), read('What is sent', EN[sent], id='screen-settings-ai', scroll=4, shots='what-is-sent'))
     page('Back returns from the Assistant to Today', back_to('screen-settings'), back_to('screen-today'))
 
@@ -836,6 +870,7 @@ def walk(r, a):
     # On the real data, because demo mode does not keep the language over the start that the text size needs.
     ar_big = 'Arabic, largest text: start the app at 200 %'
     step(ar_big, lambda: (text_size('2.0'), mirrored())[1], needs=(ar,))
+    step('Arabic, largest text: Today', lambda: (r.tab('اليوم', 'screen-today'), r.top(), r.read(AR['how-is-this-calculated'], AR['latest-transactions'], id='screen-today', scroll=12, shots='arabic-large-today'))[2], needs=(ar_big,))
     step('Arabic, largest text: Due', lambda: (r.tab('الخطة', 'screen-plan'), follow(text=AR['due'])(), r.read(AR['due'], 'Klarna', 'Smoke rent', id='screen-plan-due', scroll=5, shots='arabic-large-due'))[2], needs=(ar_big,))
     step('Arabic, largest text: Yearly and quarterly', lambda: (r.tab('الخطة', 'screen-plan'), yearly(AR['yearly-and-quarterly']), r.read(
         'Smoke holiday', 'Smoke insurance', 'Smoke water', scroll=5, shots='arabic-large-yearly'))[2], needs=(ar_big,))

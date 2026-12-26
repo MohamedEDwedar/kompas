@@ -3,13 +3,15 @@ import type { Db } from '@/data/db';
 import type { Lang } from '@/state/session';
 import { cycleFor, type Cycle } from '@/engine/cycle';
 import { addDays } from '@/lib/dateMath';
+import { safeErr } from '@/lib/log';
 import type { ModelTool } from '@/integrations/model/types';
+import type { Codes } from './people';
 
 // Phase 8 (phone spec §13, build spec §27.7): the tools chat may call. Each one validates its arguments with zod,
 // reads through repos/engine only (numbers never come from the model), and every result passes the minimisation
 // guard (§4.2) before it leaves the device, with `as_of` and the cycle it describes.
-/** `salaryDates` snaps the cycle to the salary's real dates, as Today does (listSalaryDates). */
-export interface ToolCtx { db: Db; now: Date; payday: number | null; lang: Lang; salaryDates?: string[] }
+/** `salaryDates` snaps the cycle to the salary's real dates, as Today does (listSalaryDates). `codes` stand in a result for the names of people (people.ts): chat sets them. */
+export interface ToolCtx { db: Db; now: Date; payday: number | null; lang: Lang; salaryDates?: string[]; codes?: Codes }
 export interface ToolDef<I extends ZodTypeAny, O> { name: string; description: string; input: I; write?: boolean; run(args: z.infer<I>, ctx: ToolCtx): Promise<O> }
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -61,17 +63,18 @@ export function envelope<T extends object>(ctx: ToolCtx, cycleOffset: number, da
 export async function runTool(name: string, rawArgs: string, ctx: ToolCtx): Promise<{ ok: true; json: string } | { ok: false; error: string }> {
   const def = registry.get(name);
   if (!def) return { ok: false, error: `unknown tool ${name}` };
+  const hide = (error: string) => (ctx.codes ? ctx.codes.hide(error) : error).slice(0, 200);
   let args: unknown;
   try {
     args = def.input.parse(JSON.parse(rawArgs || '{}'));
   } catch (e) {
-    return { ok: false, error: `invalid arguments: ${String(e).slice(0, 200)}` };
+    return { ok: false, error: `invalid arguments: ${hide(String(e))}` };
   }
   try {
     const out = await def.run(args, ctx);
     assertMinimised(out);
-    return { ok: true, json: JSON.stringify(out) };
+    return { ok: true, json: JSON.stringify(ctx.codes ? ctx.codes.hideIn(out) : out) };
   } catch (e) {
-    return { ok: false, error: String(e).slice(0, 200) };
+    return { ok: false, error: hide(safeErr(e)) }; // never the values of a statement that failed
   }
 }

@@ -79,7 +79,7 @@ test('budgets table, every row in the prototype BUDGETS order', () => {
   expect(en.rows.map((r) => r.label)).toEqual(['Groceries', 'Eating out', 'Delivery', 'Coffee & snacks', 'Transport', 'Clothing', 'Other']);
   // task-5-fix3.md item 1.
   const ar = buildBudgets({ ...fixtureViews(fixture), now: DEMO_NOW, lang: 'ar' });
-  expect(ar.total).toBe(arText('⁦١٬١٢٠ يورو⁩ في الفترة · ٢٤ أغسطس – ٢٣ سبتمبر'));
+  expect(ar.total).toBe(arText('⁦١٬١٢٠ يورو⁩ في الفترة، ٢٤ أغسطس – ٢٣ سبتمبر'));
   expect(ar.rows.map((r) => r.label)).toEqual(['البقالة', 'الأكل خارج المنزل', 'التوصيل', 'القهوة والوجبات الخفيفة', 'المواصلات', 'الملابس', 'أخرى']);
 });
 // Clarity C6: the demo's three yearly costs are fixed costs it sets money aside for.
@@ -162,7 +162,7 @@ test('goals: buffer split and after-buffer note (prototype/parts/3-scan-plan.htm
   expect(en.afterBuffer).toMatchObject([{ id: 2, label: 'New laptop', sub: '€1,400 · after buffer', valueCents: 0 }]);
   // task-5-fix3.md item 1.
   const ar = buildGoals({ now: DEMO_NOW, lang: 'ar', goals: v.goals });
-  expect(ar.buffer).toMatchObject({ label: 'الاحتياطي', valueText: arText('٩٦٠ يورو'), pct: 32, meta: arText('من ⁦٣٬٠٠٠ يورو⁩ · ٣٢ %'), note: arText('⁦٢٥٠ يورو⁩ شهريًا · على المسار') });
+  expect(ar.buffer).toMatchObject({ label: 'الاحتياطي', valueText: arText('٩٦٠ يورو'), pct: 32, meta: arText('من ⁦٣٬٠٠٠ يورو⁩، ٣٢ %'), note: arText('⁦٢٥٠ يورو⁩ شهريًا · على المسار') });
   expect(ar.afterBuffer).toMatchObject([{ id: 2, label: 'حاسوب محمول جديد', sub: arText('⁦١٬٤٠٠ يورو⁩ · بعد الاحتياطي'), valueCents: 0 }]);
 });
 test('income sources and seen list, in the prototype order (prototype/parts/4b-extra-screens.html:173-176)', () => {

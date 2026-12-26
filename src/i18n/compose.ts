@@ -126,6 +126,9 @@ const formatDaysSource = (n: number) => sourceNumber(n, 2).replace(',00', '');
 // so tr() alone would translate any days value correctly — this composer only keeps the Dutch literal out of JSX.
 export const daysOfAllowance = (days: number, lang?: Lang) => tr(`That's ${formatDaysSource(days)} days of Left to spend.`, lang);
 export const thenPerDay = (amount: string, lang?: Lang) => tr(`Then ${amount} per day until payday.`, lang);
+/** What Due's "Left after" takes off besides the payments. `savings`: asked for on `day`, or what is still to be moved now. */
+export const leftAfterTakes = (perDayAmount: string | null, savings: { amount: string; day?: string } | null, lang?: Lang) =>
+  tr(`Left after also takes off ${[perDayAmount && `${perDayAmount} per day`, savings && `${savings.amount} ${savings.day ? `for savings on ${savings.day}` : 'that has yet to go to savings'}`].filter(Boolean).join(', and ')}.`, lang);
 export const thenBelowZero = (amount: string, lang?: Lang) => tr(`You'd then be ${amount} below zero this period.`, lang);
 
 // "X would then be at Y of Z." (prototype/parts/9-i18n.html, 8-ar.html): both sides are "(function)" rules (a category

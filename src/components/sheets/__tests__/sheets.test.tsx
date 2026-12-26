@@ -571,6 +571,19 @@ test('ProviderPicker outside demo refuses an unusable config: no model and no ke
   await waitFor(() => expect(mockSaveProvider).toHaveBeenCalledWith({ task: 'categorise', providerId: 'custom', baseUrl: 'http://192.168.1.5:11434/v1', model: 'llama3', apiKey: undefined }));
 });
 
+// K-21: Android lets a released app reach no address without https, so the sheet says so where such an address is typed.
+test.each([
+  ['en', 'Other', 'Only an address with https works in the app.'],
+  ['nl', 'Anders', 'Alleen een adres met https werkt in de app.'],
+  ['ar', 'أخرى', 'لا يعمل في التطبيق إلا عنوان يبدأ بـ https.'],
+] as const)('ProviderPicker says that an address needs https, for "Other" only (%s)', async (lang, other, says) => {
+  useSession.setState({ lang });
+  const { getByText, queryByText } = await renderSheet(<ProviderPicker />);
+  expect(queryByText(says)).toBeNull();
+  await fireEvent.press(getByText(other));
+  expect(getByText(says)).toBeTruthy();
+});
+
 test('ProviderPicker keeps the sheet open with "Key not accepted." when the provider rejects the key', async () => {
   mockSaveProvider.mockResolvedValueOnce({ error: 'auth' });
   const { getByText, getByTestId } = await renderSheet(<ProviderPicker task="categorise" />);

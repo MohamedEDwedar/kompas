@@ -1,8 +1,8 @@
 {
-  "generated": "2026-12-25T22:34:25.863Z",
+  "generated": "2026-12-26T01:02:54.660Z",
   "source": "prototype/parts/8-ar.html, 9-i18n.html, 10-extra-i18n.html",
   "note": "English is the source: each record is { en, nl, ar } and its key is a stable slug of the English (a second translation of the same English gets \"-2\"). Patterns match English composed sentences and give Dutch (nl) and Arabic (ar). Numbers and amounts are written in the source notation (Dutch's own, € 1.234,56); `numbers` holds each language's own notation (decimal and group marks, the currency label and its place, sign spacing, default digits), which the prototype's t() and the app's formatter show them in; Arabic wraps each amount in an LRI/PDI isolate at render time.",
-  "count": 1862,
+  "count": 1867,
   "missingNl": 0,
   "missingAr": 1,
   "strings": {
@@ -4141,6 +4141,26 @@
       "nl": "Naar transacties",
       "ar": "إلى المعاملات"
     },
+    "this-category-was-not-found": {
+      "en": "This category was not found.",
+      "nl": "Deze categorie is niet gevonden.",
+      "ar": "لم يُعثر على هذه الفئة."
+    },
+    "to-money": {
+      "en": "To Money",
+      "nl": "Naar Geld",
+      "ar": "إلى المال"
+    },
+    "this-bank-was-not-found": {
+      "en": "This bank was not found.",
+      "nl": "Deze bank is niet gevonden.",
+      "ar": "لم يُعثر على هذا البنك."
+    },
+    "to-banks": {
+      "en": "To banks",
+      "nl": "Naar banken",
+      "ar": "إلى البنوك"
+    },
     "plan": {
       "en": "Plan",
       "nl": "Plan",
@@ -5467,9 +5487,9 @@
       "ar": "TypeSafe"
     },
     "shop-and-item-names-cleaned-up-descriptions-and-": {
-      "en": "Shop and item names, cleaned-up descriptions and amounts",
-      "nl": "Winkel- en productnamen, opgeschoonde omschrijvingen en bedragen",
-      "ar": "أسماء المتاجر والعناصر، والأوصاف المنظفة والمبالغ"
+      "en": "Shop and item names, cleaned-up descriptions and amounts, and your question to the Assistant",
+      "nl": "Winkel- en productnamen, opgeschoonde omschrijvingen en bedragen, en je vraag aan de assistent",
+      "ar": "أسماء المتاجر والعناصر، والأوصاف المنظفة والمبالغ، وسؤالك للمساعد"
     },
     "your-ai-model": {
       "en": "Your AI model",
@@ -7701,10 +7721,10 @@
       "nl": "opgezocht: wensen",
       "ar": "تم البحث: الأمنيات"
     },
-    "bank-and-cash": {
-      "en": "Bank and cash",
-      "nl": "Bank en contant",
-      "ar": "البنك والنقد"
+    "your-bank-accounts": {
+      "en": "Your bank accounts",
+      "nl": "Je bankrekeningen",
+      "ar": "حساباتك البنكية"
     },
     "what-changed": {
       "en": "What changed",
@@ -7996,15 +8016,15 @@
       "nl": "no-reply@thuisbezorgd.nl · 'Bevestiging #88213' · 9 sep",
       "ar": "no-reply@thuisbezorgd.nl · 'تأكيد #88213' · 9 سبتمبر"
     },
-    "shop-and-item-names-receipt-photos-the-figures-t": {
-      "en": "Shop and item names, receipt photos, the figures the Assistant needs and the mail you chose, and with the mail check on also mail that looks important",
-      "nl": "Winkel- en productnamen, bonfoto's, de cijfers die de assistent nodig heeft en de mail die je koos, en met de mailcontrole aan ook mail die belangrijk lijkt",
-      "ar": "أسماء المتاجر والأصناف وصور الإيصالات والأرقام التي يحتاجها المساعد والبريد الذي اخترته، ومع تفعيل فحص البريد أيضًا البريد الذي يبدو مهمًا"
+    "shop-and-item-names-cleaned-up-descriptions-and--2": {
+      "en": "Shop and item names, cleaned-up descriptions and amounts, receipt photos, the figures the Assistant needs and the mail you chose, and with the mail check on also mail that looks important",
+      "nl": "Winkel- en productnamen, opgeschoonde omschrijvingen en bedragen, bonfoto's, de cijfers die de assistent nodig heeft en de mail die je koos, en met de mailcontrole aan ook mail die belangrijk lijkt",
+      "ar": "أسماء المتاجر والأصناف، والأوصاف المنظفة والمبالغ، وصور الإيصالات، والأرقام التي يحتاجها المساعد والبريد الذي اخترته، ومع تفعيل فحص البريد أيضًا البريد الذي يبدو مهمًا"
     },
-    "the-assistant-sends-the-names-of-people-you-pay-": {
-      "en": "The Assistant sends the names of people you pay, with amount and day, to your AI model when a question needs them. A name inside a description, an e-mail or a receipt can go along too, also to TypeSafe.",
-      "nl": "De assistent stuurt de namen van mensen die je betaalt, met bedrag en dag, naar je AI-model als een vraag die nodig heeft. Ook een naam in een omschrijving, een mail of een bon kan mee, ook naar TypeSafe.",
-      "ar": "يرسل المساعد أسماء الأشخاص الذين تدفع لهم، مع المبلغ واليوم، إلى نموذج الذكاء الاصطناعي الخاص بك عندما يحتاج السؤال إليها. وقد يُرسل أيضًا اسم موجود في وصف أو بريد أو إيصال، وإلى TypeSafe كذلك."
+    "your-ai-model-sees-a-code-instead-of-the-names-o": {
+      "en": "Your AI model sees a code instead of the names of people you pay. A name you type yourself, or one inside a description, an e-mail or a receipt, can still go along, also to TypeSafe.",
+      "nl": "Je AI-model ziet een code in plaats van de namen van mensen die je betaalt. Een naam die je zelf typt, of die in een omschrijving, een mail of een bon staat, kan nog wel mee, ook naar TypeSafe.",
+      "ar": "يرى نموذج الذكاء الاصطناعي الخاص بك رمزًا بدلًا من أسماء الأشخاص الذين تدفع لهم. ومع ذلك قد يُرسل اسم تكتبه بنفسك، أو اسم موجود في وصف أو بريد أو إيصال، وإلى TypeSafe كذلك."
     },
     "transactions-and-receipts-older-than-this-are-re": {
       "en": "Transactions and receipts older than this are removed from this phone. Yearly costs need 3 years of history to be found.",
@@ -9001,10 +9021,15 @@
       "nl": "Je gegevens staan op deze telefoon, niet op een server van Kompas.",
       "ar": "بياناتك محفوظة على هذا الهاتف، لا على خادم لـ Kompas."
     },
-    "what-goes-to-services-you-switch-on-is-listed-un": {
-      "en": "What goes to services you switch on is listed under Assistant.",
-      "nl": "Wat naar diensten gaat die jij aanzet, staat bij Assistent.",
-      "ar": "ما يُرسل إلى الخدمات التي تفعّلها مذكور في صفحة المساعد."
+    "what-goes-to-the-ai-services-you-switch-on-is-li": {
+      "en": "What goes to the AI services you switch on is listed under Assistant.",
+      "nl": "Wat naar de AI-diensten gaat die jij aanzet, staat bij Assistent.",
+      "ar": "ما يُرسل إلى خدمات الذكاء الاصطناعي التي تفعّلها مذكور في صفحة المساعد."
+    },
+    "only-an-address-with-https-works-in-the-app": {
+      "en": "Only an address with https works in the app.",
+      "nl": "Alleen een adres met https werkt in de app.",
+      "ar": "لا يعمل في التطبيق إلا عنوان يبدأ بـ https."
     },
     "price-file-and-your-receipts": {
       "en": "price file and your receipts",
@@ -11592,6 +11617,31 @@
       "source": "/^updated (\\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec))$/",
       "nl": "bijgewerkt $1",
       "ar": "حُدّث $1"
+    },
+    {
+      "source": "/^Left after also takes off (€ [\\d.,]+) per day\\.$/",
+      "nl": "In Daarna over is ook $1 per dag afgetrokken.",
+      "ar": "«يتبقى بعده» يُخصم منه أيضًا $1 في اليوم."
+    },
+    {
+      "source": "/^Left after also takes off (€ [\\d.,]+) per day, and (€ [\\d.,]+) for savings on (\\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec))\\.$/",
+      "nl": "In Daarna over is ook $1 per dag afgetrokken, en $2 voor sparen op $3.",
+      "ar": "«يتبقى بعده» يُخصم منه أيضًا $1 في اليوم، إضافةً إلى $2 للادخار في $3."
+    },
+    {
+      "source": "/^Left after also takes off (€ [\\d.,]+) per day, and (€ [\\d.,]+) that has yet to go to savings\\.$/",
+      "nl": "In Daarna over is ook $1 per dag afgetrokken, en $2 die nog naar sparen moet.",
+      "ar": "«يتبقى بعده» يُخصم منه أيضًا $1 في اليوم، إضافةً إلى $2 لم تُنقل بعد إلى الادخار."
+    },
+    {
+      "source": "/^Left after also takes off (€ [\\d.,]+) for savings on (\\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec))\\.$/",
+      "nl": "In Daarna over is ook $1 afgetrokken voor sparen op $2.",
+      "ar": "«يتبقى بعده» يُخصم منه أيضًا $1 للادخار في $2."
+    },
+    {
+      "source": "/^Left after also takes off (€ [\\d.,]+) that has yet to go to savings\\.$/",
+      "nl": "In Daarna over is ook $1 afgetrokken die nog naar sparen moet.",
+      "ar": "«يتبقى بعده» يُخصم منه أيضًا $1 لم تُنقل بعد إلى الادخار."
     }
   ],
   "brands": [

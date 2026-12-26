@@ -40,6 +40,7 @@ Object.assign(NL, {
 'January':'januari','February':'februari','March':'maart','June':'juni','July':'juli','August':'augustus','September':'september','November':'november','December':'december',
 'This fixed cost was not found.':'Deze vaste last is niet gevonden.','To fixed costs':'Naar vaste lasten',
 'This transaction was not found.':'Deze transactie is niet gevonden.','This receipt was not found.':'Deze bon is niet gevonden.','To transactions':'Naar transacties',
+'This category was not found.':'Deze categorie is niet gevonden.','To Money':'Naar Geld','This bank was not found.':'Deze bank is niet gevonden.','To banks':'Naar banken',
 'Plan':'Plan','Sneakers':'Sneakers','Sneakers · € 80':'Sneakers · € 80','Klarna':'Klarna',
 'Kompas':'Kompas','Inbox':'Inbox','Check':'Check',
 'refunded':'terugbetaald',
@@ -163,7 +164,7 @@ Object.assign(NL, {
 'Test the model':'Test het model',
 'What is sent':'Wat wordt verstuurd',
 'TypeSafe':'TypeSafe',
-'Shop and item names, cleaned-up descriptions and amounts':'Winkel- en productnamen, opgeschoonde omschrijvingen en bedragen',
+'Shop and item names, cleaned-up descriptions and amounts, and your question to the Assistant':'Winkel- en productnamen, opgeschoonde omschrijvingen en bedragen, en je vraag aan de assistent',
 'Your AI model':'Je AI-model',
 
 'Alerts':'Meldingen',
@@ -570,7 +571,7 @@ Object.assign(NL, {
 'What happens if I cancel the gym?':'Wat gebeurt er als ik de sportschool opzeg?',
 'Put headphones of € 249 on my wishes':'Zet een koptelefoon van € 249 op mijn wensen',
 'looked up: wishes':'opgezocht: wensen',
-'Bank and cash':'Bank en contant',
+'Your bank accounts':'Je bankrekeningen',
 'What changed':'Wat er veranderde',
 'Household@2':'Huishouden',
 'Rising':'Stijgers',
@@ -647,8 +648,8 @@ Object.assign(NL, {
 'Only subject and sender were read. On confirming, Kompas reads this sender\'s receipts.':'Alleen onderwerp en afzender zijn gelezen. Na bevestigen leest Kompas de bonnen van deze afzender.',
 'noreply@bol.com · \'Your receipt 12345\' · 11 Sep':'noreply@bol.com · \'Jouw bon 12345\' · 11 sep',
 'no-reply@thuisbezorgd.nl · \'Confirmation #88213\' · 9 Sep':'no-reply@thuisbezorgd.nl · \'Bevestiging #88213\' · 9 sep',
-'Shop and item names, receipt photos, the figures the Assistant needs and the mail you chose, and with the mail check on also mail that looks important':'Winkel- en productnamen, bonfoto\'s, de cijfers die de assistent nodig heeft en de mail die je koos, en met de mailcontrole aan ook mail die belangrijk lijkt',
-'The Assistant sends the names of people you pay, with amount and day, to your AI model when a question needs them. A name inside a description, an e-mail or a receipt can go along too, also to TypeSafe.':'De assistent stuurt de namen van mensen die je betaalt, met bedrag en dag, naar je AI-model als een vraag die nodig heeft. Ook een naam in een omschrijving, een mail of een bon kan mee, ook naar TypeSafe.',
+'Shop and item names, cleaned-up descriptions and amounts, receipt photos, the figures the Assistant needs and the mail you chose, and with the mail check on also mail that looks important':'Winkel- en productnamen, opgeschoonde omschrijvingen en bedragen, bonfoto\'s, de cijfers die de assistent nodig heeft en de mail die je koos, en met de mailcontrole aan ook mail die belangrijk lijkt',
+'Your AI model sees a code instead of the names of people you pay. A name you type yourself, or one inside a description, an e-mail or a receipt, can still go along, also to TypeSafe.':'Je AI-model ziet een code in plaats van de namen van mensen die je betaalt. Een naam die je zelf typt, of die in een omschrijving, een mail of een bon staat, kan nog wel mee, ook naar TypeSafe.',
 'Transactions and receipts older than this are removed from this phone. Yearly costs need 3 years of history to be found.':'Transacties en bonnen die ouder zijn, worden van deze telefoon verwijderd. Voor jaarlijkse kosten is 3 jaar geschiedenis nodig.',
 'Fixed costs, income, budgets, goals and wishes':'Vaste lasten, inkomen, budgetten, doelen en wensen',
 'Mailboxes, senders, and receipts and to-dos from mail':'Mailboxen, afzenders, en bonnen en agenda-items uit mail',
@@ -826,7 +827,8 @@ Object.assign(NL, {
 'These accounts have no bank connection. A new statement updates them.':'Deze rekeningen hebben geen bankverbinding. Een nieuw afschrift werkt ze bij.',
 'Switch "Count" off for money that is not for daily life, such as savings. Your balance and Due then leave it out.':'Zet "Meetellen" uit voor geld dat niet voor elke dag is, zoals spaargeld. Je saldo en Te betalen laten het dan weg.',
 'Your data is stored on this phone, not on a server of Kompas.':'Je gegevens staan op deze telefoon, niet op een server van Kompas.',
-'What goes to services you switch on is listed under Assistant.':'Wat naar diensten gaat die jij aanzet, staat bij Assistent.',
+'What goes to the AI services you switch on is listed under Assistant.':'Wat naar de AI-diensten gaat die jij aanzet, staat bij Assistent.',
+'Only an address with https works in the app.':'Alleen een adres met https werkt in de app.',
 /* Clarity C11: where a shop's prices come from (the hints of SPAR and Poiesz are in config/prices.json), and a check that found none. */
 'price file and your receipts':'prijzenbestand en je bonnen','Prices checked. No current price was found for this list.':'Prijzen gecontroleerd. Er is geen actuele prijs gevonden voor deze lijst.',
 'Lidl Plus offers · prices from your own receipts':'Lidl Plus-aanbiedingen · prijzen van je eigen bonnen','from your receipts only':'alleen van je bonnen',
@@ -1163,6 +1165,11 @@ RULES.push([/^(€ [\d.,]+) per day on average$/, '$1 per dag gemiddeld'], [/^Fo
   [/^([3-9]|10) items without a price$/, '$1 producten zonder prijs'],
   [/^(\d+) items without a price$/, '$1 producten zonder prijs'],
   [/^updated (\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec))$/, 'bijgewerkt $1'],
+  [/^Left after also takes off (€ [\d.,]+) per day\.$/, 'In Daarna over is ook $1 per dag afgetrokken.'],
+  [/^Left after also takes off (€ [\d.,]+) per day, and (€ [\d.,]+) for savings on (\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec))\.$/, 'In Daarna over is ook $1 per dag afgetrokken, en $2 voor sparen op $3.'],
+  [/^Left after also takes off (€ [\d.,]+) per day, and (€ [\d.,]+) that has yet to go to savings\.$/, 'In Daarna over is ook $1 per dag afgetrokken, en $2 die nog naar sparen moet.'],
+  [/^Left after also takes off (€ [\d.,]+) for savings on (\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec))\.$/, 'In Daarna over is ook $1 afgetrokken voor sparen op $2.'],
+  [/^Left after also takes off (€ [\d.,]+) that has yet to go to savings\.$/, 'In Daarna over is ook $1 afgetrokken die nog naar sparen moet.'],
   /* RULES anchor (English first): add a new English-anchored rule that produces Dutch above this line, and its Arabic partner at the
      same place above the AR_RULES anchor (extract.mjs pairs RULES[i] with AR_RULES[i]). */
 );
@@ -1207,6 +1214,7 @@ Object.assign(AR, {
 'January':'يناير','February':'فبراير','March':'مارس','June':'يونيو','July':'يوليو','August':'أغسطس','September':'سبتمبر','November':'نوفمبر','December':'ديسمبر',
 'This fixed cost was not found.':'لم يُعثر على هذه التكلفة الثابتة.','To fixed costs':'إلى التكاليف الثابتة',
 'This transaction was not found.':'لم يُعثر على هذه المعاملة.','This receipt was not found.':'لم يُعثر على هذا الإيصال.','To transactions':'إلى المعاملات',
+'This category was not found.':'لم يُعثر على هذه الفئة.','To Money':'إلى المال','This bank was not found.':'لم يُعثر على هذا البنك.','To banks':'إلى البنوك',
 'Klarna':'Klarna',
 'refunded':'مُسترد',
 '1 connection':'ربط واحد','1 account':'حساب واحد','scan with the camera · 1 receipt this period':'مسح بالكاميرا · إيصال واحد هذه الفترة','not signed in':'غير مسجّل الدخول','Choose a folder first':'اختر مجلدًا أولًا','expired':'منتهية','Not available yet':'غير متاح بعد','Provider and model saved':'حُفظ المزوّد والنموذج','The key is not stored yet.':'لا يُحفظ المفتاح بعد.','Set up a provider and API key first.':'اضبط مزوّدًا ومفتاح API أولًا.','Base URL':'عنوان URL الأساسي','Enter a model.':'أدخل نموذجًا.','Enter a base URL.':'أدخل عنوان URL الأساسي.',"Couldn't save. Try again.":'تعذّر الحفظ. حاول مرة أخرى.',
@@ -1328,7 +1336,7 @@ Object.assign(AR, {
 'Test the model':'اختبر النموذج',
 'What is sent':'ما الذي يُرسل',
 'TypeSafe':'TypeSafe',
-'Shop and item names, cleaned-up descriptions and amounts':'أسماء المتاجر والعناصر، والأوصاف المنظفة والمبالغ',
+'Shop and item names, cleaned-up descriptions and amounts, and your question to the Assistant':'أسماء المتاجر والعناصر، والأوصاف المنظفة والمبالغ، وسؤالك للمساعد',
 'Your AI model':'نموذج الذكاء الاصطناعي لديك',
 
 'Alerts':'التنبيهات',
@@ -1736,7 +1744,7 @@ Object.assign(AR, {
 'Put headphones of € 249 on my wishes':'ضع سماعات بقيمة € 249 في أمنياتي',
 'looked up: wishes':'تم البحث: الأمنيات',
 'Household@2':'منزلي',
-'Bank and cash':'البنك والنقد',
+'Your bank accounts':'حساباتك البنكية',
 'What changed':'ما الذي تغيّر',
 'Rising':'في ارتفاع',
 
@@ -1812,8 +1820,8 @@ Object.assign(AR, {
 'Only subject and sender were read. On confirming, Kompas reads this sender\'s receipts.':'قُرئ الموضوع والمرسل فقط. بعد التأكيد يقرأ كومباس إيصالات هذا المرسل.',
 'noreply@bol.com · \'Your receipt 12345\' · 11 Sep':'noreply@bol.com · \'إيصالك 12345\' · 11 سبتمبر',
 'no-reply@thuisbezorgd.nl · \'Confirmation #88213\' · 9 Sep':'no-reply@thuisbezorgd.nl · \'تأكيد #88213\' · 9 سبتمبر',
-'Shop and item names, receipt photos, the figures the Assistant needs and the mail you chose, and with the mail check on also mail that looks important':'أسماء المتاجر والأصناف وصور الإيصالات والأرقام التي يحتاجها المساعد والبريد الذي اخترته، ومع تفعيل فحص البريد أيضًا البريد الذي يبدو مهمًا',
-'The Assistant sends the names of people you pay, with amount and day, to your AI model when a question needs them. A name inside a description, an e-mail or a receipt can go along too, also to TypeSafe.':'يرسل المساعد أسماء الأشخاص الذين تدفع لهم، مع المبلغ واليوم، إلى نموذج الذكاء الاصطناعي الخاص بك عندما يحتاج السؤال إليها. وقد يُرسل أيضًا اسم موجود في وصف أو بريد أو إيصال، وإلى TypeSafe كذلك.',
+'Shop and item names, cleaned-up descriptions and amounts, receipt photos, the figures the Assistant needs and the mail you chose, and with the mail check on also mail that looks important':'أسماء المتاجر والأصناف، والأوصاف المنظفة والمبالغ، وصور الإيصالات، والأرقام التي يحتاجها المساعد والبريد الذي اخترته، ومع تفعيل فحص البريد أيضًا البريد الذي يبدو مهمًا',
+'Your AI model sees a code instead of the names of people you pay. A name you type yourself, or one inside a description, an e-mail or a receipt, can still go along, also to TypeSafe.':'يرى نموذج الذكاء الاصطناعي الخاص بك رمزًا بدلًا من أسماء الأشخاص الذين تدفع لهم. ومع ذلك قد يُرسل اسم تكتبه بنفسك، أو اسم موجود في وصف أو بريد أو إيصال، وإلى TypeSafe كذلك.',
 'Transactions and receipts older than this are removed from this phone. Yearly costs need 3 years of history to be found.':'تُحذف من هذا الهاتف المعاملات والإيصالات الأقدم من ذلك. يلزم سجل 3 سنوات لاكتشاف التكاليف السنوية.',
 'Fixed costs, income, budgets, goals and wishes':'التكاليف الثابتة والدخل والميزانيات والأهداف والأمنيات',
 'Mailboxes, senders, and receipts and to-dos from mail':'صناديق البريد والمرسلون والإيصالات والمهام من البريد',
@@ -1990,7 +1998,8 @@ Object.assign(AR, {
 'These accounts have no bank connection. A new statement updates them.':'هذه الحسابات غير مرتبطة ببنك. يحدّثها كشف حساب جديد.',
 'Switch "Count" off for money that is not for daily life, such as savings. Your balance and Due then leave it out.':'أوقف "احتساب" للمال غير المخصص للحياة اليومية، مثل المدخرات. عندها لا يُحسب في رصيدك ولا في "مستحق الدفع".',
 'Your data is stored on this phone, not on a server of Kompas.':'بياناتك محفوظة على هذا الهاتف، لا على خادم لـ Kompas.',
-'What goes to services you switch on is listed under Assistant.':'ما يُرسل إلى الخدمات التي تفعّلها مذكور في صفحة المساعد.',
+'What goes to the AI services you switch on is listed under Assistant.':'ما يُرسل إلى خدمات الذكاء الاصطناعي التي تفعّلها مذكور في صفحة المساعد.',
+'Only an address with https works in the app.':'لا يعمل في التطبيق إلا عنوان يبدأ بـ https.',
 /* Clarity C11: where a shop's prices come from, and a check that found none. */
 'price file and your receipts':'ملف الأسعار وإيصالاتك','Prices checked. No current price was found for this list.':'تم التحقق من الأسعار. لم يُعثر على سعر حالي لهذه القائمة.',
 'Lidl Plus offers · prices from your own receipts':'عروض Lidl Plus · الأسعار من إيصالاتك','from your receipts only':'من إيصالاتك فقط',
@@ -2315,6 +2324,11 @@ AR_RULES.push([/^(€ [\d.,]+) per day on average$/, '$1 في اليوم في ا
   [/^([3-9]|10) items without a price$/, '$1 منتجات بلا سعر'],
   [/^(\d+) items without a price$/, '$1 منتجًا بلا سعر'],
   [/^updated (\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec))$/, 'حُدّث $1'],
+  [/^Left after also takes off (€ [\d.,]+) per day\.$/, '«يتبقى بعده» يُخصم منه أيضًا $1 في اليوم.'],
+  [/^Left after also takes off (€ [\d.,]+) per day, and (€ [\d.,]+) for savings on (\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec))\.$/, '«يتبقى بعده» يُخصم منه أيضًا $1 في اليوم، إضافةً إلى $2 للادخار في $3.'],
+  [/^Left after also takes off (€ [\d.,]+) per day, and (€ [\d.,]+) that has yet to go to savings\.$/, '«يتبقى بعده» يُخصم منه أيضًا $1 في اليوم، إضافةً إلى $2 لم تُنقل بعد إلى الادخار.'],
+  [/^Left after also takes off (€ [\d.,]+) for savings on (\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec))\.$/, '«يتبقى بعده» يُخصم منه أيضًا $1 للادخار في $2.'],
+  [/^Left after also takes off (€ [\d.,]+) that has yet to go to savings\.$/, '«يتبقى بعده» يُخصم منه أيضًا $1 لم تُنقل بعد إلى الادخار.'],
   /* AR_RULES anchor (English first): add the Arabic partner of a new rule above this line, at the same index as in RULES. */
 );
 setLang(lang);

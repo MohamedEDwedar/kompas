@@ -20,7 +20,9 @@ a skipped step also makes the run red.
    is installed over it (`adb install -r`), starts, and shows the reminder and the fixed costs; the database passes SQLite's
    integrity check and holds the same rows (the cash payment is checked there only: no page lists one). The same figures are read
    again: a shopping list touches no money, so Left to spend with its lines, what is still to pay, every row of Due and the
-   notices are the same, and once the notices are cleared no false one comes (a rent at risk, a salary or savings not seen).
+   notices are the same, and once the notices are cleared no false one comes (a rent at risk, a salary or savings not seen). Then a question
+   to the Assistant goes as far as the network, where nobody answers: that shows that the codes for the names of people run in the
+   phone's engine.
 2. **Shopping lists on real data, without an AI key.** `put_lists()` writes two lists of five products and two receipts, of Lidl
    and PLUS, into the new version's database. The first list compares those two, which are asked nothing: the page names Lidl
    as the cheapest found, for the list and for a product both shops have, but not for one that PLUS only has on a guess, says
@@ -32,7 +34,7 @@ a skipped step also makes the run red.
    at the largest text of Android's settings (200 %).
 3. **Demo.** Demo mode is switched on in Settings → Diagnostics. The main pages open and show texts and amounts of the
    demo data, and Android's back key returns from a pushed page to where it came from. Due, the yearly fixed costs, a
-   shopping list and its plans open once more at the largest text of Android's settings (200 %). A shopping list shows where its shops' prices come from and its prices
+   shopping list and its plans open once more at the largest text of Android's settings (200 %), with every part of Today to be looked at. A shopping list shows where its shops' prices come from and its prices
    after a check, in English and in Arabic (the demo asks no shop). Then the language is switched to Arabic on the real data,
    those two pages open at 200 % there too, and the main pages open in Arabic, mirrored. What Settings → Assistant says is sent
    stands below the fold of its frame, so it is read here, in English and in Arabic.

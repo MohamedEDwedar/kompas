@@ -96,6 +96,12 @@ function toRow(r: Record<string, unknown>): TxRowRaw {
   };
 }
 
+/** The names of the payments of some days, shown and at the bank: what the Assistant searches. Never the raw description, which stays on the phone. */
+export async function paymentNames(db: Db, days: { from: string; to: string }): Promise<string[]> {
+  const rows = await db.selectDistinct({ shown: transactions.displayName, bank: transactions.counterpartyName }).from(transactions).where(and(gte(transactions.bookingDate, days.from), lte(transactions.bookingDate, days.to)));
+  return [...new Set(rows.flatMap((r) => [r.shown, r.bank]).filter((n): n is string => !!n))];
+}
+
 export async function listTransactions(
   db: Db,
   f: {
@@ -105,8 +111,8 @@ export async function listTransactions(
     needsReview?: boolean;
     categoryId?: number;
     accountId?: number;
-    /** Phase 8 (chat): the shown name only — never the raw description, which stays on the device. */
-    nameSearch?: string;
+    /** The Assistant: rows with one of these names, the one the app shows or the bank's (paymentNames). */
+    names?: readonly string[];
     /** Phase 8 (chat): the size of the amount, whatever its sign. */
     minAbsCents?: number;
     maxAbsCents?: number;
@@ -119,7 +125,7 @@ export async function listTransactions(
     f.needsReview !== undefined ? eq(transactions.needsReview, f.needsReview ? 1 : 0) : undefined,
     f.categoryId !== undefined ? eq(transactions.categoryId, f.categoryId) : undefined,
     f.accountId !== undefined ? eq(transactions.accountId, f.accountId) : undefined,
-    f.nameSearch ? like(transactions.displayName, `%${f.nameSearch}%`) : undefined,
+    f.names ? sql`(${transactions.displayName} in (select value from json_each(${JSON.stringify(f.names)})) or ${transactions.counterpartyName} in (select value from json_each(${JSON.stringify(f.names)})))` : undefined,
     f.minAbsCents !== undefined ? sql`abs(${transactions.amountCents}) >= ${f.minAbsCents}` : undefined,
     f.maxAbsCents !== undefined ? sql`abs(${transactions.amountCents}) <= ${f.maxAbsCents}` : undefined,
     f.search

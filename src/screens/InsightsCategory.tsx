@@ -3,6 +3,7 @@ import { useRouter } from 'expo-router';
 import { goBack } from '@/navigation/goBack';
 import { View, ScrollView } from 'react-native';
 import { ScreenHeader } from '@/components/ScreenHeader';
+import { NotFound } from '@/components/NotFound';
 import { MoneyText } from '@/components/MoneyText';
 import { SectionHeader } from '@/components/SectionHeader';
 import { CycleBars } from '@/components/charts/CycleBars';
@@ -26,7 +27,10 @@ export function InsightsCategory({ categoryKey }: { categoryKey: string }) {
   const { color, space } = useTheme();
   const { data: model } = useCategory(categoryKey);
 
-  if (!model) return null;
+  if (model === undefined) return null; // still loading
+  if (model === null) {
+    return <NotFound testID="screen-insights-category-notfound" back={{ label: t('money', lang), onPress: () => goBack(router, '/money') }} icon="tag" text={t('this-category-was-not-found', lang)} action={{ label: t('to-money', lang), onPress: () => router.replace('/money') }} />;
+  }
 
   const cat = categoryColor(categoryKey);
   const storesTotal = model.stores.reduce((a, x) => a + x.cents, 0);

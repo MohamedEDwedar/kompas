@@ -1,3 +1,4 @@
+import { eq } from 'drizzle-orm';
 import { makeTestDb } from '@/data/__tests__/testDb';
 import { savingsMovedMany } from '@/data/repos/cycleBatch';
 import { currentCycle, savingsMoved } from '@/data/repos/engineInputs';
@@ -56,6 +57,47 @@ describe('the notice that the salary is missing (K-3)', () => {
     await s.row('2026-12-18', 4500, { income: true });
     expect(await s.kinds()).toContain('income_missing');
   });
+});
+
+// K-12, P-4: hours that change, or the first month of a job. What comes on the day or after it is the salary, however little it is.
+test.each([['2026-12-24', false], ['2026-12-26', false], ['2026-12-23', true]])('less than half of the salary, booked on %s: missing is %s', async (day, missing) => {
+  const s = await household();
+  await s.row(day, 90000, { income: true });
+  expect((await s.kinds()).includes('income_missing')).toBe(missing);
+});
+
+// M-1 of part three: the notice counts on the salary as Due does, or the two contradict each other on the morning of payday. 100 is left, and the salary has not been booked.
+test.each<[day: string, atRisk: boolean]>([
+  ['2026-12-24', false], ['2026-12-26', false], ['2026-12-29', false],
+  ['2026-12-30', true], // it really does not come: from the sixth day on the warnings are there
+])('payday, and the salary is not booked: on %s a fixed cost is at risk: %s', async (day, atRisk) => {
+  const s = await household();
+  await s.db.update(accounts).set({ balanceCents: 10000 }).where(eq(accounts.iban, 'NL00TEST0000000001'));
+  await s.db.insert(commitments).values({ label: 'Energie', amountCents: 50000, cadence: 'monthly', dueDay: 31, categoryId: s.cat.wonen, confirmed: 1, active: 1 });
+  await s.row('2026-11-24', 300000, { income: true });
+  const now = new Date(`${day}T11:00:00Z`);
+  expect((await s.kinds(now)).includes('commitment_risk')).toBe(atRisk);
+  const context = await buildAlertContext(s.db, now, { newTransactionIds: [] });
+  expect([context.fixedCoveredToday, context.balanceCents]).toEqual([!atRisk, 10000]); // what is on the account stays what it is
+  expect((await loadDue(s.db, now)).items.some((i) => (i.leftAfterCents ?? 0) < 0)).toBe(atRisk);
+  expect((await s.kinds(now)).includes('income_missing')).toBe(day >= '2026-12-26'); // that notice comes meanwhile
+});
+
+// K-12, P-3: what is moved with a salary that came early is the new period's.
+describe('the notice that the savings are missing, around an early salary', () => {
+  const asked = async (salary: string, moves: string[], day: string) => {
+    const s = await household();
+    await s.row('2026-11-24', 300000, { income: true });
+    await s.row(salary, 300000, { income: true });
+    for (const d of moves) await s.row(d, -20000, { category: 'sparen' });
+    return (await s.kinds(new Date(`${day}T11:00:00Z`))).includes('savings_not_moved');
+  };
+  test.each<[salary: string, moves: string[], day: string, asked: boolean]>([
+    ['2026-12-16', ['2026-11-25', '2026-12-17'], '2026-12-28', false],
+    ['2026-12-16', ['2026-11-25'], '2026-12-28', true],
+    ['2026-12-24', ['2026-11-25', '2026-12-17'], '2026-12-28', true], // the salary came on its day: that was for the period before
+    ['2026-12-16', ['2026-12-17'], '2026-12-18', true], // the period that is ending has none of its own
+  ])('salary %s, moved on %j: on %s it is asked for: %s', async (salary, moves, day, expected) => expect(await asked(salary, moves, day)).toBe(expected));
 });
 
 describe('moved to savings is one thing everywhere: a savings account of the owner, or the category Savings (K-4)', () => {
