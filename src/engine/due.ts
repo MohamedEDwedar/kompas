@@ -2,7 +2,7 @@ import { addDays, daysBetween } from '@/lib/dateMath';
 import type { AgendaPayment, PaymentSource } from './agenda';
 import { cycleQuantities, incomeBetween, type CycleInputs, type CycleQuantities, type IncomeRow } from './budget';
 import type { Cycle } from './cycle';
-import { instalmentsDue, type LiabilityFacts } from './outstanding';
+import { instalmentsDue, owedOn, type LiabilityFacts } from './outstanding';
 import { movedForPlansCents, plannedIn, plannedInCents, stillHerePerPlan, type RunningPlan } from './savings';
 
 // Plan → Due (spec section 5): every coming payment in date order, certain or likely, with what is left after each. It dates
@@ -20,9 +20,10 @@ export interface Received { incomeId: number; until: string }
 
 /**
  * The money that is put aside. `plans`: the saving plans (C7), also those that ended: each takes its part off its own periods. Moved to savings: in this period
- * (`savedCents`), and since the first plan that runs began, less what came back (`movedCents`).
+ * (`savedCents`), and since `movedSince`, less what came back (`movedCents`). That is the day on which the first plan that runs began, or one that ran beside it:
+ * what came back for that one was moved for it as well (C-73). Null: no plan runs. What was moved to an account that counts is not gone, so it is in neither (C-68).
  */
-export interface SavingFacts { plans: readonly (RunningPlan & { running: boolean })[]; savedCents: number; movedCents: number }
+export interface SavingFacts { plans: readonly (RunningPlan & { running: boolean })[]; savedCents: number; movedCents: number; movedSince: string | null }
 /** What the other goals ask of a period, the same in every one. */
 const goalsCents = (f: { inputs: CycleInputs } & Pick<SavingFacts, 'plans'>): number => f.inputs.savingsTargetCents - plannedIn(f.plans, f.inputs.cycle);
 
@@ -30,9 +31,9 @@ const goalsCents = (f: { inputs: CycleInputs } & Pick<SavingFacts, 'plans'>): nu
  * A period after this one as the budget sees it: the same incomes and goals, its own part of a saving plan, fixed costs, instalments, contracts and yearly amounts;
  * nothing spent or paid yet. So it goes at its own pace, not at this one's (C7, C-17). `commitments`: those of that period, when a share starts or stops in between.
  */
-export const laterQuantities = (f: { inputs: CycleInputs; facts: LiabilityFacts[] } & Pick<SavingFacts, 'plans'>, cycle: Cycle, commitments = f.inputs.commitments): CycleQuantities => cycleQuantities({
+export const laterQuantities = (f: { today: string; inputs: CycleInputs; facts: LiabilityFacts[] } & Pick<SavingFacts, 'plans'>, cycle: Cycle, commitments = f.inputs.commitments): CycleQuantities => cycleQuantities({
   ...f.inputs, cycle, commitments, savingsTargetCents: goalsCents(f) + plannedIn(f.plans, cycle), paidCommitmentIds: [], debitDays: undefined, receivedIncomeCents: 0, variableSpentCents: 0, cashCents: 0, pendingWishesCents: 0,
-  instalments: instalmentsDue(f.facts, cycle),
+  instalments: instalmentsDue(owedOn(f.facts, f.today, cycle.start), cycle),
 });
 
 /** An amount that is not there to spend from `day` on: what Kompas asks to move to savings, on the day it asks, or what a saving plan (`planId`, `name`) puts aside. */
@@ -51,7 +52,7 @@ export function plansAside(f: { today: string; cycle: Cycle; inputs: CycleInputs
 }
 /** Of what was moved to savings: the part of the plans that run. */
 export const movedForPlans = (f: { cycle: Cycle; inputs: CycleInputs } & SavingFacts): number =>
-  movedForPlansCents(f.plans.filter((p) => p.running), { sinceCents: f.movedCents, periodCents: f.savedCents, goalsCents: goalsCents(f) }, f.cycle.end);
+  movedForPlansCents(f.movedSince == null ? [] : [{ startsOn: f.movedSince }], { sinceCents: f.movedCents, periodCents: f.savedCents, goalsCents: goalsCents(f) }, f.cycle.end);
 
 /**
  * The money of the coming days as Plan → Due counts it, the one base of Due and of "Can I afford it?". `allowance`: the amount per day for

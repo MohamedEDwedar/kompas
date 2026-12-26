@@ -226,6 +226,10 @@ function incomeDue(i: IncomeRow, cycle: Cycle): number {
   return 0;
 }
 
+/** Of the incomes of this cycle what an ordinary one does not have: one of once a year, and the second of two that come every four weeks (Clarity C7, C-70). */
+export const extraIncomeCents = (incomes: readonly IncomeRow[], cycle: Cycle): number =>
+  incomes.reduce((sum, i) => sum + (i.cadence === 'yearly' ? incomeDue(i, cycle) : i.cadence === 'fourweekly' ? Math.max(0, incomeDue(i, cycle) - i.amountCents) : 0), 0);
+
 /**
  * What the incomes bring from `from` to `to`, both inclusive: every payday in the range, where `incomeDue` stops at the
  * first of a cycle. Otherwise its rules: no day of the month is the 1st, a yearly income without a month gives nothing.

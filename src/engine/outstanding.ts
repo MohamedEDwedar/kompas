@@ -1,5 +1,5 @@
 import { addDays, daysBetween } from '@/lib/dateMath';
-import { dueDate } from './budget';
+import { dueDate, dueDates } from './budget';
 import type { Cycle } from './cycle';
 
 // Clarity C1, decision 7: what is owed, derived from the purchases and the payments, and the instalments that fall due in a cycle. Pure.
@@ -134,6 +134,19 @@ export interface LiabilityFacts {
   /** The same parts per order, with what is still open of it: Due and the Agenda list what has not been paid. */
   orders?: { amountCents: number; remainingCents: number; parts: { merchant: string; due: string; amountCents: number }[] }[];
 }
+/** The day of a learned instalment, as a cost of every month. */
+const learnedOn = (dueDay: number) => ({ cadence: 'monthly' as const, dueDay, dueMonth: null });
+
+/**
+ * The debts as they are on `day`, a later payday: a learned instalment with a known balance has been paid on every due day from `today` on, and the last one is what is
+ * then left of it (Clarity C7, C-67). A debt with a table says itself what is to be paid when.
+ */
+export const owedOn = (ls: readonly LiabilityFacts[], today: string, day: string): LiabilityFacts[] => ls.map((l) => {
+  if (l.schedule.length || !l.balanceKnown || l.instalmentCents == null || l.dueDay == null) return l;
+  const balanceCents = l.balanceCents - l.instalmentCents * dueDates(learnedOn(l.dueDay), { start: today, end: addDays(day, -1) }).length;
+  return { ...l, balanceCents, instalmentCents: Math.min(l.instalmentCents, Math.max(0, balanceCents)) };
+});
+
 export interface DueInstalment { liabilityId: number; label: string; date: string; amountCents: number }
 
 /**
@@ -148,7 +161,7 @@ export function instalmentsDue(ls: LiabilityFacts[], cycle: Cycle): DueInstalmen
       continue;
     }
     if (l.instalmentCents == null || l.dueDay == null || (l.balanceKnown && l.balanceCents <= 0)) continue;
-    const date = dueDate({ cadence: 'monthly', dueDay: l.dueDay, dueMonth: null }, cycle); // one of two in a long period, as Left to spend takes a fixed cost (cycleQuantities)
+    const date = dueDate(learnedOn(l.dueDay), cycle); // one of two in a long period, as Left to spend takes a fixed cost (cycleQuantities)
     if (date) out.push({ liabilityId: l.id, label: l.label, date, amountCents: l.instalmentCents });
   }
   return out.sort((a, b) => a.date.localeCompare(b.date) || a.label.localeCompare(b.label));

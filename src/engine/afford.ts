@@ -1,6 +1,6 @@
 import { addDays, daysBetween, monthlyOn } from '@/lib/dateMath';
 import { commitmentPayments, liabilityPayments, paidBy, unbookedBills, unseenBills, type LooseDebit } from './agendaPayments';
-import { cycleQuantities, inContract, incomeBetween, monthlyFixedCents, type CommitmentRow, type CycleInputs, type CycleQuantities } from './budget';
+import { cycleQuantities, extraIncomeCents, inContract, incomeBetween, monthlyFixedCents, type CommitmentRow, type CycleInputs, type CycleQuantities } from './budget';
 import { cycleContaining, type Cycle } from './cycle';
 import type { AgendaPayment } from './agenda';
 import { DUE_DAYS, dueInput, laterQuantities, leftAfterOn, moneyAhead, movedForPlans, ordinaryPerDayCents, perDayOn, type MoneyAhead, type Received, type SavingFacts } from './due';
@@ -150,18 +150,20 @@ export interface AffordAccount { name: string; bank: BankLink; hasBalance: boole
 export interface SharedCosts { commitments: CommitmentRow[]; others: ReadonlyMap<number, number> }
 
 /**
- * What a period usually has for daily life: Left to spend and what is spent, what it pays for orders of before (C-37), what a saving plan puts aside (`plannedCents`),
- * and the part of a quarterly or yearly bill that was not set aside for it, or all of it. That is not so in every period. Counted as usual, half of a little would be
- * enough to stay, and a yes would leave a few euros a day (C-30).
+ * What a period usually has for daily life: Left to spend and what is spent, what it pays for orders of before (C-37), what a saving plan puts aside, and the part of
+ * a quarterly or yearly bill that was not set aside for it, or all of it. That is not so in every period. Counted as usual, half of a little would be enough to stay,
+ * and a yes would leave a few euros a day (C-30). For the same reason without the income that only this period has: half of a lot would be a no in the one month in
+ * which the owner can pay it (C-70).
  */
-function usually(q: CycleQuantities, commitments: readonly CommitmentRow[], plannedCents: number): { safeCents: number; variableSpentCents: number } {
-  const monthly = new Set(commitments.flatMap((c) => (c.cadence === 'monthly' ? [c.id] : [])));
-  return { safeCents: q.safeCents + q.instalmentsDueCents + plannedCents + q.fixedForLeft.reduce((sum, x) => (monthly.has(x.id) ? sum : sum + x.amountCents), 0), variableSpentCents: q.variableSpentCents };
+function usually(f: Pick<AffordFacts, 'inputs' | 'plans'>, c: Cycle, q: CycleQuantities, commitments: readonly CommitmentRow[]): { safeCents: number; variableSpentCents: number } {
+  const monthly = new Set(commitments.flatMap((x) => (x.cadence === 'monthly' ? [x.id] : [])));
+  const once = q.fixedForLeft.reduce((sum, x) => (monthly.has(x.id) ? sum : sum + x.amountCents), 0);
+  return { safeCents: q.safeCents + q.instalmentsDueCents + plannedIn(f.plans, c) + once - extraIncomeCents(f.inputs.incomes, c), variableSpentCents: q.variableSpentCents };
 }
 
 /** A period as the budget sees it, from the terms of Left to spend. A later one has all its days left. */
-const periodOf = (c: Cycle, q: CycleQuantities, commitments: readonly CommitmentRow[], plans: readonly PlannedSaving[], takenOff: AffordPeriod['takenOff'] = []): AffordPeriod =>
-  ({ start: c.start, end: c.end, days: c.left, leftCents: q.safeCents, ordinaryPerDayCents: ordinaryPerDayCents(usually(q, commitments, plannedIn(plans, c)), c.days), takenOff });
+const periodOf = (f: Pick<AffordFacts, 'inputs' | 'plans'>, c: Cycle, q: CycleQuantities, commitments: readonly CommitmentRow[], takenOff: AffordPeriod['takenOff'] = []): AffordPeriod =>
+  ({ start: c.start, end: c.end, days: c.left, leftCents: q.safeCents, ordinaryPerDayCents: ordinaryPerDayCents(usually(f, c, q, commitments), c.days), takenOff });
 
 /** The later of two days; one that is not known does not count. */
 const later = (a: string | null, b: string | null): string | null => (a == null || (b != null && b > a) ? b : a);
@@ -215,7 +217,7 @@ export function affordView(f: AffordFacts, on: string | null): AffordView {
   });
   // What was spent after the last day the app knows of the bank, up to yesterday, is in neither half: it is counted at the usual pace (C-32).
   const [seen] = known;
-  const normal = usually(q, inputs.commitments, plannedIn(f.plans, cycle)), sinceCents = (days: number) => Math.round((Math.max(0, normal.safeCents + normal.variableSpentCents) * Math.max(0, days)) / cycle.days);
+  const normal = usually(f, cycle, q, inputs.commitments), sinceCents = (days: number) => Math.round((Math.max(0, normal.safeCents + normal.variableSpentCents) * Math.max(0, days)) / cycle.days);
   const missed = seen ? daysBetween(seen.day, today) - 1 : 0;
   const since = sinceCents(missed) > 0 ? { day: seen.day, cents: sinceCents(missed), account: seen.name, connected: seen.bank !== 'none' } : null;
 
@@ -224,7 +226,7 @@ export function affordView(f: AffordFacts, on: string | null): AffordView {
 
   const shares = cycles.map((c) => f.sharedIn?.(c)); // a share can start or stop in between (C-23)
   const coming = cycles.slice(1).map((c, i) => { const own = shares[i + 1]?.commitments ?? inputs.commitments; return { c, own, q: laterQuantities(f, c, own) }; });
-  const periods = [periodOf(cycle, q, inputs.commitments, f.plans, takenOff), ...coming.map((x) => periodOf(x.c, x.q, x.own, f.plans))];
+  const periods = [periodOf(f, cycle, q, inputs.commitments, takenOff), ...coming.map((x) => periodOf(f, x.c, x.q, x.own))];
   if (since) periods[0] = { ...periods[0], leftCents: periods[0].leftCents - sinceCents(Math.min(missed, daysBetween(cycle.start, today))) }; // a day before payday was the last period's
   const target = periods[at];
 

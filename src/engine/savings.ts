@@ -13,7 +13,7 @@ export interface RunningPlan extends PlannedSaving { id: number; label: string }
 export const MONTH_DAYS = 30.4375;
 // How many parts have come by the end of a period: the payday after it brings the first that has not. Counted in days, for a salary can come some days early,
 // also across the end of the month (C-55). A payday is never half a month off, so the nearest number is the right one.
-const parts = (g: PlannedSaving, periodEnd: string): number => Math.round(daysBetween(g.startsOn, addDays(periodEnd, 1)) / MONTH_DAYS);
+const parts = (g: Pick<PlannedSaving, 'startsOn'>, periodEnd: string): number => Math.round(daysBetween(g.startsOn, addDays(periodEnd, 1)) / MONTH_DAYS);
 const within = (cents: number, max: number): number => Math.min(max, Math.max(0, cents));
 
 /** What the plan has put aside by the end of the period that ends on `periodEnd`, that period's own part included: Left to spend took it off when the period began. */
@@ -22,13 +22,13 @@ export const plannedSavedCents = (g: PlannedSaving, periodEnd: string): number =
 /** What the periods before this one put aside. */
 export const savedBeforeCents = (g: PlannedSaving, period: Period): number => within((parts(g, period.end) - 1) * g.monthlyCents, g.targetCents);
 
-/** Moved to savings since the first running plan began, less what came back, and in this period alone; `goalsCents`: what the other goals ask of a period. */
+/** Moved to savings since the first of the plans began, less what came back, and in this period alone; `goalsCents`: what the other goals ask of a period. */
 export interface MovedToSavings { sinceCents: number; periodCents: number; goalsCents: number }
 /**
  * Of what the owner moved to savings, what is beyond the other goals: the plans' own. Of this period the other goals have only what was moved: the rest of theirs is
  * still on the accounts and comes off by itself (`savingsAsked`, due.ts). Taken as moved here too, it would come off twice.
  */
-export const movedForPlansCents = (plans: readonly PlannedSaving[], m: MovedToSavings, periodEnd: string): number =>
+export const movedForPlansCents = (plans: readonly Pick<PlannedSaving, 'startsOn'>[], m: MovedToSavings, periodEnd: string): number =>
   Math.max(0, m.sinceCents - m.goalsCents * Math.max(0, ...plans.map((p) => parts(p, periodEnd) - 1)) - Math.min(m.goalsCents, m.periodCents));
 
 /**

@@ -138,9 +138,14 @@ const TO_SAVINGS = sql`(commitment_id is null and (counterparty_iban in ${SAVING
  * filed under Savings. Not one of a fixed cost: that is a bill, which is listed and taken off as such.
  */
 export const SAVED = sql`(amount_cents < 0 and ${TO_SAVINGS})`;
-/** Of the same, with what came back: what left the accounts that count, or came in there. A savings account that counts keeps the money in the balance (a saving plan, C7). */
+/**
+ * Of the same, with what came back: what left the accounts that count, or came in there. A savings account that counts keeps the money in the balance (C7, C-68). Where
+ * the bank does not say to which account it went, the other side says it: the same amount on another account that counts, within three days.
+ */
 export const SAVED_AWAY = sql`(${TO_SAVINGS} and account_id in (select id from accounts where in_budget = 1)
-      and coalesce(counterparty_iban, '') not in (select iban from accounts where in_budget = 1 and iban is not null))`;
+      and case when counterparty_iban is not null then counterparty_iban not in (select iban from accounts where in_budget = 1 and iban is not null)
+        else not exists (select 1 from transactions o where o.account_id in (select id from accounts where in_budget = 1) and o.account_id <> transactions.account_id
+          and o.booking_date between date(transactions.booking_date, '-3 day') and date(transactions.booking_date, '+3 day') and o.amount_cents = -transactions.amount_cents) end)`;
 
 export async function savingsMoved(db: Db, cycle: Cycle): Promise<number> {
   // Performance A: one statement over the cycle's debits (it read them all into JS).

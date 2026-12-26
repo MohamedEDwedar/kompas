@@ -1,7 +1,7 @@
 import { sql } from 'drizzle-orm';
 import type { Db } from '../db';
 import { calendarReminders } from './agenda';
-import { currentCycle, IS_INCOME, loadCycleInputs, SAVED, SAVED_AWAY } from './engineInputs';
+import { currentCycle, IS_INCOME, loadCycleInputs, SAVED_AWAY } from './engineInputs';
 import { planOf } from './goals';
 import { loadInstalmentFacts } from './liabilities';
 import type { AgendaPayment } from '@/engine/agenda';
@@ -22,26 +22,31 @@ const BOUGHT_DAYS = 14;
  * `boughtCents`: the things marked bought whose debit is not in, of this period and of the last BOUGHT_DAYS. What is put aside: SavingFacts.
  */
 interface BankSide extends SavingFacts { debitDays: Map<number, string[]>; received: Received[]; boughtCents: number }
-/** `text`: the day of a debit or an income, or the plans as JSON. */
+/** `text`: the day of a debit, of an income or from which on was moved (none: no plan runs), or the plans as JSON. */
 type BankRow = [kind: 'debit' | 'income' | 'saved' | 'moved' | 'bought' | 'plans', id: number, text: string, cents: number | null];
 type PlanGoal = Parameters<typeof planOf>[0] & { id: number; label: string; running: number };
 async function bankSide(db: Db, today: string, cycle: Cycle): Promise<BankSide> {
   const bought = addDays(today, -BOUGHT_DAYS);
-  // A plan starts on a payday; the salary, and what is moved with it, can come up to three days before.
+  // A plan starts on a payday; the salary, and what is moved with it, can come up to three days before. `beside`: the first plan that runs, and those that ran beside it
+  // or beside one that did (C-73). One that was closed ends on the day before a period, its wish later: until it was bought it ran on, and its money came back then.
   const rows = await db.values<BankRow>(sql`
     select 'debit', commitment_id, booking_date, null from transactions where commitment_id is not null and booking_date >= ${addDays(today, -2 * paidWindowDays('yearly'))} and amount_cents < 0
     union all select 'income', s.id, max(t.booking_date), null from income_sources s join transactions t on t.income_source_id = s.id
       where s.active = 1 and t.booking_date >= ${addDays(cycle.start, -EARLY_DAYS)} and t.booking_date <= ${today} and ${IS_INCOME} group by s.id
-    union all select 'saved', 0, '', -sum(amount_cents) from transactions where booking_date >= ${cycle.start} and booking_date <= ${cycle.end} and ${SAVED}
-    union all select 'moved', 0, '', -sum(amount_cents) from transactions where booking_date >= (select date(min(starts_on), '-3 day') from goals where starts_on is not null and active = 1) and booking_date <= ${today} and ${SAVED_AWAY}
+    union all select 'saved', 0, '', -sum(amount_cents) from transactions where booking_date >= ${cycle.start} and booking_date <= ${cycle.end} and amount_cents < 0 and ${SAVED_AWAY}
+    union all select 'moved', 0, since, (select -sum(amount_cents) from transactions where booking_date >= date(since, '-3 day') and booking_date <= ${today} and ${SAVED_AWAY})
+      from (with recursive beside(day) as (select min(starts_on) from goals where starts_on is not null and active = 1
+        union select g.starts_on from beside b join goals g on g.starts_on < b.day
+          and max(g.deadline, coalesce((select substr(max(w.decided_at), 1, 10) from wishlist w where w.goal_id = g.id), '')) >= date(b.day, '-4 day'))
+        select min(day) as since from beside)
     union all select 'bought', 0, '', sum(amount_cents) from wishlist where status = 'bought' and transaction_id is null and decided_at >= ${amsterdamWindow(cycle.start < bought ? cycle.start : bought, today).from}
     union all select 'plans', 0, json_group_array(json_object('id', id, 'label', label, 'startsOn', starts_on, 'deadline', deadline, 'monthlyContributionCents', monthly_contribution_cents, 'targetCents', target_cents, 'running', active)), null
       from goals where starts_on is not null`);
-  const side: BankSide = { debitDays: new Map(), received: [], plans: [], savedCents: 0, movedCents: 0, boughtCents: 0 };
+  const side: BankSide = { debitDays: new Map(), received: [], plans: [], savedCents: 0, movedCents: 0, movedSince: null, boughtCents: 0 };
   for (const [kind, id, text, cents] of rows) {
     if (kind === 'income') side.received.push({ incomeId: id, until: addDays(text, EARLY_DAYS) });
     else if (kind === 'saved') side.savedCents = Number(cents ?? 0);
-    else if (kind === 'moved') side.movedCents = Number(cents ?? 0);
+    else if (kind === 'moved') { side.movedCents = Number(cents ?? 0); side.movedSince = text; }
     else if (kind === 'bought') side.boughtCents = Number(cents ?? 0);
     else if (kind === 'plans') side.plans = (JSON.parse(text) as PlanGoal[]).flatMap((g) => { const p = planOf(g); return p ? [{ ...p, id: g.id, label: g.label, running: !!g.running }] : []; });
     else if (side.debitDays.has(id)) side.debitDays.get(id)!.push(text);
