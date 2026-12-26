@@ -46,6 +46,7 @@ import { buildAlertContext } from '@/services/alerts/context';
 import { evaluate } from '@/services/alerts/evaluate';
 import { postProcessNew } from '@/services/sync/postProcess';
 import { HORIZON_DAYS, rematchReceipts } from '@/services/sync/steps/rematchReceipts';
+import { askWhatPaid } from '@/services/sync/steps/matchWishes';
 import { addDays } from '@/lib/dateMath';
 import { amsterdamDay } from '@/lib/dates';
 import { renewDueLists } from '@/services/shopping/lists';
@@ -734,6 +735,17 @@ describe('sync', () => {
     record('sync: post-processing 200 new rows (no LLM)', '-', t, BUDGET.postProcessMs);
     expect(t.stmts).toBeLessThanOrEqual(120);
     expect(t.cost).toBeLessThanOrEqual(BUDGET.postProcessMs * SCALE * t.load);
+  });
+
+  // Clarity C7: also on the tap of "I bought it". The wishes, what was asked before and the payments that can be it, however many things there are.
+  test('which payment was what was bought: three statements', async () => {
+    const add = raw.prepare("insert into wishlist (label, amount_cents, created_at, decide_after, status, decided_at) values ('perf-bought', ?, ?, ?, 'bought', ?)");
+    for (let i = 0; i < 5; i++) add.run(987_654_00 + i * 100_000_00, NOW.toISOString(), amsterdamDay(NOW), NOW.toISOString()); // no payment is of that amount
+    const t = await within(BUDGET.syncMs, () => timeFn('sync.askWhatPaid', () => askWhatPaid(seed.db, NOW)));
+    raw.prepare("delete from wishlist where label = 'perf-bought'").run();
+    record('sync: which payment was what was bought', '-', t, BUDGET.syncMs, { budgetStmts: 3 });
+    expect(t.stmts).toBeLessThanOrEqual(3);
+    expect(t.cost).toBeLessThanOrEqual(BUDGET.syncMs * SCALE * t.load);
   });
 
   // Every sync tries the open receipts of three months again: paid in cash, they never link.

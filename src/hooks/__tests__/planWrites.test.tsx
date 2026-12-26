@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { renderHook, act } from '@testing-library/react-native';
+import { affordHome } from '@/test-utils/affordHome';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { makeTestDb } from '@/data/__tests__/testDb';
 import { seedTaxonomy } from '@/data/seed';
@@ -149,4 +150,30 @@ test('"I bought it" for what the bank has shown already: the Inbox asks whether 
   await act(async () => { await result.current.mutateAsync({ label: 'Shoes', amountCents: 8000, yourCents: null }); });
   const asked = await mockDb.select().from(alerts).where(eq(alerts.kind, 'wish_match_question'));
   expect(asked.map((a) => JSON.parse(a.payloadJson))).toEqual([expect.objectContaining({ payee: 'VAN HAREN', wish: 'Shoes' })]);
+});
+
+describe('saved from "in November", where a tax falls: it fits on 24 November (C-64, C-75)', () => {
+  // Wednesday 14 October: 3.000 - 1.000 - `spent` left for 10 days. November has 500 (a tax of 1.500), and from 24 November there is 2.000.
+  const saved = async (spent: number) => {
+    jest.useFakeTimers({ now: new Date('2026-10-14T12:00:00+02:00'), doNotFake: ['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval', 'setImmediate', 'clearImmediate', 'nextTick', 'queueMicrotask', 'performance', 'hrtime'] });
+    try {
+      const h = await affordHome({ balance: 220000 - spent });
+      mockDb = h.db;
+      await h.paid('2026-09-24');
+      await h.cost('Huur', 100000, 1, {}, '2026-10-01');
+      await h.cost('Belasting', 150000, 5, { cadence: 'yearly', dueMonth: 11, reserveCents: 0 });
+      await h.groceries('2026-10-05', spent);
+      await h.fresh('2026-10-14');
+      const { result } = await renderHook(() => useSaveAffordWish(), { wrapper: setup().wrapper });
+      await act(async () => { await result.current.mutateAsync({ label: 'Bank', amountCents: 60000, yourCents: null, from: { answer: 'notYet', fitsOn: '2026-11-24', day: '2026-11-01' } }); });
+      const reminders = await h.db.select().from(alerts).where(eq(alerts.kind, 'wish_decide'));
+      return [(await h.db.select().from(wishlist))[0].fitsOn, reminders.map((a) => a.scheduledFor)];
+    } finally { jest.useRealTimers(); }
+  };
+  test('it fits today already: no reminder tonight, but on that payday', async () => {
+    expect(await saved(50000)).toEqual([null, ['2026-11-24T18:00:00']]); // 900 of 1.500 stays
+  });
+  test('it does not fit today: the day it fits, which the reminders move', async () => {
+    expect(await saved(130000)).toEqual(['2026-11-24', ['2026-11-24T18:00:00']]); // 100 of 700 would stay
+  });
 });
