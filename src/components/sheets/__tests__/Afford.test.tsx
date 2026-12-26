@@ -103,7 +103,7 @@ describe('typing', () => {
     expect(mockView).toHaveBeenLastCalledWith('2026-11-01', undefined);
     expect(r.getByText('Then €26 per day in that period.')).toBeTruthy();
     await pause();
-    expect(r.queryByText('I bought it')).toBeNull(); // not bought yet: it is about November
+    expect([r.queryByText('I bought it'), !!r.getByText('Save as wish'), r.queryByText('Save it as a wish and we remind you when it fits.')]).toEqual([null, true, null]); // not bought yet: it is about November
     await type(r, 'When? (optional)', '2 Jan');
     expect(r.getByText('Sat 2 Jan 2027')).toBeTruthy();
     await type(r, 'When? (optional)', '1-9-2026');
@@ -215,8 +215,26 @@ describe('the buttons', () => {
     await pause();
     expect(r.getByText('Save it as a wish and we remind you when it fits.')).toBeTruthy();
     await act(async () => { const b = r.getByText('Save as wish'); fireEvent.press(b); fireEvent.press(b); });
-    expect(mockWish.mock.calls).toEqual([[{ label: 'Headphones', amountCents: 60000, yourCents: 30000, fitsOn: '2026-10-24' }]]);
+    expect(mockWish.mock.calls).toEqual([[{ label: 'Headphones', amountCents: 60000, yourCents: 30000, from: { answer: 'notYet', fitsOn: '2026-10-24', day: '2026-09-13' } }]]);
     expect(useOverlay.getState()).toMatchObject({ sheet: null, toast: { text: 'Saved as a wish' } });
+  });
+  test('and it stands on every answer (C-64): yes, yes for a later day, no with a plan and without one, the income not in', async () => {
+    const saved = async (props: Parameters<typeof Afford>[0], when?: string) => {
+      const r = await renderSheet(<Afford {...props} />);
+      if (when) await type(r, 'When? (optional)', when);
+      await pause();
+      await press(r, 'Save as wish');
+      expect(useOverlay.getState().toast?.text).toBe('Saved as a wish');
+      await r.unmount();
+      useOverlay.setState({ sheet: { id: 'afford' }, toast: null });
+      return (mockWish.mock.calls.at(-1)![0] as { from: unknown }).from;
+    };
+    expect(await saved({ label: 'Sneakers', amountText: '120' })).toEqual({ answer: 'yes', fitsOn: null, day: '2026-09-13' });
+    expect(await saved({ label: 'Coat', amountText: '350' }, 'in November')).toEqual({ answer: 'yes', fitsOn: null, day: '2026-11-01' });
+    expect(await saved({ label: 'Rome', amountText: '2000' })).toEqual({ answer: 'no', fitsOn: null, day: '2026-09-13' });
+    expect(await saved({ label: 'Car', amountText: '60000' })).toEqual({ answer: 'no', fitsOn: null, day: '2026-09-13' });
+    mockView.mockImplementation(ready({ ...(demoAffordView(null, 'income') as AffordReady) }));
+    expect(await saved({ label: 'Sneakers', amountText: '120' })).toEqual({ answer: 'notYet', fitsOn: null, day: '2026-09-13' });
   });
   test('Save as a savings goal: the plan it names', async () => {
     const r = await renderSheet(<Afford label="Weekend in Rome" amountText="2000" />);

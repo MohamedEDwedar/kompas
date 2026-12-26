@@ -133,7 +133,7 @@ export function alertCopy(kind: AlertKind, p: AlertPayload, lang: Lang): AlertCo
     case 'refund_match_question':
       return { title: c.refundBelongsTo(eurShort(p.cents, lang), str(p.shop), dayNl(p.purchasedAt), lang), body: t('if-so-it-is-offset-against-that-receipt', lang), ...none };
     case 'wish_match_question':
-      return { title: c.paymentIsYourWish(str(p.payee), str(p.wish), lang), body: t('if-so-the-wish-is-marked-as-bought', lang), ...none };
+      return { title: c.paymentIsYourWish(str(p.payee), str(p.wish), lang), body: t(p.bought ? 'if-so-it-no-longer-counts-twice' : 'if-so-the-wish-is-marked-as-bought', lang), ...none };
     case 'valid_until':
     case 'decide_after':
       return { title: trStored(kind, lang), body: '', ...none };
@@ -142,4 +142,4 @@ export function alertCopy(kind: AlertKind, p: AlertPayload, lang: Lang): AlertCo
 
 /** What a phone shows while it is locked. The name and the price of a wish stay in the app, and whether it fits is not said: nobody checked that on the day itself (C-58). */
 export const notificationCopy = (kind: AlertKind, p: AlertPayload, lang: Lang): AlertCopy =>
-  (kind === 'wish_decide' ? { ...alertCopy(kind, p, lang), title: t('time-to-decide-on-a-wish', lang) } : alertCopy(kind, p, lang));
+  (kind === 'wish_decide' ? { ...alertCopy(kind, p, lang), title: t('time-to-decide-on-a-wish', lang), body: t('open-kompas-to-see-whether-it-fits-now', lang) } : alertCopy(kind, p, lang));

@@ -2,13 +2,14 @@ import { makeTestDb } from '@/data/__tests__/testDb';
 import { seedDemo } from '@/data/demo/seed';
 import { currentThreadId, listMessages } from '@/data/repos/chat';
 import { getSetting } from '@/data/repos/settings';
-import { llmCalls, wishlist } from '@/data/schema';
+import { goals, llmCalls, wishlist } from '@/data/schema';
 import { DEMO_NOW } from '@/lib/clock';
 import { CLASSIFIER_TASKS } from '@/integrations/ai/route';
 import { classifierFetch, type Pick } from '@/test-utils/classifierFetch';
 import { failingClassifierFetch } from '@/integrations/classifier/testing';
 import { runChat, type ChatEvent, type ChatLlm } from '../chat';
 import { INTENT_TOOLS, INTENTS } from '../chatQuestions';
+import { routeChat } from '../chatRouting';
 import type { ToolCtx } from '../tools';
 import { textOf } from '@/integrations/model';
 
@@ -70,6 +71,14 @@ test.each(['Kan ik € 350 uitgeven in maart?', 'Can I afford € 350 next Satur
   const llm = scripted([{ content: 'ok' }]);
   await runChat(db, question, { ctx, onEvent: () => {}, llm, classifierFetch: classifierFetch(route('fits_purchase', 0.95), []) });
   expect(llm.seen[0][0].some((m) => m.role === 'tool')).toBe(false);
+});
+
+test('a thing the owner is saving for, named in the question: the check gets the name of its plan, and nothing else of the question (C7, C-72)', async () => {
+  const { db: own } = makeTestDb();
+  await own.insert(goals).values([{ label: 'Reis naar Rome', targetCents: 200000, monthlyContributionCents: 33400, startsOn: '2026-10-24', deadline: '2027-03-24' }, { label: 'Buffer', targetCents: 200000, isBuffer: 1 }]);
+  const asked = async (question: string) => (await routeChat(own, question, { classifierFetch: classifierFetch(route('fits_purchase', 0.95), []) })).map((p) => JSON.parse(p.arguments));
+  expect(await asked('Past onze reis naar Rome van € 2.000?')).toEqual([{ amount_cents: 200000, label: 'Reis naar Rome' }]);
+  for (const question of ['Past een bank van € 2.000?', 'Past een buffer van € 2.000?']) expect(await asked(question)).toEqual([{ amount_cents: 200000 }]);
 });
 
 test('a question that wants a change prefetches nothing; the write still asks the owner', async () => {

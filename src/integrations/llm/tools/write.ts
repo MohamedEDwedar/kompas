@@ -18,10 +18,10 @@ defineTool({
     const wish = { label: a.label, amountCents: a.amount_cents };
     const again = await recentWishId(ctx.db, wish.label, wish.amountCents, ctx.now);
     if (again != null) return { done: true, id: again };
-    // "Not yet" with a day gives the wish that day, as on the sheet (P-19).
+    // The answer says when it comes up, as on the sheet (P-19, C-64).
     const v = affordView(await loadAffordFacts(ctx.db, ctx.now), null);
     const r = v.ready ? affordAnswer(v, { yourCents: wish.amountCents, fullCents: wish.amountCents }) : null;
-    return { done: true, id: await addWish(ctx.db, { ...wish, fitsOn: r?.answer === 'notYet' ? r.fitsOn : null }, ctx.now) };
+    return { done: true, id: await addWish(ctx.db, { ...wish, from: v.ready && r ? { answer: r.answer, fitsOn: r.fitsOn, day: v.day } : undefined }, ctx.now) };
   },
 });
 

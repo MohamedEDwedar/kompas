@@ -5,6 +5,7 @@ import { getDb } from '@/data/db';
 import { loadAffordFacts } from '@/data/repos/afford';
 import { affordAnswer, affordView, yourShare, type AffordResult, type AffordSplit, type AffordView, type SplitChoice } from '@/engine/afford';
 import type { RunningPlan } from '@/engine/savings';
+import { planOfThing } from '@/engine/wishlist';
 import { useClock } from '@/lib/clock';
 import { amsterdamDay } from '@/lib/dates';
 import { log } from '@/lib/log';
@@ -36,12 +37,13 @@ export function useAffordView(on: string | null, frame?: AffordFrame): AffordSta
   }, [demo, state, frame, on, facts, failed, refetch]);
 }
 
-/** The answer for an amount, null while there is none to give. `goalId`: the goal of the thing's own saving plan. */
-export function useAffordAnswer(a: AffordState, amountCents: number | null, choice: SplitChoice | null = null, goalId: number | null = null): { result: AffordResult; yourCents: number; fellBack: boolean; saving?: RunningPlan } | null {
+/** The answer for an amount, null while there is none to give. `thing`: the goal of its own saving plan, or its name, by which that plan is found (C-72). */
+export function useAffordAnswer(a: AffordState, amountCents: number | null, choice: SplitChoice | null = null, thing: number | string | null = null): { result: AffordResult; yourCents: number; fellBack: boolean; saving?: RunningPlan } | null {
   return useMemo(() => {
     if (!a.view?.ready || amountCents == null) return null;
-    const mine = yourShare(amountCents, choice, a.split), saving = goalId == null ? undefined : a.view.plans.find((p) => p.id === goalId);
+    const mine = yourShare(amountCents, choice, a.split), { plans } = a.view;
+    const saving = typeof thing === 'string' ? planOfThing(plans, thing, mine.cents) : plans.find((p) => p.id === thing);
     const result = affordAnswer(a.view, { yourCents: mine.cents, fullCents: amountCents, saving });
     return result && { result, yourCents: mine.cents, fellBack: mine.fellBack, saving };
-  }, [a, amountCents, choice, goalId]);
+  }, [a, amountCents, choice, thing]);
 }

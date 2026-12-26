@@ -113,7 +113,7 @@ test('a wish, a saving plan and a thing bought at once are stored, and the answe
   const { invalidate, wrapper } = setup();
   const { result } = await renderHook(() => ({ wish: useSaveAffordWish(), plan: useSavePlannedWish(), buy: useBuy(), undo: useUndoBought(), decide: useDecideWish() }), { wrapper });
   const expectRead = () => { for (const r of ['afford', 'today', 'wishlist', 'goals', 'due', 'inbox']) expect([r, rootsOf(invalidate).has(r)]).toEqual([r, true]); invalidate.mockClear(); };
-  await act(() => result.current.wish.mutateAsync({ label: 'Tent', amountCents: 24000, yourCents: 12000, fitsOn: '2027-01-24' }));
+  await act(() => result.current.wish.mutateAsync({ label: 'Tent', amountCents: 24000, yourCents: 12000, from: { answer: 'notYet', fitsOn: '2027-01-24', day: '2026-12-20' } }));
   expectRead();
   await act(() => result.current.plan.mutateAsync({ label: 'Rome', fullCents: 200000, yourCents: 200000, plan: { perPeriodCents: 100000, periods: 2, lastCents: 100000, startsOn: '2027-01-24', readyOn: '2027-02-24' } }));
   expectRead();

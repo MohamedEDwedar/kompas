@@ -6,6 +6,7 @@ import { affordView } from '@/engine/afford';
 import { Afford } from '@/components/sheets/Afford';
 import { Sheet } from '@/components/Sheet';
 import { runTool } from '@/integrations/llm/tools';
+import '@/integrations/llm/tools/read';
 import { useOverlay } from '@/state/overlay';
 import { useSession } from '@/state/session';
 import { affordHome, at, type AffordHome } from '@/test-utils/affordHome';

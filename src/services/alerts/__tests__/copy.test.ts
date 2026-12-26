@@ -52,10 +52,13 @@ test('§10 designs in Dutch and English', () => {
 
 // Clarity C7 (C-58): anyone can read a locked phone. The name and the price of a wish stay in the app, and the title says nothing that was not checked on that day.
 test('the notification of a wish has no name and no price; the Inbox has', () => {
-  const said = { en: 'Time to decide on a wish', nl: 'Tijd om over een wens te beslissen', ar: 'حان وقت اتخاذ قرار بشأن إحدى أمنياتك' };
+  const said = {
+    en: { title: 'Time to decide on a wish', body: 'Open Kompas to see whether it fits now.' }, nl: { title: 'Tijd om over een wens te beslissen', body: 'Open Kompas om te zien of het nu past.' },
+    ar: { title: 'حان وقت اتخاذ قرار بشأن إحدى أمنياتك', body: 'افتح كومباس لترى إن كانت تناسب الآن.' },
+  };
   for (const lang of ['en', 'nl', 'ar'] as const) {
     const n = notificationCopy('wish_decide', P.wish_decide, lang);
-    expect(n).toEqual({ ...alertCopy('wish_decide', P.wish_decide, lang), title: said[lang] });
+    expect(n).toEqual({ ...alertCopy('wish_decide', P.wish_decide, lang), ...said[lang] });
     expect(JSON.stringify(n)).not.toMatch(/Sneakers|80|٨٠|حذاء/);
   }
   expect(alertCopy('wish_decide', P.wish_decide, 'en').title).toBe('Sneakers €80 — decide now');

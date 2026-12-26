@@ -37,6 +37,7 @@ export function affordLines(r: AffordResult, o: AffordLineInput): AffordLine[] {
   const orToday = (iso: string) => (iso === today ? null : day(iso));
 
   const shortLine = (x: Shortage) => {
+    if (r.plan || o.savingCents) return c.shortIfBought(o.day === today, orToday(x.mostDay), up(x.mostCents), lang); // after "you have it on 1 Jul" the shortage must not read as that of the plan
     if (x.day !== x.mostDay) return c.shortFrom(orToday(x.day), up(x.mostCents), day(x.mostDay), lang);
     return x.day === r.period.end && x.cents === x.mostCents ? c.shortInTheEvening(orToday(x.day), up(x.mostCents), lang) : c.shortOnDay(orToday(x.day), up(x.mostCents), lang);
   };

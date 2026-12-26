@@ -82,14 +82,17 @@ function Form({ label, amountText, frame }: AffordProps) {
   const when = useMemo(() => parseWhen(whenText, today), [whenText, today]);
   const choice = useMemo((): SplitChoice | null => (!shared ? null : mode === 'custom' ? { mode, yourCents: mine ?? 0 } : { mode }), [shared, mode, mine]);
   const state = useAffordView(when.understood ? when.on : null, frame), { view } = state;
-  const answer = useAffordAnswer(state, when.understood ? cents : null, choice), result = answer?.result;
-  const lines = useMemo(() => (answer && view?.ready ? affordLines(answer.result, { lang, today: view.today, day: view.day, fellBack: answer.fellBack }) : []), [answer, view, lang]);
+  const answer = useAffordAnswer(state, when.understood ? cents : null, choice, name), result = answer?.result;
+  const lines = useMemo(() => (answer && view?.ready ? affordLines(answer.result, { lang, today: view.today, day: view.day, fellBack: answer.fellBack, savingCents: answer.saving?.monthlyCents }) : []), [answer, view, lang]);
 
   const need = view && !view.ready ? view : null;
   const blocked: Act = state.status === 'error' ? 'retry' : need?.missing === 'income' ? 'income' : need?.missing === 'balance' ? NEEDS[need.bank] : null;
-  const offer: Act = !result || !view?.ready ? null : result.answer === 'yes' ? (view.day === view.today ? 'bought' : null) : result.answer === 'notYet' ? (result.fitsOn ? 'wish' : null) : result.plan ? 'goal' : null;
+  // "Save as wish" stands on every answer (C-64), but for a thing that has a saving plan: that is a wish already, and a second one would be counted beside it.
+  const own = !!answer?.saving;
+  const offer: Act = !result || !view?.ready ? null : result.answer === 'yes' && view.day === view.today ? 'bought' : own ? null : result.plan ? 'goal' : 'wish';
+  const also = !own && (offer === 'bought' || offer === 'goal');
   // The buttons do not jump while the owner types: another one comes after a pause, and until then the one that is there does nothing.
-  const settled = useSettled(offer), act = blocked ?? (state.status === 'ready' && need ? null : settled);
+  const settled = useSettled(offer), alsoSettled = useSettled(also), act = blocked ?? (state.status === 'ready' && need ? null : settled);
   const unread = useSettled(whenText) === whenText && !when.understood;
 
   const busy = useRef(false);
@@ -98,21 +101,24 @@ function Form({ label, amountText, frame }: AffordProps) {
   const isOpen = () => useOverlay.getState().sheet?.id === 'afford';
 
   async function save(kind: 'bought' | 'wish' | 'goal') {
-    if (busy.current || !answer || !result || cents == null) return;
+    if (busy.current || !answer || !result || !view?.ready || cents == null) return;
     const what = name.trim();
-    if (!what) return setNameless(true);
+    if (!what) { // the field can be out of sight, above a long answer or the keyboard
+      setNameless(true);
+      return showToast(t('enter-a-name', lang));
+    }
     busy.current = true;
     const yourCents = answer.yourCents < cents ? answer.yourCents : null;
     try {
       if (kind === 'bought') {
-        const bought = demo ? null : await buy.mutateAsync({ label: what, amountCents: cents, yourCents });
+        const bought = demo ? null : await buy.mutateAsync({ label: what, amountCents: cents, yourCents, goalId: answer.saving?.id });
         const onPress = () => {
           hideToast();
           if (bought) undo.mutateAsync(bought).catch((e) => { log.error('afford.undo failed', e instanceof Error ? e.name : 'Error'); showToast(t('couldn-t-save-try-again', lang)); });
         };
         showToast(t('taken-off-left-to-spend', lang), { label: t('undo', lang), onPress });
       } else if (kind === 'wish') {
-        if (!demo) await saveWish.mutateAsync({ label: what, amountCents: cents, yourCents, fitsOn: result.fitsOn });
+        if (!demo) await saveWish.mutateAsync({ label: what, amountCents: cents, yourCents, from: { answer: result.answer, fitsOn: result.fitsOn, day: view.day } });
         showToast(t('saved-as-a-wish', lang));
       } else if (result.plan) {
         if (!demo) await savePlan.mutateAsync({ label: what, fullCents: cents, yourCents: answer.yourCents, plan: result.plan });
@@ -133,8 +139,9 @@ function Form({ label, amountText, frame }: AffordProps) {
     busy.current = true;
     setUpdating(true);
     try {
-      const s = await runAppSync('manual');
-      if (s.steps.find((x) => x.name === 'bank')?.status === 'cap') showToast(t('bank-limit-reached-again-tomorrow', lang));
+      const s = await runAppSync('manual'), bank = s.steps.find((x) => x.name === 'bank')?.status;
+      if (bank === 'cap') showToast(t('bank-limit-reached-again-tomorrow', lang));
+      else if (bank === 'error') showToast(t('kompas-could-not-work-this-out-try-again', lang)); // without internet, or the bank refused
     } catch (e) {
       log.error('afford.update failed', e instanceof Error ? e.name : 'Error');
       showToast(t('kompas-could-not-work-this-out-try-again', lang));
@@ -155,11 +162,15 @@ function Form({ label, amountText, frame }: AffordProps) {
   }
 
   const close = <Button label={t('close', lang)} variant="secondary" onPress={closeSheet} />;
+  const wishToo = act != null && !blocked && alsoSettled;
   useSheetSticky(act == null ? close : (
-    <View style={{ flexDirection: 'row', gap: 12, marginTop: 16 }}>
-      <View style={{ flex: t(LABEL[act], lang).length > LONG ? 2 : 1 }}><Button label={t(LABEL[act], lang)} variant="primary" onPress={press} disabled={off} /></View>
-      <View style={{ flex: 1 }}>{close}</View>
-    </View>
+    <>
+      <View style={{ flexDirection: 'row', gap: 12, marginTop: wishToo ? 0 : 16 }}>
+        <View style={{ flex: t(LABEL[act], lang).length > LONG ? 2 : 1 }}><Button label={t(LABEL[act], lang)} variant="primary" onPress={press} disabled={off} /></View>
+        <View style={{ flex: 1 }}>{close}</View>
+      </View>
+      {wishToo && <Button label={t('save-as-wish', lang)} variant="text" style={{ width: '100%', marginTop: 8 }} disabled={off || !also} onPress={() => { void save('wish'); }} />}
+    </>
   ));
 
   if (need && need.missing !== 'date') return <><Txt style="title">{t('can-i-afford-it', lang)}</Txt><AffordNeed view={need} /></>;
@@ -184,7 +195,7 @@ function Form({ label, amountText, frame }: AffordProps) {
       )}
       {state.status === 'error' && <Txt textStyle={{ marginTop: 20 }}>{t('kompas-could-not-work-this-out-try-again', lang)}</Txt>}
       {result && <Verdict word={result.answer} lines={lines} />}
-      {offer === 'wish' && <Txt style="meta" color={color['ink-2']} textStyle={{ marginTop: 12, marginHorizontal: 4 }}>{t('save-it-as-a-wish-and-we-remind-you-when-it-fits', lang)}</Txt>}
+      {offer === 'wish' && result?.answer !== 'yes' && <Txt style="meta" color={color['ink-2']} textStyle={{ marginTop: 12, marginHorizontal: 4 }}>{t('save-it-as-a-wish-and-we-remind-you-when-it-fits', lang)}</Txt>}
     </>
   );
 }

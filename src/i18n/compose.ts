@@ -736,6 +736,8 @@ export const lastTimeEnough = (amount: string, lang?: Lang) => tr(`The last time
 export const shortFrom = (from: string | null, amount: string, day: string, lang?: Lang) => tr(`From ${from ?? 'today'} you would be short on your accounts, by ${amount} on ${day}.`, lang);
 export const shortOnDay = (day: string | null, amount: string, lang?: Lang) => tr(`${day ? `On ${day}` : 'Today'} you would be ${amount} short on your accounts.`, lang);
 export const shortInTheEvening = (day: string | null, amount: string, lang?: Lang) => tr(`If you spend all that is left, you are ${amount} short on your accounts ${day ? `on ${day}` : 'today'}.`, lang);
+/** Beside a saving plan: it is short when the thing is bought now, not when it is saved for. */
+export const shortIfBought = (now: boolean, day: string | null, amount: string, lang?: Lang) => tr(`If you buy ${now ? 'it now' : 'this'}, you are ${amount} short on your accounts ${day ? `on ${day}` : 'today'}.`, lang);
 export const shortEitherWay = (day: string, amount: string, lang?: Lang) => tr(`On ${day} you would be ${amount} short on your accounts, with or without this.`, lang);
 export const countedFrom = (day: string, lang?: Lang) => tr(`Counted from ${day}, when that period starts.`, lang);
 export const balanceFrom = (day: string, lang?: Lang) => tr(`Your balance is from ${day}.`, lang);

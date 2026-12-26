@@ -5,6 +5,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { getDb } from '@/data/db';
 import { importStatementFiles, type ImportProgress } from '@/services/import/importStatements';
 import { log } from '@/lib/log';
+import { afterAlertInputChange } from './usePlanWrites';
 import { invalidate } from './queryKeys';
 
 // Settings → Import outside demo: pick one or more statements (CAMT.053 or MT940, or a ZIP of them; any type, since file managers
@@ -33,6 +34,8 @@ export function useImport(): { progress: ImportProgress | null; pick(): Promise<
         log.error('import failed', e);
         failed('malformed');
       }
+      // New figures move what is said of them, the reminder of a wish first (Clarity C7): the next sync can be a day away. The import has worked all the same.
+      await afterAlertInputChange(getDb()).catch((e) => log.warn('import: alerts failed', e instanceof Error ? e.name : 'Error'));
       await invalidate(client, 'import');
     } finally {
       running.current = false;

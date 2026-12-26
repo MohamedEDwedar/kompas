@@ -75,6 +75,17 @@ describe('at the edges, where no frame is', () => {
     expect(ink(short('2026-09-23', 1, '2026-09-23', 500))[1]).toBe('On 23 Sep you would be €5 short on your accounts.');
     expect(ink(short('2026-09-23', 100), { today: '2026-09-23', day: '2026-09-23' })[1]).toBe('If you spend all that is left, you are €1 short on your accounts today.');
   });
+  test('short beside a saving plan, offered or its own: that is so when it is bought now, not on the day the plan is ready', () => {
+    const plan = { perPeriodCents: 71500, periods: 7, lastCents: 71000, startsOn: '2026-09-24', readyOn: '2027-03-24' };
+    const no = { ...short('2026-09-20', 8400, '2026-09-23', 60000), answer: 'no' as const, fitsOn: null, plan };
+    expect(ink(no)).toEqual(['Save €715 a period from 24 Sep and you have it on 24 Mar.', 'If you buy it now, you are €600 short on your accounts on 23 Sep.']);
+    expect(ink(no, { day: '2026-09-19' })[1]).toBe('If you buy this, you are €600 short on your accounts on 23 Sep.');
+    expect(ink({ ...no, short: { day: '2026-09-13', cents: 100, mostDay: '2026-09-13', mostCents: 100, beyondDueCents: 0 } })[1]).toBe('If you buy it now, you are €1 short on your accounts today.');
+    expect(ink(short('2026-09-20', 8400), { savingCents: 33400 })[1]).toBe('If you buy it now, you are €84 short on your accounts on 20 Sep.');
+    const asked = [{}, { day: '2026-09-19' }, { today: '2026-09-23', day: '2026-09-23' }];
+    expect(asked.map((i) => ink(no, { ...i, lang: 'nl' })[1])).toEqual(['Als je het nu koopt, kom je op 23 sep € 600 tekort op je rekeningen.', 'Als je dit koopt, kom je op 23 sep € 600 tekort op je rekeningen.', 'Als je het nu koopt, kom je vandaag € 600 tekort op je rekeningen.']);
+    for (const i of asked) expect(ink(no, { ...i, lang: 'ar' })[1]).toMatch(/^إذا اشتريته.*ستنقصك/);
+  });
   test('two reasons and more: the accounts, then the plan that is in the way, the Buffer, the pace; one stands in ink', () => {
     const all = { ...short('2026-09-20', 8400), answer: 'no' as const, fitsOn: null, reason: 'buffer_low' as const, budget: 'tight' as const, blockedBy: { name: 'Rome', cents: 33000 } };
     expect(ink(all)).toEqual(['Kompas found no saving plan that fits.', 'On 20 Sep you would be €84 short on your accounts.']);

@@ -1,7 +1,8 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { getDb, type Db } from '@/data/db';
 import { categoryIdByKey } from '@/data/repos/categories';
-import { addWish, buyNow, buyWish, decideWish, savePlannedWish, undoBought, type Bought } from '@/data/repos/wishlist';
+import { addWish, buyNow, buyWish, decideWish, savePlannedWish, undoBought, wishOfPlan, type Bought } from '@/data/repos/wishlist';
+import type { SavedFrom } from '@/engine/wishlist';
 import { addCashLog } from '@/data/repos/cashLog';
 import { blockSender, confirmSender } from '@/integrations/mail/senders';
 import { readSender } from '@/integrations/mail/sync';
@@ -12,6 +13,7 @@ import {
   type CandidateKind, type CommitmentInput, type GoalInput, type IncomeInput,
 } from '@/data/repos/planWrite';
 import { backfillHealth } from '@/services/sync/healthBackfill';
+import { askWhatPaid } from '@/services/sync/steps/matchWishes';
 import { getClock } from '@/lib/clock';
 import { log } from '@/lib/log';
 import { useSession } from '@/state/session';
@@ -60,17 +62,28 @@ export async function afterAlertInputChange(db: Db) {
   requestReschedule(getDb);
 }
 
-// Clarity C7: what "Can I afford it?" and a wish store. Each runs the alert rules again: a wish's reminder moves with it.
+// Clarity C7: what "Can I afford it?" and a wish store. Each runs the alert rules again: a wish's reminder moves with it. What was written stands when those fail (the
+// next sync runs them too): "Couldn't save" would make the owner save, or buy, a second time.
 const useWishWrite = <V, R>(write: (db: Db, v: V, now: Date) => Promise<R>) => usePlanWrite(async (db, v: V) => {
   const r = await write(db, v, new Date());
-  await afterAlertInputChange(db);
+  await afterAlertInputChange(db).catch((e) => log.warn('wish: alerts failed', e instanceof Error ? e.name : 'Error'));
   return r;
 }, 'planAlerts');
-/** `amountCents`: the whole price; `yourCents`: your part of a shared thing. It comes up on `fitsOn`. */
-export const useSaveAffordWish = () => useWishWrite((db, v: { label: string; amountCents: number; yourCents: number | null; fitsOn: string | null }, now) => addWish(db, v, now));
+/** `amountCents`: the whole price; `yourCents`: your part of a shared thing. `from`: the answer, which says when it comes up. */
+export const useSaveAffordWish = () => useWishWrite((db, v: { label: string; amountCents: number; yourCents: number | null; from: SavedFrom }, now) => addWish(db, v, now));
 export const useSavePlannedWish = () => useWishWrite((db, v: Parameters<typeof savePlannedWish>[1], now) => savePlannedWish(db, v, now));
-/** A thing bought at once, or a wish. Undo takes what this returns. */
-export const useBuy = () => useWishWrite((db, v: { label: string; amountCents: number; yourCents: number | null } | { wishId: number }, now) => ('wishId' in v ? buyWish(db, v.wishId, now) : buyNow(db, v, now)));
+/** A thing bought at once, or a wish; `goalId`: the thing has that saving plan, so it is the plan's wish. Undo takes what this returns. The bank can have shown it already (C-63). */
+export const useBuy = () => useWishWrite(async (db, v: BuyInput, now) => {
+  const bought = await buy(db, v, now);
+  await askWhatPaid(db, now).catch((e) => log.warn('wish: question failed', e instanceof Error ? e.name : 'Error'));
+  return bought;
+});
+type BuyInput = { label: string; amountCents: number; yourCents: number | null; goalId?: number } | { wishId: number };
+async function buy(db: Db, v: BuyInput, now: Date): Promise<Bought> {
+  if ('wishId' in v) return buyWish(db, v.wishId, now);
+  const planned = v.goalId == null ? null : await wishOfPlan(db, v.goalId);
+  return planned == null ? buyNow(db, v, now) : buyWish(db, planned, now);
+}
 export const useUndoBought = () => useWishWrite((db, v: Bought, now) => undoBought(db, v, now));
 /** Returns the new decide day for 'wait'. */
 export const useDecideWish = () => useWishWrite((db, v: { id: number; outcome: 'dropped' | 'wait' | 'stop' }, now) => decideWish(db, v.id, v.outcome, now));
