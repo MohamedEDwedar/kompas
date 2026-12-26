@@ -271,7 +271,7 @@ describe('Undo of bought (C-59)', () => {
 });
 
 describe('"I bought it" on a yes (C-39)', () => {
-  test('it comes off Left to spend at once and nobody else hears of it; its debit then takes its place; Undo removes it', async () => {
+  test('it comes off Left to spend at once and nobody else hears of it; Undo removes it', async () => {
     const h = await home();
     await h.share({ id: null, label: 'Internet', cents: 5000, dueDay: 2, payer: 'sa' });
     await setSharedType(h.db, 'wish', true);
@@ -339,6 +339,31 @@ describe('two plans, and their money went to savings (C-57)', () => {
     expect(aside(v)).toEqual([
       { day: '2027-03-24', cents: 200000, name: 'Rome', planId: 1 }, { day: '2027-03-24', cents: 16500, name: 'Fiets', planId: 2 },
     ]);
+  });
+});
+
+describe('a plan that ended beside one that runs, and their money went to savings (C-73)', () => {
+  const SAVINGS = { counterpartyIban: 'NL00SPAR0000000009' };
+  // Rome 2.000 from 24 October (5 x 334 and 330), a bike of 1.000 from 24 December (5 x 167 and 165). Every part was moved. Rome's 1.670 came back on 25 March and
+  // the trip was paid. Friday 26 March, 29 days left: 3.000 - 2.300 - 167 = 533 to spend (the trip is filed under a category that Left to spend does not count).
+  const march = async (balance: number) => {
+    const h = await home(balance);
+    await h.db.insert(goals).values([{ label: 'Rome', targetCents: 200000, monthlyContributionCents: 33400, startsOn: '2026-10-24', deadline: '2027-03-24', active: 1 }, { label: 'Fiets', targetCents: 100000, monthlyContributionCents: 16700, startsOn: '2026-12-24', deadline: '2027-05-24', active: 1 }]);
+    const [{ id }] = await h.db.insert(wishlist).values({ label: 'Rome', amountCents: 200000, goalId: 1, createdAt: '2026-10-14T10:00:00.000Z', decideAfter: '2027-03-24', status: 'parked' }).returning({ id: wishlist.id });
+    await h.db.insert(accounts).values({ provider: 'x', name: 'Spaar', role: 'savings', iban: 'NL00SPAR0000000009', inBudget: 0, createdAt: 't' });
+    for (const [day, cents] of [['2026-10-25', 33400], ['2026-11-25', 33400], ['2026-12-25', 50100], ['2027-01-25', 50100], ['2027-02-25', 50100], ['2027-03-25', -167000]] as const) await h.booked(day, -cents, SAVINGS);
+    await h.paid('2027-02-24', '2027-03-24');
+    await h.booked('2027-03-25', -200000, { categoryId: h.cat.wonen });
+    await linkWishTransaction(h.db, id, (await h.db.select().from(transactions)).at(-1)!.id, at('2027-03-25'));
+    return h;
+  };
+  test('501 of the bike is in savings and 167 is here: 100 for another thing is yes', async () => {
+    const h = await march(300000);
+    expect(aside(await viewOf(h, '2027-03-26'), '2027-03-26').map((x) => [x.name, x.cents])).toEqual([['Fiets', 16700]]);
+    // 3.000 - 167 - 2.300 - 6 x 18,38 (533 / 29) on 1 April; 3.000 - 167 - 2.300 - 100 - 433 = 0 on the last evening.
+    expect((await loadDue(h.db, at('2027-03-26'))).items[0]).toMatchObject({ day: '2027-04-01', leftAfterCents: 42272 });
+    expect(await ask(h, '2027-03-26', 10000)).toMatchObject({ answer: 'yes', short: null, sum: { leftCents: 53300 } });
+    expect((await ask(await march(299999), '2027-03-26', 10000)).short).toMatchObject({ day: '2027-04-23', cents: 1 });
   });
 });
 

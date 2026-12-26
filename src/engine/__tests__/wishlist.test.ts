@@ -26,3 +26,11 @@ test('a debit within 2 % sharing a word with the wish, booked after parking, mat
   expect(matchWish([w({})], { ...tx, displayName: 'Bol.com' })).toBeNull();
   expect(matchWish([w({})], { ...tx, amountCents: 7995 })).toBeNull(); // a refund is not a purchase
 });
+
+test('of several with that name: what was marked bought, the newest first; then one with a saving plan; then the oldest (C-62)', () => {
+  const tx = { id: 9, amountCents: -8000, displayName: 'Zalando Sneakers', bookingDate: '2026-09-20' };
+  const plain = w({ id: 1 }), other = w({ id: 2 }), plan = w({ id: 3, goalId: 4 });
+  const first = w({ id: 4, status: 'bought', decidedAt: '2026-09-15T10:00:00.000Z' }), last = w({ id: 5, status: 'bought', decidedAt: '2026-09-18T10:00:00.000Z' });
+  const order = [last, first, plan, plain, other];
+  for (let k = 0; k < order.length; k++) expect(matchWish([plain, other, plan, first, last].filter((x) => order.indexOf(x) >= k), tx)?.id).toBe(order[k].id);
+});

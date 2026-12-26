@@ -44,6 +44,37 @@ describe('the salary came on 22 December, two days early: the 23rd falls twice, 
   });
 });
 
+describe('a loan of 300 a month whose last part is on 5 November (C-67)', () => {
+  // Left 3.000 - 1.000 - 300 - 700 = 1.000 for 10 days. November has 1.700, and every period after it 2.000: there is no loan any more.
+  const house = async (balance: number) => {
+    const h = await affordHome({ balance });
+    await h.paid('2026-09-24');
+    await h.cost('Huur', 100000, 1, {}, '2026-10-01');
+    await h.groceries('2026-10-05', 70000);
+    await h.loan(30000, 30000, 5);
+    return h;
+  };
+  test('a later period has what it does not pay any more, on Due too', async () => {
+    const h = await house(100000);
+    expect((await viewOf(h, TODAY)).periods.slice(0, 5).map((p) => p.leftCents)).toEqual([100000, 170000, 200000, 200000, 200000]);
+    // 1.700 / 31 = 54,84 a day; from 24 November 2.000 / 30 = 66,67.
+    expect(await rows(h, TODAY)).toEqual([['2026-11-01', 200000 - 8 * 5484], ['2026-11-05', 170000 - 12 * 5484], ['2026-12-01', 153327]]);
+  });
+  test('900 on 24 November: 1.100 of 2.000 stays', async () => {
+    await exactly(house, 100000, [TODAY, 90000, '2026-11-24'], '2026-12-23');
+  });
+  test('a shared sofa of 1.380, 690 yours, on 24 January: 690 short, for November and December leave nothing over', async () => {
+    // 0 + 3.000 - 1.000 - 1.380 - 1.310 = -690
+    expect(await ask(await house(100000), TODAY, 69000, { fullCents: 138000, on: '2027-01-24' })).toMatchObject({ reason: 'short', sum: { leftCents: 200000, remainingCents: 131000 }, short: { mostCents: 69000, mostDay: '2027-02-23' } });
+    expect((await ask(await house(169000), TODAY, 69000, { fullCents: 138000, on: '2027-01-24' })).answer).toBe('yes');
+  });
+  test('the last part is what is left of it: 100 in December', async () => {
+    const h = await house(100000);
+    await h.db.update(liabilities).set({ currentBalanceCents: 40000 });
+    expect((await viewOf(h, TODAY)).periods.slice(0, 4).map((p) => p.leftCents)).toEqual([100000, 170000, 190000, 200000]);
+  });
+});
+
 describe('the Buffer asks for 200 a period', () => {
   const house = (moved = 0) => async (balance: number) => {
     const h = await affordHome({ balance });
@@ -68,6 +99,37 @@ describe('the Buffer asks for 200 a period', () => {
   });
   test('asked for the next period: that payday asks for the 200 again', async () => {
     await exactly(house(20000), 100000, [TODAY, 80000, '2026-10-24'], '2026-11-23'); // 0 + 3.000 - 200 - 1.000 - 800 - 1.000 = 0
+  });
+  describe('moving it between two accounts that count changes nothing (C-68)', () => {
+    const savings = async (h: AffordHome, inBudget: 0 | 1) => (await h.db.insert(accounts).values({ provider: 'x', name: 'Spaar', role: 'savings', iban: 'NL00SPAR0000000009', inBudget, createdAt: 't' }).returning({ id: accounts.id }))[0].id;
+    test('1.000 on the two together: 400 is 200 short, moved or not', async () => {
+      const h = await house()(100000);
+      await savings(h, 1);
+      const before = await rows(h, TODAY);
+      expect(await ask(h, TODAY, 40000)).toMatchObject({ reason: 'short', short: { mostCents: 20000 } });
+      await h.booked('2026-10-06', -20000, { counterpartyIban: 'NL00SPAR0000000009' });
+      expect(await rows(h, TODAY)).toEqual(before);
+      expect(await ask(h, TODAY, 40000)).toMatchObject({ reason: 'short', short: { mostCents: 20000 } });
+    });
+    test('to one that does not count it is gone', async () => {
+      const h = await house()(100000);
+      await savings(h, 0);
+      await h.booked('2026-10-06', -20000, { counterpartyIban: 'NL00SPAR0000000009' });
+      expect((await ask(h, TODAY, 40000)).answer).toBe('yes');
+    });
+    test('from one savings account to another is not moved to savings', async () => {
+      const h = await house()(100000), id = await savings(h, 0);
+      await h.db.insert(accounts).values({ provider: 'x', name: 'Spaar 2', role: 'savings', iban: 'NL00SPAR0000000010', inBudget: 0, createdAt: 't' });
+      await h.booked('2026-10-06', -20000, { accountId: id, counterpartyIban: 'NL00SPAR0000000010' });
+      expect(await ask(h, TODAY, 40000)).toMatchObject({ reason: 'short', short: { mostCents: 20000 } });
+    });
+    test('filed under Savings without an account number, and it came in on an account that counts: still there', async () => {
+      const h = await house()(100000), id = await savings(h, 1);
+      await h.booked('2026-10-12', -20000, { categoryId: h.cat.sparen });
+      expect((await ask(h, TODAY, 40000)).answer).toBe('yes'); // nobody knows where it went: gone
+      await h.booked('2026-10-13', 20000, { accountId: id, categoryId: h.cat.sparen });
+      expect(await ask(h, TODAY, 40000)).toMatchObject({ reason: 'short', short: { mostCents: 20000 } });
+    });
   });
 });
 
@@ -148,12 +210,17 @@ describe('a saving plan of 200 a period since 24 October, beside the 100 of the 
     expect(await rows(h, '2026-11-24')).toEqual([['2026-12-01', 40000 - 7 * 1333], ['2027-01-01', 10 + 40000 - 8 * 1290]]);
     await exactly(house(...moved), balance, ['2026-11-24', 1300], '2026-12-23');
   });
-  test('moved to a savings account that counts in the budget: it is still in the balance, so the plan\'s money is not gone', async () => {
-    for (const [inBudget, on] of [[0, 30000], [1, 50000]] as const) { // 300 of October: gone, or still there
-      const h = await house()(on + 230000 + 40000);
-      await h.db.insert(accounts).values({ provider: 'x', name: 'Spaar', role: 'savings', iban: 'NL00SPAR0000000009', inBudget, createdAt: 't' });
-      await h.booked('2026-10-25', -30000, { counterpartyIban: 'NL00SPAR0000000009' });
-      expect([inBudget, (await rows(h, '2026-11-24'))[0]]).toEqual([inBudget, ['2026-12-01', 40000 - 7 * 1333]]);
+  test('moved to a savings account that counts in the budget: it is still in the balance, so the plan\'s money is not gone, nor the Buffer\'s', async () => {
+    // 300 of October, or those of today too: gone, or still there. All of it moved between accounts that count needs 3.200, as when nothing is.
+    for (const [inBudget, days, on] of [[0, ['2026-10-25'], 30000], [1, ['2026-10-25'], 50000], [0, ['2026-10-25', '2026-11-24'], 0], [1, ['2026-10-25', '2026-11-24'], 50000]] as const) {
+      const moved = async (balance: number) => {
+        const h = await house()(balance);
+        await h.db.insert(accounts).values({ provider: 'x', name: 'Spaar', role: 'savings', iban: 'NL00SPAR0000000009', inBudget, createdAt: 't' });
+        for (const day of days) await h.booked(day, -30000, { counterpartyIban: 'NL00SPAR0000000009' });
+        return h;
+      };
+      expect([inBudget, days, (await rows(await moved(on + 270000), '2026-11-24'))[0]]).toEqual([inBudget, days, ['2026-12-01', 40000 - 7 * 1333]]);
+      await exactly(moved, on + 270000, ['2026-11-24', 1300], '2026-12-23');
     }
   });
   test('stopped, it holds nothing back: what was put aside is free again on Due as well', async () => {

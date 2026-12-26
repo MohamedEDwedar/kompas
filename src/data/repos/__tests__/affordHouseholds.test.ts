@@ -1,8 +1,10 @@
 import { eq } from 'drizzle-orm';
 import { affordAnswer, affordView } from '@/engine/afford';
-import { accounts, commitments, goals, wishlist } from '@/data/schema';
+import { accounts, alerts, commitments, goals, transactions, wishlist } from '@/data/schema';
 import { addDays, daysBetween } from '@/lib/dateMath';
 import { affordHome, anyView, ask, at, viewOf } from '@/test-utils/affordHome';
+import { answerQuestion } from '@/services/alerts/answers';
+import { matchWishes } from '@/services/sync/steps/matchWishes';
 import { loadAffordFacts } from '../afford';
 
 jest.mock('@/lib/clock', () => ({ ...jest.requireActual('@/lib/clock'), getClock: () => () => new Date('2026-11-20T12:00:00Z') }));
@@ -721,6 +723,42 @@ describe('35. rows of the bank that are newer than its balance come off it, or o
   });
 });
 
+describe('36. an income that only this period has is not usual: half of a little is asked to stay, not half of a lot (C-70)', () => {
+  // Rent 1.000 on the 1st, so an ordinary month has 2.000, 64,52 a day in one of 31 days; 27 days are left: 871,02 must stay.
+  const once = async (label: string, cents: number, payday: string, asOf?: string) => {
+    const h = await affordHome({ balance: 300000 + cents, asOf });
+    const id = await h.income({ label, amountCents: cents, cadence: 'yearly', month: Number(payday.slice(5, 7)), dayOfMonth: 24, isPrimary: 0 });
+    await h.paid(payday);
+    await h.booked(payday, cents, { incomeSourceId: id });
+    await h.cost('Huur', 100000, 1, {}, `${payday.slice(0, 8)}01`);
+    return h;
+  };
+  test('28 December, a 13th month of 3.000 came with the salary: 3.000 of the 5.000 is yes', async () => {
+    const h = await once('13e maand', 300000, '2026-12-24');
+    // 6.000 - 3.000 - 1.000 - 2.000 = 0
+    expect(await ask(h, '2026-12-28', 300000)).toMatchObject({ answer: 'yes', short: null, sum: { leftCents: 500000, remainingCents: 200000, days: 27, usualPerDayCents: 6452 } });
+    expect((await ask(h, '2026-12-28', 412898)).answer).toBe('yes');
+    expect((await ask(h, '2026-12-28', 412899)).reason).toBe('tight');
+  });
+  test('28 May, holiday pay of 2.880: 2.800 of the 4.880', async () => {
+    expect(await ask(await once('Vakantiegeld', 288000, '2027-05-24'), '2027-05-28', 280000)).toMatchObject({ answer: 'yes', sum: { leftCents: 488000, remainingCents: 208000, usualPerDayCents: 6452 } });
+  });
+  test('the days that no statement shows go at the ordinary pace as well', async () => {
+    // The 26th and the 27th: 2 x 2.000 / 31.
+    expect(await ask(await once('13e maand', 300000, '2026-12-24', '2026-12-25'), '2026-12-28', 100000)).toMatchObject({ answer: 'yes', since: { day: '2026-12-25', cents: 12903 } });
+  });
+  test('a salary every four weeks: the period that holds two of them has one that is extra', async () => {
+    // 24 October and 21 November: 4.600 - 1.000 = 3.600 left on the 26th, for 29 days. Usually 1.300 / 31 = 41,94: 608,13 must stay.
+    const h = await affordHome({ balance: 500000, salary: null });
+    const id = await h.income({ amountCents: 230000, cadence: 'fourweekly', anchorDate: '2026-10-24', dayOfMonth: null });
+    await h.booked('2026-10-24', 230000, { incomeSourceId: id });
+    await h.cost('Huur', 100000, 1, {}, '2026-10-01');
+    expect(await ask(h, '2026-10-26', 220000)).toMatchObject({ answer: 'yes', sum: { leftCents: 360000, remainingCents: 140000, days: 29, usualPerDayCents: 4194 } });
+    expect((await ask(h, '2026-10-26', 299187)).answer).toBe('yes');
+    expect((await ask(h, '2026-10-26', 299188)).reason).toBe('tight');
+  });
+});
+
 // The money worked out here, day by day, from the household as it was typed in: without Due, without the money check and without the engine's budget. What
 // those share they can get wrong together; this cannot.
 test('forty generated households, asked in this period and the next two', async () => {
@@ -741,12 +779,24 @@ test('forty generated households, asked in this period and the next two', async 
     const half = int(1, 20000), halfDay = pick([2, 12, 20, 28]), typed = int(1, 30000), typedDay = pick([9, 10, 12, 13, 16]), shown = int(0, 1) === 1, bought = pick([0, int(1, 30000)]), asOf = addDays(TODAY, -int(1, 7));
     // What the goals ask a period, a saving plan since 24 August, and what was moved: in the period before the goals' or all, in this one nothing, the goals' or all.
     const goal = pick([0, int(1, 20000)]), plan = pick([0, int(1, 15000)]), allBefore = int(0, 1) === 1, now = int(0, 2);
+    // A loan without a table that ends after one to four parts, the last one smaller; an income of once a year; and whether the bank shows what was bought, under
+    // a name that says nothing of the thing, so that the owner is asked and says yes.
+    const loan = { part: int(1, 20000), day: pick([3, 9, 17, 22, 27]), left: 0 }, yearly = { cents: pick([0, int(1, 300000)]), day: pick(['2026-10-19', '2026-11-12', '2026-12-10']) }, debited = bought > 0 && int(0, 1) === 1;
+    loan.left = loan.part + int(0, 3 * loan.part);
     const h = await home({ balance, spent, asOf });
+    await h.loan(loan.left, loan.part, loan.day);
+    if (yearly.cents) await h.income({ label: 'Vakantiegeld', amountCents: yearly.cents, cadence: 'yearly', month: Number(yearly.day.slice(5, 7)), dayOfMonth: Number(yearly.day.slice(8)), isPrimary: 0 });
     await h.share({ id: null, label: 'Internet', cents: 2 * half, dueDay: halfDay, payer: 'sa' });
     await h.cost('Getypt', typed, typedDay, { merchantKey: null });
     const typedOn = `2026-10-${String(typedDay).padStart(2, '0')}`, paid = shown && typedOn < TODAY, newer = paid && typedOn > asOf; // newer than the balance: a statement without one brought it in (C-40)
     if (paid) await h.booked(typedOn, -typed);
     if (bought) await h.bought(bought, '2026-10-12');
+    if (debited) {
+      await h.booked('2026-10-07', -bought, { displayName: 'C&A', categoryId: h.cat.overig });
+      await h.db.update(wishlist).set({ decidedAt: '2026-10-08T10:00:00.000Z' }); // the bank had it a day earlier
+      expect(await matchWishes(h.db, [(await h.db.select().from(transactions)).at(-1)!.id], at(TODAY))).toBe(0);
+      for (const q of await h.db.select().from(alerts)) await answerQuestion(h.db, q.id, true, at(TODAY));
+    }
     await h.income({ label: 'Bijbaan', amountCents: second, dayOfMonth: dom, isPrimary: 0 });
     await h.cost('Jaarlijks', bill.cents, Number(bill.day.slice(8)), { cadence: 'yearly', dueMonth: Number(bill.day.slice(5, 7)), reserveSince: from, reserveCents: reserve });
     await h.order(order.cents, order.day);
@@ -763,9 +813,17 @@ test('forty generated households, asked in this period and the next two', async 
       const times = Math.min(12, before + k);
       return bill.day < from || bill.day > to || (times === 12 && aside >= twelfth) ? 0 : Math.max(0, bill.cents - times * aside);
     };
-    const left = PERIODS.map(([from, to], k) => 300000 + second - 100000 - aside - goal - plan - half - typed - missing(from, to, k) - (order.day >= from && order.day <= to ? order.cents : 0) - (k === 0 ? spent + bought : 0));
-    // Usual is what a period has without the bill that was not set aside for (C-30), what was paid later (C-37) and what a plan puts aside (C-50). The days that no statement shows go at that pace (C-32).
-    const usually = PERIODS.map(([from, to], k) => Math.max(0, left[k] + plan + missing(from, to, k) + (order.day >= from && order.day <= to ? order.cents : 0) + (k === 0 ? spent + bought : 0)));
+    // The parts of the loan from today on. This period has one, whether its day has passed or not.
+    const parts = new Map<string, number>();
+    for (let m = 0, owed = loan.left; m < 3 && owed > 0; m++) {
+      const day = addDays(`2026-${10 + m}-01`, loan.day - 1);
+      if (day >= TODAY) { parts.set(day, Math.min(owed, loan.part)); owed -= loan.part; }
+    }
+    const loanIn = (from: string, to: string, k: number) => (k === 0 ? loan.part : [...parts].reduce((sum, [day, cents]) => (day >= from && day <= to ? sum + cents : sum), 0));
+    const extra = (from: string, to: string) => (yearly.day >= from && yearly.day <= to ? yearly.cents : 0);
+    const left = PERIODS.map(([from, to], k) => 300000 + second + extra(from, to) - loanIn(from, to, k) - 100000 - aside - goal - plan - half - typed - missing(from, to, k) - (order.day >= from && order.day <= to ? order.cents : 0) - (k === 0 ? spent + bought : 0));
+    // Usual is what a period has without the bill that was not set aside for (C-30), what it pays off (C-37), what a plan puts aside (C-50) and an income of once a year (C-70). The days that no statement shows go at that pace (C-32).
+    const usually = PERIODS.map(([from, to], k) => Math.max(0, left[k] - extra(from, to) + loanIn(from, to, k) + plan + missing(from, to, k) + (order.day >= from && order.day <= to ? order.cents : 0) + (k === 0 ? spent + bought : 0)));
     const known = newer ? typedOn : asOf; // up to which day
     const since = Math.round((usually[0] * (daysBetween(known, TODAY) - 1)) / 30);
     left[0] -= since;
@@ -774,12 +832,12 @@ test('forty generated households, asked in this period and the next two', async 
     const unseen = since + open + (newer ? typed : 0) + (halfDay === 20 ? 0 : half);
     // What the bank does on a day from tomorrow on, and what is put aside on payday; today is in the balance.
     const bank = (day: string) => (day === TODAY ? 0
-      : (day.endsWith('-24') ? 300000 - goal - plan : 0) + (Number(day.slice(8)) === dom ? second : 0) - (day.endsWith('-01') ? 100000 : 0) - (day === bill.day ? bill.cents : 0) - (day === order.day ? order.cents : 0) - (Number(day.slice(8)) === halfDay ? half : 0) - (Number(day.slice(8)) === typedDay ? typed : 0));
+      : (day.endsWith('-24') ? 300000 - goal - plan : 0) + (day === yearly.day ? yearly.cents : 0) - (parts.get(day) ?? 0) + (Number(day.slice(8)) === dom ? second : 0) - (day.endsWith('-01') ? 100000 : 0) - (day === bill.day ? bill.cents : 0) - (day === order.day ? order.cents : 0) - (Number(day.slice(8)) === halfDay ? half : 0) - (Number(day.slice(8)) === typedDay ? typed : 0));
     for (const k of [0, 1, 2]) {
       const [start, end, length] = PERIODS[k];
       const first = k === 0 ? TODAY : start, days = k === 0 ? 10 : length;
       const on = addDays(first, int(0, days - 1)), cents = int(1, 90000);
-      let there = balance - bought - unseen - onAccount;
+      let there = balance - (debited ? 0 : bought) - unseen - onAccount;
       for (let j = 0; j < k; j++) { // the periods before it: everything the bank does, and all they had to spend
         for (let d: string = j === 0 ? TODAY : PERIODS[j][0]; d <= PERIODS[j][1]; d = addDays(d, 1)) there += bank(d);
         there -= Math.max(0, left[j]);
@@ -799,7 +857,7 @@ test('forty generated households, asked in this period and the next two', async 
 
       const v = affordView(facts, on);
       const r = v.ready ? affordAnswer(v, { yourCents: cents, fullCents: cents }) : null;
-      if (!r || r.sum.leftCents !== left[k] || JSON.stringify(r.short) !== JSON.stringify(short) || (r.answer === 'yes') !== (budget && !short)) wrong.push({ balance, spent, second, dom, bill, from, reserve, order, half, halfDay, typed, typedOn, paid, bought, goal, plan, allBefore, now, asOf, on, cents, left: left[k], short, budget, got: r });
+      if (!r || r.sum.leftCents !== left[k] || JSON.stringify(r.short) !== JSON.stringify(short) || (r.answer === 'yes') !== (budget && !short)) wrong.push({ balance, spent, second, dom, bill, from, reserve, order, half, halfDay, typed, typedOn, paid, bought, debited, loan, yearly, goal, plan, allBefore, now, asOf, on, cents, left: left[k], short, budget, got: r });
       seen[budget && !short ? 'yes' : budget ? 'short' : 'budget']++;
     }
   }

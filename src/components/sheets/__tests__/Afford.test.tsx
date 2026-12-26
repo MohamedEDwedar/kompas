@@ -179,7 +179,11 @@ describe('without figures there is no answer', () => {
     await press(r, 'Update now');
     expect(mockSync.mock.calls).toEqual([['manual']]);
     expect(useOverlay.getState()).toMatchObject({ sheet: { id: 'afford' }, toast: { text: 'Bank limit reached, again tomorrow' } });
-    mockSync.mockRejectedValueOnce(new Error('offline'));
+    mockSync.mockRejectedValueOnce(new Error('disk'));
+    await press(r, 'Update now');
+    expect(useOverlay.getState()).toMatchObject({ sheet: { id: 'afford' }, toast: { text: 'Kompas could not work this out. Try again.' } });
+    useOverlay.setState({ toast: null });
+    mockSync.mockResolvedValueOnce({ steps: [{ name: 'bank', status: 'error' }] }); // without internet the sync ends by itself, and says so in its step
     await press(r, 'Update now');
     expect(useOverlay.getState()).toMatchObject({ sheet: { id: 'afford' }, toast: { text: 'Kompas could not work this out. Try again.' } });
   });
@@ -226,6 +230,7 @@ describe('the buttons', () => {
     await type(r, 'What is it?', '  ');
     await press(r, 'Save as wish');
     expect([!!r.getByText('Enter a name.'), mockWish.mock.calls.length, useOverlay.getState().sheet?.id]).toEqual([true, 0, 'afford']);
+    expect(useOverlay.getState().toast?.text).toBe('Enter a name.'); // the field can be out of sight, above a long answer
     await type(r, 'What is it?', 'Tent');
     expect(r.queryByText('Enter a name.')).toBeNull();
     await press(r, 'Save as wish');

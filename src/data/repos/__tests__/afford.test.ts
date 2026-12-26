@@ -103,13 +103,15 @@ describe('a later period has its own terms', () => {
     await h.cost('Belasting', 48000, 28, { cadence: 'yearly', dueMonth: 2, reserveCents: 0 });
     await h.cost('Sport', 36000, 15, { cadence: 'yearly', dueMonth: 3, startDate: '2026-12-01', endDate: '2027-06-30' });
     await h.order(20000, '2026-12-01');
+    await h.loan(90000, 30000, 5); // until 5 January (C-67)
     const own = await h.cost('Opstal', 72000, 10, { cadence: 'yearly', dueMonth: 5 });
     await h.share({ id: own, label: 'Opstal', cents: 72000, dueDay: 10, payer: 'me', since: '2026-11-15', cadence: 'yearly', dueMonth: 5 });
     await h.share({ id: null, label: 'Internet', cents: 5000, dueDay: 2, payer: 'sa', since: '2026-10-10', until: '2027-02-10' });
     await h.share({ id: null, label: 'Reis', cents: 120000, dueDay: 20, payer: 'sa', since: '2026-10-10', cadence: 'yearly', dueMonth: 4 });
     const v = await viewOf(h, TODAY);
     const read = [];
-    for (const p of v.ahead) {
+    for (const [k, p] of v.ahead.entries()) {
+      await h.db.update(liabilities).set({ currentBalanceCents: Math.max(0, 90000 - k * 30000) }).where(eq(liabilities.label, 'Lening'));
       const cycle = cycleFor(24, at(p.start));
       const inputs = await loadCycleInputs(h.db, cycle);
       const q = cycleQuantities(inputs); // of a day when nothing is spent or paid yet

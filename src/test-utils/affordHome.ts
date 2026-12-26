@@ -62,6 +62,10 @@ export async function affordHome(o: { balance?: number | null; payday?: number |
       const [{ id }] = await db.insert(liabilities).values({ label: 'Klarna', provider: 'klarna', openingBalanceCents: cents, currentBalanceCents: cents, updatedAt: 't' }).returning({ id: liabilities.id });
       await db.insert(liabilityPurchases).values({ liabilityId: id, merchant: 'Zalando', amountCents: cents, plan: 'pay_later_30', firstDue: due, instalments: 1, remainingCents: cents, source: 'mail', createdAt: 't' });
     },
+    /** A loan without a table: the bank showed what it takes on `dueDay`, and `left` is what is still owed. */
+    loan: async (left: number, instalmentCents: number, dueDay: number) => {
+      await db.insert(liabilities).values({ label: 'Lening', provider: 'other', openingBalanceCents: left, currentBalanceCents: left, instalmentCents, dueDay, updatedAt: 't' });
+    },
     /** A household with a partner; `cost` shared in half since this period began, paid by `payer`. */
     share: async (cost: { id: number | null; label: string; cents: number; dueDay: number; payer: 'me' | 'sa'; since?: string; until?: string; cadence?: 'monthly' | 'quarterly' | 'yearly'; dueMonth?: number }) => {
       if (!shares++) {
