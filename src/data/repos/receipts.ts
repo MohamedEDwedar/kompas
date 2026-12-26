@@ -89,6 +89,12 @@ export interface UnlinkedReceipt { id: number; merchant: string; source: string;
 /** No bank row yet, and one can still come: a refunded order counts nothing, and no debit carries the total of one paid later. */
 const waitsForDebit = and(isNull(receipts.transactionId), isNull(receipts.refundedAt), sql`${receipts.id} not in (select receipt_id from liability_purchases where receipt_id is not null)`);
 
+/** The lines a price check kept from receipts, and what the checks came to with them: the next check reads what is a price now. */
+async function forgetReceiptPrices(db: Db): Promise<void> {
+  await db.delete(priceQuotes).where(eq(priceQuotes.kind, 'receipt'));
+  await forgetListChecks(db);
+}
+
 /** When the mail came in that said this order was cancelled. As long as it is there, only that struck the order: no money came back for it. */
 const cancelledKey = (id: number) => `receipt.cancelled.${id}`;
 /** Struck by a cancellation only: a debit, a newer mail or its refund can still be about it. */
@@ -102,8 +108,10 @@ export async function cancelWaitingOrder(db: Db, id: number, day: string, at: st
   return atomic(db, async () => {
     const notLater = or(isNull(receipts.paymentMethod), notInArray(receipts.paymentMethod, debtMethods()));
     const [hit] = await db.update(receipts).set({ refundedAt: day }).where(and(eq(receipts.id, id), eq(receipts.source, 'mail'), waitsForDebit, notLater)).returning({ id: receipts.id });
-    if (hit) await setSetting(db, cancelledKey(id), at);
-    return !!hit;
+    if (!hit) return false;
+    await setSetting(db, cancelledKey(id), at);
+    await forgetReceiptPrices(db);
+    return true;
   });
 }
 /** A cancelled order that went on after all counts again: a debit paid it, or a mail about it came in later than the cancellation (`mailAt`). */
@@ -115,8 +123,11 @@ export async function uncancelOrder(db: Db, id: number, mailAt?: string): Promis
     await forgetCancelled(db, id);
   });
 }
-/** Its refund came: from now on it is an order that was refunded. */
-export const forgetCancelled = (db: Db, id: number): Promise<void> => deleteSetting(db, cancelledKey(id));
+/** Its refund came: from now on it is an order that was refunded. It was paid, so its lines are prices again (`sureLine`). */
+export async function forgetCancelled(db: Db, id: number): Promise<void> {
+  await deleteSetting(db, cancelledKey(id));
+  await forgetReceiptPrices(db);
+}
 
 /** Receipts with no matching transaction yet (LinkReceipt sheet, Task 9). */
 export async function listUnlinkedReceipts(db: Db, range?: { from?: string; to?: string }): Promise<UnlinkedReceipt[]> {
@@ -507,8 +518,7 @@ export async function deleteReceipt(db: Db, id: number): Promise<{ imagePath: st
     await db.update(transactions).set({ receiptId: null }).where(eq(transactions.receiptId, id));
     await db.delete(receiptItems).where(eq(receiptItems.receiptId, id));
     await db.delete(receipts).where(eq(receipts.id, id));
-    await db.delete(priceQuotes).where(eq(priceQuotes.kind, 'receipt')); // the lines a price check kept: the next check reads what is left
-    await forgetListChecks(db);
+    await forgetReceiptPrices(db);
     for (const l of new Set(debts.map((d) => d.liabilityId))) await afterLiabilityChange(db, l, getClock()());
   });
   return { imagePath: r.imagePath };
