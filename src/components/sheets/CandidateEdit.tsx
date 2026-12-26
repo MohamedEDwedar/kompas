@@ -167,9 +167,8 @@ export function CandidateEdit({
   function pickCategory() {
     const current = { id, name: label, amountCents: amountCents ?? undefined, cadence: CADENCES[frequency], day: parseDayOfMonth(day) ?? initialDay, month, reserveCents, reserveText, categoryLabel, categoryKey, categoryId, seen, contract };
     openSheet('category-pick', {
-      group: 'fixed',
       selectedKey: categoryKey,
-      onSelect: (key: string | null, pickedId?: number, label?: string) => openSheet('candidate', key && label ? { ...current, categoryKey: key, categoryLabel: label, categoryId: pickedId } : current, true),
+      onSelect: (key: string, pickedId: number, label: string) => openSheet('candidate', { ...current, categoryKey: key, categoryLabel: label, categoryId: pickedId }, true),
       onDismiss: () => openSheet('candidate', current, true),
     }, true);
   }

@@ -7,6 +7,7 @@ import { makeTestDb } from '@/data/__tests__/testDb';
 import { settings } from '@/data/schema';
 import { getSetting } from '@/data/repos/settings';
 import { formatTime } from '@/lib/dates';
+import { notificationCopy } from '@/services/alerts/copy';
 import type { Db } from '@/data/db';
 
 const mockPush = jest.fn();
@@ -42,11 +43,17 @@ test('renders the six notification kind toggles in the prototype order', async (
   expect(getAllByText(new RegExp(`^(${wanted.join('|')})$`)).map((el) => el.children[0])).toEqual(wanted);
 });
 
+test('the example of a wish says what the notice itself says', async () => {
+  const r = await renderScreen();
+  const { title, body } = notificationCopy('wish_decide', { label: 'Sneakers', amountCents: 8000 }, 'en');
+  expect([!!r.queryByText(title), !!r.queryByText(body)]).toEqual([true, true]);
+});
+
 test('renders the nine preview NotificationCards in the prototype order', async () => {
   const { getAllByText } = await renderScreen();
   const wanted = [
     '€23 today',
-    'Sneakers €80 — beslis nu',
+    'Time to decide on a wish',
     'Rent €1,150 on Thursday',
     'Rent is at risk',
     'Income expected today',

@@ -90,7 +90,7 @@ test('the quick actions are one button: Can I afford it?', async () => {
   expect(r.queryByText('Cash')).toBeNull();
   useOverlay.setState({ sheet: null });
   await act(async () => { fireEvent.press(r.getByText('Can I afford it?')); });
-  expect(useOverlay.getState().sheet?.id).toBe('check');
+  expect(useOverlay.getState().sheet?.id).toBe('afford');
 });
 
 test('the hero says Left to spend, never Safe to spend', async () => {

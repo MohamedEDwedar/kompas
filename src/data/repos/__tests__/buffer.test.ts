@@ -2,7 +2,7 @@ import { eq } from 'drizzle-orm';
 import { makeTestDb } from '@/data/__tests__/testDb';
 import { seedTaxonomy } from '@/data/seed';
 import { accounts, categories, commitments, goals } from '@/data/schema';
-import { getSetting } from '../settings';
+import { getSetting, setSetting } from '../settings';
 import { saveCommitment, saveIncome, upsertCandidates } from '../planWrite';
 import { ensureBufferGoal } from '../buffer';
 import type { Candidate } from '@/engine/recurring';
@@ -77,4 +77,13 @@ test('a Buffer made before any fixed cost was recorded gets its target once fixe
   expect((await db.select().from(goals)).find((g) => g.isBuffer)?.targetCents).toBe(0);
   await upsertCandidates(db, [{ ...salary, kind: 'commitment', merchantKey: 'name:HUUR', displayName: 'Huur', medianAmountCents: 150000, role: null }], new Set());
   expect((await db.select().from(goals)).find((g) => g.isBuffer)?.targetCents).toBe(150000);
+});
+
+test('after six closed periods the target is three months of fixed costs, rounded once', async () => {
+  const db = await withFixedCosts();
+  const [wonen] = await db.select({ id: categories.id }).from(categories).where(eq(categories.key, 'wonen'));
+  await saveCommitment(db, { label: 'Verzekering', amountCents: 10000, cadence: 'quarterly', dueDay: 1, dueMonth: 2, categoryId: wonen.id });
+  await setSetting(db, 'closedCycles', 6);
+  await saveIncome(db, { label: 'Salaris', amountCents: 330000, cadence: 'monthly', dayOfMonth: 25, month: null, makePrimary: true });
+  expect(await target(db)).toBe(475000); // 3 x 155000 + 10000; a month rounded first (158333) would give 474999
 });

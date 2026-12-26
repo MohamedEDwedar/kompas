@@ -15,19 +15,9 @@
     "ar": "تكلفة ثابتة $1"
   },
   {
-    "source": "/^(.+) would then be at (.+) of (.+)\\.$/",
-    "nl": "(function)",
-    "ar": "(function)"
-  },
-  {
     "source": "/^Then (.+) per day until payday\\.$/",
     "nl": "Daarna $1 per dag tot salaris.",
     "ar": "بعدها $1 في اليوم حتى الراتب."
-  },
-  {
-    "source": "/^You'd then be (.+) below zero this period\\.$/",
-    "nl": "Je zit dan $1 onder nul deze periode.",
-    "ar": "ستكون $1 تحت الصفر هذه الفترة."
   },
   {
     "source": "/^Category (.+) saved, also applied to 14 earlier transactions$/",
@@ -1030,16 +1020,6 @@
     "ar": "قرّر بعد $1 يومًا"
   },
   {
-    "source": "/^decide in ([3-9]|10) days$/",
-    "nl": "beslis over $1 dagen",
-    "ar": "قرّر بعد $1 أيام"
-  },
-  {
-    "source": "/^decide in (\\d+) days$/",
-    "nl": "beslis over $1 dagen",
-    "ar": "قرّر بعد $1 يومًا"
-  },
-  {
     "source": "/^([3-9]|10) items$/",
     "nl": "$1 producten",
     "ar": "$1 أصناف"
@@ -2035,16 +2015,6 @@
     "ar": "تُحذف من هذا الهاتف المعاملات والإيصالات السابقة لـ $1. النسخة الاحتياطية تحتفظ بها."
   },
   {
-    "source": "/^That's (.+) days of Left to spend\\.$/",
-    "nl": "Dat is $1 dagen van Vrij te besteden.",
-    "ar": "هذا يعادل $1 يومًا من المتاح للإنفاق."
-  },
-  {
-    "source": "/^Saved as a wish until (\\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec))$/",
-    "nl": "Bewaard als wens tot $1",
-    "ar": "تم الحفظ كأمنية حتى $1"
-  },
-  {
     "source": "/^(\\d+) % priced$/",
     "nl": "$1 % met prijs",
     "ar": "$1 % بسعر"
@@ -2123,16 +2093,6 @@
     "source": "/^Your (\\d+) staple groceries at the latest price per shop\\.$/",
     "nl": "Je $1 vaste boodschappen tegen de laatste prijs per winkel.",
     "ar": "مشترياتك الثابتة الـ $1 بآخر سعر لكل متجر."
-  },
-  {
-    "source": "/^Fits what you can spend today \\((€ [\\d.,]+)\\)\\.$/",
-    "nl": "Past binnen wat je vandaag kunt uitgeven ($1).",
-    "ar": "يناسب ما يمكنك إنفاقه اليوم ($1)."
-  },
-  {
-    "source": "/^Does not fit what you can spend today \\((€ [\\d.,]+)\\)\\.$/",
-    "nl": "Past niet binnen wat je vandaag kunt uitgeven ($1).",
-    "ar": "لا يناسب ما يمكنك إنفاقه اليوم ($1)."
   },
   {
     "source": "/^Offset against the receipt of (\\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec))\\.$/",
@@ -2268,6 +2228,246 @@
     "source": "/^(\\d+) items without a price$/",
     "nl": "$1 producten zonder prijs",
     "ar": "$1 منتجًا بلا سعر"
+  },
+  {
+    "source": "/^It fits on (\\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)(?: \\d{4})?)\\.$/",
+    "nl": "Het past op $1.",
+    "ar": "يناسب في $1."
+  },
+  {
+    "source": "/^Fits on (\\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)(?: \\d{4})?)$/",
+    "nl": "Past op $1",
+    "ar": "يناسب في $1"
+  },
+  {
+    "source": "/^Then (€ [\\d.,]+) per day in that period\\.$/",
+    "nl": "Daarna $1 per dag in die periode.",
+    "ar": "بعدها $1 في اليوم في تلك الفترة."
+  },
+  {
+    "source": "/^Left to spend is already (€ [\\d.,]+) below zero\\.$/",
+    "nl": "Vrij te besteden is al $1 onder nul.",
+    "ar": "المتاح للإنفاق أقل من الصفر بالفعل بمقدار $1."
+  },
+  {
+    "source": "/^Left to spend (€ [\\d.,]+) − this (€ [\\d.,]+) = (€ [\\d.,]+) below zero$/",
+    "nl": "Vrij te besteden $1 − dit $2 = $3 onder nul",
+    "ar": "المتاح للإنفاق $1 − هذا $2 = $3 دون الصفر"
+  },
+  {
+    "source": "/^Left to spend (€ [\\d.,]+) − this (€ [\\d.,]+) = (€ [\\d.,]+) for 1 day$/",
+    "nl": "Vrij te besteden $1 − dit $2 = $3 voor 1 dag",
+    "ar": "المتاح للإنفاق $1 − هذا $2 = $3 ليوم واحد"
+  },
+  {
+    "source": "/^Left to spend (€ [\\d.,]+) − this (€ [\\d.,]+) = (€ [\\d.,]+) for 2 days$/",
+    "nl": "Vrij te besteden $1 − dit $2 = $3 voor 2 dagen",
+    "ar": "المتاح للإنفاق $1 − هذا $2 = $3 ليومين"
+  },
+  {
+    "source": "/^Left to spend (€ [\\d.,]+) − this (€ [\\d.,]+) = (€ [\\d.,]+) for ([3-9]|10) days$/",
+    "nl": "Vrij te besteden $1 − dit $2 = $3 voor $4 dagen",
+    "ar": "المتاح للإنفاق $1 − هذا $2 = $3 لمدة $4 أيام"
+  },
+  {
+    "source": "/^Left to spend (€ [\\d.,]+) − this (€ [\\d.,]+) = (€ [\\d.,]+) for (\\d+) days$/",
+    "nl": "Vrij te besteden $1 − dit $2 = $3 voor $4 dagen",
+    "ar": "المتاح للإنفاق $1 − هذا $2 = $3 لمدة $4 يومًا"
+  },
+  {
+    "source": "/^Already taken off, still to pay before payday: (€ [\\d.,]+) \\((.+)\\)$/",
+    "nl": "Al afgetrokken, nog te betalen vóór je salaris: $1 ($2)",
+    "ar": "مخصوم بالفعل وما زال مستحق الدفع قبل الراتب: $1 (\u2068$2\u2069)"
+  },
+  {
+    "source": "/^You pay (€ [\\d.,]+) at the till, and (€ [\\d.,]+) of it is your share\\.$/",
+    "nl": "Je betaalt $1 aan de kassa, en $2 daarvan is jouw deel.",
+    "ar": "تدفع $1 عند الصندوق، و$2 منها حصتك."
+  },
+  {
+    "source": "/^Save (€ [\\d.,]+) a period from (\\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)(?: \\d{4})?) and you have it on (\\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)(?: \\d{4})?)\\.$/",
+    "nl": "Spaar vanaf $2 $1 per periode, dan heb je het op $3.",
+    "ar": "ادّخر $1 كل فترة من $2، فيكتمل المبلغ في $3."
+  },
+  {
+    "source": "/^The last time (€ [\\d.,]+) is enough\\.$/",
+    "nl": "De laatste keer is $1 genoeg.",
+    "ar": "في المرة الأخيرة يكفي $1."
+  },
+  {
+    "source": "/^Saving (€ [\\d.,]+) a period, ready on (\\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)(?: \\d{4})?)$/",
+    "nl": "Spaart $1 per periode, klaar op $2",
+    "ar": "ادخار $1 كل فترة، جاهز في $2"
+  },
+  {
+    "source": "/^From (\\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)(?: \\d{4})?) you would be short on your accounts, by (€ [\\d.,]+) on (\\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)(?: \\d{4})?)\\.$/",
+    "nl": "Vanaf $1 kom je tekort op je rekeningen: $2 op $3.",
+    "ar": "من $1 لن يكفي ما في حساباتك، وستنقصك $2 في $3."
+  },
+  {
+    "source": "/^On (\\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)(?: \\d{4})?) you would be (€ [\\d.,]+) short on your accounts\\.$/",
+    "nl": "Op $1 kom je $2 tekort op je rekeningen.",
+    "ar": "في $1 ستنقصك $2 في حساباتك."
+  },
+  {
+    "source": "/^If you spend all that is left, you are (€ [\\d.,]+) short on your accounts on (\\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)(?: \\d{4})?)\\.$/",
+    "nl": "Als je alles uitgeeft wat over is, kom je op $2 $1 tekort op je rekeningen.",
+    "ar": "إذا أنفقت كل ما تبقّى، ستنقصك $1 في حساباتك في $2."
+  },
+  {
+    "source": "/^On (\\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)(?: \\d{4})?) you would be (€ [\\d.,]+) short on your accounts, with or without this\\.$/",
+    "nl": "Op $1 kom je $2 tekort op je rekeningen, met of zonder dit.",
+    "ar": "في $1 ستنقصك $2 في حساباتك، بهذا أو بدونه."
+  },
+  {
+    "source": "/^Counted from (\\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)(?: \\d{4})?), when that period starts\\.$/",
+    "nl": "Gerekend vanaf $1, als die periode begint.",
+    "ar": "محسوب من $1، حين تبدأ تلك الفترة."
+  },
+  {
+    "source": "/^Your balance is from (\\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)(?: \\d{4})?)\\.$/",
+    "nl": "Je saldo is van $1.",
+    "ar": "رصيدك بتاريخ $1."
+  },
+  {
+    "source": "/^Bring in the statement of (.+) first\\.$/",
+    "nl": "Importeer eerst het afschrift van $1.",
+    "ar": "استورد كشف حساب \u2068$1\u2069 أولًا."
+  },
+  {
+    "source": "/^Connect (.+) again first\\.$/",
+    "nl": "Koppel eerst $1 opnieuw.",
+    "ar": "أعد ربط \u2068$1\u2069 أولًا."
+  },
+  {
+    "source": "/^Not counted, because the amount or the day is not known: (.+)$/",
+    "nl": "Niet meegeteld, omdat het bedrag of de dag niet bekend is: $1",
+    "ar": "غير محسوب، لأن المبلغ أو اليوم غير معروف: \u2068$1\u2069"
+  },
+  {
+    "source": "/^(.+): (€ [\\d.,]+) leaves your account on (\\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)(?: \\d{4})?)\\. (€ [\\d.,]+) of it is not yours, and counts once you have it back\\.$/",
+    "nl": "$1: $2 gaat op $3 van je rekening. $4 daarvan is niet van jou en telt als je het terug hebt.",
+    "ar": "\u2068$1\u2069: يخرج $2 من حسابك في $3. منه $4 ليس لك، ويُحسب عندما تستعيده."
+  },
+  {
+    "source": "/^If you buy it now, (€ [\\d.,]+) per day is left until payday, less than half of your usual (€ [\\d.,]+)\\.$/",
+    "nl": "Als je het nu koopt, blijft er $1 per dag over tot salaris, minder dan de helft van je gewone $2.",
+    "ar": "إذا اشتريته الآن، يبقى $1 في اليوم حتى الراتب، أقل من نصف المعتاد $2."
+  },
+  {
+    "source": "/^If you buy this, (€ [\\d.,]+) per day is left until payday, less than half of your usual (€ [\\d.,]+)\\.$/",
+    "nl": "Als je dit koopt, blijft er $1 per dag over tot salaris, minder dan de helft van je gewone $2.",
+    "ar": "إذا اشتريته، يبقى $1 في اليوم حتى الراتب، أقل من نصف المعتاد $2."
+  },
+  {
+    "source": "/^Then (€ [\\d.,]+) for today\\.$/",
+    "nl": "Daarna $1 voor vandaag.",
+    "ar": "بعدها $1 لهذا اليوم."
+  },
+  {
+    "source": "/^If you buy this, (€ [\\d.,]+) per day is left in that period, less than half of your usual (€ [\\d.,]+)\\.$/",
+    "nl": "Als je dit koopt, blijft er in die periode $1 per dag over, minder dan de helft van je gewone $2.",
+    "ar": "إذا اشتريته، يبقى $1 في اليوم في تلك الفترة، أقل من نصف المعتاد $2."
+  },
+  {
+    "source": "/^Put (€ [\\d.,]+) aside on (\\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)(?: \\d{4})?) and you have it\\.$/",
+    "nl": "Leg op $2 $1 opzij, dan heb je het.",
+    "ar": "ضع $1 جانبًا في $2 فيكتمل المبلغ."
+  },
+  {
+    "source": "/^From today you would be short on your accounts, by (€ [\\d.,]+) on (\\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)(?: \\d{4})?)\\.$/",
+    "nl": "Vanaf vandaag kom je tekort op je rekeningen: $1 op $2.",
+    "ar": "من اليوم لن يكفي ما في حساباتك، وستنقصك $1 في $2."
+  },
+  {
+    "source": "/^Today you would be (€ [\\d.,]+) short on your accounts\\.$/",
+    "nl": "Vandaag kom je $1 tekort op je rekeningen.",
+    "ar": "اليوم ستنقصك $1 في حساباتك."
+  },
+  {
+    "source": "/^If you spend all that is left, you are (€ [\\d.,]+) short on your accounts today\\.$/",
+    "nl": "Als je alles uitgeeft wat over is, kom je vandaag $1 tekort op je rekeningen.",
+    "ar": "إذا أنفقت كل ما تبقّى، ستنقصك $1 في حساباتك اليوم."
+  },
+  {
+    "source": "/^If you buy it now, you are (€ [\\d.,]+) short on your accounts on (\\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)(?: \\d{4})?)\\.$/",
+    "nl": "Als je het nu koopt, kom je op $2 $1 tekort op je rekeningen.",
+    "ar": "إذا اشتريته الآن، ستنقصك $1 في حساباتك في $2."
+  },
+  {
+    "source": "/^If you buy it now, you are (€ [\\d.,]+) short on your accounts today\\.$/",
+    "nl": "Als je het nu koopt, kom je vandaag $1 tekort op je rekeningen.",
+    "ar": "إذا اشتريته الآن، ستنقصك $1 في حساباتك اليوم."
+  },
+  {
+    "source": "/^If you buy this, you are (€ [\\d.,]+) short on your accounts on (\\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)(?: \\d{4})?)\\.$/",
+    "nl": "Als je dit koopt, kom je op $2 $1 tekort op je rekeningen.",
+    "ar": "إذا اشتريته، ستنقصك $1 في حساباتك في $2."
+  },
+  {
+    "source": "/^Your statement of (.+) ends on (\\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)(?: \\d{4})?): (€ [\\d.,]+) is counted as spent since\\.$/",
+    "nl": "Je afschrift van $1 loopt tot $2: sindsdien telt $3 als uitgegeven.",
+    "ar": "كشف حساب \u2068$1\u2069 ينتهي في $2: حُسب $3 كمصروف منذ ذلك الحين."
+  },
+  {
+    "source": "/^(.+) was last updated on (\\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)(?: \\d{4})?): (€ [\\d.,]+) is counted as spent since\\.$/",
+    "nl": "$1 is voor het laatst bijgewerkt op $2: sindsdien telt $3 als uitgegeven.",
+    "ar": "آخر تحديث لحساب \u2068$1\u2069 في $2: حُسب $3 كمصروف منذ ذلك الحين."
+  },
+  {
+    "source": "/^The balance of (.+) is not known, so it is not counted\\.$/",
+    "nl": "Het saldo van $1 is niet bekend en telt dus niet mee.",
+    "ar": "رصيد \u2068$1\u2069 غير معروف، لذلك لا يُحسب."
+  },
+  {
+    "source": "/^(€ [\\d.,]+) was paid after the day of your balance, so it comes off\\.$/",
+    "nl": "$1 is betaald na de dag van je saldo en gaat er dus af.",
+    "ar": "دُفع $1 بعد يوم رصيدك، لذلك يُخصم."
+  },
+  {
+    "source": "/^Update (.+) first\\.$/",
+    "nl": "Werk eerst $1 bij.",
+    "ar": "حدّث \u2068$1\u2069 أولًا."
+  },
+  {
+    "source": "/^Kompas sees this account up to (\\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)(?: \\d{4})?), not what you paid after that\\.$/",
+    "nl": "Kompas ziet deze rekening tot $1, niet wat je daarna betaalde.",
+    "ar": "يرى كومباس هذا الحساب حتى $1، لا ما دفعته بعد ذلك."
+  },
+  {
+    "source": "/^You still owe (.+) (€ [\\d.,]+), so it still comes off\\.$/",
+    "nl": "Je bent $1 nog $2 schuldig, dus dat gaat er nog af.",
+    "ar": "ما زلت مدينًا لـ \u2068$1\u2069 بمبلغ $2، لذلك ما زال يُخصم."
+  },
+  {
+    "source": "/^(.+) of (\\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)(?: \\d{4})?) is not seen on your bank yet, so it still comes off\\.$/",
+    "nl": "$1 van $2 is nog niet gezien bij je bank en gaat er dus nog af.",
+    "ar": "\u2068$1\u2069 بتاريخ $2 لم يظهر في حسابك البنكي بعد، لذلك ما زال يُخصم."
+  },
+  {
+    "source": "/^(€ [\\d.,]+) is put aside for this already\\.$/",
+    "nl": "$1 is hier al voor opzijgezet.",
+    "ar": "وُضع $1 جانبًا لهذا بالفعل."
+  },
+  {
+    "source": "/^You are putting (€ [\\d.,]+) a period aside for this\\.$/",
+    "nl": "Je legt hier $1 per periode voor opzij.",
+    "ar": "أنت تضع $1 جانبًا كل فترة لهذا."
+  },
+  {
+    "source": "/^You are putting (€ [\\d.,]+) a period aside for (.+)\\.$/",
+    "nl": "Je legt $1 per periode opzij voor $2.",
+    "ar": "أنت تضع $1 جانبًا كل فترة لـ \u2068$2\u2069."
+  },
+  {
+    "source": "/^(€ [\\d.,]+) is put aside for (.+), so it comes off\\.$/",
+    "nl": "$1 is opzijgezet voor $2 en gaat er dus af.",
+    "ar": "وُضع $1 جانبًا لـ \u2068$2\u2069، لذلك يُخصم."
+  },
+  {
+    "source": "/^(€ [\\d.,]+) has yet to go to savings, so it comes off\\.$/",
+    "nl": "$1 moet nog naar sparen en gaat er dus af.",
+    "ar": "لم يُنقل $1 بعد إلى الادخار، لذلك يُخصم."
   },
   {
     "source": "/^updated (\\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec))$/",

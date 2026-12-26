@@ -214,7 +214,6 @@ test('planTotals sums provisions, savings and liabilities and finds the Buffer g
   await db.insert(provisionsTable).values({ label: 'Oud', annualAmountCents: 8400, monthlySetAsideCents: 700, categoryId: 7, active: 1 });
   const totals = await planTotals(db);
   expect(totals.provisionsMonthlyCents).toBe(700);
-  expect(totals.savingsMonthlyCents).toBe(25000);
   expect(totals.liabilitiesOutstandingCents).toBe(41200);
   expect(totals.buffer).toEqual({ targetCents: 300000, savedCents: 96000, monthlyCents: 25000 });
 });
@@ -288,7 +287,7 @@ test('listCategories returns every category with its kind', async () => {
   const { db } = makeTestDb();
   await seedDemo(db, null);
   const rows = await listCategories(db);
-  expect(rows).toHaveLength(13);
+  expect(rows).toHaveLength(22);
   expect(rows.find((r) => r.key === 'wonen')?.kind).toBe('fixed');
   expect(rows.filter((r) => r.kind === 'variable')).toHaveLength(7);
 });
@@ -319,6 +318,7 @@ test('listCategories returns categories in the prototype CATKEY order', async ()
   expect(rows.map((r) => r.key)).toEqual([
     'boodschappen', 'uiteten', 'bezorgd', 'koffie', 'vervoer', 'kleding', 'overig',
     'inkomen', 'openstaand', 'abonnementen', 'wonen', 'verzekeringen', 'sparen',
+    'energie', 'water', 'internet-tv', 'telefoon', 'zorgverzekering', 'sportschool', 'kinderopvang', 'lening', 'belastingen',
   ]);
 });
 

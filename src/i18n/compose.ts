@@ -57,7 +57,6 @@ export const daysLeft = (n: number, lang?: Lang) => tr(`${n} more days`, lang);
 export const daysAgo = (n: number, lang?: Lang) => tr(`${n} days ago`, lang);
 /** The chip of a consent that ends soon, by calendar days. */
 export const expiresInDays = (n: number, lang?: Lang) => tr(n <= 0 ? 'ends today' : n === 1 ? 'expires in 1 day' : `expires in ${n} days`, lang);
-export const decideInDays = (n: number, lower = false, lang?: Lang) => tr(`${lower ? 'decide' : 'Decide'} in ${n} days`, lang);
 // Test seam (no production caller): the NL/AR dictionary tests compose through it.
 export const daysToPaydayCovered = (n: number, lang?: Lang) => tr(`${n} days to payday. Fixed costs are covered.`, lang);
 // kompas-ui-spec.md §4 DayBars / Sky (24 Sep 2026).
@@ -119,29 +118,10 @@ export const rulerLabel = (category: string, spentEuros: number, limitEuros: num
   return `${cat}, ${spentEuros} van ${limitEuros} euro, ${word}`;
 };
 
-// Check sheet verdict lines (Task 8, prototype/parts/7-js.html runCheck()). Days as the prototype writes them,
-// `nl.format(days).replace(',00','')`, in the source notation: tr() shows "2.13" in English, "2,13" in Dutch, "٢٫١٣" in Arabic.
-const formatDaysSource = (n: number) => sourceNumber(n, 2).replace(',00', '');
-// i18n/patterns.json has a real (non-"(function)") rule for this exact sentence shape in every language,
-// so tr() alone would translate any days value correctly — this composer only keeps the Dutch literal out of JSX.
-export const daysOfAllowance = (days: number, lang?: Lang) => tr(`That's ${formatDaysSource(days)} days of Left to spend.`, lang);
 export const thenPerDay = (amount: string, lang?: Lang) => tr(`Then ${amount} per day until payday.`, lang);
 /** What Due's "Left after" takes off besides the payments. `savings`: asked for on `day`, or what is still to be moved now. */
 export const leftAfterTakes = (perDayAmount: string | null, savings: { amount: string; day?: string } | null, lang?: Lang) =>
   tr(`Left after also takes off ${[perDayAmount && `${perDayAmount} per day`, savings && `${savings.amount} ${savings.day ? `for savings on ${savings.day}` : 'that has yet to go to savings'}`].filter(Boolean).join(', and ')}.`, lang);
-export const thenBelowZero = (amount: string, lang?: Lang) => tr(`You'd then be ${amount} below zero this period.`, lang);
-
-// "X would then be at Y of Z." (prototype/parts/9-i18n.html, 8-ar.html): both sides are "(function)" rules (a category
-// lookup, NL_CATS / AR_CATS, the extractor can't serialise), so src/i18n/engine.ts skips them. Ported by hand,
-// like rulerLabel. ponytail: unlike the prototype's AR_CATS table, this doesn't gender-agree the Arabic verb
-// per category (سيصبح is masculine); upgrade to a per-category table if a native reviewer flags a category.
-const CATEGORY_AFTER_TEMPLATE: Record<Lang, (cat: string, after: string, limit: string) => string> = {
-  nl: (c, a, l) => `${c} staat dan op ${a} van ${l}.`,
-  en: (c, a, l) => `${c} would then be at ${a} of ${l}.`,
-  ar: (c, a, l) => `${c} سيصبح ${a} من ${l}.`,
-};
-export const categoryAfter = (category: string, afterAmount: string, limitAmount: string, lang: Lang = useSession.getState().lang) =>
-  localizeText(CATEGORY_AFTER_TEMPLATE[lang](trStored(category, lang), afterAmount, limitAmount), lang);
 
 // HeroExplain's "Per day, N days" row.
 export const perDayDays = (days: number, lang?: Lang) => tr(`Per day, ${days} days`, lang);
@@ -175,7 +155,7 @@ export const applyToEarlier = (n: number, merchant: string, lang?: Lang) => verb
 // prototype/parts/7-js.html pickCategory()). i18n/patterns.json's rule for this hardcodes "14" in its own
 // regex source (prototype/parts/9-i18n.html) — it is not actually parametrised by count — and both of its
 // sides are "(function)" rules (a category lookup, NL_CATS / AR_CATS), skipped by src/i18n/engine.ts. Ported by
-// hand; like categoryAfter, this doesn't gender-agree the Arabic verb per category — upgrade to a
+// hand; unlike the prototype's AR_CATS table, this doesn't gender-agree the Arabic verb per category — upgrade to a
 // per-category table if a native reviewer flags a specific category.
 //
 // `n === null` (the "apply to earlier transactions" switch is off) drops the "also applied…" tail —
@@ -238,7 +218,7 @@ export const klarnaPlan = (parts: number, partCents: number, day: string, lang?:
 export const payLaterDue = (day: string, lang?: Lang) => tr(`Outstanding · due ${day}`, lang);
 
 // Task 4 (Settings: Banks, Add bank, Bank accounts). None of these have an i18n/patterns.json rule — like
-// categoryAfter/categorySaved above, they're hand-ported templates, each verified against the dictionary entry
+// categorySaved above, they're hand-ported templates, each verified against the dictionary entry
 // the prototype's own demo values produce ("To ING", "You sign in at ING in the browser. …", "Disconnect ABN
 // AMRO?", "ING connected, 1 account"), so any other bank (Rabobank, Triodos, ...) reads correctly too.
 const TO_BANK_TEMPLATE: Record<Lang, (name: string) => string> = {
@@ -386,7 +366,6 @@ export const labelOnDay = (label: string, dayLabel: string, lang?: Lang) => name
 // First-run checklist (kompas-ui-spec.md §5.1): "3 steps to go" and "1 of 4".
 export const stepsToGo = (n: number, lang?: Lang) => tr(n === 1 ? '1 step to go' : `${n} steps to go`, lang);
 export const stepsDone = (done: number, total: number, lang?: Lang) => tr(`${done} of ${total}`, lang);
-export const savedAsWishUntil = (dayLabel: string, lang?: Lang) => tr(`Saved as a wish until ${dayLabel}`, lang);
 export const boughtAs = (categoryLabel: string, lang?: Lang) => named('Bought, recorded as NAME', categoryLabel, lang);
 // SenderCard's title ("Add sender? bol.com" / "... Thuisbezorgd"); the sender's name verbatim.
 export const addSender = (name: string, lang?: Lang) => verbatim('Add sender? VALUE', name, lang);
@@ -437,6 +416,8 @@ export const commitmentMonthlyOnDay = (provider: string, day: number, lang?: Lan
 export const perPeriodRange = (amount: string, startLabel: string, endLabel: string, lang?: Lang) =>
   tr(`${amount} per period · ${startLabel} – ${endLabel}`, lang);
 export const perMonthOnTrack = (amount: string, lang?: Lang) => tr(`${amount} per month · on track`, lang);
+// The goal of a saving plan, on Savings and beside its wish. day = formatDay(iso, 'en').
+export const savingUntil = (amount: string, day: string, lang?: Lang) => tr(`Saving ${amount} a period, ready on ${day}`, lang);
 export const outstandingAtProvider = (amount: string, n: number, nextDayLabel: string, lang?: Lang) =>
   tr(`${amount} at ${n} ${plural(n, 'provider', 'providers')} · next instalment ${nextDayLabel}`, lang);
 export const incomeMonthlyOnDay = (amount: string, day: number, lang?: Lang) => tr(`${amount} per month · payday the ${ordinal(day)}`, lang);
@@ -568,7 +549,6 @@ export const amountAt = (label: string, amount: string, lang?: Lang) => named(`N
 export const twiceYourMedian = (median: string, lang?: Lang) => tr(`More than twice your median here (${median}).`, lang);
 export const largeExpense = (label: string, amount: string, lang?: Lang) => named(`Large expense: NAME ${amount}`, label, lang);
 export const wishDecideNow = (label: string, amount: string, lang?: Lang) => named(`NAME ${amount} — decide now`, label, lang);
-export const fitsDailyBudget = (euros: string, fits: boolean, lang?: Lang) => tr(fits ? `Fits what you can spend today (${euros}).` : `Does not fit what you can spend today (${euros}).`, lang);
 export const reviewTodo = (minutes: number, todo: number, lang?: Lang) => tr(`${minutes} minutes. ${todo} transactions to categorise.`, lang);
 // A fixed cost's type (an internal key) names it by the kind's own string id; a contract of another kind by its label.
 const CONTRACT_KIND_ID: Record<string, string> = { energy: 'energy', health_insurance: 'health-insurance', phone: 'phone', internet: 'internet', insurance: 'insurance-2', energie: 'energy', zorg: 'health-insurance', telefoon: 'phone', verzekering: 'insurance-2' }; // the Dutch keys stay for alerts already stored
@@ -739,3 +719,48 @@ export const sharedWithShare = (name: string, others: number, amount: string, la
 export const connectedCount = (n: number, lang?: Lang) => tr(`${n} connected`, lang);
 export const photoReceiptsThisPeriod = (n: number, lang?: Lang) => tr(`${n} ${plural(n, 'receipt', 'receipts')} this period`, lang);
 export const transactionsCount = (n: number, lang?: Lang) => tr(`${n} ${plural(n, 'transaction', 'transactions')}`, lang);
+
+// Can I afford it? (Clarity C7, UI spec 5.12). Amounts go in formatted for the language, days as formatDay(iso, 'en'), a stored name (a bill, a goal) through
+// NAME, a person's or a bank's own name through VALUE. Which sentences an answer has, and in which order, is in src/hooks/affordLines.ts.
+export const itFitsOn = (day: string, lang?: Lang) => tr(`It fits on ${day}.`, lang);
+export const fitsOnDay = (day: string, lang?: Lang) => tr(`Fits on ${day}`, lang);
+export const thenPerDayInPeriod = (amount: string, lang?: Lang) => tr(`Then ${amount} per day in that period.`, lang);
+export const thenForToday = (amount: string, lang?: Lang) => tr(`Then ${amount} for today.`, lang);
+/** Too little would be left per day. `when`: bought today, on a later day of this period, or in a later period. */
+export const tooLittlePerDay = (amount: string, usual: string, when: 'now' | 'thisPeriod' | 'laterPeriod', lang?: Lang) =>
+  tr(`If you buy ${when === 'now' ? 'it now' : 'this'}, ${amount} per day is left ${when === 'laterPeriod' ? 'in that period' : 'until payday'}, less than half of your usual ${usual}.`, lang);
+/** What stands between the price and what is left. `days` null: below zero. */
+export const affordSum = (left: string, price: string, rest: string, days: number | null, lang?: Lang) =>
+  tr(`Left to spend ${left} − this ${price} = ${rest} ${days == null ? 'below zero' : `for ${days} ${plural(days, 'day', 'days')}`}`, lang);
+export const alreadyBelowZero = (amount: string, lang?: Lang) => tr(`Left to spend is already ${amount} below zero.`, lang);
+export const alreadyTakenOff = (amount: string, names: string, lang?: Lang) => verbatim(`Already taken off, still to pay before payday: ${amount} (VALUE)`, names, L(lang));
+export const payAtTheTill = (price: string, yours: string, lang?: Lang) => tr(`You pay ${price} at the till, and ${yours} of it is your share.`, lang);
+export const savePerPeriod = (amount: string, from: string, ready: string, lang?: Lang) => tr(`Save ${amount} a period from ${from} and you have it on ${ready}.`, lang);
+export const putAsideOnce = (amount: string, day: string, lang?: Lang) => tr(`Put ${amount} aside on ${day} and you have it.`, lang);
+export const lastTimeEnough = (amount: string, lang?: Lang) => tr(`The last time ${amount} is enough.`, lang);
+/** The accounts below zero from one day on, and the most by which. `from` null: today. */
+export const shortFrom = (from: string | null, amount: string, day: string, lang?: Lang) => tr(`From ${from ?? 'today'} you would be short on your accounts, by ${amount} on ${day}.`, lang);
+export const shortOnDay = (day: string | null, amount: string, lang?: Lang) => tr(`${day ? `On ${day}` : 'Today'} you would be ${amount} short on your accounts.`, lang);
+export const shortInTheEvening = (day: string | null, amount: string, lang?: Lang) => tr(`If you spend all that is left, you are ${amount} short on your accounts ${day ? `on ${day}` : 'today'}.`, lang);
+/** Beside a saving plan: it is short when the thing is bought now, not when it is saved for. */
+export const shortIfBought = (now: boolean, day: string | null, amount: string, lang?: Lang) => tr(`If you buy ${now ? 'it now' : 'this'}, you are ${amount} short on your accounts ${day ? `on ${day}` : 'today'}.`, lang);
+export const shortEitherWay = (day: string, amount: string, lang?: Lang) => tr(`On ${day} you would be ${amount} short on your accounts, with or without this.`, lang);
+export const countedFrom = (day: string, lang?: Lang) => tr(`Counted from ${day}, when that period starts.`, lang);
+export const balanceFrom = (day: string, lang?: Lang) => tr(`Your balance is from ${day}.`, lang);
+export const statementEnds = (account: string, day: string, amount: string, lang?: Lang) => verbatim(`Your statement of VALUE ends on ${day}: ${amount} is counted as spent since.`, account, L(lang));
+export const bankLastUpdated = (account: string, day: string, amount: string, lang?: Lang) => verbatim(`VALUE was last updated on ${day}: ${amount} is counted as spent since.`, account, L(lang));
+export const balanceNotKnown = (account: string, lang?: Lang) => verbatim('The balance of VALUE is not known, so it is not counted.', account, L(lang));
+export const paidAfterBalance = (amount: string, lang?: Lang) => tr(`${amount} was paid after the day of your balance, so it comes off.`, lang);
+export const bringInStatement = (account: string, lang?: Lang) => verbatim('Bring in the statement of VALUE first.', account, L(lang));
+export const connectAgainFirst = (account: string, lang?: Lang) => verbatim('Connect VALUE again first.', account, L(lang));
+export const updateFirst = (account: string, lang?: Lang) => verbatim('Update VALUE first.', account, L(lang));
+export const seesAccountUpTo = (day: string, lang?: Lang) => tr(`Kompas sees this account up to ${day}, not what you paid after that.`, lang);
+export const notCountedUnknown = (names: string, lang?: Lang) => verbatim('Not counted, because the amount or the day is not known: VALUE', names, L(lang));
+export const billLeavesAccount = (bill: string, amount: string, day: string, others: string, lang?: Lang) => named(`NAME: ${amount} leaves your account on ${day}. ${others} of it is not yours, and counts once you have it back.`, bill, lang);
+export const youStillOwe = (member: string, amount: string, lang?: Lang) => verbatim(`You still owe VALUE ${amount}, so it still comes off.`, member, L(lang));
+export const billNotSeen = (bill: string, day: string, lang?: Lang) => named(`NAME of ${day} is not seen on your bank yet, so it still comes off.`, bill, lang);
+export const puttingAsideForThis = (amount: string, lang?: Lang) => tr(`You are putting ${amount} a period aside for this.`, lang);
+export const puttingAsideFor = (amount: string, goal: string, lang?: Lang) => named(`You are putting ${amount} a period aside for NAME.`, goal, lang);
+export const putAsideFor = (amount: string, goal: string, lang?: Lang) => named(`${amount} is put aside for NAME, so it comes off.`, goal, lang);
+export const yetToSavings = (amount: string, lang?: Lang) => tr(`${amount} has yet to go to savings, so it comes off.`, lang);
+export const putAsideForThis = (amount: string, lang?: Lang) => tr(`${amount} is put aside for this already.`, lang);

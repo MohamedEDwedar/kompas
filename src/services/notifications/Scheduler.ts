@@ -5,7 +5,7 @@ import { t } from '@/i18n';
 import { notifications } from '@/platform/registry';
 import { CHANNELS } from '@/platform/notificationChannels';
 import type { ChannelSpec, NotificationsAdapter } from '@/platform/notificationsTypes';
-import { alertCopy } from '@/services/alerts/copy';
+import { notificationCopy } from '@/services/alerts/copy';
 import type { AlertKind } from '@/services/alerts/types';
 import { useSession, type Lang } from '@/state/session';
 import { planNotifications, type Planned } from './plan';
@@ -23,7 +23,7 @@ export const channelSpecs = (lang: Lang): ChannelSpec[] => CHANNELS.map((c) => (
 export async function scheduleAll(adapter: NotificationsAdapter, plan: Planned[], lang: Lang): Promise<{ id: number; notificationId: string | null }[]> {
   const pairs: { id: number; notificationId: string | null }[] = [];
   for (const p of plan) {
-    const { title, body } = alertCopy(p.kind, p.payload, lang);
+    const { title, body } = notificationCopy(p.kind, p.payload, lang);
     pairs.push({ id: p.alertId, notificationId: await adapter.schedule({ alertId: p.alertId, kind: p.kind, fireAt: p.fireAt, channel: p.channel, route: p.route, title, body }) });
   }
   return pairs;
@@ -37,18 +37,19 @@ export async function scheduleAll(adapter: NotificationsAdapter, plan: Planned[]
 // K9: calls run one after another (a sync's step and a debounced requestReschedule must not interleave cancel and schedule).
 let chain: Promise<unknown> = Promise.resolve();
 export const NotificationScheduler = {
-  reschedule(db: Db, now: Date = new Date(), adapter: NotificationsAdapter = platformAdapter()): Promise<{ planned: number; scheduled: number }> {
-    const run = chain.then(() => rescheduleNow(db, now, adapter));
+  /** `ask` false: without the permission nothing is planned, and Android's question is not put (C7, C-75: at the start of an app nothing has been said yet). */
+  reschedule(db: Db, now: Date = new Date(), adapter: NotificationsAdapter = platformAdapter(), ask = true): Promise<{ planned: number; scheduled: number }> {
+    const run = chain.then(() => rescheduleNow(db, now, adapter, ask));
     chain = run.catch(() => undefined);
     return run;
   },
 };
 
-async function rescheduleNow(db: Db, now: Date, adapter: NotificationsAdapter): Promise<{ planned: number; scheduled: number }> {
+async function rescheduleNow(db: Db, now: Date, adapter: NotificationsAdapter, ask: boolean): Promise<{ planned: number; scheduled: number }> {
   const settings = await getNotificationSettings(db);
   const cands = (await scheduledCandidates(db, now)).map((c) => ({ ...c, kind: c.kind as AlertKind }));
   const plan = planNotifications(cands, { now, settings });
-  if (!(await adapter.ensurePermission())) {
+  if (!(ask ? await adapter.ensurePermission() : (await adapter.permissionState()) === 'granted')) {
     await clearNotificationIds(db);
     log.info('notifications: no permission', { planned: plan.length });
     return { planned: plan.length, scheduled: 0 };

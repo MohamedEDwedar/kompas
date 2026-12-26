@@ -137,6 +137,7 @@ export interface LiabilityFacts {
   /** The same parts per order, with what is still open of it: Due and the Agenda list what has not been paid. */
   orders?: { amountCents: number; remainingCents: number; parts: { merchant: string; due: string; amountCents: number }[] }[];
 }
+
 export interface DueInstalment { liabilityId: number; label: string; date: string; amountCents: number }
 
 /**

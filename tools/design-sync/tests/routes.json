@@ -245,7 +245,19 @@
       "route": "/plan/wishlist",
       "status": "done",
       "group": "Plan",
-      "label": "Wishlist"
+      "label": "Wishes"
+    },
+    "plan-wishlist-saving": {
+      "route": "/plan/wishlist?state=saving",
+      "status": "done",
+      "group": "Plan",
+      "label": "Wishes — saving plan"
+    },
+    "plan-wishlist-empty": {
+      "route": "/plan/wishlist?state=empty",
+      "status": "done",
+      "group": "Plan",
+      "label": "Wishes — empty"
     },
     "plan-liabilities": {
       "route": "/plan/outstanding",
@@ -683,7 +695,7 @@
       "route": "/plan/wishlist?state=shared",
       "status": "done",
       "group": "Delen",
-      "label": "Wishlist — shared markers"
+      "label": "Wishes — shared markers"
     },
     "plan-liabilities-shared": {
       "route": "/plan/outstanding?state=shared",
@@ -789,10 +801,110 @@
     }
   },
   "sheets": {
-    "sh-check": {
-      "route": "/?sheet=sh-check",
+    "sh-afford": {
+      "route": "/?sheet=sh-afford",
       "status": "done",
-      "label": "Check"
+      "label": "Afford"
+    },
+    "sh-afford-later": {
+      "route": "/?sheet=sh-afford-later",
+      "status": "done",
+      "label": "Afford (yes, a later period is short)"
+    },
+    "sh-afford-notyet": {
+      "route": "/?sheet=sh-afford-notyet",
+      "status": "done",
+      "label": "Afford (not yet)"
+    },
+    "sh-afford-since": {
+      "route": "/?sheet=sh-afford-since",
+      "status": "done",
+      "label": "Afford (not yet, spending counted since the statement)"
+    },
+    "sh-afford-plan": {
+      "route": "/?sheet=sh-afford-plan",
+      "status": "done",
+      "label": "Afford (a saving plan is the reason)"
+    },
+    "sh-afford-both": {
+      "route": "/?sheet=sh-afford-both",
+      "status": "done",
+      "label": "Afford (not yet, tight and short)"
+    },
+    "sh-afford-bill": {
+      "route": "/?sheet=sh-afford-bill",
+      "status": "done",
+      "label": "Afford (not yet, a shared bill)"
+    },
+    "sh-afford-income": {
+      "route": "/?sheet=sh-afford-income",
+      "status": "done",
+      "label": "Afford (not yet, income not in)"
+    },
+    "sh-afford-short": {
+      "route": "/?sheet=sh-afford-short",
+      "status": "done",
+      "label": "Afford (no, the accounts are short)"
+    },
+    "sh-afford-no": {
+      "route": "/?sheet=sh-afford-no",
+      "status": "done",
+      "label": "Afford (no, with a saving plan)"
+    },
+    "sh-afford-noplan": {
+      "route": "/?sheet=sh-afford-noplan",
+      "status": "done",
+      "label": "Afford (no, without a plan)"
+    },
+    "sh-afford-day": {
+      "route": "/?sheet=sh-afford-day",
+      "status": "done",
+      "label": "Afford (yes, a later day)"
+    },
+    "sh-afford-nobalance": {
+      "route": "/?sheet=sh-afford-nobalance",
+      "status": "done",
+      "label": "Afford (yes, balance not known)"
+    },
+    "sh-afford-statement": {
+      "route": "/?sheet=sh-afford-statement",
+      "status": "done",
+      "label": "Afford (bring in the statement)"
+    },
+    "sh-afford-update": {
+      "route": "/?sheet=sh-afford-update",
+      "status": "done",
+      "label": "Afford (the bank must be read again)"
+    },
+    "sh-afford-reconnect": {
+      "route": "/?sheet=sh-afford-reconnect",
+      "status": "done",
+      "label": "Afford (connect the bank again)"
+    },
+    "sh-afford-nopayday": {
+      "route": "/?sheet=sh-afford-nopayday",
+      "status": "done",
+      "label": "Afford (no payday)"
+    },
+    "sh-afford-baddate": {
+      "route": "/?sheet=sh-afford-baddate",
+      "status": "done",
+      "label": "Afford (day not understood)"
+    },
+    "sh-afford-shared": {
+      "route": "/?sheet=sh-afford-shared",
+      "status": "done",
+      "label": "Afford (shared)"
+    },
+    "sh-afford-shared-even": {
+      "route": "/?sheet=sh-afford-shared-even",
+      "status": "done",
+      "label": "Afford (shared, an income not known)"
+    },
+    "sh-afford-shared-own": {
+      "route": "/?sheet=sh-afford-shared-own",
+      "status": "done",
+      "label": "Afford (shared, your own amount)"
     },
     "sh-cash": {
       "route": "/?sheet=sh-cash",
@@ -822,7 +934,7 @@
     "sh-category-pick": {
       "route": "/?sheet=sh-category-pick",
       "status": "done",
-      "label": "CategoryPicker (pick mode, from Check)"
+      "label": "CategoryPicker (pick mode, of a fixed cost)"
     },
     "sh-tx-filter": {
       "route": "/?sheet=sh-tx-filter",
@@ -863,6 +975,11 @@
       "route": "/?sheet=sh-decide",
       "status": "done",
       "label": "WishDecide"
+    },
+    "sh-decide-saving": {
+      "route": "/?sheet=sh-decide-saving",
+      "status": "done",
+      "label": "WishDecide (the wish of a saving plan)"
     },
     "sh-accounts": {
       "route": "/?sheet=sh-accounts",

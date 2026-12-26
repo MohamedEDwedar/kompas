@@ -2,10 +2,10 @@
 test('the registry loads a sheet only when asked', () => {
   jest.isolateModules(() => {
     let loaded = false;
-    jest.doMock('../Check', () => { loaded = true; return { Check: () => null }; });
+    jest.doMock('../Afford', () => { loaded = true; return { Afford: () => null }; });
     const { SHEETS } = require('../index');
     expect(loaded).toBe(false);
-    expect(typeof SHEETS.check!()).toBe('function');
+    expect(typeof SHEETS.afford!()).toBe('function');
     expect(loaded).toBe(true);
   });
 });

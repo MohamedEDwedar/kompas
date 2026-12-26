@@ -1,7 +1,7 @@
 import { makeTestDb } from '@/data/__tests__/testDb';
 import { eq } from 'drizzle-orm';
 import { seedTaxonomy } from '@/data/seed';
-import { accounts, calendarEvents, categories, commitments, incomeSources, liabilities, liabilityPurchases, shareSplits, transactions } from '@/data/schema';
+import { accounts, calendarEvents, categories, commitments, incomeSources, liabilities, liabilityPurchases, shareSplits, transactions, wishlist } from '@/data/schema';
 import type { CycleQuantities } from '@/engine/budget';
 import type { Cycle } from '@/engine/cycle';
 import { DUE_DAYS, ordinaryPerDayCents } from '@/engine/due';
@@ -335,4 +335,28 @@ describe('the ordinary amount per day leaves out what only this period has', () 
     // 24 December to 23 January brings one payment (20 January).
     expect(items[1].leftAfterCents! - items[0].leftAfterCents!).toBe(200000 - 100000 - next * 31);
   });
+});
+
+// Clarity C7, P-11: a thing marked bought is still on the account until its debit comes.
+test('a thing marked bought and not debited comes off every left after; once its debit is linked it does not', async () => {
+  const s = await setup();
+  await s.cost('Sport', 2900, 'monthly', 1, null);
+  const read = async () => { const { items, q, openCents } = await loadDue(s.db, at('2026-10-25')); return [openCents, items[0].leftAfterCents! + q.perDayCents * 7]; };
+  expect(await read()).toEqual([0, 500000 - 2900]);
+  const [{ id }] = await s.db.insert(wishlist).values({ label: 'Jas', amountCents: 40000, createdAt: '2026-10-01T10:00:00.000Z', decideAfter: '2026-10-08', status: 'bought', decidedAt: '2026-10-24T10:00:00.000Z' }).returning({ id: wishlist.id });
+  expect(await read()).toEqual([40000, 500000 - 40000 - 2900]);
+  await s.booked('2026-10-25', -40000);
+  const [tx] = await s.db.select({ id: transactions.id }).from(transactions);
+  await s.db.update(wishlist).set({ transactionId: tx.id }).where(eq(wishlist.id, id));
+  expect((await read())[0]).toBe(0);
+});
+
+// C-18: payday starts a new period, and the debit is still not in.
+test('a thing marked bought comes off for fourteen days whatever the period, and as long as its own period lasts', async () => {
+  const s = await setup();
+  const open = async (today: string) => (await loadDue(s.db, at(today))).openCents;
+  await s.db.insert(wishlist).values({ label: 'Bank', amountCents: 80000, createdAt: '2026-10-01T10:00:00.000Z', decideAfter: '2026-10-08', status: 'bought', decidedAt: '2026-10-23T10:00:00.000Z' });
+  expect([await open('2026-10-23'), await open('2026-10-24'), await open('2026-11-06'), await open('2026-11-07')]).toEqual([80000, 80000, 80000, 0]);
+  await s.db.update(wishlist).set({ decidedAt: '2026-10-25T10:00:00.000Z' });
+  expect([await open('2026-11-20'), await open('2026-11-24')]).toEqual([80000, 0]);
 });

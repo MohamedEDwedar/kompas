@@ -13,7 +13,7 @@ import type { BuiltExplainKind, ExplainLine, ExplainModel, ExplainSheetProps } f
 import { discretionaryOf } from '@/engine/health';
 import { resolvePeriod, THIS_PERIOD, type PeriodSel, type PeriodWindow, type ResolvedPeriod } from '@/engine/period';
 import { t, tr, trStored } from '@/i18n';
-import { leftAfterTakes, perDayDays } from '@/i18n/compose';
+import { leftAfterTakes, perDayDays, putAsideFor, puttingAsideFor } from '@/i18n/compose';
 import { useClock } from '@/lib/clock';
 import { amsterdamDay, formatDay } from '@/lib/dates';
 import { sourceNumber } from '@/lib/format';
@@ -58,12 +58,22 @@ const money = (kind: BuiltExplainKind): ExplainBuilder => async ({ sel, now, lan
 const demoWindow = (now: Date) => resolvePeriod(THIS_PERIOD, { payday: 24, today: amsterdamDay(now), firstBooking: null }).window;
 
 interface TakenAfter { today: string; perDayCents: number; savings: readonly SavingAsked[] }
-/** Of the savings those that come off first: of today, or else of the next payday. */
+/** At most so many saving plans are named. */
+const PLANS = 3;
+/**
+ * Of the savings those that come off first: of today, or else of the next payday. What a saving plan puts aside is no transfer that is asked for, so each plan has a
+ * sentence of its own: what is there for it today, or what it takes from its next part on.
+ */
 function takenNote({ today, perDayCents, savings }: TakenAfter, lang: Lang): string | undefined {
-  const day = savings[0]?.day;
-  if (!day && perDayCents <= 0) return undefined;
   const amount = (cents: number) => formatCents(cents, { lang });
-  return leftAfterTakes(perDayCents > 0 ? amount(perDayCents) : null, day ? { amount: amount(savings.reduce((a, s) => (s.day === day ? a + s.cents : a), 0)), ...(day > today && { day: formatDay(day, 'en') }) } : null, lang);
+  const asked = savings.filter((s) => s.planId === undefined), day = asked[0]?.day;
+  const first = day ? { amount: amount(asked.reduce((a, s) => (s.day === day ? a + s.cents : a), 0)), ...(day > today && { day: formatDay(day, 'en') }) } : null;
+  const plans = savings.filter((s, i) => s.planId !== undefined && savings.findIndex((x) => x.planId === s.planId) === i).slice(0, PLANS);
+  const lines = [
+    ...(first || perDayCents > 0 ? [leftAfterTakes(perDayCents > 0 ? amount(perDayCents) : null, first, lang)] : []),
+    ...plans.map((p) => (p.day <= today ? putAsideFor : puttingAsideFor)(amount(p.cents), p.name ?? '', lang)),
+  ];
+  return lines.length ? lines.join(' ') : undefined;
 }
 
 /**
@@ -164,7 +174,7 @@ export function leftModel(e: NonNullable<TodayModel['explain']>, lang: Lang): Ex
       line('income', 'income-this-period', e.incomeCents, { sheet: 'income' }),
       { ...line('fixed', 'fixed-costs-3', e.fixedCents, { route: '/plan/fixed' }), ...costs(e.fixedParts) },
       { ...line('provisions', 'yearly-fixed-costs-2', e.provisionsCents, { route: '/plan/fixed?filter=yearly' }), ...costs(e.yearlyParts) },
-      line('savings', 'savings-buffer', e.savingsCents, { route: '/plan/savings' }),
+      line('savings', e.moreThanBuffer ? 'savings-3' : 'savings-buffer', e.savingsCents, { route: '/plan/savings' }),
       ...(e.instalmentsCents > 0
         ? [line('instalments', 'instalments-due', e.instalmentsCents, { route: '/plan/outstanding' }, e.instalments.map((d) => `${trStored(d.label, lang)} · ${formatDay(d.date, lang)} · ${formatCents(d.amountCents, { lang })}`))]
         : []),

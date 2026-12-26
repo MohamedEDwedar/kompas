@@ -204,7 +204,7 @@ Deep links: kompas://today · kompas://tx/{id} · kompas://purchase/{id} · komp
 
 **Tab bar (`TabBar`).** Five tabs in this order, icon 24 px + label always visible, on one line (it grows with the text size to 1,4 times, what fits the narrowest phone): Today (`i-sun`), Money (`i-tx`), Plan (`i-plan`), Agenda (`i-calendar`), Shopping (`i-cart`). Every screen belongs to exactly one tab (`data-tab`); a pushed screen keeps its area's tab active.
 
-**+ button (`Fab`, `fab-plus`).** A 56 px circle (brand gradient, white plus, `shadow/fab`) 16 px from the end edge and above the tab bar, on Today, Money, Plan and Agenda (screens with `data-fab`); Shopping has none (its own add row adds an item). The scroll area pads its bottom by the button height + 32 px so the last content scrolls clear. It opens **Sheet/Plus** "Add" (`sh-plus`) with six rows, each a `tile` + label + chevron: Scan a receipt (opens the scan flow), Cash payment (`sh-cash`), Appointment and Reminder or to-do (both `sh-task-add`), Fixed cost or income (`sh-plus-plan`), Can I afford it? (`sh-check`). **Sheet/PlusPlan** "Add to your plan" (`sh-plus-plan`) has two two-line rows: Fixed cost ("A cost that repeats, like rent", `sh-candidate`) and Income ("Regular money in", `sh-income`). The old QuickAction card (Check, Wish, Cash) is gone; its actions live in the + sheet.
+**+ button (`Fab`, `fab-plus`).** A 56 px circle (brand gradient, white plus, `shadow/fab`) 16 px from the end edge and above the tab bar, on Today, Money, Plan and Agenda (screens with `data-fab`); Shopping has none (its own add row adds an item). The scroll area pads its bottom by the button height + 32 px so the last content scrolls clear. It opens **Sheet/Plus** "Add" (`sh-plus`) with six rows, each a `tile` + label + chevron: Scan a receipt (opens the scan flow), Cash payment (`sh-cash`), Appointment and Reminder or to-do (both `sh-task-add`), Fixed cost or income (`sh-plus-plan`), Can I afford it? (`sh-afford`). **Sheet/PlusPlan** "Add to your plan" (`sh-plus-plan`) has two two-line rows: Fixed cost ("A cost that repeats, like rent", `sh-candidate`) and Income ("Regular money in", `sh-income`). The old QuickAction card (Check, Wish, Cash) is gone; its actions live in the + sheet.
 
 **Side menu (Sheet/Menu, `sh-menu`; owner, 10 Oct 2026: kept, as unique links and not collapsed).** The menu button opens a panel from the start edge (left in NL/EN, right in AR): `min(300px, 84%)` wide, full height, `sheet` surface and shadow, `radius.sheet` on the end corners only, the sheet scrim, `dur.sheet` slide; `role="dialog"`, `aria-modal`, label "Menu". Head: mark + wordmark. Body: a `nav` labelled "Pages" with four groups as plain headings (`role="heading"`, 13/18 semibold `ink-2`), always open: no chevrons, no collapsing, no count sums. It lists only destinations the tab bar and header do not reach, each once, with no row for an area root, the Inbox, the Assistant or the Settings hub. Rows are 48 px, icon + label, `radius.button`, `data-screen` = the frame id; the current screen's row is `brand-soft` with `brand` text and icon and `aria-current`. The 13 rows:
 
@@ -471,7 +471,7 @@ States: everything empty → each row shows "Nog niets" and the To confirm block
 
 ### 5.9a Plan — Due (`plan-due`, `plan-due-short`, `plan-due-empty`; Clarity C6)
 Every payment of the next 60 days in day order: fixed costs, instalments and notice deadlines, the same ones on the same days as the Agenda (reminders without money stay in the Agenda). On top a card "Due this period" (what is still to pay before the next payday) with Left to spend under it; it opens `sh-explain-due`. Then one DueRow per payment.
-- **Left after** = the balance now + the income expected by that day − the payments so far, this one included − the savings Kompas asks to move by that day − an amount for each day until then. The days run from today up to the day before the payment. Those up to and including the end of this period take this period's amount per day; later days take that of their own period: its income less its fixed costs, instalments, what it sets aside and its savings, never below 0, ÷ its days, rounded to the cent. The savings are what is still to be moved in this period, and the whole amount again on each payday; a transfer that is booked is off the balance and does not come off twice. An income that came up to ten days early is in the balance: its payday adds nothing. One that the bank has not booked on its day counts for five days more. Without a known balance the line is left out. The sheet behind the card says in one line what comes off besides the payments: "Left after also takes off € 28,12 per day, and € 250,00 for savings on 24 Sep."
+- **Left after** = the balance now + the income expected by that day − the payments so far, this one included − the savings Kompas asks to move by that day − an amount for each day until then. The days run from today up to the day before the payment. Those up to and including the end of this period take this period's amount per day; later days take that of their own period: its income less its fixed costs, instalments, what it sets aside and its savings, never below 0, ÷ its days, rounded to the cent. The savings are what is still to be moved in this period, and the whole amount again on each payday; a transfer that is booked is off the balance and does not come off twice; one to an account that counts in the budget is still in the balance, so it still comes off (C-68). What a saving plan (§5.12) has put aside and is still on the accounts comes off as well, from today on, and its part of every later period on that payday (Clarity C7). A thing marked bought comes off until its debit is in. An income that came up to ten days early is in the balance: its payday adds nothing. One that the bank has not booked on its day counts for five days more. Without a known balance the line is left out. The sheet behind the card says in one line what comes off besides the payments: "Left after also takes off € 28,12 per day, and € 250,00 for savings on 24 Sep." With a saving plan a second line follows: `€ 668,00 is put aside for Rome, so it comes off.`, or before its first payday `You are putting € 334,00 a period aside for Rome.`
 - **Certain**: a contract, an instalment, or a cost the owner entered or edited. **Likely**: read from earlier payments, or a yearly cost that is an estimate, also after an edit.
 - A cost past its end date is not predicted.
 - Nothing in 60 days: EmptyState "Nothing due soon" with `To fixed costs`.
@@ -486,7 +486,7 @@ Candidate edit sheet: label, amount, cadence (maandelijks / per kwartaal / jaarl
 - **Vaste lasten**: rows grouped by category; each: label, amount, cadence + due day, status this cycle (`betaald 3 sep` / `verwacht 24 sep` / `2 periodes niet gezien` in `tight`). Detail: history sparkline of amounts, linked contract, "Niet meer actief".
 - **Spaardoelen**: Buffer first (progress bar in `ink`, target, monthly contribution, "op koers / achter"); other goals marked "na buffer". Goal edit: label, target, monthly, deadline, linked savings account or manual balance. A one‑time hint block: "Zet een periodieke overboeking in de ABN AMRO app op de 25e: € 250 naar je spaarrekening. Kompas controleert of het gelukt is."
 - **Budgetten**: table rows per variable category — three figures right‑aligned: `Nibud € 420` (`meta`), `Jouw mediaan € 540`, `Limiet € 480` (editable); PaceRuler beneath each for the current cycle. Header actions: `Voorstel maken` (→ 5.16) · `Wat als…` (→ 5.17). Under the header meta a link line `Nibud: alleen, € 2.000–2.750` opens **Sheet/NibudProfile** (title "Nibud-profiel", meta "Bepaalt de Nibud-kolom bij Budgetten.", Segmented `Soort huishouden` Alleen / Samen / Gezin, pill chips `Netto inkomen per maand` tot € 2.000 / € 2.000–2.750 / € 2.750–3.500 / meer dan € 3.500, the source line, `Opslaan`; decision #7). Tapping a row opens **Sheet/BudgetEdit**: the category as title, meta `Nibud € 420 · jouw mediaan € 540` (`—` where Nibud has no amount), AmountInput `Limiet per periode`, `Opslaan` (§12 item 17).
-- **Wensenlijst**: rows: label, amount, "beslis over 4 dagen" / "beslis nu" (`tight`); total parked. Decide sheet: fresh check result (5.12) + `Gekocht` / `Laten gaan` / `Nog 7 dagen`.
+- **Wishes** (`plan-wishlist`, `-saving`, `-empty`, `-shared`; Clarity C7): rows: name, price, and what "Can I afford it?" says today: `Fits now` (`fine`), `Fits on 24 Sep` (`tight`), `Your income for this period is not in yet.` (`ink-2`), `Saving € 400 a period, ready on 24 Jan`, or `Not in sight yet` (`ink-2`); no second line when there is no answer (§5.12, "No answer"). Each wish is judged by itself; the line above the list has their total. Under the list the button `Can I afford it?`, which is also the button of the empty state. A row opens Sheet/WishDecide (`sh-decide`): the same answer for today, then `Bought` / `Let it go` / `7 more days`. The wish of a saving plan (`sh-decide-saving`) has `You are putting € 400 a period aside for this.` and `Stop saving` in the place of `7 more days`: the plan ends from this period on, the wish stays, and it is reminded of on the day it fits then (toast `Saving stopped`). Once something was put aside, a line under the card says where that stays: `If you stop or let it go, what you put aside stays on your account. It does not come back into Left to spend.` `Bought` has `Undo` in its toast: the wish comes back as it was, its saving plan and ready day too. Without an answer the sheet says what is needed first (§5.12, "No answer"), and the buttons stay. On Savings the row of a plan opens Wishes.
 - **Te bevestigen** also lists proposed e‑mail senders (ConfirmCard variant: sender, example subject, `Toevoegen` / `Negeren`).
 - **Openstaand**: rows per provider (Klarna, Riverty, ICS…): balance, next instalment + date, and a small line showing which data paths are active ("bank ✓ · e‑mail –" rendered as two chips, not a middle‑dot string). Tap → provider detail: purchases list (merchant, amount, plan, remaining), payments list, `Koppel e‑mail` (→ Settings → Bonnen → Mail), `Saldo corrigeren`. Add: `Klarna‑aankoop toevoegen` (merchant, amount, plan type: 30 dagen / 3 termijnen / financiering, first due date). A provider that appears in the bank's PSD2 list shows `Koppel via bank` instead.
 - **Contracten**: rows: kind, provider, monthly amount, "loopt af 1 mrt, opzegtermijn 30 dagen". Edit: dates, notice days. Zorgverzekering row shows "overstappen 12 nov – 31 dec".
@@ -494,46 +494,58 @@ Candidate edit sheet: label, amount, cadence (maandelijks / per kwartaal / jaarl
 **Savings** (`plan-savings`, `-shared`, `-nopayday`, `-empty`; Clarity C6) replaces Spaardoelen and the Health page: the Buffer, the standing-order block, the goals after the buffer, then the section **Health** with the four blocks of §5.21 and `How is this calculated?` (`sh-explain-health`). Without a payday, or before the first import, the section keeps its title and shows the sentence and button of §5.21 in a small EmptyState, without the link: there are no figures to explain.
 **Potjes & kalender** is gone (Clarity C6): a yearly or quarterly cost is a fixed cost with a due month and an amount set aside per month (§5.38a, §5.39), a yearly income is on Income, and a reminder without money is in the Agenda. The old addresses still work: `/plan/goals` and `/plan/health` open Savings, `/plan/provisions` opens Fixed costs on Yearly and quarterly.
 
-### 5.12 Check sheet (pre‑purchase)
-```
-│ Kan ik dit betalen?                          │
-│ € [   80   ]                                 │
-│ Categorie  [Kleding ▾]   (optioneel)         │
-│ ──────────────────────────────────────────   │
-│ Krap.                          ← verdict line│
-│ Dit is 2,13 dag van je dagbudget.            │
-│ Kleding staat dan op € 176 van € 150.        │
-│ Daarna € 30 per dag tot salaris.             │
-│ [ Zet op wensenlijst ]      [ Sluiten ]      │
-```
-Verdict words: **Past.** (`fine`) / **Krap.** (`tight`) / **Niet nu.** (`over`) — the verdict line is the only coloured text. Result recomputes as the amount changes (debounced).
+### 5.12 Can I afford it? (`sh-afford` and its states; Clarity C7)
+Opened from Today, Plan, Wishes, the + button and a price shared from a shop. It replaces Sheet/Check. Three fields, top to bottom: **What is it?** (text, asked for only when something is saved), **How much?** (AmountInput), **When? (optional)** (typed in words, `This Saturday, in March`). With a household also the switch **Shared with my partner**, and under it the Segmented `50 / 50` · `By income` · `Your share`; the last one opens an AmountInput `Your share`. The answer stands in the `Verdict` card and follows every key; nothing is read or sent while typing.
 
-**Category field** (decision 2026-09-23, docs/DECISIONS.md). The field `[Kleding ▾]` is not a dropdown: a phone has no `<select>`. Tapping it opens the category sheet in **pick mode** (`sh-category-pick`):
-```
-│ Categorie                                    │
-│ [ 🔍 Zoek categorie ]                        │
-│ Variabel                                     │
-│ —                                            │
-│ Boodschappen · Uit eten · Bezorgd · Koffie & │
-│ snacks · Vervoer · Kleding ✓ · Overig        │
-```
-The list is "—" (no category) followed by the variable categories, with the current one checked. There is no "Ook toepassen op … eerdere transacties" switch, because nothing is recategorised. Picking a row returns to the Check sheet with that category and the amount as typed. Dismissing the picker (scrim or back) returns to the Check sheet unchanged.
-The rule is phone spec §11.5 as resolved on 18 Sep 2026 (over → tight → fine):
-```
-allowance_days_cost = amount / daily_allowance
-category_after      = (spent + amount) / limit         (if budgeted)
-safe_after          = safe_to_spend − amount
-daily_after         = max(0, safe_after) / days_left
-verdict, evaluated in this order:
-  'over'  if safe_after < 0 ∨ new commitment risk
-  'tight' if category_after > 1 ∨ daily_after < 0.5 × daily_allowance
-  'fine'  otherwise
-```
-A BNPL purchase is checked at full price now, never as the first instalment.
-Demo: € 80 in Kleding (96 of 150) against € 412,30 → safe_after € 332,30, category_after 1,17 → **Krap.**
-The order matters: € 250 with no category is `tight` (safe_after € 162,30, daily_after € 14,75 < 0,5 × € 37,48), not `fine`.
+**The card.** First the word in its budget-status colour, then in `ink` at most two sentences: the amount or the day, and ONE reason. The accounts being short is said before the pace, and the other reason stands in `ink-2` (C-41). How it was worked out stands under that in `ink-2`: the owner never has to add anything up. At most three names in a list, the largest first, then `+2`.
 
-### 5.13 Wish sheet — label, amount, optional URL/category; "Beslis over 7 dagen" (14 if ≥ €250, editable). Confirmation toast "Geparkeerd tot 19 sep".
+| Answer | Frame | Sentences in `ink` | In `ink-2` |
+|---|---|---|---|
+| **Yes, you can.** (`fine`) | `sh-afford` | Then € 17 per day until payday. | the sum; already taken off |
+| … and a later period ends short | `sh-afford-later` | the same | + On 23 Oct you would be € 85 short on your accounts, with or without this. |
+| … for a later day | `sh-afford-day` | Then € 26 per day in that period. · Counted from 24 Oct, when that period starts. | the sum of that period; bills whose amount or day nobody knows |
+| … balance not known | `sh-afford-nobalance` | + Kompas does not know your balance, so it cannot see whether the money is there. | the sum; already taken off |
+| … shared | `sh-afford-shared`, `-shared-even`, `-shared-own` | + You pay € 240,00 at the till, and € 120,00 of it is your share. | (Not every income is known, so the price is split equally.) · the sum, with your share as "this" |
+| **Not yet.** (`tight`), too tight | `sh-afford-notyet` | It fits on 24 Sep. · If you buy it now, € 5 per day is left until payday, less than half of your usual € 31. | the sum; already taken off |
+| … below zero | – | It fits on 24 Sep. | the sum, which ends below zero, is the reason |
+| … the accounts are short | `sh-afford-bill` | It fits on 24 Sep. · From 20 Sep you would be short on your accounts, by € 84 on 23 Sep. | Left to spend has room for this, but the money is not on your accounts. · why Due does not show it (below); no sum, for it says yes |
+| … a saving plan is the reason | `sh-afford-plan` | It fits on 24 Oct. · You are putting € 400 a period aside for Weekend in Rome. | the tight sentence · Counted from … · the sum |
+| … both | `sh-afford-both` | It fits on 24 Sep. · the short sentence | the tight sentence · the sum; already taken off |
+| … spending counted since the statement | `sh-afford-since` | as the answer | Your statement of bunq ends on 8 Sep: € 122,84 is counted as spent since. (a connected bank: ABN AMRO was last updated on 8 Sep: …) |
+| … the income is not in | `sh-afford-income` | Your income for this period is not in yet. | – |
+| **No, not now.** (`over`), with a plan | `sh-afford-no` | Save € 400 a period from 24 Sep and you have it on 24 Jan. | (The last time € 330 is enough.) · the sum |
+| … without a plan | `sh-afford-noplan` | Kompas found no saving plan that fits. (· the short sentence, when the accounts are short too) | the sum. Never "it cannot be saved for" |
+| … the accounts are short | `sh-afford-short` | the short sentence | Left to spend has room for this, … |
+
+- **The sum** is one line: `Left to spend € 309,30 − this € 120,00 = € 189,30 for 11 days`, or `… = € 1.690,70 below zero`. It always shows cents. When Left to spend is below zero already: `Left to spend is already € 84,10 below zero.` Amounts per day are rounded down to whole euros, as Today's; the usual one, a shortage and the last amount of a plan are rounded up.
+- **Already taken off, still to pay before payday: € 27,00 (Odido)**: only for this period, and only when there is something.
+- **Short on the accounts**: `From 20 Sep …, by € 84 on 23 Sep.` names the first day and the lowest one. When they are one day: `On 23 Sep you would be € 84 short on your accounts.`; when only the last evening is short: `If you spend all that is left, you are € 40 short on your accounts on 23 Sep.` A day that is today is `today`: `From today you would be short …`, `Today you would be € 84 short …`, `… short on your accounts today.`
+- **The pace**: `If you buy it now, …` for today, `If you buy this, …` for a later day, `… is left in that period, …` for a later period. On the last day `Then € 5 for today.`; when less than a euro a day is left `Then nothing is left until payday.` and `If you buy it now, nothing is left until payday.`
+- **Short beside a saving plan**, offered or its own: `If you buy it now, you are € 600 short on your accounts on 28 Dec.` (a later day: `If you buy this, …`; today: `… today.`), or it would read as the day on which the plan is ready.
+- **A plan of one period**: `Put € 800 aside on 24 Oct and you have it.`
+- **What Due does not show** is said in `ink-2`, one line for each: a shared bill you pay (`Water: € 240,00 leaves your account on 20 Sep. € 120,00 of it is not yours, and counts once you have it back.`; of a bill that is late: the day it was due), what you owe your partner by the balance of the Shared page (`You still owe Sara € 200,00, so it still comes off.`), what the bank shows after the day of a balance (`€ 250,00 was paid after the day of your balance, so it comes off.`), a cost typed by hand whose day has just passed (`Rent of 24 Oct is not seen on your bank yet, so it still comes off.`).
+- **A saving plan of something else** (C-50): when the thing would fit without it, the plan is the reason and takes its place in `ink`; several plans: the one that takes the most of that period. When the accounts are short, what plans have put aside is one of the lines below: `€ 668,00 is put aside for Rome, so it comes off.` The same for the savings that Kompas still asks to move, the Buffer and the other goals (C-60): `€ 250,00 has yet to go to savings, so it comes off.`
+- **A thing with a saving plan**: `€ 1.670,00 is put aside for this already.` in `ink-2`, and the sum has what is still missing as "this". A later period that ends short is then said without `with or without this`: the money that was put aside is gone too.
+- **The balance** in `ink-2`: `Your balance is from 9 Sep.` when it is older than yesterday, `The balance of bunq is not known, so it is not counted.` for an account without one, `The day of your balance is not known.` when only its day is missing.
+- **Buffer**, on a No that would break into it: `It would take your Buffer below one month of fixed costs.`
+
+**Buttons.** `Save as wish` stands on every answer (C-64), `Close` beside the first button. Yes for today: `I bought it` (primary: it counts as bought at once, toast `Taken off Left to spend` with `Undo`), and `Save as wish` as a text button under the row. No with a plan: `Save as a savings goal`, and the same text button. Every other answer: `Save as wish` is the first button; when the answer is not a yes, `Save it as a wish and we remind you when it fits.` stands under the card. Without an answer there is no `Save as wish`. A thing with a saving plan that runs (found by its name and price, C-72) is a wish already: there it is left out, and `I bought it` buys that wish. Without a name: `Enter a name.` under the field and in a toast, for the field can be out of sight. A wish saved from a yes comes up after its cooling-off, and not before the day that was asked about; one that fits on no known day as soon as it does.
+
+**The day.** The day that was read stands under the field with its weekday, and with its year when that is not this year: `Sun 1 Nov`. Not understood (`sh-afford-baddate`): `We could not read that date. Try 12 Dec or next Saturday.` under the field and no card. Further than a year: `Choose a date within a year.` A day that has passed: `That day has passed, so this is for today.` and the answer for today.
+
+**No answer.** A yes or a no would be a guess: one instruction, the button that solves it, no fields and no status colour.
+- `sh-afford-statement`: `Bring in the statement of bunq first.` / `Kompas sees this account up to 4 Sep, not what you paid after that.` / `Import bank statement`. For a balance of more than a week ago, or one that ends before a payday that has passed while the income has not been seen yet (not on payday itself: nobody has a newer one); it names the account, the oldest when there are more.
+- `sh-afford-update`: `Update ABN AMRO first.`, the same second line, `Update now` (reads the bank and answers; when the bank cannot be reached, the toast `Kompas could not work this out. Try again.`). For a connected bank that was not read for more than a week.
+- `sh-afford-reconnect`: `Connect ABN AMRO again first.`, the same second line, `Reconnect`. Only for a bank whose consent has ended.
+- No frame of its own: the figures could not be read. `Kompas could not work this out. Try again.` / `Try again`. While they are being read there is no answer and no button that acts on one.
+- `sh-afford-nopayday`: `Add your income and payday first. Then Kompas can answer this.` / `Add your income`.
+
+The rule itself (both halves, the budget and the money on the accounts) is in `src/engine/afford.ts`. The Assistant answers with the same function. A thing paid later is judged at its full price now, never by its first instalment.
+
+**The category of a fixed cost** (`sh-category-pick`, from "Change" on Sheet/Candidate; 27 Sep 2026): the category sheet in pick mode with the fixed-cost categories, the current one checked. There is no "Also apply to … earlier transactions" switch. Picking a row, or dismissing, returns to the candidate. Its other use, the category of Sheet/Check, went with that sheet.
+
+### 5.13 Wish sheet
+Gone since Clarity C7: a wish is saved from "Can I afford it?" (§5.12).
 
 ### 5.14 Cash sheet — amount, category chips (most‑used first), note. Toast "Contant genoteerd".
 
@@ -614,7 +626,7 @@ Invoice question (`invoice_match_question`, Jev everywhere H2, 28 Sep 2026): an 
 Classifier questions (Jev everywhere M3–M5, 28 Sep 2026), the same row, each once, real data only (hidden in the demo frame); shop, payee and wish names as written, never translated:
 - `payment_method_question` — an order mail's payment method in doubt about a debt: `Hoe heb je betaald bij <winkel> (€ 89,95)?` (EN `How did you pay at <shop> (€ 89,95)?`), body `Achteraf betalen zet het onder Openstaand.`, actions `Direct betaald` (primary) / `Achteraf betalen` (text). Achteraf betalen → the provider's debt as a mail that said so would make; Direct betaald → no debt, the purchase waits for its bank row.
 - `refund_match_question` — a refund without an order number: `Hoort deze terugbetaling van € 30 bij <winkel> van 3 sep?`, body `Dan wordt het verrekend met die aankoop.`, `Ja` / `Nee`. Ja → settled against that purchase; Nee → that purchase is not offered for this refund again.
-- `wish_match_question` — a payment that may be a parked wish: `Is deze betaling aan <begunstigde> je <wens>?`, body `Dan staat de wens op gekocht.`, `Ja` / `Nee`. Ja → the wish is bought with that payment; Nee → never asked again.
+- `wish_match_question` — a payment that may be a parked wish: `Is deze betaling aan <begunstigde> je <wens>?`, body `Dan staat de wens op gekocht.`, `Ja` / `Nee`. Ja → the wish is bought with that payment; Nee → never asked again. Also asked, with or without a key, of a thing marked bought or a wish with a saving plan whose price fits a payment under another name (Clarity C7, C-63): of what was marked bought the body is `Dan telt het niet meer dubbel.`; one question at a time, and after Nee the next payment that fits.
 Urgent Te doen items (`task_urgent`) are in the Inbox as soon as they are raised; their notification follows a minute later, and waits for the end of quiet hours.
 
 ### 5.23 Chat
@@ -834,7 +846,7 @@ Intro (read-only, approved senders only, messages never stored). **Mailboxen**: 
 
 **C. Scan a receipt** — FAB → camera → shutter → processing (3 steps) → review (one mismatch → edit price) → Bevestigen → toast "Bon opgeslagen, gekoppeld aan Lidl € 34,18" → Today.
 
-**D. Pre‑purchase check** — Today → Check → type 80 → pick Kleding → verdict "Krap." → `Zet op wensenlijst` → toast → 7 days later notification "Sneakers € 80 — beslis nu" → Decide sheet → `Laten gaan`.
+**D. Can I afford it?** (Clarity C7) — Today → `Can I afford it?` → Headphones, 249 → "Not yet. It fits on 24 Sep." → `Save as wish` → toast → on 24 Sep at 18:00 the notification "Time to decide on a wish" → Decide sheet → `Let it go`.
 
 **E. Payday** — notification 08:00 "Salaris verwacht vandaag" → Today with payday banner → `Open ABN AMRO` → (external) → back → next day sync → banner gone, Buffer progress + € 250 → (alt) 3 days later inbox "Sparen niet gezien deze periode".
 
@@ -903,7 +915,7 @@ Intro (read-only, approved senders only, messages never stored). **Mailboxen**: 
 | Commitment due | `Huur € 1.150 op donderdag` | `Saldo na overige vaste lasten: € 1.340.` | — |
 | Commitment risk | `Huur komt in de knel` | `Op donderdag kom je € 210 tekort. Open Kompas voor opties.` | Open |
 | Payday | `Salaris verwacht vandaag` | `Zet € 250 apart voor Buffer.` | Open ABN AMRO |
-| Wish decide | `Sneakers € 80 — beslis nu` | `Past nu binnen je dagbudget (€ 23).` | Beslissen |
+| Wish decide | `Tijd om over een wens te beslissen` | `Open Kompas om te zien of het nu past.` (Clarity C7: a locked phone shows no name and no price, and does not say that it fits; the Inbox has both, and `Open het om te zien of het nu past.`) | Beslissen |
 | Weekly review | `Weekoverzicht klaar` | `2 minuten. 4 transacties om in te delen.` | Open |
 | Contract | `Energiecontract loopt af op 1 mrt` | `Opzegtermijn tot 30 jan. Vergelijk aanbieders.` | — |
 | Bank expiring | `Bankkoppeling verloopt over 3 dagen` (`… over 1 dag`, `Bankkoppeling eindigt vandaag`) | `Vernieuw je toestemming in Instellingen.` | Vernieuwen |
@@ -932,7 +944,7 @@ Not in the prototype (server-side or trivial): Telegram message layouts, the sha
 - Safe to spend: 3.300 − 1.830 − 165 − 250 − 642,70 (variable spent) = **€ 412,30** → **€ 37** per day (11 days; € 412,30 ÷ 11 = € 37,48, shown in full only in the "Hoe is dit berekend?" sheet — the hero meta floors to whole euros per day). Since Clarity C1 the instalments due in the period are taken off too: − 103,00 (Klarna · Zalando, 5 sep) = **€ 309,30** → **€ 28** per day (€ 28,12).
 - Liabilities: Klarna € 412 outstanding — purchases: Zalando € 103 (3 × € 34,33, next 5 okt), Coolblue € 309 (30 dagen, due 28 sep); paths active: bank ✓, e‑mail ✓.
 - Contracts: Energie ends 1 mrt, notice 30 days. Zorgverzekering switch window shown.
-- Wishlist: Sneakers € 80 (decide 19 sep), Koptelefoon € 249 (decide 27 sep). Parked € 329.
+- Wishes (Clarity C7): Sneakers € 80 (fits now), Headphones € 249 (fits on 24 Sep), Headphones € 25 and Groceries € 30 (fit now); € 384 in wishes. "Can I afford it?" on 13 Sep: € 309,30 left for 11 days, usually € 30,71 a day, € 27,00 (Odido) still to pay; the next period has € 870,00, those after it € 1.179,00 (the same as Due, §5.9a).
 - E‑mail: Gmail connected, 14 senders active; purchases this cycle: bol.com € 61,00 (pending, today), Coolblue € 309 (Klarna), Thuisbezorgd € 24,50 (matched); Netflix invoice shows price change € 11,99 → € 13,99.
 - Receipts: Lidl 12 sep € 34,18 (7 items: 2 snack, 1 drink), AH 10 sep € 67,42 (14 items), Jumbo photo 8 sep € 23,90.
 - Groceries tree (this cycle € 540,20; prev € 480,10; median € 512; 78 % with receipt): Zuivel & eieren € 84,30 (eieren € 21,40, 4×, € 0,36/stuk was € 0,32) · Fruit € 62,10 (banaan € 14,20, 6×, +€ 3,10, stijgend; aardbeien € 9,80; appels € 8,40) · Snacks & zoet € 58,40 (+€ 21, paprika chips € 11,90) · Groente € 55,00 · Brood € 38,20 · Frisdrank & koffie € 31,60 · Kant‑en‑klaar € 29,00 (+€ 12) · Alcohol € 22,10 (−€ 15) · Huishouden € 24,00 · Zonder bon € 118,00. Changes: ▲ Snacks +€ 21, ▲ Kant‑en‑klaar +€ 12, ▼ Alcohol −€ 15.
@@ -978,6 +990,8 @@ Someone who has never seen the app can, in under a minute each: say how much the
 23. Import revisit (3 Oct 2026, owner request): Settings → Import chooses the bank first for its download steps (Bank connect's banks plus "Andere bank"), advises at least 3 months, and ends on a summary per account (period, rows, money in and out), the skipped files with their reason and a warning under 3 months (§5.28). New component HowToSteps (an ordered list; no new tokens). The transaction detail's meta line names how the row was paid (§5.4). Every credit shows its "+" (a refund or a transfer in as well as income), so money in never reads as spending.
 
 24. Clarity C6 (24 Dec 2026): Plan has Due and Left to spend as rows; Savings holds the goals, the Buffer and Health; yearly and quarterly costs are fixed costs with an amount set aside per month (§5.9a, §5.11, §5.38a, §5.39). Income expected by a day counts in "Left after". Certain and Likely are neutral chips. No new tokens.
+
+25. Clarity C7 (25 Dec 2026): "Can I afford it?" replaces Sheet/Check and Sheet/Wish (§5.12, §5.13; it takes the place of item 20 for both). The words are Yes, you can. / Not yet. / No, not now.; the category is no longer asked. A yes needs room in Left to spend and the money on the accounts. "Save as wish" stands only beside a day on which it fits. The frames `sh-afford-*` show the demo household with one figure changed for each (another balance, a bill of € 526 or € 1.500 on 15 Oct, a shared bill of € 240 on 20 Sep). No new tokens or components: Field, AmountInput, Segmented, Switch and Verdict.
 
 ### 12.1 Conflict with the build spec
 `kompas-build-spec.md` §12.2 (dark-mode default, system font, `#4F8CFF` accent, hairlines instead of shadows) predates this document and is superseded by §1–§2 here and by `docs/brand-guidelines.md`. The implementing agent must take tokens from this spec and the prototype's `:root` blocks, and use the font tokens (`font.display` Fraunces, `font.sans` Manrope, Arabic Noto Naskh / Noto Sans Arabic since the 24 Sep 2026 identity refresh; IBM Plex before it).

@@ -1,5 +1,5 @@
 import { cycleFor } from '../cycle';
-import { safeToSpend, paceStatus } from '../budget';
+import { monthlyFixedCents, safeToSpend, paceStatus } from '../budget';
 
 const cycle = cycleFor(24, new Date('2026-09-13T12:00:00+02:00'));
 
@@ -80,4 +80,15 @@ test('instalments due in the cycle lower the free amount, once, and are listed',
 test('safeToSpend takes the instalments off like any other due amount', () => {
   const a = { incomeCents: 330000, fixedDueCents: 183000, provisionsCents: 16500, savingsCents: 25000, variableSpentCents: 64270, cycle };
   expect(safeToSpend({ ...a, instalmentsDueCents: 10300 }).safeCents).toBe(safeToSpend(a).safeCents - 10300);
+});
+
+describe('the fixed costs of a month', () => {
+  test('a quarterly cost counts for a third, a yearly one for a twelfth, an estimate not at all', () => {
+    expect(monthlyFixedCents([{ amountCents: 100000, cadence: 'monthly' }, { amountCents: 30000, cadence: 'quarterly' }, { amountCents: 12000, cadence: 'yearly' }])).toBe(111000);
+    expect(monthlyFixedCents([{ amountCents: 100000, cadence: 'monthly', estimate: false }, { amountCents: 48000, cadence: 'yearly', estimate: true }])).toBe(100000);
+  });
+  test('whole cents, rounded once for all of them; none is nothing', () => {
+    expect(monthlyFixedCents([{ amountCents: 100, cadence: 'quarterly' }, { amountCents: 100, cadence: 'quarterly' }])).toBe(67); // 33,33 and 33,33
+    expect(monthlyFixedCents([])).toBe(0);
+  });
 });

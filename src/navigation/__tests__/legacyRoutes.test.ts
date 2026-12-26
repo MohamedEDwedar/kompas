@@ -22,7 +22,7 @@ const CASES: [string, string][] = [
   ['/insights/groceries/fruit/banaan', '/shopping/products/fruit/banaan'],
   ['/plan/confirm', '/plan'],
   ['/plan/contracts', '/plan/fixed'],
-  ['/plan/what-if', '/plan'],
+  ['/plan/what-if', '/assistant'], // the Assistant offers "What happens if I cancel …" (Clarity C7, P-16)
   // Clarity C6: Savings holds the goals and Health; the yearly costs are a list of Fixed costs. Stored alerts still name the first two.
   ['/plan/goals', '/plan/savings'],
   ['/plan/provisions', '/plan/fixed?filter=yearly'],

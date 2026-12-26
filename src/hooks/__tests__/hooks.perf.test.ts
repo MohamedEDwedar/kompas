@@ -46,6 +46,7 @@ import { buildAlertContext } from '@/services/alerts/context';
 import { evaluate } from '@/services/alerts/evaluate';
 import { postProcessNew } from '@/services/sync/postProcess';
 import { HORIZON_DAYS, rematchReceipts } from '@/services/sync/steps/rematchReceipts';
+import { askWhatPaid } from '@/services/sync/steps/matchWishes';
 import { addDays } from '@/lib/dateMath';
 import { amsterdamDay } from '@/lib/dates';
 import { refreshListBest } from '@/services/shopping/listBest';
@@ -81,6 +82,7 @@ import { useWishlist } from '@/hooks/useWishlist';
 import { useProposal } from '@/hooks/useProposal';
 import { useUnreadAlertCount } from '@/hooks/useUnreadAlertCount';
 import { useAgenda, useComingUp } from '@/hooks/useAgenda';
+import { useAffordView } from '@/hooks/useAfford';
 import { useDue } from '@/hooks/useDue';
 import { useExplain } from '@/hooks/useExplain';
 import { loadAgenda } from '@/services/agenda/load';
@@ -116,7 +118,7 @@ import { useReceiptsList } from '@/hooks/useReceiptsList';
 import { useProductPrices } from '@/hooks/useProductPrices';
 import { shareSplits } from '@/data/schema';
 
-const H = { useExplain, useDue, useToday, useTransaction, useTransactions, useMerchantCount, useGroceries, useHealth, useCategory, useSubcategory, useProduct, usePlan, useBudgets, useFixed, useFixedDetail, useIncome, useGoals, useLiabilities, useProposedSenders, useWishlist, useProposal, useUnreadAlertCount, useAgenda, useComingUp, useReceipt, useUnlinkedReceipts, useCategories, useAccountsSheet, useDiagnostics, useSettingsSnapshot, useNeedsReviewCount, useInbox, useStores, useStoreDetail, useLists, useListDetail, useListSuggestions, useListPrices, useSharing, useSharingSplit, useMoney, useChanged, useReceiptsList, useProductPrices };
+const H = { useExplain, useAffordView, useDue, useToday, useTransaction, useTransactions, useMerchantCount, useGroceries, useHealth, useCategory, useSubcategory, useProduct, usePlan, useBudgets, useFixed, useFixedDetail, useIncome, useGoals, useLiabilities, useProposedSenders, useWishlist, useProposal, useUnreadAlertCount, useAgenda, useComingUp, useReceipt, useUnlinkedReceipts, useCategories, useAccountsSheet, useDiagnostics, useSettingsSnapshot, useNeedsReviewCount, useInbox, useStores, useStoreDetail, useLists, useListDetail, useListSuggestions, useListPrices, useSharing, useSharingSplit, useMoney, useChanged, useReceiptsList, useProductPrices };
 
 jest.setTimeout(300_000);
 
@@ -368,12 +370,18 @@ test('loadCycleInputs (a shared yearly cost with a reserve): four statements', a
 });
 
 // Clarity C6: Plan, Due on the Agenda's own reads (2 cycle + 4 inputs + 1 instalment facts + 1 reminders + 1 debit days); the Agenda one more than before C6.
-test('useDue: nine statements; loadAgenda: eleven', async () => {
+test('useDue: nine statements; useAffordView: ten; loadAgenda: eleven', async () => {
   useSession.setState({ lang: 'en', demo: false, state: null, demoKnown: true });
   const [q] = await queriesOf(() => H.useDue());
   const due = await within(BUDGET.screenMs, () => timeFn('useDue', () => q.queryFn!(ctx(q, undefined))));
   expect(due.stmts).toBeLessThanOrEqual(9);
   expect(due.cost).toBeLessThanOrEqual(BUDGET.screenMs * SCALE * due.load);
+  // "Can I afford it?" reads once, whatever day and amount are typed.
+  const facts = await queriesOf(() => H.useAffordView('2026-12-05'));
+  expect(facts).toHaveLength(1);
+  const afford = await within(BUDGET.screenMs, () => timeFn('useAffordView', () => facts[0].queryFn!(ctx(facts[0], undefined))));
+  expect(afford.stmts).toBeLessThanOrEqual(10);
+  expect(afford.cost).toBeLessThanOrEqual(BUDGET.screenMs * SCALE * afford.load);
   const agenda = await timeFn('loadAgenda', () => loadAgenda(seed.db, NOW), 1);
   expect(agenda.stmts).toBeLessThanOrEqual(11);
 });
@@ -738,6 +746,17 @@ describe('sync', () => {
     record('sync: post-processing 200 new rows (no LLM)', '-', t, BUDGET.postProcessMs);
     expect(t.stmts).toBeLessThanOrEqual(120);
     expect(t.cost).toBeLessThanOrEqual(BUDGET.postProcessMs * SCALE * t.load);
+  });
+
+  // Clarity C7: also on the tap of "I bought it". The wishes, what was asked before and the payments that can be it, however many things there are.
+  test('which payment was what was bought: three statements', async () => {
+    const add = raw.prepare("insert into wishlist (label, amount_cents, created_at, decide_after, status, decided_at) values ('perf-bought', ?, ?, ?, 'bought', ?)");
+    for (let i = 0; i < 5; i++) add.run(987_654_00 + i * 100_000_00, NOW.toISOString(), amsterdamDay(NOW), NOW.toISOString()); // no payment is of that amount
+    const t = await within(BUDGET.syncMs, () => timeFn('sync.askWhatPaid', () => askWhatPaid(seed.db, NOW)));
+    raw.prepare("delete from wishlist where label = 'perf-bought'").run();
+    record('sync: which payment was what was bought', '-', t, BUDGET.syncMs, { budgetStmts: 3 });
+    expect(t.stmts).toBeLessThanOrEqual(3);
+    expect(t.cost).toBeLessThanOrEqual(BUDGET.syncMs * SCALE * t.load);
   });
 
   // Every sync tries the open receipts of three months again: paid in cash, they never link.

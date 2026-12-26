@@ -3,6 +3,7 @@ import { StyleSheet } from 'react-native';
 import { AmountInput } from '../AmountInput';
 import { Verdict } from '../Verdict';
 import { useSession } from '@/state/session';
+import { color } from '@theme';
 
 const prevLang = useSession.getState().lang;
 beforeAll(() => useSession.setState({ lang: 'en' }));
@@ -60,15 +61,18 @@ test.each([
   await act(async () => { useSession.setState({ lang: 'en', digits: 'auto' }); });
 });
 
-test('Verdict shows the word and every line, tone per word', async () => {
-  const { getByText } = await render(<Verdict word="tight" lines={["That's 2,13 days of your daily budget.", 'Then € 30 per day until payday.']} />);
-  expect(getByText('Tight.')).toBeTruthy();
-  expect(getByText("That's 2,13 days of your daily budget.")).toBeTruthy();
-  expect(getByText('Then € 30 per day until payday.')).toBeTruthy();
+test('Verdict shows the word and every line; how it was worked out is quiet', async () => {
+  for (const [word, said] of [['yes', 'Yes, you can.'], ['notYet', 'Not yet.'], ['no', 'No, not now.']] as const) {
+    const { getByText, unmount } = await render(<Verdict word={word} lines={[{ text: 'It fits on 24 Oct.', quiet: false }, { text: 'The sum', quiet: true }]} />);
+    expect(getByText(said)).toBeTruthy();
+    const ink = (text: string) => StyleSheet.flatten(getByText(text).props.style).color;
+    expect([ink('It fits on 24 Oct.'), ink('The sum')]).toEqual([color.light.ink, color.light['ink-2']]);
+    await unmount();
+  }
 });
 
 test('Verdict is announced as a live region', async () => {
-  const { getByTestId } = await render(<Verdict word="fits" lines={['x']} />);
+  const { getByTestId } = await render(<Verdict word="yes" lines={[{ text: 'x', quiet: false }]} />);
   const verdict = getByTestId('verdict');
   expect(verdict.props.accessibilityRole).toBe('alert');
   expect(verdict.props.accessibilityLiveRegion).toBe('polite');

@@ -1,10 +1,9 @@
 import { useQuery } from '@tanstack/react-query';
 import { getDb } from '@/data/db';
 import { listWishlist, type WishlistRow } from '@/data/repos/wishlist';
-import { t, trStored } from '@/i18n';
-import { decideInDays, inWishes } from '@/i18n/compose';
+import { trStored } from '@/i18n';
+import { inWishes } from '@/i18n/compose';
 import { formatCents } from '@/lib/money';
-import { daysBetween, toIso } from '@/lib/dateMath';
 import { useClock } from '@/lib/clock';
 import { useSession, type Lang } from '@/state/session';
 import { qk } from './queryKeys';
@@ -13,13 +12,13 @@ import { markerView, type MarkerView } from '@/sharing/markerView';
 import { demoSharedWishlist } from '@/data/demo/shared';
 import { FORMATTED } from '@/lib/queryMeta';
 
+/** A wish. What it says of today is the answer of "Can I afford it?" (wishStatus): the screen takes it from the one read the sheet has too, so the two cannot differ. */
 export interface WishlistItemModel {
   id: number;
   label: string;
   amountCents: number;
-  status: { text: string; tone: 'tight' | 'ink-2' };
-  // Sheet/WishDecide's props (Phase 6b).
-  decide: { wishId: number; label: string; amountCents: number; categoryKey: string | null; createdAt: string };
+  /** Sheet/WishDecide's props. `yourCents`: your part of a shared thing; `goalId`: the goal of its saving plan. */
+  decide: { wishId: number; label: string; amountCents: number; yourCents: number | null; goalId: number | null; categoryKey: string | null; createdAt: string };
   // Sharing: who added or changed the wish; `priv` stays on this phone (the lock chip).
   marker?: MarkerView; priv?: boolean;
 }
@@ -43,14 +42,11 @@ export function buildWishlist(i: WishlistInput): WishlistModel {
   const parkedCents = i.wishlist.filter((w) => w.status === 'parked').reduce((a, w) => a + w.amountCents, 0);
   // Bought and dropped wishes are decided: the list and its total are the parked ones (Phase 6b).
   const items: WishlistItemModel[] = i.wishlist.filter((w) => w.status === 'parked').map((w) => {
-    const daysLeft = daysBetween(toIso(i.now), w.decideAfter);
-    const decideNow = daysLeft <= 0;
     return {
       id: w.id,
       label: trStored(w.label, i.lang),
       amountCents: w.amountCents,
-      status: decideNow ? { text: t('decide-now', i.lang), tone: 'tight' } : { text: decideInDays(daysLeft, true, i.lang), tone: 'ink-2' },
-      decide: { wishId: w.id, label: w.label, amountCents: w.amountCents, categoryKey: w.categoryKey, createdAt: w.createdAt },
+      decide: { wishId: w.id, label: w.label, amountCents: w.amountCents, yourCents: w.yourCents, goalId: w.goalId, categoryKey: w.categoryKey, createdAt: w.createdAt },
       ...(markerView(i.marks?.get(w.id), i.now, i.lang) ? { marker: markerView(i.marks?.get(w.id), i.now, i.lang)! } : {}),
       ...(i.marks?.get(w.id)?.private ? { priv: true } : {}),
     };

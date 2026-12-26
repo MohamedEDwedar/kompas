@@ -2,8 +2,6 @@ import { TextInput, View, type KeyboardTypeOptions } from 'react-native';
 import type { ReactNode } from 'react';
 import { LtrText } from './LtrText';
 import { Txt } from './Txt';
-import { Press } from './Pressable';
-import { Icon } from '../Icon';
 import { useFocusRing } from './focusRing';
 import { useTheme, fontFamily } from '@/lib/theme';
 import { useSession } from '@/state/session';
@@ -62,29 +60,6 @@ export function TextField({
         {trailing}
       </View>
       {error ? <Txt style="meta" color={color.over} textStyle={{ marginTop: 6 }}>{error}</Txt> : null}
-    </FieldShell>
-  );
-}
-
-// The prototype's category/frequency `<select>` (e.g. Check's "Categorie (optioneel)"): the same visual
-// row (`.input` + a trailing chevron); React Native has no <select>, so `onPress` opens the caller's
-// picker (Check opens the category picker sheet with an `onSelect`).
-export function SelectField({ label, valueLabel, onPress }: { label: string; valueLabel: string; onPress: () => void }) {
-  const { color, radius } = useTheme();
-  return (
-    <FieldShell label={label}>
-      <Press
-        onPress={onPress}
-        accessibilityRole="button"
-        accessibilityLabel={label}
-        accessibilityValue={{ text: valueLabel }}
-        style={{ height: 48, borderRadius: radius.input, backgroundColor: color.sheet, borderWidth: 1, borderColor: color.rule, paddingHorizontal: 14, flexDirection: 'row', alignItems: 'center', gap: 6 }}
-      >
-        {/* prototype/parts/5-sheets.html:21 is a native <select>: the browser's own dropdown arrow sits
-            right after the value text, not pinned to the field's far edge (no space-between). */}
-        <Txt numberOfLines={1} textStyle={{ flexShrink: 1 }}>{valueLabel}</Txt>
-        <Icon name="chev-d" size={18} color={color['ink-2']} />
-      </Press>
     </FieldShell>
   );
 }

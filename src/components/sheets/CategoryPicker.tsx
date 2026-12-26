@@ -19,30 +19,26 @@ import { useSetStoreCategory } from '@/hooks/useStoreWrites';
 import { useActionToast } from '@/hooks/useActionToast';
 
 // prototype/parts/5-sheets.html:83-113 Sheet/CategoryPicker — the real category picker (task-9-brief.md):
-// every category in the data layer, grouped by kind, not the prototype's curated subset (same call task 8
-// made for Check's picker, see task-8-report.md's "Check's category picker" deviation). Picking a row saves
+// every category in the data layer, grouped by kind, not the prototype's curated subset. Picking a row saves
 // and closes immediately (prototype/parts/7-js.html pickCategory()) — there is no separate "Opslaan" button
 // in the prototype's own markup, only the switch in the sticky bar.
 //
 // `onSelect` turns it into the pick mode of prototype sh-category-pick (5-sheets.html, decision 2026-09-23 in
-// docs/DECISIONS.md): Check's "Categorie (optioneel)" field opens it. It lists the variable categories after
-// a "—" (no category) row, has no "apply to earlier transactions" switch (nothing is recategorised), and
-// hands the picked key (null for "—") back instead of saving and toasting.
+// docs/DECISIONS.md), opened by "Change" on a fixed cost: the fixed costs' categories (§5.10), no "apply to earlier
+// transactions" switch (nothing is recategorised), and the picked key goes back instead of being saved.
 // `storeKey` (Winkels, stores spec §3.2 "Categorie wijzigen"): the category of a whole store — the store's rule becomes
 // the owner's and every key of the store follows (useSetStoreCategory), so there is no "apply to earlier" switch.
 // Opened with no props (the visual gate's bare route, CandidateEdit's "Wijzig") it starts on the
 // prototype's Albert Heijn / Boodschappen / 14 in demo; outside demo nothing is preselected and the
 // "apply to earlier" switch shows only for a real merchant.
-export function CategoryPicker({ txId, storeKey, merchant: merchantProp, selectedKey: selectedKeyProp, applyCount: applyCountProp, onSelect, group = 'variable' }: {
+export function CategoryPicker({ txId, storeKey, merchant: merchantProp, selectedKey: selectedKeyProp, applyCount: applyCountProp, onSelect }: {
   // The transaction being recategorised (TransactionDetail passes it); without it the pick is demo-only.
   txId?: number;
   storeKey?: string;
   merchant?: string;
   selectedKey?: string | null;
   applyCount?: number;
-  // Pick mode's list: Check's variable categories (with "—"), or a candidate's fixed-cost ones (§5.10).
-  group?: 'variable' | 'fixed';
-  onSelect?: (key: string | null, id?: number, label?: string) => void;
+  onSelect?: (key: string, id: number, label: string) => void;
 }) {
   const lang = useSession((s) => s.lang);
   const demo = useSession((s) => s.demo);
@@ -67,18 +63,16 @@ export function CategoryPicker({ txId, storeKey, merchant: merchantProp, selecte
 
   const groups = useMemo(() => {
     const rows = (categories ?? []).filter((c) => !query || trStored(c.label, lang).toLowerCase().includes(query.toLowerCase()));
-    const variable = { title: t('variable', lang), rows: rows.filter((c) => c.kind === 'variable') };
     // Openstaand is a liability's instalments, never a fixed cost the owner picks.
-    if (onSelect && group === 'fixed') return [{ title: t('fixed-costs', lang), rows: rows.filter((c) => c.kind === 'fixed' && c.key !== CATEGORY_KEY.outstanding) }];
-    if (onSelect) return [variable];
+    if (onSelect) return [{ title: t('fixed-costs', lang), rows: rows.filter((c) => c.kind === 'fixed' && c.key !== CATEGORY_KEY.outstanding) }];
     return [
-      variable,
+      { title: t('variable', lang), rows: rows.filter((c) => c.kind === 'variable') },
       { title: t('fixed-costs', lang), rows: rows.filter((c) => c.kind === 'fixed') },
       { title: t('income-savings-transfer', lang), rows: rows.filter((c) => c.kind === 'income' || c.kind === 'savings' || c.kind === 'transfer') },
     ];
-  }, [categories, query, lang, onSelect, group]);
+  }, [categories, query, lang, onSelect]);
 
-  function pick(key: string | null, label: string, id?: number) {
+  function pick(key: string, label: string, id: number) {
     if (onSelect) return onSelect(key, id, label);
     closeSheet();
     const categoryId = categories?.find((c) => c.key === key)?.id;
@@ -107,32 +101,19 @@ export function CategoryPicker({ txId, storeKey, merchant: merchantProp, selecte
       <View style={{ marginTop: 12 }}>
         <SearchField value={query} onChange={setQuery} placeholder={t('search-category', lang)} />
       </View>
-      {groups.map((g, gi) => (g.rows.length > 0 || (onSelect && gi === 0)) && (
+      {groups.map((g, gi) => g.rows.length > 0 && (
         <View key={g.title}>
           {/* 5-sheets.html:88: the first header carries an inline margin-top:20px (it is not the sheet
               body's first child, so .section-header:first-child's 8px never applied). */}
           <SectionHeader title={g.title} marginTop={gi === 0 ? 20 : undefined} />
           <View>
-            {/* Pick mode's first row, "—" (no category; sh-category-pick). It stays when a search matches no
-                category, so the field can always be cleared. */}
-            {onSelect && group === 'variable' && gi === 0 && (
-              <Press
-                onPress={() => pick(null, '')}
-                accessibilityRole="button"
-                accessibilityState={{ selected: selectedKey == null }}
-                style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 48 }}
-              >
-                <Txt>{'—'}</Txt>
-                {selectedKey == null && <Icon name="check" color={color.brand} />}
-              </Press>
-            )}
             {g.rows.map((c, i) => (
               <Press
                 key={c.id}
                 onPress={() => pick(c.key, c.label, c.id)}
                 accessibilityRole="button"
                 accessibilityState={{ selected: c.key === selectedKey }}
-                style={[{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 48 }, i > 0 || (onSelect && group === 'variable' && gi === 0) ? { borderTopWidth: 1, borderTopColor: color.rule } : undefined]}
+                style={[{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 48 }, i > 0 ? { borderTopWidth: 1, borderTopColor: color.rule } : undefined]}
               >
                 <Txt>{trStored(c.label, lang)}</Txt>
                 {c.key === selectedKey && <Icon name="check" color={color.brand} />}
@@ -145,11 +126,8 @@ export function CategoryPicker({ txId, storeKey, merchant: merchantProp, selecte
   );
 }
 
-// sh-category-pick: the pick mode as its own sheet id, so the visual gate (`?sheet=sh-category-pick`) and Check
-// open the same thing. Check passes its own onSelect (reopen Check with the key and the typed amount); on its
-// own it starts on the prototype's default, Kleding, and a pick reopens Check with it.
-export function CategoryPick({ selectedKey, onSelect, group }: { selectedKey?: string | null; onSelect?: (key: string | null, id?: number, label?: string) => void; group?: 'variable' | 'fixed' }) {
-  const openSheet = useOverlay((s) => s.openSheet);
-  const demo = useSession((s) => s.demo);
-  return <CategoryPicker group={group} selectedKey={selectedKey === undefined ? (demo ? CATEGORY_KEY.clothing : null) : selectedKey} onSelect={onSelect ?? ((key) => openSheet('check', { categoryKey: key }, true))} />;
+// sh-category-pick: the pick mode as its own sheet id. "Change" on a fixed cost (Sheet/Candidate) opens it; the visual gate's route gets the same props
+// (state/overlay.ts).
+export function CategoryPick({ selectedKey = null, onSelect }: { selectedKey?: string | null; onSelect: (key: string, id: number, label: string) => void }) {
+  return <CategoryPicker selectedKey={selectedKey} onSelect={onSelect} />;
 }

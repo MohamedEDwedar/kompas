@@ -1,4 +1,5 @@
-import { eq } from 'drizzle-orm';
+import { eq, sql, type SQL } from 'drizzle-orm';
+import { MONTH_DAYS, type PlannedSaving } from '@/engine/savings';
 import type { Db } from '../db';
 import { accounts, goals } from '../schema';
 
@@ -13,6 +14,8 @@ export interface GoalRow {
   /** What the goal shows as saved: see savedCentsOf. */
   savedCents: number;
   isBuffer: boolean;
+  /** The goal of a saving plan (engine/savings.ts), which says what is put aside: `savedCents` is 0 there, for it is not money for a bad month. */
+  plan?: PlannedSaving;
 }
 
 /**
@@ -24,6 +27,21 @@ export function savedCentsOf(g: { isBuffer: number | boolean; manualBalanceCents
   return g.manualBalanceCents ?? 0;
 }
 
+/** The saving plan of a goal that has one (Clarity C7, P-5). */
+export const planOf = (g: { startsOn: string | null; deadline: string | null; monthlyContributionCents: number; targetCents: number }): PlannedSaving | undefined =>
+  (g.startsOn && g.deadline ? { startsOn: g.startsOn, deadline: g.deadline, monthlyCents: g.monthlyContributionCents, targetCents: g.targetCents } : undefined);
+
+/** The parts of a plan that have come by the end of a period, as `parts` in engine/savings.ts. */
+const partsBy = (end: SQL): SQL => sql`cast(round((julianday(${end}, '+1 day') - julianday(g.starts_on)) / ${sql.raw(String(MONTH_DAYS))}) as integer)`;
+/**
+ * What the goals take off the period from `start` to `end`, the one place that says it, for every reader of Left to spend: an ordinary goal its monthly amount as long
+ * as it is active; the goal of a saving plan its part of that period, as plannedInCents (engine/savings.ts) has it. A plan that ended early has its last day
+ * moved (repos/wishPlans.ts), so the periods that are over do not change.
+ */
+export const savingsIn = (start: SQL, end: SQL): SQL => sql`(select coalesce(sum(case when g.starts_on is null then g.monthly_contribution_cents
+      else max(0, min(g.monthly_contribution_cents, g.target_cents - g.monthly_contribution_cents * max(0, ${partsBy(end)} - 1))) end), 0)
+    from goals g where case when g.starts_on is null then g.active = 1 else g.starts_on <= ${end} and g.deadline >= ${start} end)`;
+
 export async function listGoals(db: Db): Promise<GoalRow[]> {
   const rows = await db
     .select({
@@ -32,6 +50,7 @@ export async function listGoals(db: Db): Promise<GoalRow[]> {
       targetCents: goals.targetCents,
       monthlyContributionCents: goals.monthlyContributionCents,
       deadline: goals.deadline,
+      startsOn: goals.startsOn,
       manualBalanceCents: goals.manualBalanceCents,
       isBuffer: goals.isBuffer,
       accountName: accounts.name,
@@ -51,5 +70,6 @@ export async function listGoals(db: Db): Promise<GoalRow[]> {
     manualBalanceCents: g.manualBalanceCents ?? 0,
     savedCents: savedCentsOf(g),
     isBuffer: !!g.isBuffer,
+    plan: planOf(g),
   }));
 }

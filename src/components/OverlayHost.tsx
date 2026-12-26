@@ -18,7 +18,7 @@ export function OverlayHost() {
 
   return (
     <>
-      {/* A sheet opened from another sheet (Check's category picker) can pass `onDismiss` to go back there
+      {/* A sheet opened from another sheet (the category of a fixed cost) can pass `onDismiss` to go back there
           instead of closing everything when its scrim is tapped. */}
       {/* The side navigation (sh-menu) is a sheet in the store, but its frame is the start-edge panel. */}
       {sheet?.id === 'menu' && <NavDrawer onClose={closeSheet} instant={sheet.instant} returnFocus={sheet.props?.returnFocus} />}

@@ -83,7 +83,7 @@ test('Wijzig picks a fixed-cost category and returns to the sheet with its edits
   await act(async () => { fireEvent.press(getByText('Change')); });
   const pick = useOverlay.getState().sheet!;
   expect(pick.id).toBe('category-pick');
-  expect(pick.props).toEqual(expect.objectContaining({ group: 'fixed', selectedKey: 'internet-tv' }));
+  expect(pick.props).toEqual(expect.objectContaining({ selectedKey: 'internet-tv' }));
   const onSelect = pick.props!.onSelect as (key: string, id: number, label: string) => void;
   await act(async () => onSelect('verzekeringen', 12, 'Verzekeringen'));
   const back = useOverlay.getState().sheet!;

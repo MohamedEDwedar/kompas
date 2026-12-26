@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
     inputs:
       old_ref:
-        description: The older version, a commit SHA (default main before Clarity C11)
+        description: The older version, a commit SHA (default main before Clarity C7 and the shopping totals)
         required: false
   pull_request:
     paths:
@@ -93,7 +93,7 @@ jobs:
     name: Emulator (API 35)
     needs: apk
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 75
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
@@ -109,7 +109,7 @@ jobs:
         timeout-minutes: 12
         run: bash tools/emulator-smoke/emulator.sh smoke-out
       - name: Smoke test
-        timeout-minutes: 45
+        timeout-minutes: 58
         run: python3 tools/emulator-smoke/smoke.py --old apk/kompas-old.apk --new apk/kompas-new.apk --out smoke-out
       - name: Summary
         if: always()

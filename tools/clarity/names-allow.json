@@ -11,5 +11,6 @@
   { "re": "meldingen", "frames": ["settings-notifications", "sh-quiet", "settings"], "why": "NL name of Settings → Notifications" },
   { "re": "\\balerts?\\b", "frames": ["settings-notifications", "sh-quiet"], "why": "Settings → Notifications lists alert kinds" },
   { "re": "^DeepSeek · deepseek-chat", "why": "the provider's own model id, shown as the row value" },
-  { "re": "^(No alert|Alert( the day before| [0-9]{1,2}:[0-9]{2})?)$", "why": "C4 (spec 2026-10-05 §4): the Agenda item alert phrases, everywhere; the Inbox word Alerts stays banned" }
+  { "re": "^(No alert|Alert( the day before| [0-9]{1,2}:[0-9]{2})?)$", "why": "C4 (spec 2026-10-05 §4): the Agenda item alert phrases, everywhere; the Inbox word Alerts stays banned" },
+  { "re": "Already taken off, still to pay before payday", "why": "C7: what Left to spend took off already; the ban is on the Dutch taken, to-dos" }
 ]

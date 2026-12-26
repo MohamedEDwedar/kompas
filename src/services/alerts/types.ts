@@ -54,7 +54,7 @@ export interface AlertContext {
   priceRises: { commitmentId: number; label: string; fromCents: number; toCents: number; transactionId: number; windowFrom: string; windowTo: string }[];
   // beyondCost: linked to a fixed cost but above 3 times its full amount, so another purchase.
   newTransactions: { id: number; label: string; amountCents: number; merchantMedianCents: number | null; commitmentId: number | null; beyondCost?: boolean }[];
-  wishes: { id: number; label: string; amountCents: number; decideAfter: string; fits: boolean }[];
+  wishes: { id: number; label: string; amountCents: number; decideAfter: string }[];
   contracts: { id: number; label: string; endDate: string | null; noticeDays: number; type: string | null }[];
   liabilities: { id: number; label: string; nextInstalment: { date: string; amountCents: number } | null; projectedShort: boolean }[];
   calendar: { id: number; label: string; date: string; amountCents: number }[]; // yearly fixed costs due soon

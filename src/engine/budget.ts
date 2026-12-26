@@ -112,6 +112,11 @@ export function reserveOf(c: Pick<CommitmentRow, 'cadence' | 'amountCents' | 're
   return c.reserveCents ?? Math.round(c.amountCents / MONTHS[c.cadence]);
 }
 
+/** The fixed costs of one month, a quarterly or yearly one spread over its months: what the Buffer is measured by. An estimate is no bill known from the bank and is left out (C6, P-14). */
+export function monthlyFixedCents(commitments: readonly Pick<CommitmentRow, 'amountCents' | 'cadence' | 'estimate'>[]): number {
+  return Math.round(commitments.reduce((a, c) => a + (c.estimate ? 0 : c.amountCents / MONTHS[c.cadence]), 0));
+}
+
 /**
  * The periods a reserve has been set aside in, this one included, when that began on `since`; `most` at most. The earlier periods are counted on the payday
  * itself: one that began up to three days early with its salary (engine/cycle.ts) and in those days with `since` counts one period too many.
@@ -229,6 +234,10 @@ function incomeDue(i: IncomeRow, cycle: Cycle): number {
   }
   return 0;
 }
+
+/** Of the incomes of this cycle what an ordinary one does not have: one of once a year, and the second of two that come every four weeks (Clarity C7, C-70). */
+export const extraIncomeCents = (incomes: readonly IncomeRow[], cycle: Cycle): number =>
+  incomes.reduce((sum, i) => sum + (i.cadence === 'yearly' ? incomeDue(i, cycle) : i.cadence === 'fourweekly' ? Math.max(0, incomeDue(i, cycle) - i.amountCents) : 0), 0);
 
 /**
  * What the incomes bring from `from` to `to`, both inclusive: every payday in the range, where `incomeDue` stops at the

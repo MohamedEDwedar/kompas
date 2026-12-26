@@ -95,8 +95,7 @@ export interface TodayModel {
   daily: { valuesCents: number[]; totalCents: number; averageCents: number; allowanceCents: number } | null;
   balanceSeries: number[];
   liabilityParts: { name: string; cents: number }[];
-  // All variable-category budgets (not just the 3 Today rulers) — Check's category picker
-  // (Task 8) needs the full set, e.g. "Kleding"/"Overig" which aren't Today rulers.
+  // All variable-category budgets, not just the 3 Today rulers: Sheet/Cash picks from them.
   categories: { categoryKey: string; label: string; spentCents: number; limitCents: number }[];
   // The Left to spend sheet's line items (Sheet/Explain, leftModel): the same numbers safeToSpend() already combines into `hero`,
   // kept individually here since the sheet shows each one. null exactly when `hero` is (no cycle).
@@ -111,6 +110,8 @@ export interface TodayModel {
     freeCents: number;
     perDayCents: number;
     days: number;
+    /** Of `savingsCents` not all is the Buffer's: another goal, or a saving plan. */
+    moreThanBuffer?: boolean;
     // The costs behind `fixedCents` and `provisionsCents`, the largest first, none of 0. They add up to the two.
     fixedParts?: LeftPart[];
     yearlyParts?: LeftPart[];
@@ -140,6 +141,7 @@ export interface TodayInput {
   budgets: BudgetWithSpend[];
   provisionsCents?: number; // without leftTerms
   savingsCents: number;
+  moreThanBuffer?: boolean;
   liabilitiesCents: number;
   // Pay-later instalments falling due in the cycle (engine/outstanding.ts): subtracted from the free amount and listed in the explain.
   instalmentsDueCents?: number;
@@ -317,6 +319,7 @@ export function buildToday(input: TodayInput): TodayModel {
       freeCents: safeCents,
       perDayCents,
       days: cycle.left,
+      ...(input.moreThanBuffer && { moreThanBuffer: true }),
       ...(input.leftTerms && { fixedParts: input.leftTerms.fixedParts, yearlyParts: input.leftTerms.yearlyParts }),
     };
   }
@@ -463,6 +466,7 @@ export async function loadToday(db: Db, o: { now: Date; lang: Lang; demo: boolea
     leftTerms: q && inputs ? leftTermsOf(q, inputs) : demo ? { fixedCents: fixedView.dueCents + fixedView.paidCents, setAsideCents: DEMO_SET_ASIDE_CENTS, ...DEMO_LEFT_PARTS } : null,
     budgets,
     savingsCents: counts.savingsCents,
+    moreThanBuffer: counts.savingsCents > (counts.buffer?.monthlyCents ?? 0),
     liabilitiesCents: counts.liabilitiesCents,
     balance,
     latest,

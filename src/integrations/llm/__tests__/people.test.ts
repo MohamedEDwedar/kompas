@@ -133,6 +133,7 @@ describe('what is a name here', () => {
     const sent = codes.hideIn({ commitments: [{ label: 'mama', frequency: 'monthly' }, { label: 'Huur' }, { label: 'huur' }, { label: 'cadeau van oma' }] });
     expect(sent).toEqual({ commitments: [{ label: '[p-1]', frequency: 'monthly' }, { label: 'Huur' }, { label: 'huur' }, { label: 'cadeau van oma' }] });
     expect(codes.show('[p-1]')).toBe('mama');
+    expect(codes.hideIn({ amounts_not_known: ['mama', 'Huur'] })).toEqual({ amounts_not_known: ['[p-1]', 'Huur'] }); // check_purchase names bills too
   });
 
   test('a payee of one word that a tool gave today counts in small letters too, in what was answered (N-1); in Arabic also when it is an everyday word (K-27)', () => {

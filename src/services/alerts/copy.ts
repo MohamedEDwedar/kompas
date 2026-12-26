@@ -40,7 +40,7 @@ const taskCopy = (kind: 'task_urgent' | 'appointment_soon', p: AlertPayload, lan
 
 /**
  * Title, body and action of one alert, in the app's language (Phase 6a Task 3). The notification and the inbox
- * row show the same copy. §10 of kompas-ui-spec.md fixes the nine notification designs; the inbox-only kinds
+ * row show the same copy, but for what a locked phone may not show (notificationCopy). §10 of kompas-ui-spec.md fixes the nine notification designs; the inbox-only kinds
  * follow §5.48 and the phone spec's tone rules (§12.3: facts and the owner's own targets, no exclamation marks).
  */
 const narrationIn = (p: AlertPayload, lang: Lang): string | null => {
@@ -82,7 +82,7 @@ export function alertCopy(kind: AlertKind, p: AlertPayload, lang: Lang): AlertCo
     case 'large_transaction':
       return { title: c.largeExpense(str(p.label), eur(p.amountCents, lang), lang), body: t('not-a-fixed-cost-check-the-category', lang), ...none };
     case 'wish_decide':
-      return { title: c.wishDecideNow(str(p.label), eur(p.amountCents, lang), lang), body: c.fitsDailyBudget(formatCents(num(p.perDayEuros) * 100, { lang, whole: true }), !!p.fits, lang), action: t('decide', lang) };
+      return { title: c.wishDecideNow(str(p.label), eur(p.amountCents, lang), lang), body: t('open-it-to-see-whether-it-fits-now', lang), action: t('decide', lang) };
     case 'weekly_review':
       return { title: t('weekly-look-ahead-ready', lang), body: c.reviewTodo(num(p.minutes) || 2, num(p.todo), lang), action: t('open', lang) };
     case 'contract_expiring':
@@ -133,9 +133,13 @@ export function alertCopy(kind: AlertKind, p: AlertPayload, lang: Lang): AlertCo
     case 'refund_match_question':
       return { title: c.refundBelongsTo(eurShort(p.cents, lang), str(p.shop), dayNl(p.purchasedAt), lang), body: t('if-so-it-is-offset-against-that-receipt', lang), ...none };
     case 'wish_match_question':
-      return { title: c.paymentIsYourWish(str(p.payee), str(p.wish), lang), body: t('if-so-the-wish-is-marked-as-bought', lang), ...none };
+      return { title: c.paymentIsYourWish(str(p.payee), str(p.wish), lang), body: t(p.bought ? 'if-so-it-no-longer-counts-twice' : 'if-so-the-wish-is-marked-as-bought', lang), ...none };
     case 'valid_until':
     case 'decide_after':
       return { title: trStored(kind, lang), body: '', ...none };
   }
 }
+
+/** What a phone shows while it is locked. The name and the price of a wish stay in the app, and whether it fits is not said: nobody checked that on the day itself (C-58). */
+export const notificationCopy = (kind: AlertKind, p: AlertPayload, lang: Lang): AlertCopy =>
+  (kind === 'wish_decide' ? { ...alertCopy(kind, p, lang), title: t('time-to-decide-on-a-wish', lang), body: t('open-kompas-to-see-whether-it-fits-now', lang) } : alertCopy(kind, p, lang));

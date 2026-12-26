@@ -1,4 +1,4 @@
-import { eq, sql } from 'drizzle-orm';
+import { and, eq, isNull, lt, or, sql } from 'drizzle-orm';
 import { statementKeys } from '@/normalise/statementKeys';
 import { schema } from '../schema';
 import type { Db } from '../db';
@@ -11,11 +11,12 @@ const CHUNK = 25;
 const chunks = <T,>(xs: T[], n: number) => Array.from({ length: Math.ceil(xs.length / n) }, (_, i) => xs.slice(i * n, i * n + n));
 
 // One account per IBAN: a re-import updates the balance, a new IBAN gets a "Rekening •••• 1234" name the
-// owner can change in Settings.
+// owner can change in Settings. A file without a balance says up to which day the account is known, but never in place of the day of a balance.
 export async function upsertAccount(db: Db, a: { iban: string; provider: string; currency: string; balanceCents?: number | null; balanceAsOf?: string | null }): Promise<number> {
   const [row] = await db.select({ id: schema.accounts.id }).from(schema.accounts).where(eq(schema.accounts.iban, a.iban));
   if (row) {
     if (a.balanceCents != null) await db.update(schema.accounts).set({ balanceCents: a.balanceCents, balanceAsOf: a.balanceAsOf ?? null }).where(eq(schema.accounts.id, row.id));
+    else if (a.balanceAsOf) await db.update(schema.accounts).set({ balanceAsOf: a.balanceAsOf }).where(and(eq(schema.accounts.id, row.id), isNull(schema.accounts.balanceCents), or(isNull(schema.accounts.balanceAsOf), lt(schema.accounts.balanceAsOf, a.balanceAsOf))));
     return row.id;
   }
   const [ins] = await db
@@ -23,6 +24,12 @@ export async function upsertAccount(db: Db, a: { iban: string; provider: string;
     .values({ iban: a.iban, provider: a.provider, currency: a.currency, name: `Rekening •••• ${a.iban.slice(-4)}`, role: 'current', inBudget: 1, balanceCents: a.balanceCents ?? null, balanceAsOf: a.balanceAsOf ?? null, createdAt: getClock()().toISOString() })
     .returning({ id: schema.accounts.id });
   return ins.id;
+}
+
+/** The day of the newest row of the bank, per IBAN that has one. */
+export async function newestBankDays(db: Db): Promise<Map<string, string>> {
+  const rows = await db.values<[string, string | null]>(sql`select a.iban, (select t.booking_date from transactions t where t.account_id = a.id and t.source <> 'manual' order by t.booking_date desc limit 1) from accounts a where a.iban is not null`);
+  return new Map((rows as unknown as [string, string | null][]).flatMap(([iban, day]) => (day ? [[iban, day] as const] : [])));
 }
 
 // INSERT OR IGNORE on dedupe_hash: re-importing the same statement inserts nothing. Returns the new ids.

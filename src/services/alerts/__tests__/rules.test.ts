@@ -70,7 +70,7 @@ test('unusual_transaction (> 2× median and > € 50) and large_transaction (> �
   expect(rules.large_transaction(ctx).map((d) => d.dedupeKey)).toEqual(['large_transaction:2']);
 });
 test('wish_decide at decide_after 18:00', () => {
-  expect(rules.wish_decide(base({ wishes: [{ id: 1, label: 'Sneakers', amountCents: 8000, decideAfter: '2026-09-19', fits: true }] }))[0]).toMatchObject({ scheduleAt: '2026-09-19T18:00:00', route: '/plan/wishlist', dedupeKey: 'wish_decide:1:2026-09-19' }); // Phase 6b: keyed by date, so "Nog 7 dagen" reminds again
+  expect(rules.wish_decide(base({ wishes: [{ id: 1, label: 'Sneakers', amountCents: 8000, decideAfter: '2026-09-19' }] }))[0]).toMatchObject({ scheduleAt: '2026-09-19T18:00:00', route: '/plan/wishlist', dedupeKey: 'wish_decide:1:2026-09-19', payload: { label: 'Sneakers', amountCents: 8000 } }); // Phase 6b: keyed by date, so "Nog 7 dagen" reminds again
 });
 test('contract_expiring: 14 days before the notice deadline and on the deadline', () => {
   const d = rules.contract_expiring(base({ contracts: [{ id: 1, label: 'Energie · Eneco', endDate: '2027-03-01', noticeDays: 30, type: 'energy' }] }));

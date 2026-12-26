@@ -28,16 +28,18 @@ export function Button({ label, variant = 'primary', onPress, icon, style, small
 
   const shadowStyle: ViewStyle = small || variant !== 'primary' ? {} : boxShadow(shadow.button);
 
+  // A label that breaks over two lines (Android's largest text, a long word) makes the button taller; a caller that sets the height keeps it.
+  const fixed = (style as ViewStyle | undefined)?.height != null;
   const outerStyle: ViewStyle[] = [
-    { height, borderRadius, alignSelf: wide ? 'stretch' : 'flex-start', width: wide ? '100%' : undefined, backgroundColor: bg },
+    { ...(fixed ? { height } : { minHeight: height }), borderRadius, alignSelf: wide ? 'stretch' : 'flex-start', width: wide ? '100%' : undefined, backgroundColor: bg },
     shadowStyle,
     style as ViewStyle,
     ...(disabled ? [{ opacity: 0.45 }] : []),
   ];
   const row = (
-    <View style={{ flex: 1, paddingHorizontal: padH, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
+    <View style={{ ...(fixed ? { flex: 1 } : { minHeight: height }), paddingHorizontal: padH, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
       {icon && <Icon name={icon} color={fg} />}
-      <Txt style="section" weight={isText ? '500' : '600'} color={fg} textStyle={{ fontSize, lineHeight }}>{label}</Txt>
+      <Txt style="section" weight={isText ? '500' : '600'} color={fg} textStyle={{ fontSize, lineHeight, textAlign: 'center' }}>{label}</Txt>
     </View>
   );
 

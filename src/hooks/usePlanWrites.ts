@@ -1,17 +1,19 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { getDb, type Db } from '@/data/db';
 import { categoryIdByKey } from '@/data/repos/categories';
-import { addWish, decideWish, wishDecideAfter } from '@/data/repos/wishlist';
+import { buyNow, buyWish, decideWish, savePlannedWish, undoBought, wishOfPlan, type Bought } from '@/data/repos/wishlist';
 import { addCashLog } from '@/data/repos/cashLog';
 import { blockSender, confirmSender } from '@/integrations/mail/senders';
 import { readSender } from '@/integrations/mail/sync';
 import { evaluateAlerts } from '@/services/alerts/evaluateAlerts';
 import { requestReschedule } from '@/services/notifications/Scheduler';
+import { saveAffordWish } from '@/services/wishes/save';
 import {
   candidateFromTransaction, relinkToCommitment, unlinkFromCommitment, deactivateCommitment, deleteCommitment, deleteIncomeSource, saveCommitment, saveGoal, saveIncome, setBudgetLimit,
   type CandidateKind, type CommitmentInput, type GoalInput, type IncomeInput,
 } from '@/data/repos/planWrite';
 import { backfillHealth } from '@/services/sync/healthBackfill';
+import { askWhatPaid } from '@/services/sync/steps/matchWishes';
 import { getClock } from '@/lib/clock';
 import { log } from '@/lib/log';
 import { useSession } from '@/state/session';
@@ -60,20 +62,31 @@ export async function afterAlertInputChange(db: Db) {
   requestReschedule(getDb);
 }
 
-// Phase 6b (§15.5): park a wish (the category comes from the check that led to it).
-export const useAddWish = () => usePlanWrite(async (db, v: { label: string; amountCents: number; categoryKey: string | null; url: string | null }) => {
-  const categoryId = v.categoryKey ? await categoryIdByKey(db, v.categoryKey) : null;
-  const id = await addWish(db, { label: v.label, amountCents: v.amountCents, categoryId, url: v.url }, new Date());
-  const decideAfter = await wishDecideAfter(db, id);
-  await afterAlertInputChange(db);
-  return { id, decideAfter };
+// Clarity C7: what "Can I afford it?" and a wish store. Each runs the alert rules again: a wish's reminder moves with it. What was written stands when those fail (the
+// next sync runs them too): "Couldn't save" would make the owner save, or buy, a second time.
+const useWishWrite = <V, R>(write: (db: Db, v: V, now: Date) => Promise<R>) => usePlanWrite(async (db, v: V) => {
+  const r = await write(db, v, new Date());
+  await afterAlertInputChange(db).catch((e) => log.warn('wish: alerts failed', e instanceof Error ? e.name : 'Error'));
+  return r;
 }, 'planAlerts');
+/** `amountCents`: the whole price; `yourCents`: your part of a shared thing. `from`: the answer, which says when it comes up. */
+export const useSaveAffordWish = () => useWishWrite(saveAffordWish);
+export const useSavePlannedWish = () => useWishWrite((db, v: Parameters<typeof savePlannedWish>[1], now) => savePlannedWish(db, v, now));
+/** A thing bought at once, or a wish; `goalId`: the thing has that saving plan, so it is the plan's wish. Undo takes what this returns. The bank can have shown it already (C-63). */
+export const useBuy = () => useWishWrite(async (db, v: BuyInput, now) => {
+  const bought = await buy(db, v, now);
+  await askWhatPaid(db, now).catch((e) => log.warn('wish: question failed', e instanceof Error ? e.name : 'Error'));
+  return bought;
+});
+type BuyInput = { label: string; amountCents: number; yourCents: number | null; goalId?: number } | { wishId: number };
+async function buy(db: Db, v: BuyInput, now: Date): Promise<Bought> {
+  if ('wishId' in v) return buyWish(db, v.wishId, now);
+  const planned = v.goalId == null ? null : await wishOfPlan(db, v.goalId);
+  return planned == null ? buyNow(db, v, now) : buyWish(db, planned, now);
+}
+export const useUndoBought = () => useWishWrite((db, v: Bought, now) => undoBought(db, v, now));
 /** Returns the new decide day for 'wait'. */
-export const useDecideWish = () => usePlanWrite(async (db, v: { id: number; outcome: 'bought' | 'dropped' | 'wait' }) => {
-  const next = await decideWish(db, v.id, v.outcome, new Date());
-  await afterAlertInputChange(db);
-  return next;
-}, 'planAlerts');
+export const useDecideWish = () => useWishWrite((db, v: { id: number; outcome: 'dropped' | 'wait' | 'stop' }, now) => decideWish(db, v.id, v.outcome, now));
 
 // Phase 6b (§15.14): a cash purchase noted by hand; it moves Today's figures, so everything refetches.
 export const useAddCash = () => usePlanWrite(async (db, v: { amountCents: number; categoryKey: string; note: string | null }) => {

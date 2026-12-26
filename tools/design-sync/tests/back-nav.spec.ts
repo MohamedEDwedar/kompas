@@ -241,3 +241,27 @@ test('hardware back (browser back): Settings > Sources > Banks > a bank', async 
   await page.goBack(); await at(page, '/settings');
   await page.goBack(); await at(page, '/');
 });
+
+// Clarity C7: a sheet has no address of its own. Close leaves the page under it as it was; the browser's back leaves that page, and the sheet goes with it.
+// (Android's back key closes the sheet only: tools/emulator-smoke.)
+const sheet = (page: Page) => page.getByTestId('sheet-panel');
+test('Today > Can I afford it? > Close: Today stays', async ({ page }) => {
+  await start(page);
+  await page.getByText('Can I afford it?', { exact: true }).first().click();
+  await expect(sheet(page).getByText('Yes, you can.')).toBeVisible();
+  await sheet(page).getByText('Close', { exact: true }).click();
+  await expect(sheet(page)).toHaveCount(0);
+  await at(page, '/');
+});
+
+test('Plan > Wishes > a wish > browser back: Plan, without the sheet', async ({ page }) => {
+  await start(page);
+  await tab(page, 'Plan');
+  await page.getByText('Wishes', { exact: true }).first().click();
+  await at(page, '/plan/wishlist');
+  await vis(page, 'screen-plan-wishlist').getByText('Sneakers', { exact: true }).click();
+  await expect(sheet(page).getByText('Let it go')).toBeVisible();
+  await page.goBack();
+  await at(page, '/plan');
+  await expect(sheet(page)).toHaveCount(0);
+});

@@ -171,6 +171,11 @@ test('Today: the rows of the sheet as data, with their links, and the instalment
   expect(leftModel(terms, 'ar').foot?.label).toBe(arText('في اليوم، ١١ يومًا'));
 });
 
+test('Today: more than the Buffer is put aside (another goal, a saving plan): the row says Savings', () => {
+  expect(byId(leftModel({ ...terms, savingsCents: 58400, moreThanBuffer: true }, 'en'), 'savings')).toMatchObject({ label: '− Savings', cents: 58400 });
+  expect(byId(leftModel({ ...terms, savingsCents: 58400, moreThanBuffer: true }, 'nl'), 'savings').label).toBe('− Sparen');
+});
+
 test("Today: the costs behind its two fixed terms are parts, each with its page; another member's opens Shared costs", () => {
   const m = leftModel({ ...terms, fixedParts: [{ id: 4, label: 'Huur', cents: 182000 }, { id: -1, label: 'Alarm', cents: 1000 }], yearlyParts: [] }, 'en');
   expect(byId(m, 'fixed').parts).toEqual([{ label: 'Rent', cents: 182000, link: { route: '/plan/fixed/4' } }, { label: 'Alarm', cents: 1000, link: { route: '/plan/shared' } }]);

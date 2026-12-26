@@ -5,6 +5,7 @@ import { log } from '@/lib/log';
 import { daysBetween } from '@/lib/dateMath';
 import type { Cycle } from '@/engine/cycle';
 import { SAVED } from './engineInputs';
+import { savingsIn } from './goals';
 import { setSetting } from './settings';
 
 /*
@@ -45,7 +46,7 @@ export async function todayCounts(db: Db, cycle: Cycle | null): Promise<TodayCou
     (select label from goals where is_buffer = 1 and active = 1 limit 1),
     (select monthly_contribution_cents from goals where is_buffer = 1 and active = 1 limit 1),
     ${cycle ? sql`(select coalesce(-sum(amount_cents), 0) from transactions where booking_date >= ${s} and booking_date <= ${e} and ${SAVED})` : sql`0`},
-    (select coalesce(sum(monthly_contribution_cents), 0) from goals where active = 1),
+    ${cycle ? savingsIn(sql`${s}`, sql`${e}`) : sql`0`},
     (select coalesce(sum(current_balance_cents), 0) from liabilities where active = 1),
     (select count(*) from liabilities where active = 1 and balance_source = 'unknown')`);
   const v = r as unknown as [string | null, number | null, number, number, number, number];

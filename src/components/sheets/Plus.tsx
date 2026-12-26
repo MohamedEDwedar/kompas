@@ -23,7 +23,7 @@ export function Plus() {
     { key: 'appointment', label: t('appointment', lang), icon: 'calendar' as const, tile: categoryColor('vers'), go: () => openSheet('agenda-item', { kind: 'appointment' }) },
     { key: 'reminder', label: t('reminder-or-to-do', lang), icon: 'flag' as const, tile: categoryColor(CATEGORY_KEY.delivery), go: () => openSheet('agenda-item', { kind: 'reminder' }) },
     { key: 'plan', label: t('fixed-cost-or-income', lang), icon: 'bank' as const, tile: categoryColor(CATEGORY_KEY.housing), go: () => openSheet('plus-plan') },
-    { key: 'afford', label: t('can-i-afford-it', lang), icon: 'scale' as const, tile: color.brand, go: () => openSheet('check') },
+    { key: 'afford', label: t('can-i-afford-it', lang), icon: 'scale' as const, tile: color.brand, go: () => openSheet('afford') },
   ];
   return (
     <>

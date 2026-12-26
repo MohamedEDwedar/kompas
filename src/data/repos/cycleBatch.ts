@@ -6,7 +6,8 @@ import type { Cycle } from '@/engine/cycle';
 import type { CycleInputs } from '@/engine/budget';
 import type { CategoryActual } from '@/engine/cycleClose';
 import { incomeSources } from '../schema';
-import { commitmentOf, debitedIn, debitRange, FIXED_COST_COLUMNS, SAVED, VARIABLE_SPEND, type FixedCostRow } from './engineInputs';
+import { commitmentOf, debitedIn, debitRange, FIXED_COST_COLUMNS, pendingWishes, SAVED, savedForSpend, VARIABLE_SPEND, type FixedCostRow } from './engineInputs';
+import { savingsIn } from './goals';
 import { loadInstalmentFacts } from './liabilities';
 import { instalmentsDue } from '@/engine/outstanding';
 import { applyShares, parseSplitData, settledToPayer, SPLIT_JSON } from '@/sharing/yourShare';
@@ -41,11 +42,10 @@ export async function loadCycleInputsMany(db: Db, cycles: Cycle[]): Promise<Cycl
   const [globals] = rowsOf<(number | null)[]>(await db.values(sql`select
     (select sum(balance_cents) from accounts where in_budget = 1 and balance_cents is not null),
     (select coalesce(sum(monthly_set_aside_cents), 0) from provisions where active = 1),
-    (select coalesce(sum(monthly_contribution_cents), 0) from goals where active = 1),
     (select coalesce(sum(current_balance_cents), 0) from liabilities where active = 1),
     ${SPLIT_JSON}`));
-  const [balance, provisions, savings, liabilities] = globals.slice(0, 4).map((v) => (v == null ? null : Number(v)));
-  const sp = parseSplitData(globals[4]); // ruling 12: the splits ride on this row, no further statement
+  const [balance, provisions, liabilities] = globals.slice(0, 3).map((v) => (v == null ? null : Number(v)));
+  const sp = parseSplitData(globals[3]); // ruling 12: the splits ride on this row, no further statement
 
   const sums = new Map<number, [number, number, number]>();
   for (const [idx, received, variable, atm] of await perChunk(cycles, async (cs, o) => rowsOf<[number, number, number, number]>(await db.values(sql`${periods(cs, o)}
@@ -66,18 +66,18 @@ export async function loadCycleInputsMany(db: Db, cycles: Cycle[]): Promise<Cycl
     else debits.set(id, [day]);
   }
 
-  const other = new Map<number, [number, number]>();
-  for (const [idx, cash, wishes] of await perChunk(cycles, async (cs, o) => rowsOf<[number, number, number]>(await db.values(sql`${periods(cs, o)}
+  const other = new Map<number, [cash: number, wishes: number, savings: number, saved: number]>();
+  for (const [idx, ...row] of await perChunk(cycles, async (cs, o) => rowsOf<[number, number, number, number, number]>(await db.values(sql`${periods(cs, o)}
     select c.idx,
       (select coalesce(sum(amount_cents), 0) from cash_log where spent_at >= c.u0 and spent_at < c.u1),
-      (select coalesce(sum(amount_cents), 0) from wishlist where status = 'bought' and transaction_id is null and decided_at >= c.u0 and decided_at < c.u1)
-    from c`)))) other.set(idx, [Number(cash), Number(wishes)]);
+      ${pendingWishes(sql`c.u0`, sql`c.u1`, sql`c.s`, sql`c.e`)}, ${savingsIn(sql`c.s`, sql`c.e`)}, ${savedForSpend(sql`c.s`, sql`c.e`)}
+    from c`)))) other.set(idx, [Number(row[0]), Number(row[1]), Number(row[2]), Number(row[3])]);
 
   const costs = fixed.map(commitmentOf);
   const facts = await loadInstalmentFacts(db);
   return cycles.map((cycle, i) => {
     const [received, variable, atm] = sums.get(i) ?? [0, 0, 0];
-    const [cash, wishes] = other.get(i) ?? [0, 0];
+    const [cash, wishes, savings, saved] = other.get(i) ?? [0, 0, 0, 0];
     let commitments: CycleInputs['commitments'] = costs;
     const near = debitRange(cycle);
     const debitDays = new Map(fixed.flatMap(([id]) => {
@@ -98,8 +98,8 @@ export async function loadCycleInputsMany(db: Db, cycles: Cycle[]): Promise<Cycl
       debitDays,
       receivedIncomeCents: received,
       provisionsMonthlyCents: provisions ?? 0,
-      savingsTargetCents: savings ?? 0,
-      variableSpentCents: Math.max(0, variable - (cash ? atm : 0)),
+      savingsTargetCents: savings,
+      variableSpentCents: Math.max(0, variable - saved - (cash ? atm : 0)),
       cashCents: cash,
       pendingWishesCents: wishes,
       instalments: instalmentsDue(facts, cycle).map(({ label, date, amountCents }) => ({ label, date, amountCents })),

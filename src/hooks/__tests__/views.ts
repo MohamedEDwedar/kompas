@@ -172,6 +172,9 @@ export function fixtureViews(f: Fixture) {
 
   const wishlist = (f.wishlist ?? []).map((w) => ({
     id: w.id!,
+    fitsOn: w.fitsOn ?? null,
+    yourCents: w.yourCents ?? null,
+    goalId: w.goalId ?? null,
     label: w.label,
     amountCents: w.amountCents,
     categoryKey: w.categoryId != null ? categoriesById.get(w.categoryId)?.key ?? null : null,

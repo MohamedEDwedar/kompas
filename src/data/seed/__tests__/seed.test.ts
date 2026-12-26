@@ -10,9 +10,9 @@ test('taxonomy keys are unique and cover the prototype category tokens', () => {
   for (const k of ['boodschappen', 'uiteten', 'bezorgd', 'koffie', 'vervoer', 'kleding', 'overig', 'inkomen', 'openstaand', 'abonnementen', 'wonen', 'verzekeringen', 'sparen']) expect(keys).toContain(k);
 });
 
-// The demo fixture's 13 category ids are the taxonomy's first 13 rows, so demo and real data share ids.
-test('the demo fixture categories are the first 13 taxonomy rows', () => {
-  expect((fixture.categories ?? []).map((c) => [c.id, c.key, c.kind])).toEqual(taxonomy.slice(0, 13).map((c, i) => [i + 1, c.key, c.kind]));
+// The demo fixture's category ids are those of the taxonomy's first 22 rows, so demo and real data share ids.
+test('the demo fixture categories are the first 22 taxonomy rows, every fixed cost among them', () => {
+  expect((fixture.categories ?? []).map((c) => [c.id, c.key, c.kind])).toEqual(taxonomy.slice(0, 22).map((c, i) => [i + 1, c.key, c.kind]));
 });
 
 // Winkels Task 2 (stores spec §2.1): no starter rules. Stores, names and labels come from the owner's own data.

@@ -5,6 +5,7 @@ import { owedOn } from './agendaPayments';
 import type { Cycle } from './cycle';
 import { lateIncomeCents, type Received } from './incomeDay';
 import { instalmentsDue, type LiabilityFacts } from './outstanding';
+import { movedForPlansCents, plannedIn, plannedInCents, partsStillHere, stillHerePerPlan, type RunningPlan } from './savings';
 
 // Plan → Due (spec section 5): every coming payment in date order, certain or likely, with what is left after each. It dates
 // nothing itself: it takes the Agenda's own payments (agendaPayments.ts), so the two always agree. Pure.
@@ -15,22 +16,49 @@ export interface DueItem extends AgendaPayment { certain: boolean; leftAfterCent
 export const ordinaryPerDayCents = (q: { safeCents: number; variableSpentCents: number }, days: number): number => Math.round(Math.max(0, q.safeCents + q.variableSpentCents) / days);
 
 /**
- * A period after this one as the budget sees it: the same incomes and savings, its own fixed costs, instalments, contracts and yearly amounts; nothing spent or paid
- * yet, and without a loan that this one pays off. So it goes at its own pace, not at this one's (C7, C-17). `commitments`: those of that period, when a share starts or stops in between.
+ * The money that is put aside. `plans`: the saving plans (C7), also those that ended: each takes its part off its own periods. Moved to savings: in this period
+ * (`savedCents`), with the salary of the next one, which came early (`aheadCents`, savingDays), and since `movedSince`, less what came back (`movedCents`, both of them
+ * in it). That is the day on which the first plan that runs began, or one that ran beside it: what came back for that one was moved for it as well (C-73). Null: no plan
+ * runs. What was moved to an account that counts is not gone, so it is in none of them (C-68).
  */
-export const laterQuantities = (inputs: CycleInputs, liabilities: LiabilityFacts[], cycle: Cycle, commitments = inputs.commitments): CycleQuantities => cycleQuantities({
-  ...inputs, cycle, commitments, paidCommitmentIds: [], debitDays: undefined, receivedIncomeCents: 0, variableSpentCents: 0, cashCents: 0, pendingWishesCents: 0,
-  instalments: instalmentsDue(owedOn(liabilities, addDays(inputs.cycle.start, inputs.cycle.elapsed - 1), cycle.start), cycle),
+export interface SavingFacts { plans: readonly (RunningPlan & { running: boolean })[]; savedCents: number; aheadCents: number; movedCents: number; movedSince: string | null }
+/** What the other goals ask of a period, the same in every one. */
+const goalsCents = (f: { inputs: CycleInputs } & Pick<SavingFacts, 'plans'>): number => f.inputs.savingsTargetCents - plannedIn(f.plans, f.inputs.cycle);
+
+/**
+ * A period after this one as the budget sees it: the same incomes and goals, its own part of a saving plan, fixed costs, instalments, contracts and yearly amounts;
+ * nothing spent or paid yet, and without a loan that this one pays off. So it goes at its own pace, not at this one's (C7, C-17). `commitments`: those of that period,
+ * when a share starts or stops in between.
+ */
+export const laterQuantities = (f: { today: string; inputs: CycleInputs; facts: LiabilityFacts[] } & Pick<SavingFacts, 'plans'>, cycle: Cycle, commitments = f.inputs.commitments): CycleQuantities => cycleQuantities({
+  ...f.inputs, cycle, commitments, savingsTargetCents: goalsCents(f) + plannedIn(f.plans, cycle), paidCommitmentIds: [], debitDays: undefined, receivedIncomeCents: 0, variableSpentCents: 0, cashCents: 0, pendingWishesCents: 0,
+  instalments: instalmentsDue(owedOn(f.facts, f.today, cycle.start), cycle),
 });
 
-/** An amount Kompas asks to move to savings, on the day it asks. */
-export interface SavingAsked { day: string; cents: number }
+/** An amount that is not there to spend from `day` on: what Kompas asks to move to savings, on the day it asks, or what a saving plan (`planId`, `name`) puts aside. */
+export interface SavingAsked { day: string; cents: number; planId?: number; name?: string }
 /**
  * What is still to be moved of this period's savings, from today on, and the whole amount again on every later payday (`paydays`). What is moved more than was asked is no
  * advance on the next; what was moved with a salary that came early is the next one's (`aheadCents`, savingDays).
  */
 export const savingsAsked = (i: { today: string; targetCents: number; movedCents: number; aheadCents: number; paydays: readonly string[] }): SavingAsked[] =>
   [{ day: i.today, cents: Math.max(0, i.targetCents - i.movedCents) }, ...i.paydays.map((day, n) => ({ day, cents: Math.max(0, i.targetCents - (n ? 0 : i.aheadCents)) }))].filter((x) => x.cents > 0);
+
+/**
+ * What the saving plans that run have put aside by the end of this period and is still on the accounts, and their part of every later one. It stays there until the
+ * thing is bought, and it is not there for something else. What was moved to savings has gone from the balance already, also what went with a salary that came early:
+ * that is of their next part (`aheadForPlans`).
+ */
+export function plansAside(f: { today: string; cycle: Cycle; inputs: CycleInputs } & SavingFacts, later: readonly { start: string; end: string }[]): SavingAsked[] {
+  const running = f.plans.filter((p) => p.running), here = stillHerePerPlan(running, movedForPlans(f), f.cycle.end);
+  const next = later.length ? partsStillHere(running, aheadForPlans(f), later[0]) : [];
+  return running.flatMap((p, k) => [{ day: f.today, cents: here[k] }, ...later.map((c, n) => ({ day: c.start, cents: n ? plannedInCents(p, c) : next[k] }))].map((x) => ({ ...x, planId: p.id, name: p.label }))).filter((x) => x.cents > 0);
+}
+/** Of what was moved to savings: the part of the plans that run. What went ahead with an early salary is not of the periods up to now. */
+export const movedForPlans = (f: { cycle: Cycle; inputs: CycleInputs } & SavingFacts): number =>
+  movedForPlansCents(f.movedSince == null ? [] : [{ startsOn: f.movedSince }], { sinceCents: f.movedCents - f.aheadCents, periodCents: f.savedCents, goalsCents: goalsCents(f) }, f.cycle.end);
+/** Of what was moved with an early salary: what is beyond the other goals of the next period, so the plans' next part. */
+export const aheadForPlans = (f: { inputs: CycleInputs } & SavingFacts): number => Math.max(0, f.aheadCents - goalsCents(f));
 
 /**
  * The money of the coming days as Plan → Due counts it, the one base of Due and of "Can I afford it?". `allowance`: the amount per day for
@@ -53,12 +81,12 @@ export const moneyAhead = (i: DueInput): MoneyAhead => ({
 
 /**
  * What Due and "Can I afford it?" count with, from the inputs of this period. `payments`: up to any day. `later`: the periods after this one, in order, as far as
- * the payments go; on the first day of each Kompas asks for the savings again (C6, M-3).
+ * the payments go; on the first day of each Kompas asks for the savings again (C6, M-3), and a saving plan puts its part aside (C7).
  */
-export const dueInput = (f: { today: string; cycle: Cycle; inputs: CycleInputs; openCents: number; received: readonly Received[]; savedCents: number; aheadCents: number }, payments: readonly AgendaPayment[], perDayCents: number, later: readonly { start: string; end: string; perDayCents: number }[]): DueInput => ({
+export const dueInput = (f: { today: string; cycle: Cycle; inputs: CycleInputs; openCents: number; received: readonly Received[] } & SavingFacts, payments: readonly AgendaPayment[], perDayCents: number, later: readonly { start: string; end: string; perDayCents: number }[]): DueInput => ({
   payments, today: f.today, incomes: f.inputs.incomes, balanceNowCents: f.inputs.balanceNowCents, perDayCents, openCents: f.openCents, received: f.received, periodEnd: f.cycle.end,
   later: later.map((p) => ({ until: p.end, perDayCents: p.perDayCents })),
-  savings: savingsAsked({ today: f.today, targetCents: f.inputs.savingsTargetCents, movedCents: f.savedCents, aheadCents: f.aheadCents, paydays: later.map((p) => p.start) }),
+  savings: [...savingsAsked({ today: f.today, targetCents: goalsCents(f), movedCents: f.savedCents, aheadCents: f.aheadCents, paydays: later.map((p) => p.start) }), ...plansAside(f, later)],
 });
 
 /** The amount per day that `day` takes. */

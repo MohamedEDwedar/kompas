@@ -18,7 +18,7 @@
   { "from": "/insights/groceries/:sub/:product", "to": "/shopping/products/:sub/:product" },
   { "from": "/plan/confirm", "to": "/plan" },
   { "from": "/plan/contracts", "to": "/plan/fixed" },
-  { "from": "/plan/what-if", "to": "/plan" },
+  { "from": "/plan/what-if", "to": "/assistant" },
   { "from": "/plan/goals", "to": "/plan/savings" },
   { "from": "/plan/provisions", "to": "/plan/fixed?filter=yearly" },
   { "from": "/plan/health", "to": "/plan/savings" },

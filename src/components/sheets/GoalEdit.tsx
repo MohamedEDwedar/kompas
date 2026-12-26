@@ -42,7 +42,7 @@ export function parseDeadline(text: string): string | null {
 // "يونيو ٢٠٢٧").
 export const deadlineText = (iso: string | null, lang: Lang) => (iso ? `${monthName(Number(iso.slice(5, 7)), lang)} ${toDigits(iso.slice(0, 4), currentDigits(lang))}` : '');
 
-// prototype/parts/5b-extra-sheets.html:55-66 Sheet/GoalEdit. Demo mode: no props (Cash/Wish/Check's own
+// prototype/parts/5b-extra-sheets.html:55-66 Sheet/GoalEdit. Demo mode: no props (Cash's own
 // zero-prop precedent). Outside demo (Phase 2) it saves target, monthly amount and deadline; the balance
 // stays as stored (manual unless a savings account is linked).
 export function GoalEdit({ edit }: { edit?: GoalEditRow } = {}) {

@@ -42,7 +42,7 @@
             <div class="field"><label>Day</label><label class="input"><input value="11th"></label></div>
             <!-- What is set aside for a quarterly or yearly cost: a third or a twelfth of the amount unless the owner types another one. Only shown with those. -->
             <div class="field" id="cand-reserve" hidden><label>Set aside per month</label><div class="amount-input"><span class="euro">€</span><input id="cand-reserve-amt" placeholder="0,00" inputmode="decimal"></div><div class="t-meta ink-2" style="margin-top:4px">Calculated automatically; adjust if you like</div></div>
-            <div class="field"><div class="lbl">Category</div><div class="chips"><span class="chip" id="cand-cat" data-value="abonnementen">Subscriptions</span><button class="btn text" style="height:28px" onclick="openCatPick('candidate')">Change</button></div></div>
+            <div class="field"><div class="lbl">Category</div><div class="chips"><span class="chip" id="cand-cat" data-value="abonnementen">Subscriptions</span><button class="btn text" style="height:28px" onclick="openSheet('sh-category-pick')">Change</button></div></div>
             <div class="section-header" style="margin-top:24px"><span class="t-section">Contract details (optional)</span></div>
             <div data-component="ContractSection">
               <div class="field"><div class="lbl">Type</div><div class="chips"><button class="chip filter" onclick="segPress(this)">Energy</button><button class="chip filter" onclick="segPress(this)">Health insurance</button><button class="chip filter" onclick="segPress(this)">Phone</button><button class="chip filter" onclick="segPress(this)">Internet</button><button class="chip filter" onclick="segPress(this)">Insurance</button><button class="chip filter" onclick="segPress(this)">Rent</button><button class="chip filter" onclick="segPress(this)">Subscription</button><button class="chip filter" onclick="segPress(this)">Other</button></div></div>
@@ -67,11 +67,25 @@
           <div class="sheet-body">
             <div class="t-title">Sneakers · € 80</div>
             <div class="t-meta ink-2" style="margin-top:4px">Saved as a wish on 6 Sep</div>
-            <div class="verdict"><div class="word c-fine">Fits.</div><p>That's 3.5 days of Left to spend.</p><p>Clothing would then be at € 176 of € 150.</p><p class="ink-2">Then € 16 per day until payday.</p></div>
+            <div class="verdict"><div class="word c-fine">Yes, you can.</div><p>Then € 20 per day until payday.</p><p class="ink-2">Left to spend € 309,30 − this € 80,00 = € 229,30 for 11 days</p></div>
           </div>
           <div class="sticky">
-            <div class="btn-row" style="margin-top:0"><button class="btn primary" onclick="closeSheet();toast('Bought, recorded as Clothing')">Bought</button><button class="btn secondary" onclick="closeSheet();toast('Let it go')">Let it go</button></div>
+            <div class="btn-row" style="margin-top:0"><button class="btn primary" onclick="closeSheet();toast('Bought, recorded as Clothing','Undo')">Bought</button><button class="btn secondary" onclick="closeSheet();toast('Let it go')">Let it go</button></div>
             <button class="btn text" style="width:100%;margin-top:8px" onclick="closeSheet();toast('7 more days, until 20 Sep')">7 more days</button>
+          </div>
+        </div>
+
+        <!-- The wish of a saving plan: here the owner stops it (C-50). -->
+        <div class="sheet" id="sh-decide-saving" hidden data-component="Sheet/WishDecide-Saving">
+          <div class="handle"></div>
+          <div class="sheet-body">
+            <div class="t-title">Weekend in Rome · € 2.000</div>
+            <div class="t-meta ink-2" style="margin-top:4px">Saved as a wish on 6 Sep</div>
+            <div class="verdict"><div class="word c-tight">Not yet.</div><p>It fits on 24 Jan.</p><p>You are putting € 400 a period aside for this.</p><p class="ink-2">Left to spend € 309,30 − this € 2.000,00 = € 1.690,70 below zero</p></div>
+          </div>
+          <div class="sticky">
+            <div class="btn-row" style="margin-top:0"><button class="btn primary" onclick="closeSheet();toast('Bought','Undo')">Bought</button><button class="btn secondary" onclick="closeSheet();toast('Let it go')">Let it go</button></div>
+            <button class="btn text" style="width:100%;margin-top:8px" onclick="closeSheet();toast('Saving stopped')">Stop saving</button>
           </div>
         </div>
 

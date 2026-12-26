@@ -42,14 +42,14 @@ const HEALTH = [
 const SCREENS = [
   ['Today', [['today','Today — data'],['today-setup','Today — first run'],['today-payday','Today — payday'],['today-negative','Today — negative + stale'],['today-nopayday','Today — no payday'],['today-outstanding-unknown','Today — outstanding unknown'],['today-consent-soon','Today — bank consent ends soon'],['today-consent-expired','Today — bank disconnected'],['startup-error','Start-up error']]],
   ['Money', [['money','Money'],['money-changed','What changed'],['money-changed-empty','What changed — empty'],['money-receipts','Receipts'],['money-receipts-empty','Receipts — empty'],['money-product','Product prices'],['money-product-empty','Product prices — none'],['transactions','Transactions'],['transactions-empty','Transactions — empty'],['tx-detail','Transaction detail'],['tx-detail-commit','Transaction — fixed cost'],['tx-detail-notfound','Transaction — not found'],['tx-detail-household','Transaction — household'],['tx-detail-split','Transaction — split'],['receipt-detail','Receipt detail'],['receipt-detail-note','Receipt — with a note'],['receipt-detail-mail','Receipt — e-mail'],['receipt-detail-paylater','Receipt — outstanding'],['insights-category','Category'],['insights-category-differs','Category — differs from Money']]],
-  ['Plan', [['plan','Plan hub'],['plan-empty','Plan — empty'],['plan-due','Due'],['plan-due-short','Due — not enough'],['plan-due-empty','Due — empty'],['plan-income','Income'],['plan-income-nomonth','Income — month unknown'],['plan-fixed','Fixed costs'],['plan-fixed-ending','Fixed costs — ending'],['plan-fixed-yearly','Fixed costs — yearly and quarterly'],['plan-fixed-shared','Fixed costs — shared'],['plan-fixed-detail','Fixed cost detail'],['plan-fixed-detail-contract','Fixed cost — contract'],['plan-fixed-detail-yearly','Fixed cost — yearly'],['plan-fixed-detail-nomonth','Fixed cost — month unknown'],['plan-fixed-detail-household','Fixed cost — household'],['plan-fixed-detail-shared','Fixed cost — shared'],['plan-savings','Savings and health'],['plan-savings-shared','Savings and health — shared'],['plan-savings-nopayday','Savings and health — no payday'],['plan-savings-empty','Savings and health — empty'],['plan-budgets','Budgets'],['plan-proposal','Budget suggestion'],['plan-wishlist','Wishes'],['plan-wishlist-shared','Wishes — shared'],['plan-liabilities','Outstanding'],['plan-liabilities-unknown','Outstanding — unknown'],['plan-liabilities-shared','Outstanding — shared'],['sharing-split','Shared'],['sharing-split-empty','Shared — empty'],['sharing-split-owe','Shared — you owe'],['sharing-split-group','Shared — household'],['sharing-split-proposal','Shared — proposal']]],
+  ['Plan', [['plan','Plan hub'],['plan-empty','Plan — empty'],['plan-due','Due'],['plan-due-short','Due — not enough'],['plan-due-empty','Due — empty'],['plan-income','Income'],['plan-income-nomonth','Income — month unknown'],['plan-fixed','Fixed costs'],['plan-fixed-ending','Fixed costs — ending'],['plan-fixed-yearly','Fixed costs — yearly and quarterly'],['plan-fixed-shared','Fixed costs — shared'],['plan-fixed-detail','Fixed cost detail'],['plan-fixed-detail-contract','Fixed cost — contract'],['plan-fixed-detail-yearly','Fixed cost — yearly'],['plan-fixed-detail-nomonth','Fixed cost — month unknown'],['plan-fixed-detail-household','Fixed cost — household'],['plan-fixed-detail-shared','Fixed cost — shared'],['plan-savings','Savings and health'],['plan-savings-shared','Savings and health — shared'],['plan-savings-nopayday','Savings and health — no payday'],['plan-savings-empty','Savings and health — empty'],['plan-budgets','Budgets'],['plan-proposal','Budget suggestion'],['plan-wishlist','Wishes'],['plan-wishlist-saving','Wishes — saving plan'],['plan-wishlist-empty','Wishes — empty'],['plan-wishlist-shared','Wishes — shared'],['plan-liabilities','Outstanding'],['plan-liabilities-unknown','Outstanding — unknown'],['plan-liabilities-shared','Outstanding — shared'],['sharing-split','Shared'],['sharing-split-empty','Shared — empty'],['sharing-split-owe','Shared — you owe'],['sharing-split-group','Shared — household'],['sharing-split-proposal','Shared — proposal']]],
   ['Agenda', [['agenda','Agenda'],['agenda-empty','Agenda — empty'],['agenda-past','Agenda — past'],['agenda-shared','Agenda — shared']]],
   ['Shopping', [['shopping','Shopping'],['shopping-empty','Shopping — empty'],['list-detail','List'],['list-detail-empty','List — empty'],['list-detail-checking','List — checking prices'],['list-detail-prices','List — prices'],['list-detail-prices-unsure','List — no cheapest shop'],['list-detail-prices-noanswer','List — a shop did not answer'],['list-detail-prices-changed','List — changed after the check'],['list-detail-prices-nokey','List — no AI key'],['list-detail-offline','List — offline'],['list-detail-plan','List — plan'],['list-detail-plan-old','List — plan with old prices'],['list-detail-shopped','List — shopped'],['list-detail-closed','List — closed'],['list-detail-shared','List — shared'],['stores','Shops'],['stores-empty','Shops — empty'],['store-detail','Shop detail'],['store-detail-shared','Shop detail — household'],['insights-groceries','Products'],['insights-subcategory','Product category'],['insights-product','Product']]],
   ['Inbox and Assistant', [['inbox','Inbox'],['inbox-empty','Inbox — empty'],['inbox-missing','Inbox — missing payment'],['inbox-price-rise','Inbox — price rise'],['inbox-budget','Inbox — budget'],['chat','Assistant'],['chat-empty','Assistant — empty'],['chat-live','Assistant — live'],['scan-camera','Scan — camera'],['scan-processing','Scan — processing'],['scan-failed','Scan — failed']]],
   ['Settings', [['settings','Settings'],['settings-sources','Sources'],['sources-status','Sources — status'],['settings-banks','Banks'],['settings-bank','Bank'],['settings-bank-imported','Bank — imported statements'],['settings-bank-add','Add a bank'],['settings-receipts','Shop apps'],['settings-webview','Shop login'],['settings-mail','E-mail'],['settings-mail-senders','E-mail senders'],['settings-ai','Assistant settings'],['settings-import','Statement import'],['settings-import-bank','Import — bank steps'],['settings-import-done','Import — done'],['settings-import-error','Import — error'],['bank-callback','Bank callback'],['settings-backup','Backup'],['settings-reset','Reset data'],['settings-notifications','Notifications'],['settings-language','Language'],['settings-diagnostics','Diagnostics'],['settings-log','Log'],['settings-about','About'],['settings-sharing','Household'],['settings-sharing-empty','Household — none'],['settings-sharing-error','Household — error'],['sharing-invite','Invite'],['sharing-invite-expired','Invite — expired'],['sharing-join','Join'],['sharing-confirm','Confirm the code']]],
 ];
 const NOTES = {
-  'today':'Tap the hero for “Hoe is dit berekend?”. The + button adds; “Can I afford it?” opens the check sheet. The sync line is the quiet last line. Rulers are computed from the demo dataset: tick = day 21 of 31.',
+  'today':'Tap the hero for “Hoe is dit berekend?”. The + button adds; “Can I afford it?” opens its sheet. The sync line is the quiet last line. Rulers are computed from the demo dataset: tick = day 21 of 31.',
   'today-setup':'First run (<span translate="no">27 Sep 2026</span>): a setup checklist on the sky. The ring counts the steps done (1 of 3); “Add a source” opens Settings → Sources; done steps show their value. After the first source Today switches to the data layout and an unfinished back-up step returns as a banner.',
   'scan-camera':'Tap the shutter to run the 3-step processing, then the review with one price mismatch.',
   'transactions':'Search filters live. The “Te controleren” chip filters to rows with a “?” chip. Tap a row for detail; Wijzig opens the CategoryPicker.',
@@ -215,26 +215,6 @@ function renderDS(){
   $('#ds-spark').innerHTML = spark([3,5,4,6,7,9],80,28,'var(--cat-koffie)') + spark([50,55,48,62,66,71],80,28,'var(--cat-uiteten)') + spark([2,3,3,4,5,4,5,6,5,6,6,6],120,36,'var(--cat-inkomen)');
 }
 
-/* ===== Check sheet (spec §5.12) ===== */
-const SAFE = 309.30, DAY = SAFE / CYCLE.left;
-function runCheck(){
-  const v = inputAmount($('#check-amt').value);
-  const cat = BUDGETS.find(b=>b.key===$('#check-cat').dataset.value);
-  /* phone spec §11.5 */
-  const days = v / DAY;                                     // allowance_days_cost
-  const safeAfter = SAFE - v;                               // safe_after
-  const dailyAfter = Math.max(0, safeAfter) / CYCLE.left;   // daily_after
-  const catAfter = cat ? (cat.spent + v) / cat.limit : 0;   // category_after
-  const verdict = safeAfter < 0 ? 'over'
-    : (catAfter > 1 || dailyAfter < 0.5 * DAY) ? 'tight'
-    : 'fine';
-  const word = { fine:'Fits.', tight:'Tight.', over:'Not now.' }[verdict];
-  const lines = [`That's ${nl.format(days).replace(',00','')} days of Left to spend.`];
-  if (cat) lines.push(`${cat.name} would then be at ${eur0(cat.spent+v)} of ${eur0(cat.limit)}.`);
-  lines.push(safeAfter >= 0 ? `Then ${eur0(dailyAfter)} per day until payday.` : `You'd then be ${eur0(-safeAfter)} below zero this period.`);
-  $('#check-verdict').innerHTML = `<div class="word c-${verdict}">${word}</div>` + lines.map((l,i)=>`<p${i===lines.length-1?' class="ink-2"':''}>${l}</p>`).join('');
-}
-
 /* ===== Scan processing / import simulations ===== */
 function runProcessing(){
   const steps = $$('#proc-steps div'); steps.forEach(s=>{ s.className=''; s.querySelector('.spin')?.remove(); }); $('#proc-fail').style.display='none';
@@ -293,28 +273,17 @@ function go(id, push=true){
 /* The sky ends 44 px under the hero, whatever sits above it (banners on payday / negative / first run). */
 function skyFit(sec){ const sb = sec.querySelector('.sky-bg'), hero = sec.querySelector('.hero'); if (!sb || !hero) return; const next = hero.nextElementSibling; const pad = next && next.classList.contains('section-header') ? 12 : 44; sb.style.height = (hero.offsetTop + hero.offsetHeight + pad) + 'px'; }
 function back(){ go(history.pop() || 'today', false); }
-function openSheet(id){ $$('#sheets .sheet').forEach(s=>s.hidden=true); $$('#sheets .dialog').forEach(d=>d.hidden=true); const s=$('#'+id); s.hidden=false; $('#sheets').setAttribute('data-open',''); if(id==='sh-menu') markMenu(); if(id==='sh-check') runCheck(); if(id==='sh-category-pick'){ catPickMode='check'; renderCatPick(); } }
+function openSheet(id){ $$('#sheets .sheet').forEach(s=>s.hidden=true); $$('#sheets .dialog').forEach(d=>d.hidden=true); const s=$('#'+id); s.hidden=false; $('#sheets').setAttribute('data-open',''); if(id==='sh-menu') markMenu(); if(id==='sh-category-pick') renderCatPick(); }
 function closeSheet(){ $('#sheets').removeAttribute('data-open'); }
-/* The scrim: dismissing Check's category picker returns to Check (its amount stays typed), like cancelling a select. */
-function dismissSheet(){ if (!$('#sh-category-pick').hidden) openSheet(catPickMode==='candidate' ? 'sh-candidate' : 'sh-check'); else closeSheet(); }
-/* Check's category picker (sh-category-pick): "—" plus the variable categories, the current one checked. */
-const PICK_CATS = [['boodschappen','Groceries'],['uiteten','Eating out'],['bezorgd','Delivery'],['koffie','Coffee & snacks'],['vervoer','Transport'],['kleding','Clothing'],['overig','Other']];
+/* The scrim: dismissing the category picker returns to the candidate, like cancelling a select. */
+function dismissSheet(){ if (!$('#sh-category-pick').hidden) openSheet('sh-candidate'); else closeSheet(); }
 /* The candidate's category ("Wijzig" on sh-candidate): the fixed-cost categories, no "—". */
 const FIXED_CATS = [['abonnementen','Subscriptions'],['wonen','Housing'],['verzekeringen','Insurance'],['energie','Energy'],['water','Water'],['internet-tv','Internet & tv'],['telefoon','Phone'],['zorgverzekering','Health insurance'],['sportschool','Gym'],['kinderopvang','Childcare'],['lening','Loan'],['belastingen','Taxes & municipality']];
-let catPickMode = 'check';
-function openCatPick(mode){ openSheet('sh-category-pick'); catPickMode = mode; renderCatPick(); }
 function renderCatPick(){
-  const cand = catPickMode === 'candidate';
-  const cur = cand ? $('#cand-cat').dataset.value : $('#check-cat').dataset.value;
-  const row = (key, name) => `<button class="row" style="min-height:48px" onclick="pickCat('${key}')"><div class="main">${name}</div>${key===cur?svgUse('i-check').replace('class="i"','class="i c-action"'):''}</button>`;
-  $('#cat-pick-head').textContent = cand ? 'Fixed costs' : 'Variable';
-  $('#cat-pick-list').innerHTML = cand ? FIXED_CATS.map(([k,n])=>row(k,n)).join('') : row('', '—') + PICK_CATS.map(([k,n])=>row(k,n)).join('');
+  const cur = $('#cand-cat').dataset.value;
+  $('#cat-pick-list').innerHTML = FIXED_CATS.map(([key,name]) => `<button class="row" style="min-height:48px" onclick="pickCat('${key}')"><div class="main">${name}</div>${key===cur?svgUse('i-check').replace('class="i"','class="i c-action"'):''}</button>`).join('');
 }
-function pickCat(key){
-  if (catPickMode !== 'candidate') return pickCheckCat(key);
-  $('#cand-cat').dataset.value = key; $('#cand-cat').textContent = FIXED_CATS.find(c=>c[0]===key)[1]; openSheet('sh-candidate');
-}
-function pickCheckCat(key){ $('#check-cat').dataset.value = key; $('#check-cat-label').textContent = (PICK_CATS.find(c=>c[0]===key)||[,'—'])[1]; openSheet('sh-check'); }
+function pickCat(key){ $('#cand-cat').dataset.value = key; $('#cand-cat').textContent = FIXED_CATS.find(c=>c[0]===key)[1]; openSheet('sh-candidate'); }
 let toastT; function toast(msg, action){ const t=$('#toast'); $('#toast-text').textContent=msg; const a=$('#toast-action'); a.style.display = action?'':'none'; if(action){ a.textContent=action; } t.setAttribute('data-show',''); clearTimeout(toastT); toastT=setTimeout(()=>t.removeAttribute('data-show'), 2500); }
 function toggleSwitch(sw){ sw.setAttribute('aria-checked', sw.getAttribute('aria-checked')!=='true'); }
 function pickCategory(name){ closeSheet(); toast(`Category ${name} saved, also applied to 14 earlier transactions`, 'Undo'); }

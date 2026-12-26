@@ -1,4 +1,4 @@
-import { and, eq, isNull, like } from 'drizzle-orm';
+import { and, eq, gte, isNull, like, lt, or } from 'drizzle-orm';
 import type { Db } from '../db';
 import { alerts, settings } from '../schema';
 import { raiseAlert } from './alerts';
@@ -49,4 +49,22 @@ export async function openQuestion(db: Db, alertId: number, kinds: readonly stri
 export async function closeQuestion(db: Db, q: OpenQuestion, yes: boolean, now: Date): Promise<void> {
   if (!yes && typeof q.payload.pair === 'string') await rememberNo(db, q.payload.pair);
   await db.update(alerts).set({ acknowledgedAt: now.toISOString() }).where(eq(alerts.id, q.id));
+}
+
+// Whether a payment was the purchase of a wish (wish_match_question): one row per pair, `wish_match_question:<wish>:<payment>`.
+const WISH_MATCH = 'wish_match_question';
+export const wishMatchKey = (wishId: number, transactionId: number): string => `${WISH_MATCH}:${wishId}:${transactionId}`;
+/** Every pair that was ever asked about; `open`: it still waits for its answer. */
+export async function wishMatchPairs(db: Db): Promise<{ wishId: number; transactionId: number; open: boolean }[]> {
+  const rows = await db.select({ key: alerts.dedupeKey, done: alerts.acknowledgedAt }).from(alerts).where(and(gte(alerts.dedupeKey, `${WISH_MATCH}:`), lt(alerts.dedupeKey, `${WISH_MATCH};`))); // by the start of the key: that has an index, the kind has none
+  return rows.map(({ key, done }) => { const [, wishId, transactionId] = key.split(':'); return { wishId: Number(wishId), transactionId: Number(transactionId), open: done == null }; });
+}
+/** The wish is closed, or its payment is known: what is still asked about either is settled. No "No" is kept. */
+export async function settleWishQuestions(db: Db, wishId: number, transactionId: number | undefined, now: Date): Promise<void> {
+  const about = or(like(alerts.dedupeKey, `${WISH_MATCH}:${wishId}:%`), transactionId == null ? undefined : like(alerts.dedupeKey, `${WISH_MATCH}:%:${transactionId}`));
+  await db.update(alerts).set({ acknowledgedAt: now.toISOString() }).where(and(eq(alerts.kind, WISH_MATCH), isNull(alerts.acknowledgedAt), about));
+}
+/** The thing was not bought after all: what is asked about it goes, and can be asked again. */
+export async function dropWishQuestions(db: Db, wishId: number): Promise<void> {
+  await db.delete(alerts).where(and(eq(alerts.kind, WISH_MATCH), isNull(alerts.acknowledgedAt), like(alerts.dedupeKey, `${WISH_MATCH}:${wishId}:%`)));
 }

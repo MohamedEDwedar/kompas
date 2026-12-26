@@ -6,7 +6,6 @@ import { withSafeArea } from '@/test-utils/safeArea';
 import { withQueryClient } from '@/test-utils/query';
 import { Sheet } from '../../Sheet';
 import { Explain } from '../Explain';
-import { Check } from '../Check';
 import { Cash } from '../Cash';
 import { Accounts } from '../Accounts';
 import { IncomeEdit } from '../IncomeEdit';
@@ -21,12 +20,11 @@ import { LiabilityEdit } from '../LiabilityEdit';
 import { PurchaseAdd } from '../PurchaseAdd';
 import { PurchaseAssign } from '../PurchaseAssign';
 import { ReceiptStore } from '../ReceiptStore';
-import { WishDecide } from '../WishDecide';
 import { useToday, type TodayModel } from '@/hooks/useToday';
 import { useAccountsSheet } from '@/hooks/useAccounts';
 import { useCategories } from '@/hooks/useCategories';
 import { useUnlinkedReceipts } from '@/hooks/useUnlinkedReceipts';
-import { useOverlay } from '@/state/overlay';
+import { sheetPropsFromPrototype, useOverlay } from '@/state/overlay';
 import { useSession } from '@/state/session';
 import { setSetting } from '@/data/repos/settings';
 import { arText } from '@/test-utils/arabic';
@@ -122,7 +120,7 @@ beforeEach(() => {
   jest.useFakeTimers();
   mockAiTest.mockReturnValue({ state: 'error', code: 'not-configured' });
   useSession.setState({ lang: 'en', demo: false, state: null });
-  useOverlay.setState({ sheet: { id: 'check' }, toast: null });
+  useOverlay.setState({ sheet: { id: 'cash' }, toast: null });
   mockUseToday.mockReturnValue({ data: model() });
   mockUseAccounts.mockReturnValue({
     data: {
@@ -164,17 +162,6 @@ test('the Explain sheet of Left to spend shows the income-this-period breakdown 
   expect(useOverlay.getState().sheet).toBeNull();
 });
 
-test('Check runs purchaseCheck against the default € 80 / Kleding and toasts on Save as wish', async () => {
-  useSession.setState({ demo: true }); // the prototype's toast is the demo's; outside demo it says "Nog niet beschikbaar"
-  const { getByText } = await renderSheet(<Check />);
-  expect(getByText('Can I afford it?')).toBeTruthy();
-  expect(getByText('Tight.')).toBeTruthy();
-  expect(getByText('Clothing would then be at €176 of €150.')).toBeTruthy();
-  await fireEvent.press(getByText('Save as wish'));
-  expect(useOverlay.getState().sheet).toBeNull();
-  expect(useOverlay.getState().toast?.text).toBe('Saved as a wish until 20 Sep');
-});
-
 test('the Explain sheet of Kept (demo) shows the frame and a part opens its category', async () => {
   useSession.setState({ demo: true });
   useOverlay.setState({ sheet: { id: 'explain', props: { kind: 'kept' } } });
@@ -208,56 +195,6 @@ test.each([
   expect(useOverlay.getState().sheet).toBeNull();
 });
 
-// The category field opens the category picker in select mode (5-sheets.html:21 is a native <select>);
-// picking reopens Check with the choice and the amount as typed.
-test("Check's category field opens the category picker; picking reopens Check with it", async () => {
-  useSession.setState({ demo: true }); // the prototype's default Kleding is the demo's; outside demo nothing is preselected
-  const { getByLabelText } = await renderSheet(<Check />);
-  await fireEvent.changeText(getByLabelText('Amount'), '120');
-  await fireEvent.press(getByLabelText('Category (optional)'));
-  const sheet = useOverlay.getState().sheet!;
-  expect(sheet.id).toBe('category-pick');
-  expect(sheet.props?.selectedKey).toBe('kleding');
-  await act(async () => (sheet.props!.onSelect as (k: string | null) => void)('overig'));
-  expect(useOverlay.getState().sheet).toEqual(expect.objectContaining({ id: 'check', props: { categoryKey: 'overig', amountText: '120', nameText: '' } }));
-});
-
-// Review I-2: dismissing the picker (its scrim) must not throw away Check and the typed amount — it returns
-// to Check unchanged, like cancelling a select. Driven through OverlayHost, which owns the scrim's onClose.
-test('dismissing the category picker returns to Check with the typed amount and category kept', async () => {
-  useSession.setState({ demo: true }); // the prototype's default Kleding is the demo's; outside demo nothing is preselected
-  const { getByLabelText, getByTestId, getByDisplayValue } = await render(withQueryClient(withSafeArea(<OverlayHost />)));
-  await act(async () => useOverlay.getState().openSheet('check', undefined, true));
-  await fireEvent.changeText(getByLabelText('Amount'), '120');
-  await fireEvent.press(getByLabelText('Category (optional)'));
-  expect(useOverlay.getState().sheet?.id).toBe('category-pick');
-  await fireEvent.press(getByTestId('sheet-scrim', { includeHiddenElements: true }));
-  expect(useOverlay.getState().sheet).toEqual(expect.objectContaining({ id: 'check', props: { categoryKey: 'kleding', amountText: '120', nameText: '' } }));
-  expect(getByDisplayValue('120')).toBeTruthy();
-  expect(getByLabelText('Category (optional)').props.accessibilityValue).toEqual({ text: 'Clothing' });
-});
-
-test('Check reopened with a category and amount uses them', async () => {
-  const { getByDisplayValue, getByText } = await renderSheet(<Check categoryKey="overig" amountText="120" />);
-  expect(getByDisplayValue('120')).toBeTruthy();
-  expect(getByText('Other would then be at €130 of €80.')).toBeTruthy();
-});
-
-// Review M4: the picker lists every variable category, not only budgeted ones. An unbudgeted one still shows
-// its name in the field (it used to fall back to "—"); only a budgeted one adds the category line.
-test('Check with an unbudgeted variable category shows its name and no category line', async () => {
-  mockUseCategories.mockReturnValue({ data: [{ id: 3, key: 'bezorgd', label: 'Bezorgd', kind: 'variable' }] });
-  const { getByLabelText, queryByText } = await renderSheet(<Check categoryKey="bezorgd" />);
-  expect(getByLabelText('Category (optional)').props.accessibilityValue).toEqual({ text: 'Delivery' });
-  expect(queryByText(/would then be at/)).toBeNull();
-});
-
-test('Check reopened with no category ("—") shows no category line', async () => {
-  const { getByLabelText, queryByText } = await renderSheet(<Check categoryKey={null} />);
-  expect(getByLabelText('Category (optional)').props.accessibilityValue).toEqual({ text: '—' });
-  expect(queryByText(/would then be at/)).toBeNull();
-});
-
 test('Cash defaults to Groceries selected and toasts on Save', async () => {
   useSession.setState({ demo: true }); // the prototype's toast is the demo's; outside demo it says "Nog niet beschikbaar"
   const { getByText } = await renderSheet(<Cash />);
@@ -266,14 +203,6 @@ test('Cash defaults to Groceries selected and toasts on Save', async () => {
   await fireEvent.press(getByText('Save'));
   expect(useOverlay.getState().sheet).toBeNull();
   expect(useOverlay.getState().toast?.text).toBe('Cash recorded');
-});
-
-// Closeout C: outside demo the sheets open empty, with none of the prototype's demo values or lines.
-test('outside demo Check starts empty with no category and no verdict', async () => {
-  const { getByLabelText, queryByText } = await renderSheet(<Check />);
-  expect(getByLabelText('Amount').props.value ?? '').toBe('');
-  expect(getByLabelText('Category (optional)').props.accessibilityValue).toEqual({ text: '—' });
-  expect(queryByText('Tight.')).toBeNull();
 });
 
 test('outside demo IncomeEdit has no demo name or "found" line, and takes the real payday', async () => {
@@ -315,13 +244,6 @@ test('outside demo LiabilityEdit has no Klarna line and no question', async () =
   const { queryByText } = await renderSheet(<LiabilityEdit />);
   expect(queryByText(/Klarna/)).toBeNull();
   expect(queryByText(/First payment seen/)).toBeNull();
-});
-
-test('outside demo WishDecide titles the pressed wish and shows no demo verdict', async () => {
-  const { getByText, queryByText } = await renderSheet(<WishDecide label="Koptelefoon" amountCents={12000} />);
-  expect(getByText(/€120/)).toBeTruthy();
-  expect(queryByText(/Sneakers/)).toBeNull();
-  expect(queryByText("That's 3.5 days of your daily budget.")).toBeNull();
 });
 
 test('in demo the plan edit sheets keep the prototype values', async () => {
@@ -389,38 +311,18 @@ test('Winkels: CategoryPicker for a whole store has no "apply to earlier" switch
   expect(useOverlay.getState().toast?.text).toBe('Category Groceries saved');
 });
 
-test('CategoryPicker with onSelect is a plain picker: "—" plus the variable categories, no switch, hands the key back', async () => {
-  const onSelect = jest.fn();
-  const { getByText, queryByText, queryByRole } = await renderSheet(<CategoryPicker selectedKey="kleding" onSelect={onSelect} />);
-  expect(getByText('Variable')).toBeTruthy();
-  expect(queryByText('Fixed costs')).toBeNull();
-  expect(queryByText('Housing')).toBeNull();
-  expect(queryByRole('switch')).toBeNull();
-  await fireEvent.press(getByText('Clothing'));
-  expect(onSelect).toHaveBeenCalledWith('kleding', expect.any(Number), 'Kleding');
-  await fireEvent.press(getByText('—'));
-  expect(onSelect).toHaveBeenLastCalledWith(null, undefined, '');
-  expect(useOverlay.getState().toast).toBeNull();
-});
-
-test('sh-category-pick on its own (the visual gate route) starts on Kleding; a pick reopens Check with it', async () => {
-  useSession.setState({ demo: true }); // the prototype's default Kleding is the demo's; outside demo nothing is preselected
-  const { getByText, getAllByTestId } = await renderSheet(<CategoryPick />);
+// The visual gate's route: the category of a fixed cost, as "Change" on the candidate opens it. A pick goes back there.
+test('sh-category-pick on its own: the fixed costs, the current one checked; a pick opens the candidate', async () => {
+  useSession.setState({ demo: true });
+  mockUseCategories.mockReturnValue({ data: [{ id: 1, key: 'boodschappen', label: 'Boodschappen', kind: 'variable' }, { id: 12, key: 'abonnementen', label: 'Abonnementen', kind: 'fixed' }, { id: 11, key: 'wonen', label: 'Wonen', kind: 'fixed' }] });
+  const { getByText, getAllByTestId, queryByText } = await renderSheet(<CategoryPick {...(sheetPropsFromPrototype('sh-category-pick') as unknown as Parameters<typeof CategoryPick>[0])} />);
   expect(getAllByTestId('icon-check')).toHaveLength(1);
-  let row = getByText('Clothing').parent;
+  let row = getByText('Subscriptions').parent;
   while (row && !row.props.accessibilityState) row = row.parent;
   expect(row?.props.accessibilityState).toEqual({ selected: true });
-  await fireEvent.press(getByText('Groceries'));
-  expect(useOverlay.getState().sheet).toEqual(expect.objectContaining({ id: 'check', props: { categoryKey: 'boodschappen' }, instant: true }));
-});
-
-test('pick mode keeps the "—" row when a search matches no category', async () => {
-  const onSelect = jest.fn();
-  const { getByPlaceholderText, getByText, queryByText } = await renderSheet(<CategoryPicker selectedKey="kleding" onSelect={onSelect} />);
-  await fireEvent.changeText(getByPlaceholderText('Search category'), 'zzz');
-  expect(queryByText('Clothing')).toBeNull();
-  await fireEvent.press(getByText('—'));
-  expect(onSelect).toHaveBeenCalledWith(null, undefined, '');
+  expect(queryByText('Groceries')).toBeNull();
+  await fireEvent.press(getByText('Housing'));
+  expect(useOverlay.getState().sheet?.id).toBe('candidate');
 });
 
 test('ItemEdit defaults to the prototype seed, picks a subcategory chip and saves + toasts', async () => {
@@ -755,7 +657,7 @@ test('outside demo PurchaseAdd without a shop or amount says what is missing', a
   expect(getByText('Enter an amount.')).toBeTruthy();
 });
 
-test('pick mode for a candidate lists the fixed-cost categories under Vaste lasten, without "—" or Openstaand', async () => {
+test('pick mode for a candidate: the fixed-cost categories under Fixed costs, without Openstaand; no switch, no toast', async () => {
   useSession.setState({ demo: false });
   mockUseCategories.mockReturnValue({ data: [
     { id: 1, key: 'boodschappen', label: 'Boodschappen', kind: 'variable' },
@@ -763,13 +665,14 @@ test('pick mode for a candidate lists the fixed-cost categories under Vaste last
     { id: 3, key: 'openstaand', label: 'Openstaand', kind: 'fixed' },
   ] });
   const onSelect = jest.fn();
-  const { getByText, queryByText } = await renderSheet(<CategoryPicker group="fixed" selectedKey="verzekeringen" onSelect={onSelect} />);
+  const { getByText, queryByText, queryByRole } = await renderSheet(<CategoryPicker selectedKey="verzekeringen" onSelect={onSelect} />);
   expect(getByText('Fixed costs')).toBeTruthy();
-  expect(queryByText('—')).toBeNull();
+  expect(queryByRole('switch')).toBeNull();
   expect(queryByText('Groceries')).toBeNull();
   expect(queryByText('Outstanding')).toBeNull();
   await fireEvent.press(getByText('Insurance'));
   expect(onSelect).toHaveBeenCalledWith('verzekeringen', 2, 'Verzekeringen');
+  expect(useOverlay.getState().toast).toBeNull();
 });
 
 // §5.35 / §12 item 17: the receipt review's store title → Sheet/ReceiptStore.

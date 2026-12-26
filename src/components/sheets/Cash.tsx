@@ -20,9 +20,7 @@ import { useActionToast } from '@/hooks/useActionToast';
 // prototype/parts/5-sheets.html:44-51 Sheet/Cash's chip filter is a curated 5, not the demo's full 7
 // budget categories (matches Boodschappen/Koffie & snacks/Uit eten/Vervoer/Overig, in that order — a cash
 // purchase is rarely Bezorgd or Kleding, which the prototype leaves out here even though it budgets them).
-// Deliberate inconsistency with Check.tsx (reviewer ruling, fix round 1): Check stays data-driven (all 7)
-// because its select is collapsed either way; here the chips are visibly laid out, so the extra two
-// wrapped to a 3rd row and failed the visual gate — the curated 5 is a real, gate-verified layout choice.
+// The chips are visibly laid out: two more would wrap to a 3rd row.
 const CASH_CATEGORY_KEYS = [CATEGORY_KEY.groceries, CATEGORY_KEY.coffee, CATEGORY_KEY.eatingOut, CATEGORY_KEY.transport, CATEGORY_KEY.other];
 
 // Sheet/Cash: amount, that category filter (Boodschappen pressed by default, matching the prototype),

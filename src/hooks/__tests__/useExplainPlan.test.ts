@@ -137,6 +137,15 @@ test("a member's shared cost counts your part and opens Shared costs", async () 
   expect(line(m, 'fixed').parts!.find((p) => p.label === 'Alarm')).toEqual({ label: 'Alarm', cents: 1500, link: route('/plan/shared') });
 });
 
+test('the savings are the Buffer\'s, or more than that: a saving plan takes its part of this period', async () => {
+  const { db } = await leftWorld({});
+  const row = async () => line(leftModel((await loadToday(db, { now: NOW, lang: 'en', demo: false, state: null })).explain!, 'en'), 'savings');
+  const before = await row();
+  expect(before.label).toBe('− Savings (Buffer)');
+  await db.insert(goals).values({ label: 'Rome', targetCents: 200000, monthlyContributionCents: 33400, startsOn: '2026-08-24', deadline: '2027-01-24', isBuffer: 0, active: 1 });
+  expect(await row()).toMatchObject({ label: '− Savings', cents: before.cents + 33400 });
+});
+
 test('without a yearly cost the term is 0 and has no parts', async () => {
   const { db } = await leftWorld({});
   const m = leftModel((await loadToday(db, { now: NOW, lang: 'en', demo: false, state: null })).explain!, 'en');
@@ -180,11 +189,12 @@ test("Due: what is still to pay before the period ends, with each payment's day 
 
 // K-12, P-1: "Left after" takes off more than the payments. The sheet behind the total says what, or nobody can follow the figure.
 describe('Due says what Left after takes off besides the payments', () => {
-  const noteOf = async (moved: string[], o: { lang?: 'en' | 'nl' | 'ar'; balance?: null; buffer?: boolean; spent?: number } = {}) => {
+  const noteOf = async (moved: string[], o: { lang?: 'en' | 'nl' | 'ar'; balance?: null; buffer?: boolean; spent?: number; goal?: typeof goals.$inferInsert } = {}) => {
     const s = await start();
     await s.income();
     await s.cost('Odido', 2700, 20);
     if (o.buffer !== false) await s.buffer();
+    if (o.goal) await s.db.insert(goals).values(o.goal);
     for (const day of moved) await s.debit(day, 25000, { categoryId: s.cat.sparen });
     if (o.spent) await s.debit('2026-09-01', o.spent);
     if (o.balance === null) await s.db.update(accounts).set({ balanceCents: null });
@@ -198,6 +208,13 @@ describe('Due says what Left after takes off besides the payments', () => {
   test('moved already: those of the next payday', async () => {
     const r = await noteOf(['2026-08-25']);
     expect(r.note).toBe(`Left after also takes off ${r.perDay} per day, and €250.00 for savings on 24 Sep.`);
+  });
+  test('a saving plan is no transfer that is asked for: it has a sentence of its own, also before its first payday', async () => {
+    const plan = (startsOn: string, deadline: string) => ({ label: 'Rome', targetCents: 60000, monthlyContributionCents: 10000, startsOn, deadline, active: 1 });
+    const now = await noteOf([], { goal: plan('2026-08-24', '2027-01-24') });
+    expect(now.note).toBe(`Left after also takes off ${now.perDay} per day, and €250.00 that has yet to go to savings. €100.00 is put aside for Rome, so it comes off.`);
+    const next = await noteOf(['2026-08-25'], { goal: plan('2026-09-24', '2027-02-24') });
+    expect(next.note).toBe(`Left after also takes off ${next.perDay} per day, and €250.00 for savings on 24 Sep. You are putting €100.00 a period aside for Rome.`);
   });
   test('no savings: the amount per day alone; no balance: there is no Left after', async () => {
     const r = await noteOf([], { buffer: false });

@@ -1,7 +1,10 @@
 import type { Db } from '@/data/db';
+import { listGoals } from '@/data/repos/goals';
+import { planOfThing } from '@/engine/wishlist';
 import { engineFor } from '@/integrations/ai/route';
 import { redact } from '@/integrations/mail/redact';
 import { band, classify, type Answers } from '@/integrations/classifier';
+import { mentionsMore, mentionsSharing, mentionsWhen } from '@/engine/affordText';
 import { log } from '@/lib/log';
 import { amountsIn } from './validateNumbers';
 import { CHANGE_QUESTION, CHAT_ROUTING_VERSION, INTENT_QUESTION, INTENT_TOOLS } from './chatQuestions';
@@ -33,9 +36,11 @@ export async function routeChat(db: Db, question: string, opts: { classifierFetc
   }
   const intent = a.intent;
   if (band(CHAT_ROUTING_TASK, intent.confidence) !== 'act' || band(CHAT_ROUTING_TASK, a.wants_change.yes) === 'act') return [];
-  return (INTENT_TOOLS[intent.choice] ?? []).flatMap((name) => {
-    if (name !== 'check_purchase') return [{ name, arguments: '{}' }];
-    const cents = amountCents(question);
-    return cents ? [{ name, arguments: JSON.stringify({ amount_cents: cents }) }] : [];
-  });
+  const tools = INTENT_TOOLS[intent.choice] ?? [];
+  if (!tools.includes('check_purchase')) return tools.map((name) => ({ name, arguments: '{}' }));
+  // Only for today and one whole amount: with another day, somebody to share with or more than one payment, the first answer would be about something else.
+  const cents = mentionsWhen(question) || mentionsSharing(question) || mentionsMore(question) ? null : amountCents(question);
+  // The question names a thing the owner is saving for: then the tool must know that too, as the sheet does (C-72).
+  const label = cents && planOfThing((await listGoals(db)).filter((g) => g.plan), question, cents)?.label;
+  return tools.flatMap((name) => (name !== 'check_purchase' ? [{ name, arguments: '{}' }] : cents ? [{ name, arguments: JSON.stringify({ amount_cents: cents, ...(label && { label }) }) }] : []));
 }

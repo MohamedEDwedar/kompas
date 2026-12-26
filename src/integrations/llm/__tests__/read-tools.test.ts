@@ -1,8 +1,9 @@
 import { makeTestDb } from '@/data/__tests__/testDb';
 import { seedDemo } from '@/data/demo/seed';
 import { seedTaxonomy } from '@/data/seed';
-import { accounts, categories, commitments } from '@/data/schema';
+import { accounts, categories, commitments, goals } from '@/data/schema';
 import { DEMO_NOW } from '@/lib/clock';
+import { affordHome, at, type AffordHome } from '@/test-utils/affordHome';
 import { registry, runTool, type ToolCtx } from '../tools';
 import '../tools/read';
 
@@ -52,9 +53,140 @@ test('get_grocery_breakdown answers "snacks last month" per cycle, newest first'
   expect(j.cycles[0].with_receipt_pct).toBeGreaterThanOrEqual(0);
 });
 
-test('check_purchase gives the verdict the Check sheet gives', async () => {
-  expect(await call('check_purchase', { amount_cents: 2000 })).toEqual(expect.objectContaining({ word: 'fits' }));
-  expect(await call('check_purchase', { amount_cents: 500000 })).toEqual(expect.objectContaining({ word: 'notNow' }));
+// Clarity C7: the same facts and the same function as the sheet (engine/afford.ts). The households are those of affordHouseholds.test.ts.
+describe('check_purchase', () => {
+  const TODAY = '2026-10-14';
+  const purchase = async (h: AffordHome, args: object, today = TODAY) => {
+    const r = await runTool('check_purchase', JSON.stringify(args), { db: h.db, now: at(today), payday: 24, lang: 'nl', salaryDates: ['2026-09-24'] });
+    if (!r.ok) throw new Error(r.error);
+    return JSON.parse(r.json);
+  };
+  const ordinary = async (balance: number | null = 120000) => {
+    const h = await affordHome({ balance });
+    await h.paid('2026-09-24');
+    await h.cost('Huur', 100000, 1, {}, '2026-10-01');
+    await h.groceries('2026-10-05', 100000);
+    return h;
+  };
+
+  test('yes, with everything it stands on', async () => {
+    expect(await purchase(await ordinary(), { amount_cents: 60000 })).toEqual({
+      ready: true, day: TODAY, answer: 'yes', word: 'fits', reason: 'fits', amount_cents: 60000, your_share_cents: 60000, share_note: null,
+      sum: { left_cents: 100000, this_cents: 60000, remaining_cents: 40000, days: 10, per_day_after_cents: 4000, usual_per_day_cents: 6667, due_cents: 0 },
+      period: { start: '2026-09-24', end: '2026-10-23' }, short: null, later_short: null, fits_on: null, plan: null, balance_known: true, balance_as_of: '2026-10-13', counted_since: null, amounts_not_known: [], saving_plan_in_the_way: null, put_aside_for_this_cents: 0,
+      as_of: at(TODAY).toISOString(), cycle: { start: '2026-09-24', end: '2026-10-23' },
+    });
+  });
+  test('not yet: the payday it fits; the account short: the day and how much', async () => {
+    expect(await purchase(await ordinary(), { amount_cents: 66666 })).toMatchObject({ answer: 'notYet', word: 'tight', reason: 'tight', fits_on: '2026-10-24', plan: null });
+    // 500 - 600 = -100 today, and -500 on the last evening, for 400 more may be spent
+    expect(await purchase(await ordinary(50000), { amount_cents: 60000 })).toMatchObject({ word: expect.not.stringMatching(/^fits$/), reason: 'short', short: { day: TODAY, cents: 10000, most_cents: 50000, most_day: '2026-10-23', not_on_due_cents: 0 } });
+  });
+  test('a saving plan of something else is the reason, as on the sheet (C-50): its amount, not its name', async () => {
+    const planned = async (balance: number) => {
+      const h = await ordinary(balance);
+      await h.db.insert(goals).values({ label: 'Rome', targetCents: 250000, monthlyContributionCents: 50000, startsOn: '2026-09-24', deadline: '2027-01-24', isBuffer: 0, active: 1 });
+      return h;
+    };
+    // 3.000 - 1.000 - 500 - 1.000 = 500 left. 300 leaves 200 for 10 days, 333,35 must stay; without the plan 700 would.
+    const fits = await purchase(await planned(120000), { amount_cents: 30000 });
+    expect(fits).toMatchObject({ answer: 'notYet', reason: 'tight', fits_on: '2026-10-24', short: null, saving_plan_in_the_way: { cents_a_period: 50000 } });
+    expect(JSON.stringify(fits)).not.toMatch(/Rome/);
+    // 900 - 500 - 300 - 200 = -100: the accounts are short as well, for 500 of what is there is the plan's.
+    expect(await purchase(await planned(90000), { amount_cents: 30000 })).toMatchObject({ short: { most_cents: 10000, most_day: '2026-10-23', not_on_due_cents: 0, put_aside_by_saving_plans_cents: 50000 } });
+  });
+  test('no, with a plan: 5.000 in five times 1.000, half of the 2.000 that every period has', async () => {
+    // On 24 February: 1.200 - 1.000 + 15.000 - 4.000 rent - 4 x 1.000 = 7.200, less 5.000; then the rent of 1 March and the other 1.000: 200 is left.
+    expect(await purchase(await ordinary(), { amount_cents: 500000 })).toMatchObject({
+      answer: 'no', word: 'notNow', reason: 'below_zero', fits_on: null, plan: { per_period_cents: 100000, periods: 5, last_cents: 100000, starts_on: '2026-10-24', ready_on: '2027-02-24' },
+    });
+  });
+  test('a day further on is answered for its own period', async () => {
+    expect(await purchase(await ordinary(), { amount_cents: 60000, on: '2026-11-30' })).toMatchObject({ answer: 'yes', period: { start: '2026-11-24', end: '2026-12-23' }, cycle: { start: '2026-09-24' }, sum: { left_cents: 200000, days: 30 } });
+  });
+  test('it fits, and the next period ends short: that is said too', async () => {
+    const insured = async (balance: number, c = {}) => {
+      const h = await ordinary(balance);
+      await h.cost('Autoverzekering', 60000, 5, { cadence: 'yearly', dueMonth: 11, ...c }); // 50 a period: 950 left
+      return h;
+    };
+    // Set aside for a year already. 500 leaves 450 of the 1.200, 250 over; + 3.000 - 1.600 - 1.950 = -300
+    expect(await purchase(await insured(120000, { reserveSince: null }), { amount_cents: 50000 })).toMatchObject({ answer: 'yes', later_short: { most_cents: 30000, most_day: '2026-11-23' } });
+    // Since 1 October (C6, F-1): 500 of it counts in that period, 1.450 is left there. 250 + 3.000 - 1.600 - 1.450 = 200; with 950 on the account 0 - 50 = -50.
+    expect(await purchase(await insured(120000), { amount_cents: 50000 })).toMatchObject({ answer: 'yes', later_short: null });
+    expect(await purchase(await insured(95000), { amount_cents: 50000 })).toMatchObject({ answer: 'yes', later_short: { most_cents: 5000, most_day: '2026-11-23' } });
+  });
+  test('due_cents is what Left to spend took off, not the whole bill (C6, F-1)', async () => {
+    const h = await ordinary(200000);
+    await h.cost('Autoverzekering', 60000, 20, { cadence: 'yearly', dueMonth: 10 }); // 3.000 - 1.000 - 1.000 - 50 - 550 = 400, of which 325 must stay (C-30)
+    expect(await purchase(h, { amount_cents: 7500 })).toMatchObject({ answer: 'yes', sum: { left_cents: 40000, due_cents: 55000 } });
+  });
+  // C-16: the model does not know what day it is, so the words are the owner's and the day is read here, as in the sheet.
+  test('the day in the owner\'s words, and the day that was read', async () => {
+    const h = await ordinary();
+    await h.cost('Belasting', 150000, 5, { cadence: 'yearly', dueMonth: 3, reserveCents: 0 });
+    // March is the period of 24 February: 3.000 - 1.000 - 1.500 = 500 for 28 days. 150 would stay, 250,04 must.
+    for (const on of ['in March', 'maart', 'في مارس', '2027-03-01']) {
+      expect(await purchase(h, { amount_cents: 35000, on })).toMatchObject({ day: '2027-03-01', answer: 'notYet', reason: 'tight', fits_on: '2027-03-24', period: { start: '2027-02-24', end: '2027-03-23' }, sum: { left_cents: 50000, remaining_cents: 15000 } });
+    }
+    expect(await purchase(h, { amount_cents: 35000, on: 'next Saturday' })).toMatchObject({ day: '2026-10-24', period: { start: '2026-10-24' } });
+    for (const on of ['today', 'vandaag', TODAY]) expect(await purchase(h, { amount_cents: 35000, on })).toMatchObject({ day: TODAY, answer: 'yes' });
+  });
+  test('a day that has passed, is not understood, does not exist or is further than a year: no answer, and what day it is', async () => {
+    const h = await ordinary();
+    for (const on of ['2025-03-01', '1-9-2026', 'September 2026', '2026-10-13', 'soon', '2027-02-29', '2027-10-15', '15 oktober 2027']) {
+      expect([on, await purchase(h, { amount_cents: 35000, on })]).toEqual([on, { ready: false, missing: 'date', today: TODAY, as_of: expect.any(String), cycle: expect.any(Object) }]);
+    }
+  });
+  test('a balance of more than a week ago: no answer, and of which day it is (C-19)', async () => {
+    const h = await affordHome({ balance: 305000, asOf: '2026-09-26' });
+    await h.paid('2026-09-24');
+    expect(await purchase(h, { amount_cents: 1000 })).toEqual({ ready: false, missing: 'balance', balance_as_of: '2026-09-26', accounts_old: 1, accounts_total: 1, connection: 'none', as_of: expect.any(String), cycle: expect.any(Object) });
+  });
+  test('a balance of some days ago: what is counted as spent since, and no name of an account (C-32, C-33)', async () => {
+    const h = await affordHome({ balance: 120000, asOf: '2026-10-07' });
+    await h.paid('2026-09-24');
+    await h.cost('Huur', 100000, 1, {}, '2026-10-01');
+    await h.groceries('2026-10-05', 100000);
+    await h.db.insert(accounts).values({ provider: 'x', name: 'Zonder', createdAt: 't' });
+    const r = await purchase(h, { amount_cents: 10000 });
+    expect(r).toMatchObject({ ready: true, answer: 'yes', counted_since: { day: '2026-10-07', cents: 40000 }, sum: { left_cents: 60000 } });
+    expect(JSON.stringify(r)).not.toMatch(/account"|"R"|Zonder/);
+  });
+  test('no payday: no answer, and what is missing', async () => {
+    const h = await affordHome({ balance: 900000, payday: null });
+    expect(await purchase(h, { amount_cents: 1000 })).toEqual({ ready: false, missing: 'income', as_of: expect.any(String), cycle: expect.any(Object) });
+  });
+  test('an amount that is none, and a day that is a whole story, are refused', async () => {
+    for (const args of [{ amount_cents: 0 }, { amount_cents: -100 }, { amount_cents: 10.5 }, { amount_cents: 1000, on: 'x'.repeat(41) }]) {
+      expect(await runTool('check_purchase', JSON.stringify(args), ctx)).toEqual({ ok: false, error: expect.stringContaining('invalid arguments') });
+    }
+  });
+  test('no balance known, a bill without an amount: it says so', async () => {
+    const h = await ordinary(null);
+    await h.booked('2026-10-13', -1); // the bank's rows are there up to yesterday
+    await h.cost('Water', 0, 20);
+    expect(await purchase(h, { amount_cents: 60000 })).toMatchObject({ answer: 'yes', balance_known: false, balance_as_of: null, amounts_not_known: ['Water'] });
+  });
+  test('shared: your part in the budget, all of it on the account; a missing income is said; nobody to share with is said', async () => {
+    const h = await ordinary(100000);
+    expect(await purchase(h, { amount_cents: 60000, shared: 'equal' })).toMatchObject({ your_share_cents: 60000, share_note: 'no_household' });
+    await h.share({ id: null, label: 'Internet', cents: 5000, dueDay: 20, payer: 'sa' });
+    // Left 1.000 - 25 = 975; 300 is yours and leaves 675. The account: 1.000 - 600 - 25 - 675 = -300.
+    expect(await purchase(h, { amount_cents: 60000, shared: 'equal' })).toMatchObject({ amount_cents: 60000, your_share_cents: 30000, share_note: null, reason: 'short', sum: { this_cents: 30000, remaining_cents: 67500 } });
+    expect(await purchase(h, { amount_cents: 60000, shared: 'income' })).toMatchObject({ your_share_cents: 30000, share_note: 'income_missing_counted_half' });
+  });
+  test('the older words and the category keep working on the demo; the days of allowance are gone', async () => {
+    const small = await call('check_purchase', { amount_cents: 2000, category: 'boodschappen', label: 'x' });
+    expect(small).toEqual(expect.objectContaining({ word: 'fits', answer: 'yes', category: 'boodschappen', category_limit_cents: expect.any(Number) }));
+    const { spent_cents } = (await call('get_cycle_summary')).pace.find((p: { category: string }) => p.category === 'boodschappen');
+    expect(small.category_after_cents).toBe(spent_cents + 2000);
+    expect(small.sum.left_cents).toBe(58996);
+    for (const gone of ['days_of_allowance', 'safe_after_cents', 'per_day_after_cents']) expect(small).not.toHaveProperty(gone);
+    expect(await call('check_purchase', { amount_cents: 500000 })).toEqual(expect.objectContaining({ word: 'notNow' }));
+    expect(await call('check_purchase', { amount_cents: 2000, category: 'boodschappen', on: '2026-11-01' })).not.toHaveProperty('category_after_cents'); // that period has no spend yet
+    expect(await runTool('check_purchase', '{"amount_cents":2000,"category":"nope"}', ctx)).toEqual({ ok: false, error: expect.stringContaining('unknown category nope') });
+  });
 });
 
 test('get_upcoming lists what is still due, soonest first, and the balance after it', async () => {

@@ -1,8 +1,12 @@
 import Database from 'better-sqlite3';
+import { eq } from 'drizzle-orm';
 import migrations from '@/data/migrations/migrations';
 import { makeTestDb } from './testDb';
-import { accounts, categories, receiptItems, receipts, transactions } from '../schema';
+import { affordAnswer, affordView } from '@/engine/afford';
+import { accounts, categories, commitments, incomeSources, receiptItems, receipts, transactions } from '../schema';
 import { seedTaxonomy } from '../seed';
+import { loadAffordFacts } from '../repos/afford';
+import { setSetting } from '../repos/settings';
 import { listTransactions } from '../repos/transactions';
 import { listPricedLines } from '../repos/products';
 import { timeBest } from '@/test-utils/perfClock';
@@ -143,4 +147,25 @@ test('the Winkels store hook loads under 50 ms for a 300-purchase store on 5 000
   expect(view.suggestions).toHaveLength(1);
   const ms = await within(50, () => loadStoreDetail(db, 'name:LIDL', now, 'nl'));
   console.log(`perf Winkels store hook: ${ms.toFixed(1)} ms`);
+});
+
+// Clarity C7: one read serves every day and every amount; typing works out the answer in memory.
+test('"Can I afford it?" reads under 10 ms on 5 000 transactions and 20 fixed costs, projects a year under 10 ms, and answers the next amount under 1 ms', async () => {
+  const { db } = await seeded();
+  const [cat] = await db.select({ id: categories.id }).from(categories).limit(1);
+  await setSetting(db, 'payday', 24);
+  await db.update(accounts).set({ balanceCents: 250000 });
+  const [{ id }] = await db.insert(incomeSources).values({ label: 'Salaris', amountCents: 330000, cadence: 'monthly', dayOfMonth: 24, isPrimary: 1, confirmed: 1, active: 1 }).returning({ id: incomeSources.id });
+  await db.update(transactions).set({ incomeSourceId: id, amountCents: 330000 }).where(eq(transactions.bookingDate, '2026-08-24'));
+  await db.insert(commitments).values(Array.from({ length: 20 }, (_, i) => ({ label: `c${i}`, amountCents: 5000, cadence: i % 5 ? 'monthly' as const : 'yearly' as const, dueDay: 1 + i, dueMonth: i % 5 ? null : 1 + (i % 12), categoryId: cat.id, confirmed: 1, active: 1, merchantKey: `c:${i}` })));
+  const now = new Date('2026-09-13T12:00:00Z');
+  const facts = await loadAffordFacts(db, now);
+  const read = await within(10, () => loadAffordFacts(db, now));
+  const ask = (v: ReturnType<typeof affordView>, cents: number) => (v.ready ? affordAnswer(v, { yourCents: cents, fullCents: cents }) : null);
+  expect(ask(affordView(facts, null), 500000)?.answer).toBe('no'); // the longest way: this period, three later ones and the plan
+  const project = await within(10, () => ask(affordView(facts, '2027-03-01'), 500000));
+  const view = affordView(facts, null);
+  ask(view, 500000);
+  const next = await within(1, () => ask(view, 400000));
+  console.log(`perf Can I afford it?: read ${read.toFixed(1)} ms, projected ${project.toFixed(1)} ms, the next amount ${next.toFixed(2)} ms`);
 });

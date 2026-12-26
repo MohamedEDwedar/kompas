@@ -10,7 +10,7 @@ export const SHEETS: Record<SheetId, (() => ComponentType<any>) | null> = {
   'explain': () => require('./Explain').Explain,
   // The Money period picker's choices.
   'period': () => require('./Period').Period,
-  'check': () => require('./Check').Check,
+  'afford': () => require('./Afford').Afford,
   'cash': () => require('./Cash').Cash,
   'income': () => require('./IncomeEdit').IncomeEdit,
   'category': () => require('./CategoryPicker').CategoryPicker,

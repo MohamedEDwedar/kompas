@@ -155,3 +155,11 @@ test.each([[null, 'screen-plan-savings'], ['shared', 'screen-plan-savings-shared
   useSession.setState({ demo: false, state });
   expect((await renderScreen(MODEL)).getByTestId('screen-plan-savings')).toBeTruthy();
 });
+
+// Clarity C7: the goal of a saving plan ends with its wish, so its row opens Wishes, where it can be stopped.
+test('the row of a saving plan opens Wishes', async () => {
+  const { getByText } = await renderScreen({ ...MODEL, afterBuffer: [{ id: 90, label: 'Rome', sub: 'Saving € 334 a period, ready on 24 Feb', valueCents: 33400, plan: true }] });
+  await fireEvent.press(getByText('Rome'));
+  expect(mockPush).toHaveBeenCalledWith('/plan/wishlist');
+  expect(useOverlay.getState().sheet).toBeNull();
+});

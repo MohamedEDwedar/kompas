@@ -23,7 +23,7 @@ export function notificationSettingsModel(lang: Lang): NotificationSettingsModel
     ],
     previews: [
       { app: t('kompas-now', lang), title: t('eur-23-today', lang), body: t('11-days-to-payday-fixed-costs-are-covered', lang) },
-      { app: t('kompas-08-00', lang), title: t('sneakers-eur-80-beslis-nu', lang), body: t('fits-what-you-can-spend-today-eur-23', lang), action: t('decide', lang) },
+      { app: t('kompas-08-00', lang), title: t('time-to-decide-on-a-wish', lang), body: t('open-kompas-to-see-whether-it-fits-now', lang), action: t('decide', lang) },
       { app: t('kompas-07-30', lang), title: t('rent-eur-1-150-on-thursday', lang), body: t('balance-after-other-fixed-costs-eur-1-340', lang) },
       { app: t('kompas-now', lang), title: t('rent-is-at-risk', lang), body: t('on-thursday-you-are-eur-210-short-open-kompas-fo', lang), action: t('open', lang) },
       { app: t('kompas-08-00', lang), title: t('income-expected-today', lang), body: t('set-eur-250-aside-for-buffer', lang), action: t('open-abn-amro', lang) },

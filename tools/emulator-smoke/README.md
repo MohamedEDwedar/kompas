@@ -11,17 +11,24 @@ step what was on the screen (`<step>.xml`). A failure does not stop the run; ste
 a skipped step also makes the run red.
 
 ## What it proves
-1. **Update.** The older version (`e023d23c`, main with known problems part two, before Clarity C11) is installed and started. A reminder with a date, a fixed cost and a
+1. **Update.** The older version (`e023d23c`, main before Clarity C7 and the shopping totals) is installed and started. A reminder with a date, a fixed cost and a
    cash payment are typed in through its screens. Then `put_data()` writes a household into its database, because nothing on an
    emulator can bring one in: eight months of payments, a salary that came five days early, a rent of payday that went off the
    day before, a goal with a monthly amount that was moved and filed under Savings, a quarterly bill, a yearly bill still due in
-   this period, two yearly costs that are only set aside for, an order paid later. The next payday lies in the coming week. Left to
+   this period, two yearly costs that are only set aside for, an order paid later, and a wish that is due in two days. The next payday lies in the coming week. Left to
    spend with the lines of its explanation, "Fixed costs still to pay", every row of Due and the notices are read. The new version
-   is installed over it (`adb install -r`), starts, and shows the reminder and the fixed costs; the database passes SQLite's
-   integrity check and holds the same rows (the cash payment is checked there only: no page lists one). The same figures are read
-   again: a shopping list touches no money, so Left to spend with its lines, what is still to pay, every row of Due and the
-   notices are the same, and once the notices are cleared no false one comes (a rent at risk, a salary or savings not seen). Then a question
-   to the Assistant goes as far as the network, where nobody answers: that shows that the codes for the names of people run in the
+   is installed over it (`adb install -r`), starts, and shows the reminder and the fixed costs; the database has the columns of
+   migration 0046, passes SQLite's integrity check and holds the same rows (the cash payment is checked there only: no page lists
+   one). The same figures are read again and must all be the same: who has no wish sees no difference. Once cleared, the
+   notices of a rent at risk, a salary and savings that were not seen do not come, for everything was paid.
+   Then "Can I afford it?" is opened from Today and asked for a thing of € 5.000: there is no answer before the amount, the answer
+   starts from Today's own Left to spend, and the saving plan it offers is stored. After the rent of the next payday Due then
+   leaves less by what the plan puts aside that day. The wish shows its plan, and the plan is stopped there.
+   A thing of € 45 is bought and undone, one of € 60 is bought: Left to spend falls by exactly that. Its payment is put in the database under the name of
+   a shop; the Inbox asks whether that was it, and after Yes it counts once. A thing that fits is saved as a wish and comes up after a week.
+   Of the notices the phone has planned, the file of expo-notifications is read: before the update the wish's notice has its name, after the first
+   start it has not. That they go off is not seen.
+   A question to the Assistant goes as far as the network, where nobody answers: that shows that the codes for the names of people run in the
    phone's engine.
 2. **Shopping lists on real data, without an AI key.** `put_lists()` writes two lists of five products and two receipts, of Lidl
    and PLUS, into the new version's database. The first list compares those two, which are asked nothing: the page names Lidl
@@ -33,10 +40,10 @@ a skipped step also makes the run red.
    database, or it says that Albert Heijn did not answer. The Shopping page and both lists open once more in Dutch and in Arabic
    at the largest text of Android's settings (200 %).
 3. **Demo.** Demo mode is switched on in Settings → Diagnostics. The main pages open and show texts and amounts of the
-   demo data, and Android's back key returns from a pushed page to where it came from. Due, the yearly fixed costs, a
+   demo data, and Android's back key returns from a pushed page to where it came from. Can I afford it?, Wishes, Due, the yearly fixed costs, a
    shopping list and its plans open once more at the largest text of Android's settings (200 %), with every part of Today to be looked at. A shopping list shows where its shops' prices come from and its prices
    after a check, in English and in Arabic (the demo asks no shop). Then the language is switched to Arabic on the real data,
-   those two pages open at 200 % there too, and the main pages open in Arabic, mirrored. What Settings → Assistant says is sent
+   Can I afford it?, Due and the yearly fixed costs open at 200 % there too, and the main pages open in Arabic, mirrored. What Settings → Assistant says is sent
    stands below the fold of its frame, so it is read here, in English and in Arabic.
 4. **No crash.** No fatal exception, native crash, ANR or unhandled JavaScript error of the app in the log, in either
    version. An error the app caught and logged itself is listed in the summary and does not fail the run. As a control,

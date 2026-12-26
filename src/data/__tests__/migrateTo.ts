@@ -21,3 +21,8 @@ export function dbAt(idx: number): { raw: Database.Database; db: Db } {
 export function applyMigration(raw: Database.Database, idx: number): void {
   for (const s of statements(idx)) raw.exec(s);
 }
+
+/** `idx` and every migration after it: for a test that then reads the database with today's repos, whose schema has the newest columns. */
+export function applyFrom(raw: Database.Database, idx: number): void {
+  for (const e of migrations.journal.entries) if (e.idx >= idx) applyMigration(raw, e.idx);
+}
