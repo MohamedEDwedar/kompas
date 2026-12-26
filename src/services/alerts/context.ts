@@ -215,7 +215,7 @@ export async function buildAlertContext(db: Db, now: Date, extras: { newTransact
     perDayEuros: Math.floor(q.perDayCents / 100),
     daysLeft: q.daysLeft,
     fixedRemainingCents: q.fixedRemainingCents,
-    fixedCoveredToday: counted != null && counted >= q.fixedRemainingCents,
+    fixedCoveredToday: balance != null && balance >= q.fixedRemainingCents, // not with the salary that is late: a reassurance does not wait for it (M-10)
     commitments: commitmentRows,
     primaryIncome: primary ? { expectedDay: primary.dayOfMonth ?? payday ?? 1, expectedCents: primary.amountCents, receivedThisCycle: receivedDate != null, receivedDate } : null,
     goal: buffer ? { label: buffer.label, monthlyCents: buffer.monthlyContributionCents, accountId: buffer.savingsAccountId, transferredSincePaydayCents: await savingsMoved(db, savingDays(cycle, payday == null ? [] : salaryDates)) } : null,

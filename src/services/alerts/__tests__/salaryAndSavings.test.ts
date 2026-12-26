@@ -78,7 +78,8 @@ test.each<[day: string, atRisk: boolean]>([
   const now = new Date(`${day}T11:00:00Z`);
   expect((await s.kinds(now)).includes('commitment_risk')).toBe(atRisk);
   const context = await buildAlertContext(s.db, now, { newTransactionIds: [] });
-  expect([context.fixedCoveredToday, context.balanceCents]).toEqual([!atRisk, 10000]); // what is on the account stays what it is
+  // A warning may wait for the salary; "Fixed costs are covered" may not: that is written for the week ahead, also when it never comes (M-10).
+  expect([context.fixedCoveredToday, context.balanceCents]).toEqual([false, 10000]);
   expect((await loadDue(s.db, now)).items.some((i) => (i.leftAfterCents ?? 0) < 0)).toBe(atRisk);
   expect((await s.kinds(now)).includes('income_missing')).toBe(day >= '2026-12-26'); // that notice comes meanwhile
 });
