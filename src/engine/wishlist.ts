@@ -56,24 +56,26 @@ const words = (s: string) => s.toLowerCase().split(/[^\p{L}\p{N}]+/u).filter((x)
 /** Marked bought, and nobody knows its debit yet. */
 const unpaid = (w: WishRow) => w.status === 'bought' && w.transactionId == null;
 
+/** A bank can show a payment before the owner marks the thing as bought, and some time after it. */
+const PAID_BEFORE_DAYS = 3;
+const PAID_AFTER_DAYS = 31;
+
 /**
- * The wishes that a debit can still pay, in the order in which one is taken (Clarity C7, C-62): what was marked bought, the newest first; then those with a saving plan;
- * then the rest, the oldest first. A second wish for the same thing is what the owner did last, and a plan that goes on after its thing was paid takes it off twice.
+ * The wishes that a debit of `day` can still pay, in the order in which one is taken (Clarity C7, C-62): what was marked bought in the month before, the newest first; then
+ * those with a saving plan; then the rest, the oldest first. A second wish for the same thing is what the owner did last, and a plan that goes on after its thing was
+ * paid takes it off twice. A thing bought longer ago counts no more, so it does not go before a plan.
  */
-export const openWishes = (wishes: readonly WishRow[]): WishRow[] => {
-  const rank = (w: WishRow) => (unpaid(w) ? 0 : w.goalId != null ? 1 : 2);
+export const openWishes = (wishes: readonly WishRow[], day: string): WishRow[] => {
+  const rank = (w: WishRow) => (unpaid(w) && w.decidedAt && addDays(amsterdamDay(new Date(w.decidedAt)), PAID_AFTER_DAYS) >= day ? 0 : w.goalId != null && w.status === 'parked' ? 1 : 2);
   return wishes.filter((w) => w.status === 'parked' || unpaid(w))
-    .sort((a, b) => rank(a) - rank(b) || (unpaid(a) && unpaid(b) ? (b.decidedAt ?? '').localeCompare(a.decidedAt ?? '') || b.id - a.id : a.id - b.id));
+    .sort((a, b) => rank(a) - rank(b) || (rank(a) === 0 ? (b.decidedAt ?? '').localeCompare(a.decidedAt ?? '') || b.id - a.id : a.id - b.id));
 };
 
 /** The open wishes a debit could pay: amount within 2 % (at least € 0,50) and booked on or after parking. */
 export function wishesWithin(wishes: WishRow[], tx: { amountCents: number; bookingDate: string }): WishRow[] {
-  return openWishes(wishes).filter((w) => tx.amountCents < 0 && tx.bookingDate >= w.createdAt.slice(0, 10) && Math.abs(-tx.amountCents - w.amountCents) <= priceMargin(w.amountCents));
+  return openWishes(wishes, tx.bookingDate).filter((w) => tx.amountCents < 0 && tx.bookingDate >= w.createdAt.slice(0, 10) && Math.abs(-tx.amountCents - w.amountCents) <= priceMargin(w.amountCents));
 }
 
-/** A bank can show a payment before the owner marks the thing as bought, and some time after it. */
-const PAID_BEFORE_DAYS = 3;
-const PAID_AFTER_DAYS = 31;
 /** Of these prices and days (`to` null: no last one); `near`: the day around which to look first. */
 export interface AskedDebits { near: string; from: string; to: string | null; minCents: number; maxCents: number }
 /**

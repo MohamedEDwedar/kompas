@@ -11,7 +11,7 @@ import { descriptionSamples, withheldName } from '@/integrations/ai/samples';
 import { band, classifyBatched, partialAnswers, type YesNoAnswer } from '@/integrations/classifier';
 import { personNamedKeys } from '@/services/stores/identity';
 import { WISH_MATCH_VERSION, wishQuestion } from '@/services/wishes/wishQuestions';
-import { daysBetween } from '@/lib/dateMath';
+import { amsterdamDay, daysBetween } from '@/lib/dateMath';
 import { log } from '@/lib/log';
 
 export const WISH_TASK = 'wishMatch';
@@ -27,7 +27,7 @@ type TxRow = typeof transactions.$inferSelect;
  */
 export async function matchWishes(db: Db, newTransactionIds: number[], now: Date, opts: { fetchImpl?: typeof fetch; onAsked?: () => void } = {}): Promise<number> {
   if (!newTransactionIds.length) return 0;
-  const open = openWishes(await listWishes(db));
+  const open = openWishes(await listWishes(db), amsterdamDay(now));
   if (!open.length) return 0;
   const rows: TxRow[] = [];
   for (const p of chunks(newTransactionIds)) rows.push(...(await db.select().from(transactions).where(inArray(transactions.id, p))));
@@ -100,7 +100,7 @@ const askOwner = (db: Db, w: WishRow, t: { id: number; payee: string }, now: Dat
  * thing and for a payment, the nearest day first; after a No the next. The price alone never closes anything. Returns how many questions were raised.
  */
 export async function askWhatPaid(db: Db, now: Date): Promise<number> {
-  const wants = openWishes(await listWishes(db)).flatMap((w) => { const want = askedDebits(w); return want ? [{ w, want }] : []; });
+  const wants = openWishes(await listWishes(db), amsterdamDay(now)).flatMap((w) => { const want = askedDebits(w); return want ? [{ w, want }] : []; });
   if (!wants.length) return 0;
   const pairs = await wishMatchPairs(db), waiting = pairs.filter((p) => p.open);
   const still = wants.filter(({ w }) => !waiting.some((p) => p.wishId === w.id));

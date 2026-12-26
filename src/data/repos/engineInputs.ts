@@ -44,8 +44,15 @@ export const VARIABLE_SPEND = sql`(k.kind = 'variable' or k.key = ${CATEGORY_KEY
 /** Of such rows of the days from `start` to `end`: what the saving plan of the thing they paid for had put aside in the periods before (Clarity C7, P-5). It came off Left to spend then. */
 export const savedForSpend = (start: SQL, end: SQL): SQL => sql`(select coalesce(sum(w.saved_cents), 0) from wishlist w cross join transactions t on t.id = w.transaction_id join categories k on k.id = t.category_id
       where w.status = 'bought' and w.saved_cents > 0 and t.booking_date >= ${start} and t.booking_date <= ${end} and ${VARIABLE_SPEND})`;
-/** The things marked bought whose debit is not in, decided between two instants: each less what its saving plan had put aside. */
-export const pendingWishes = (from: SQL, to: SQL): SQL => sql`(select coalesce(sum(max(0, amount_cents - coalesce(saved_cents, 0))), 0) from wishlist where status = 'bought' and transaction_id is null and decided_at >= ${from} and decided_at < ${to})`;
+/**
+ * What was bought and no other term holds, each less what its saving plan had put aside. The things marked bought whose debit is not in, decided between two instants; and
+ * of the days from `start` to `end` the debits that paid for a thing and are not daily spending (a phone under Phone, or not filed yet; C-76). Without them the owner's
+ * right "Yes, that was it" would put the whole price back. A fixed cost of the plan counts as such, and what goes to a pay-later provider counts by its instalments.
+ */
+export const pendingWishes = (from: SQL, to: SQL, start: SQL, end: SQL): SQL => sql`((select coalesce(sum(max(0, amount_cents - coalesce(saved_cents, 0))), 0) from wishlist where status = 'bought' and transaction_id is null and decided_at >= ${from} and decided_at < ${to})
+      + (select coalesce(sum(max(0, -t.amount_cents - coalesce(w.saved_cents, 0))), 0) from wishlist w cross join transactions t on t.id = w.transaction_id left join categories k on k.id = t.category_id
+        where w.status = 'bought' and t.booking_date >= ${start} and t.booking_date <= ${end} and t.commitment_id is null and coalesce(k.key, '') <> ${CATEGORY_KEY.outstanding}
+          and t.id not in (select transaction_id from liability_purchases where transaction_id is not null) and not coalesce(${VARIABLE_SPEND}, 0)))`;
 
 /** The columns of `FixedCostRow`, in its order, from `commitments c` joined to its category `k`: loadCycleInputs and loadCycleInputsMany read the same. */
 export const FIXED_COST_COLUMNS = sql`c.id, c.label, c.amount_cents, c.cadence, c.due_day, c.due_month, k.key, c.start_date, c.end_date, c.notice_days, c.reserve_cents, c.detected_json, c.merchant_key, c.reserve_since`;
@@ -85,7 +92,7 @@ export async function loadCycleInputs(db: Db, cycle: Cycle): Promise<CycleInputs
     (select coalesce(-sum(t.amount_cents), 0) from transactions t join categories k on k.id = t.category_id where t.booking_date >= ${s} and t.booking_date <= ${e} and ${VARIABLE_SPEND}) - ${savedForSpend(sql`${s}`, sql`${e}`)},
     (select coalesce(sum(amount_cents), 0) from cash_log where spent_at >= ${w.from} and spent_at < ${w.to}),
     (select coalesce(-sum(t.amount_cents), 0) from transactions t join categories k on k.id = t.category_id where t.booking_date >= ${s} and t.booking_date <= ${e} and k.key = ${CATEGORY_KEY.cash} and t.commitment_id is null),
-    ${pendingWishes(sql`${w.from}`, sql`${w.to}`)},
+    ${pendingWishes(sql`${w.from}`, sql`${w.to}`, sql`${s}`, sql`${e}`)},
     (select sum(balance_cents) from accounts where in_budget = 1 and balance_cents is not null),
     (select coalesce(sum(monthly_set_aside_cents), 0) from provisions where active = 1),
     ${savingsIn(sql`${s}`, sql`${e}`)},

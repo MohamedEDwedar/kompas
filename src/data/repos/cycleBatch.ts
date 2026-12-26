@@ -70,7 +70,7 @@ export async function loadCycleInputsMany(db: Db, cycles: Cycle[]): Promise<Cycl
   for (const [idx, ...row] of await perChunk(cycles, async (cs, o) => rowsOf<[number, number, number, number, number]>(await db.values(sql`${periods(cs, o)}
     select c.idx,
       (select coalesce(sum(amount_cents), 0) from cash_log where spent_at >= c.u0 and spent_at < c.u1),
-      ${pendingWishes(sql`c.u0`, sql`c.u1`)}, ${savingsIn(sql`c.s`, sql`c.e`)}, ${savedForSpend(sql`c.s`, sql`c.e`)}
+      ${pendingWishes(sql`c.u0`, sql`c.u1`, sql`c.s`, sql`c.e`)}, ${savingsIn(sql`c.s`, sql`c.e`)}, ${savedForSpend(sql`c.s`, sql`c.e`)}
     from c`)))) other.set(idx, [Number(row[0]), Number(row[1]), Number(row[2]), Number(row[3])]);
 
   const costs = fixed.map(commitmentOf);
