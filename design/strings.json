@@ -1,5 +1,5 @@
 {
-  "generated": "2026-12-25T22:18:03.817Z",
+  "generated": "2026-12-26T00:20:57.949Z",
   "source": "prototype/parts/8-ar.html, 9-i18n.html, 10-extra-i18n.html",
   "note": "English is the source: each record is { en, nl, ar } and its key is a stable slug of the English (a second translation of the same English gets \"-2\"). Patterns match English composed sentences and give Dutch (nl) and Arabic (ar). Numbers and amounts are written in the source notation (Dutch's own, € 1.234,56); `numbers` holds each language's own notation (decimal and group marks, the currency label and its place, sign spacing, default digits), which the prototype's t() and the app's formatter show them in; Arabic wraps each amount in an LRI/PDI isolate at render time.",
   "count": 1865,
@@ -295,11 +295,6 @@
       "en": "Category",
       "nl": "Categorie",
       "ar": "الفئة"
-    },
-    "category-optional": {
-      "en": "Category (optional)",
-      "nl": "Categorie (optioneel)",
-      "ar": "الفئة (اختياري)"
     },
     "categorise": {
       "en": "Categorise",
@@ -4986,6 +4981,11 @@
       "nl": "Dan staat de wens op gekocht.",
       "ar": "إن كان كذلك، تُسجَّل الأمنية كمشتراة."
     },
+    "if-so-it-no-longer-counts-twice": {
+      "en": "If so, it no longer counts twice.",
+      "nl": "Dan telt het niet meer dubbel.",
+      "ar": "إن كان كذلك، فلن يُحسب مرتين بعد الآن."
+    },
     "recognise-fixed-costs": {
       "en": "Recognise fixed costs",
       "nl": "Vaste lasten herkennen",
@@ -8119,7 +8119,7 @@
     "save-as-wish": {
       "en": "Save as wish",
       "nl": "Bewaar als wens",
-      "ar": "احفظها كأمنية"
+      "ar": "احفظه كأمنية"
     },
     "budget": {
       "en": "Budget",
@@ -8425,11 +8425,6 @@
       "en": "Mark the Inbox item as read?",
       "nl": "Inbox-item als gelezen markeren?",
       "ar": "وضع علامة مقروء على عنصر الوارد؟"
-    },
-    "name-optional": {
-      "en": "Name (optional)",
-      "nl": "Naam (optioneel)",
-      "ar": "الاسم (اختياري)"
     },
     "appointments": {
       "en": "Appointments",
@@ -9141,6 +9136,11 @@
       "nl": "Open het om te zien of het nu past.",
       "ar": "افتحه لترى إن كان يناسب الآن."
     },
+    "open-kompas-to-see-whether-it-fits-now": {
+      "en": "Open Kompas to see whether it fits now.",
+      "nl": "Open Kompas om te zien of het nu past.",
+      "ar": "افتح كومباس لترى إن كانت تناسب الآن."
+    },
     "save-it-as-a-wish-and-we-remind-you-when-it-fits": {
       "en": "Save it as a wish and we remind you when it fits.",
       "nl": "Bewaar het als wens, dan herinneren we je eraan als het past.",
@@ -9189,7 +9189,7 @@
     "if-you-stop-or-let-it-go-what-you-put-aside-stay": {
       "en": "If you stop or let it go, what you put aside stays on your account. It does not come back into Left to spend.",
       "nl": "Als je stopt of het laat gaan, blijft wat je opzijlegde op je rekening staan. Het komt niet terug in Vrij te besteden.",
-      "ar": "إذا أوقفت الادخار أو صرفت النظر عنه، يبقى ما وضعته جانبًا في حسابك ولا يعود إلى المتاح للإنفاق."
+      "ar": "إذا أوقفت الادخار أو تخلّيت عنه، يبقى ما وضعته جانبًا في حسابك ولا يعود إلى المتاح للإنفاق."
     },
     "saving-stopped": {
       "en": "Saving stopped",
@@ -11595,7 +11595,7 @@
     },
     {
       "source": "/^Already taken off, still to pay before payday: (€ [\\d.,]+) \\((.+)\\)$/",
-      "nl": "Al afgetrokken, nog te betalen voor je salaris: $1 ($2)",
+      "nl": "Al afgetrokken, nog te betalen vóór je salaris: $1 ($2)",
       "ar": "مخصوم بالفعل وما زال مستحق الدفع قبل الراتب: $1 (⁨$2⁩)"
     },
     {
@@ -11707,6 +11707,21 @@
       "source": "/^If you spend all that is left, you are (€ [\\d.,]+) short on your accounts today\\.$/",
       "nl": "Als je alles uitgeeft wat over is, kom je vandaag $1 tekort op je rekeningen.",
       "ar": "إذا أنفقت كل ما تبقّى، ستنقصك $1 في حساباتك اليوم."
+    },
+    {
+      "source": "/^If you buy it now, you are (€ [\\d.,]+) short on your accounts on (\\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)(?: \\d{4})?)\\.$/",
+      "nl": "Als je het nu koopt, kom je op $2 $1 tekort op je rekeningen.",
+      "ar": "إذا اشتريته الآن، ستنقصك $1 في حساباتك في $2."
+    },
+    {
+      "source": "/^If you buy it now, you are (€ [\\d.,]+) short on your accounts today\\.$/",
+      "nl": "Als je het nu koopt, kom je vandaag $1 tekort op je rekeningen.",
+      "ar": "إذا اشتريته الآن، ستنقصك $1 في حساباتك اليوم."
+    },
+    {
+      "source": "/^If you buy this, you are (€ [\\d.,]+) short on your accounts on (\\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)(?: \\d{4})?)\\.$/",
+      "nl": "Als je dit koopt, kom je op $2 $1 tekort op je rekeningen.",
+      "ar": "إذا اشتريته، ستنقصك $1 في حساباتك في $2."
     },
     {
       "source": "/^Your statement of (.+) ends on (\\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)(?: \\d{4})?): (€ [\\d.,]+) is counted as spent since\\.$/",

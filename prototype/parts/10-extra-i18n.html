@@ -71,7 +71,7 @@ Object.assign(NL, {
 /* Winkels (stores spec §3.3): rename, merge and split a store. */
 'Kompas keeps this name; the AI never replaces it.':'Kompas houdt deze naam aan; de AI vervangt hem nooit.','Merge':'Samenvoegen','Split':'Splitsen','The names you tick become their own shop again.':'De namen die je aanvinkt, worden weer een eigen winkel.','Name saved':'Naam opgeslagen','Shops merged':'Winkels samengevoegd','Names split':'Namen gesplitst',
 /* Inbox (Jev everywhere M3–M5): the classifier's questions in the 0.50–0.80 band. */
-'Paid now':'Direct betaald','If so, the wish is marked as bought.':'Dan staat de wens op gekocht.',
+'Paid now':'Direct betaald','If so, the wish is marked as bought.':'Dan staat de wens op gekocht.','If so, it no longer counts twice.':'Dan telt het niet meer dubbel.',
 /* Diagnose, AI calls per task (Jev everywhere): the classifier's own areas, instead of "Other". */
 'Recognise fixed costs':'Vaste lasten herkennen','Match wishes':'Wensen koppelen','Find senders':'Afzenders vinden',
 'Import bank statement':'Bankafschrift importeren',
@@ -759,7 +759,7 @@ Object.assign(NL, {
 'typical budgets':'gebruikelijke budgetten',
 'The shared folder':'De gedeelde map',
 'Mark the Inbox item as read?':'Inbox-item als gelezen markeren?',
-'Name (optional)':'Naam (optioneel)',
+
 'Appointments':'Afspraken','To-dos':'Te doen','All day':'Hele dag','Overdue':'Te laat','Past':'Verleden','Tomorrow':'Morgen','Notice deadline':'Opzeggen uiterlijk','Yearly cost':'Jaarlijkse kosten','Alert':'Melding','Alert the day before':'Melding de dag ervoor','No alert':'Geen melding','At time':'Op het tijdstip','On the day, 9:00':'Op de dag, 9:00','15 min before':'15 min ervoor','1 hour before':'1 uur ervoor','1 day before':'1 dag ervoor','New appointment':'Nieuwe afspraak','New reminder':'Nieuwe herinnering','Edit appointment':'Afspraak aanpassen','Edit reminder':'Herinnering aanpassen','Reminder':'Herinnering','Time (optional)':'Tijd (optioneel)','Place (optional)':'Plaats (optioneel)','Place':'Plaats','Pick a date':'Kies een datum','Title':'Titel','Nothing coming up. Add an appointment or a reminder.':'Niets op de planning. Voeg een afspraak of herinnering toe.','Add an appointment or a reminder':'Voeg een afspraak of herinnering toe','Delete this item?':'Dit item verwijderen?','It will not come back from your mail.':'Het komt niet terug uit je e-mail.','Item deleted':'Item verwijderd','Your changes win over later emails.':'Jouw wijzigingen gelden boven latere e-mails.','Mark as not done':'Markeer als niet gedaan','Show past items':'Toon eerdere items',
 
 'Enter a time like 10:30.':'Vul een tijd in, zoals 10:30.',
@@ -863,6 +863,7 @@ Object.assign(NL, {
 'Not in sight yet':'Nog niet in zicht',
 'Nothing saved yet. Check what you want to buy and save what is not possible yet.':'Nog niets bewaard. Check wat je wilt kopen en bewaar wat nog niet kan.',
 'Open it to see whether it fits now.':'Open het om te zien of het nu past.',
+'Open Kompas to see whether it fits now.':'Open Kompas om te zien of het nu past.',
 'Save it as a wish and we remind you when it fits.':'Bewaar het als wens, dan herinneren we je eraan als het past.',
 'Then nothing is left until payday.':'Daarna is er niets over tot je salaris.',
 'Then nothing is left in that period.':'Daarna is er in die periode niets over.',
@@ -1176,7 +1177,7 @@ RULES.push([/^(€ [\d.,]+) per day on average$/, '$1 per dag gemiddeld'], [/^Fo
   [/^Left to spend (€ [\d.,]+) − this (€ [\d.,]+) = (€ [\d.,]+) for 2 days$/, 'Vrij te besteden $1 − dit $2 = $3 voor 2 dagen'],
   [/^Left to spend (€ [\d.,]+) − this (€ [\d.,]+) = (€ [\d.,]+) for ([3-9]|10) days$/, 'Vrij te besteden $1 − dit $2 = $3 voor $4 dagen'],
   [/^Left to spend (€ [\d.,]+) − this (€ [\d.,]+) = (€ [\d.,]+) for (\d+) days$/, 'Vrij te besteden $1 − dit $2 = $3 voor $4 dagen'],
-  [/^Already taken off, still to pay before payday: (€ [\d.,]+) \((.+)\)$/, 'Al afgetrokken, nog te betalen voor je salaris: $1 ($2)'],
+  [/^Already taken off, still to pay before payday: (€ [\d.,]+) \((.+)\)$/, 'Al afgetrokken, nog te betalen vóór je salaris: $1 ($2)'],
   [/^You pay (€ [\d.,]+) at the till, and (€ [\d.,]+) of it is your share\.$/, 'Je betaalt $1 aan de kassa, en $2 daarvan is jouw deel.'],
   [/^Save (€ [\d.,]+) a period from (\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)(?: \d{4})?) and you have it on (\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)(?: \d{4})?)\.$/, 'Spaar vanaf $2 $1 per periode, dan heb je het op $3.'],
   [/^The last time (€ [\d.,]+) is enough\.$/, 'De laatste keer is $1 genoeg.'],
@@ -1199,6 +1200,9 @@ RULES.push([/^(€ [\d.,]+) per day on average$/, '$1 per dag gemiddeld'], [/^Fo
   [/^From today you would be short on your accounts, by (€ [\d.,]+) on (\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)(?: \d{4})?)\.$/, 'Vanaf vandaag kom je tekort op je rekeningen: $1 op $2.'],
   [/^Today you would be (€ [\d.,]+) short on your accounts\.$/, 'Vandaag kom je $1 tekort op je rekeningen.'],
   [/^If you spend all that is left, you are (€ [\d.,]+) short on your accounts today\.$/, 'Als je alles uitgeeft wat over is, kom je vandaag $1 tekort op je rekeningen.'],
+  [/^If you buy it now, you are (€ [\d.,]+) short on your accounts on (\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)(?: \d{4})?)\.$/, 'Als je het nu koopt, kom je op $2 $1 tekort op je rekeningen.'],
+  [/^If you buy it now, you are (€ [\d.,]+) short on your accounts today\.$/, 'Als je het nu koopt, kom je vandaag $1 tekort op je rekeningen.'],
+  [/^If you buy this, you are (€ [\d.,]+) short on your accounts on (\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)(?: \d{4})?)\.$/, 'Als je dit koopt, kom je op $2 $1 tekort op je rekeningen.'],
   [/^Your statement of (.+) ends on (\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)(?: \d{4})?): (€ [\d.,]+) is counted as spent since\.$/, 'Je afschrift van $1 loopt tot $2: sindsdien telt $3 als uitgegeven.'],
   [/^(.+) was last updated on (\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)(?: \d{4})?): (€ [\d.,]+) is counted as spent since\.$/, '$1 is voor het laatst bijgewerkt op $2: sindsdien telt $3 als uitgegeven.'],
   [/^The balance of (.+) is not known, so it is not counted\.$/, 'Het saldo van $1 is niet bekend en telt dus niet mee.'],
@@ -1285,7 +1289,7 @@ Object.assign(AR, {
 /* Winkels (stores spec §3.3): rename, merge and split a store. */
 'Kompas keeps this name; the AI never replaces it.':'يحتفظ كومباس بهذا الاسم، ولا يستبدله الذكاء الاصطناعي أبدًا.','Merge':'دمج','Split':'فصل','The names you tick become their own shop again.':'الأسماء التي تحددها تصبح متجرًا مستقلًا من جديد.','Name saved':'تم حفظ الاسم','Shops merged':'تم دمج المتجرين','Names split':'تم فصل الأسماء',
 /* Inbox (Jev everywhere M3–M5): the classifier's questions in the 0.50–0.80 band. */
-'Paid now':'دُفع الآن','If so, the wish is marked as bought.':'إن كان كذلك، تُسجَّل الأمنية كمشتراة.',
+'Paid now':'دُفع الآن','If so, the wish is marked as bought.':'إن كان كذلك، تُسجَّل الأمنية كمشتراة.','If so, it no longer counts twice.':'إن كان كذلك، فلن يُحسب مرتين بعد الآن.',
 /* Diagnose, AI calls per task (Jev everywhere). */
 'Recognise fixed costs':'التعرف على التكاليف الثابتة','Match wishes':'مطابقة الأمنيات','Find senders':'العثور على المرسلين',
 'Import bank statement':'استيراد كشف حساب بنكي',
@@ -1896,7 +1900,7 @@ Object.assign(AR, {
 'Add to your plan':'أضف إلى خطتك',
 'A cost that repeats, like rent':'تكلفة تتكرر مثل الإيجار',
 'Regular money in':'مال يصلك بانتظام',
-'Save as wish':'احفظها كأمنية',
+'Save as wish':'احفظه كأمنية',
 'Fixed cost':'تكلفة ثابتة',
 'Transaction':'معاملة',
 'Receipt':'إيصال',
@@ -1972,7 +1976,7 @@ Object.assign(AR, {
 'typical budgets':'الميزانيات المعتادة',
 'The shared folder':'المجلد المشترك',
 'Mark the Inbox item as read?':'وضع علامة مقروء على عنصر الوارد؟',
-'Name (optional)':'الاسم (اختياري)',
+
 'Appointments':'المواعيد','To-dos':'المهام','All day':'طوال اليوم','Overdue':'متأخرة','Past':'السابقة','Tomorrow':'غدًا','Notice deadline':'آخر موعد للإشعار','Yearly cost':'تكلفة سنوية','Alert':'تنبيه','Alert the day before':'تنبيه قبل يوم','No alert':'بدون تنبيه','At time':'في الوقت المحدد','On the day, 9:00':'في اليوم نفسه، 9:00','15 min before':'قبل 15 دقيقة','1 hour before':'قبل ساعة','1 day before':'قبل يوم','New appointment':'موعد جديد','New reminder':'تذكير جديد','Edit appointment':'تعديل الموعد','Edit reminder':'تعديل التذكير','Reminder':'تذكير','Time (optional)':'الوقت (اختياري)','Place (optional)':'المكان (اختياري)','Place':'المكان','Pick a date':'اختر تاريخًا','Title':'العنوان','Nothing coming up. Add an appointment or a reminder.':'لا شيء قادم. أضف موعدًا أو تذكيرًا.','Add an appointment or a reminder':'أضف موعدًا أو تذكيرًا','Delete this item?':'حذف هذا العنصر؟','It will not come back from your mail.':'لن يعود من بريدك.','Item deleted':'تم حذف العنصر','Your changes win over later emails.':'تعديلاتك لها الأولوية على الرسائل اللاحقة.','Mark as not done':'وضع علامة غير منجز','Show past items':'عرض العناصر السابقة',
 
 'Enter a time like 10:30.':'أدخل وقتًا مثل 10:30.',
@@ -2076,6 +2080,7 @@ Object.assign(AR, {
 'Not in sight yet':'ليس في الأفق بعد',
 'Nothing saved yet. Check what you want to buy and save what is not possible yet.':'لا شيء محفوظ بعد. افحص ما تريد شراءه واحفظ ما لا يمكن الآن.',
 'Open it to see whether it fits now.':'افتحه لترى إن كان يناسب الآن.',
+'Open Kompas to see whether it fits now.':'افتح كومباس لترى إن كانت تناسب الآن.',
 'Save it as a wish and we remind you when it fits.':'احفظه كأمنية وسنذكّرك عندما يناسب.',
 'Then nothing is left until payday.':'بعدها لا يبقى شيء حتى الراتب.',
 'Then nothing is left in that period.':'بعدها لا يبقى شيء في تلك الفترة.',
@@ -2085,7 +2090,7 @@ Object.assign(AR, {
 'Update now':'حدّث الآن',
 'Thu 1 Oct':'الخميس 1 أكتوبر',
 'Stop saving':'أوقف الادخار',
-'If you stop or let it go, what you put aside stays on your account. It does not come back into Left to spend.':'إذا أوقفت الادخار أو صرفت النظر عنه، يبقى ما وضعته جانبًا في حسابك ولا يعود إلى المتاح للإنفاق.',
+'If you stop or let it go, what you put aside stays on your account. It does not come back into Left to spend.':'إذا أوقفت الادخار أو تخلّيت عنه، يبقى ما وضعته جانبًا في حسابك ولا يعود إلى المتاح للإنفاق.',
 'Saving stopped':'توقّف الادخار',
 'Kompas could not work this out. Try again.':'لم يتمكن كومباس من حساب ذلك. حاول مرة أخرى.',
 '− Savings':'− الادخار',
@@ -2400,6 +2405,9 @@ AR_RULES.push([/^(€ [\d.,]+) per day on average$/, '$1 في اليوم في ا
   [/^From today you would be short on your accounts, by (€ [\d.,]+) on (\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)(?: \d{4})?)\.$/, 'من اليوم لن يكفي ما في حساباتك، وستنقصك $1 في $2.'],
   [/^Today you would be (€ [\d.,]+) short on your accounts\.$/, 'اليوم ستنقصك $1 في حساباتك.'],
   [/^If you spend all that is left, you are (€ [\d.,]+) short on your accounts today\.$/, 'إذا أنفقت كل ما تبقّى، ستنقصك $1 في حساباتك اليوم.'],
+  [/^If you buy it now, you are (€ [\d.,]+) short on your accounts on (\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)(?: \d{4})?)\.$/, 'إذا اشتريته الآن، ستنقصك $1 في حساباتك في $2.'],
+  [/^If you buy it now, you are (€ [\d.,]+) short on your accounts today\.$/, 'إذا اشتريته الآن، ستنقصك $1 في حساباتك اليوم.'],
+  [/^If you buy this, you are (€ [\d.,]+) short on your accounts on (\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)(?: \d{4})?)\.$/, 'إذا اشتريته، ستنقصك $1 في حساباتك في $2.'],
   [/^Your statement of (.+) ends on (\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)(?: \d{4})?): (€ [\d.,]+) is counted as spent since\.$/, 'كشف حساب ⁨$1⁩ ينتهي في $2: حُسب $3 كمصروف منذ ذلك الحين.'],
   [/^(.+) was last updated on (\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)(?: \d{4})?): (€ [\d.,]+) is counted as spent since\.$/, 'آخر تحديث لحساب ⁨$1⁩ في $2: حُسب $3 كمصروف منذ ذلك الحين.'],
   [/^The balance of (.+) is not known, so it is not counted\.$/, 'رصيد ⁨$1⁩ غير معروف، لذلك لا يُحسب.'],

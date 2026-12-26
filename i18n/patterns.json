@@ -2261,7 +2261,7 @@
   },
   {
     "source": "/^Already taken off, still to pay before payday: (€ [\\d.,]+) \\((.+)\\)$/",
-    "nl": "Al afgetrokken, nog te betalen voor je salaris: $1 ($2)",
+    "nl": "Al afgetrokken, nog te betalen vóór je salaris: $1 ($2)",
     "ar": "مخصوم بالفعل وما زال مستحق الدفع قبل الراتب: $1 (\u2068$2\u2069)"
   },
   {
@@ -2373,6 +2373,21 @@
     "source": "/^If you spend all that is left, you are (€ [\\d.,]+) short on your accounts today\\.$/",
     "nl": "Als je alles uitgeeft wat over is, kom je vandaag $1 tekort op je rekeningen.",
     "ar": "إذا أنفقت كل ما تبقّى، ستنقصك $1 في حساباتك اليوم."
+  },
+  {
+    "source": "/^If you buy it now, you are (€ [\\d.,]+) short on your accounts on (\\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)(?: \\d{4})?)\\.$/",
+    "nl": "Als je het nu koopt, kom je op $2 $1 tekort op je rekeningen.",
+    "ar": "إذا اشتريته الآن، ستنقصك $1 في حساباتك في $2."
+  },
+  {
+    "source": "/^If you buy it now, you are (€ [\\d.,]+) short on your accounts today\\.$/",
+    "nl": "Als je het nu koopt, kom je vandaag $1 tekort op je rekeningen.",
+    "ar": "إذا اشتريته الآن، ستنقصك $1 في حساباتك اليوم."
+  },
+  {
+    "source": "/^If you buy this, you are (€ [\\d.,]+) short on your accounts on (\\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)(?: \\d{4})?)\\.$/",
+    "nl": "Als je dit koopt, kom je op $2 $1 tekort op je rekeningen.",
+    "ar": "إذا اشتريته، ستنقصك $1 في حساباتك في $2."
   },
   {
     "source": "/^Your statement of (.+) ends on (\\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)(?: \\d{4})?): (€ [\\d.,]+) is counted as spent since\\.$/",
