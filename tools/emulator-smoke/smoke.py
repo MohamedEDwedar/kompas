@@ -6,6 +6,7 @@
 It REMOVES the app and its data from the device first, so it refuses anything but an emulator.
 """
 import argparse
+import base64
 import calendar
 import json
 import re
@@ -17,6 +18,7 @@ import traceback
 from contextlib import contextmanager
 from datetime import date, timedelta
 from pathlib import Path
+from xml.etree import ElementTree
 
 from device import PKG, Device, Failed, norm, troubles
 
@@ -31,6 +33,7 @@ DAY_SHOWN = f"{'Mon Tue Wed Thu Fri Sat Sun'.split()[DAY.weekday()]} {DAY.day} {
 
 
 BALANCE, RENT, SAVING = 500000, 90000, 25000
+LAMP, WISH_NOTICE = 'Smoke lamp', 'Time to decide on a wish'  # a wish of the older version, and what a notice of a wish says since C7
 
 BAD_END = r'reason=(?:4|5|6) \([^\n]*'  # crash, native crash, ANR (ApplicationExitInfo)
 
@@ -255,6 +258,7 @@ def database(d):
                 'tasks': db.execute('select title, due_at, due_time from tasks order by id').fetchall(),
                 'cash': db.execute('select amount_cents, note from cash_log order by id').fetchall(),
                 '0046': {'fits_on', 'your_cents', 'goal_id', 'saved_cents'} <= cols('wishlist') and 'starts_on' in cols('goals'),
+                'wishes': {label: tuple(rest) for label, *rest in db.execute('select label, status, decide_after, transaction_id is not null from wishlist order by id')},
                 'plans': db.execute('select g.label, g.target_cents, g.monthly_contribution_cents, g.starts_on, g.deadline, g.active, w.status, w.fits_on, w.goal_id is not null from wishlist w join goals g on g.label = w.label order by g.id').fetchall() if 'goal_id' in cols('wishlist') else [],
                 'fixed': db.execute('select label, amount_cents, due_day, reserve_cents from commitments order by id').fetchall(),
                 'notices': db.execute('select kind, dedupe_key, payload_json from alerts where acknowledged_at is null order by id').fetchall(),
@@ -283,6 +287,12 @@ def edited(d):
         d.sh(f'chown {owner} {folder}/kompas.db && chmod 660 {folder}/kompas.db && restorecon {folder}/kompas.db')
 
 
+def planned(d):
+    """The notices the phone itself has planned: what expo-notifications keeps of each, as bytes with the texts in them."""
+    kept = d.sh(f'cat /data/data/{PKG}/shared_prefs/expo.modules.notifications.SharedPreferencesNotificationsStore.xml')
+    return [base64.b64decode(''.join((e.text or '').split())) for e in ElementTree.fromstring(kept.strip().encode('utf8')).iter('string') if e.get('name', '').startswith('notification_request-')]
+
+
 def started(d, before):
     """Starts the app and waits for the end of its first sync, which works out the notices: `before` is the time of the last one."""
     d.launch()
@@ -303,7 +313,7 @@ def put_data(d):
     """
     A household written into the older version's database, because nothing on an emulator can bring it in: a bank account with its payments, a salary that came five days
     early, a rent of payday that went off the day before, savings with what was moved filed under Savings, a quarterly bill, a yearly bill still due in this period, two
-    yearly costs that are only set aside for, and an order paid later.
+    yearly costs that are only set aside for, an order paid later, and a wish that is due in two days.
     """
     today, now = date.today(), f'{date.today()}T08:00:00.000Z'
     with edited(d) as db:
@@ -349,10 +359,11 @@ def put_data(d):
         for day in waters:
             paid(day, -9000, 'Smoke water', 'wonen', commitment_id=water)
         paid(paydays[0] + timedelta(days=2), -SAVING, 'Smoke savings', 'sparen')  # to an account the bank does not show
+        add('wishlist', label=LAMP, amount_cents=8000, created_at=now, decide_after=str(today + timedelta(days=2)), status='parked')
         klarna = add('liabilities', label='Klarna', provider='klarna', opening_balance_cents=7500, current_balance_cents=7500, updated_at=now)
         add('liability_purchases', liability_id=klarna, merchant='Smoke shop', amount_cents=7500, plan='pay_later_30', first_due=str(today + timedelta(days=9)), instalments=1, remaining_cents=7500, source='mail', created_at=now)
     return (f'{n} payments, payday {NEXT}, the last salary on {paydays[0] - timedelta(days=5)}, the last rent on {rents[0]}, {euro(SAVING)} filed under Savings, '
-            f'a yearly bill of €600 due on {car_due}, a quarterly bill, two yearly costs and an order paid later')
+            f'a yearly bill of €600 due on {car_due}, a quarterly bill, two yearly costs, an order paid later and a wish')
 
 
 def main():
@@ -476,6 +487,8 @@ def walk(r, a):
         before = database(d)
         if not before['0045'] or before['0046']:
             raise Failed(f'the older version is not the one between Clarity C6 and C7: {before}')
+        if not any(LAMP.encode() in x for x in planned(d)):
+            raise Failed('the older version has planned no notice with the name of the wish, so what becomes of it cannot be seen')
         d.adb('install', '-r', a.new, timeout=180)
         started(d, before['synced'])
         if not d.pid():
@@ -487,7 +500,7 @@ def walk(r, a):
         d.wait(30, id='screen-today')
         if after['integrity'] != 'ok' or not all(after[m] for m in ('0043', '0044', '0045', '0046')) or after['migrations'] <= before['migrations']:
             raise Failed(f'the migrations did not land: {after}')
-        if any(after[t] != before[t] for t in ('tasks', 'cash', 'fixed')):
+        if any(after[t] != before[t] for t in ('tasks', 'cash', 'fixed', 'wishes')):
             raise Failed(f'the rows changed: {before} -> {after}')
         return f"migrations {before['migrations']} to {after['migrations']}, integrity ok, unchanged in the database: {len(after['tasks'])} task, {len(after['fixed'])} fixed costs, {len(after['cash'])} cash payment"
 
@@ -507,6 +520,14 @@ def walk(r, a):
         if wrong:
             raise Failed('; '.join(wrong) + '. ' + note)
         return f"the same before and after: {said(after['left'])}; still to pay {euro(after['open'])}; {len(after['due'])} rows of Due; notices {kinds(old)}"
+
+    def replanned():
+        """Android keeps what an app has planned over an update. The first sync plans again: the notice of the wish has no name and no price any more (C-58, C-61)."""
+        now = planned(d)
+        named, new = sum(LAMP.encode() in x for x in now), sum(WISH_NOTICE.encode() in x for x in now)
+        if named or new != 1:
+            raise Failed(f'{len(now)} notices are planned: {named} with the name of the wish, {new} with the new title')
+        return f'{len(now)} notices planned; that of the wish says "{WISH_NOTICE}"'
 
     def fresh():
         """The household pays everything on time. With all notices gone, the new version gives its own: none of the three that known problems, part two, ended."""
@@ -531,6 +552,7 @@ def walk(r, a):
     step('Update: the fixed cost is still there', see_fixed, needs=(updated,))
     compared = 'Update: Today, Due and the Inbox, before and after'
     step(compared, compare, needs=(updated,))
+    step("Update: the older version's notice of a wish is replaced on the phone", replanned, needs=(updated,))
     step('Update: no false notice', fresh, needs=(updated,))
 
     def yearly(chip='Yearly and quarterly'):
@@ -544,13 +566,13 @@ def walk(r, a):
     # Clarity C7, on the real data: the sheet starts from Today's own amount, and what it stores is written and read by the phone's SQLite.
     SOFA = 'Smoke sofa'
 
-    def stored():
+    def stored(what='plans'):
         d.sh('input keyevent KEYCODE_HOME')
         time.sleep(2)
-        plans = database(d)['plans']
+        rows = database(d)[what]
         d.launch()
         d.wait(30, id='tab-bar')
-        return plans
+        return rows
 
     def afford():
         left = r.left_to_spend()['Left to spend']
@@ -600,10 +622,98 @@ def walk(r, a):
             raise Failed(f'the saving plan was not stopped: {plans}')
         return f'"{line}", then stopped; the wish is still there'
 
+    def ask(name, amount):
+        """The sheet from Today with a thing that can be paid now."""
+        r.tab('Today', 'screen-today')
+        r.top()
+        d.tap(text='Can I afford it?')
+        d.wait(id='sheet-panel')
+        d.type(name, desc='What is it?')
+        d.type(amount, desc='How much?')
+        r.read('Yes, you can.', 'I bought it', 'Save as wish', scroll=2)
+
+    def undone():
+        """Undo stands on the screen for 2,5 seconds, shorter than a screen takes to be read here: it is tapped where Toast.tsx puts it, over the tab bar."""
+        dp, tried = int(re.findall(r'\d+', d.sh('wm density'))[-1]) / 160, []
+        for i, pause in enumerate((1, .5, 1.8), 1):
+            name = f'Smoke jacket {i}'
+            before = r.left_to_spend()['Left to spend']
+            bar = d.wait(id='tab-bar')
+            ask(name, '45')
+            n = d.wait(text='I bought it')
+            d.sh(f'input tap {n.cx} {n.cy}; sleep {pause}; input tap {round(d.wh[0] - 49 * dp)} {round(bar.y1 - 104 * dp)}')
+            time.sleep(2)
+            r.recover()
+            rows = stored('wishes')
+            tried.append(rows.get(name))
+            if name not in rows:
+                after = r.left_to_spend()['Left to spend']
+                if after != before:
+                    raise Failed(f'Left to spend was {before} and is {after} after Undo')
+                return f'after {pause} s: nothing is stored any more, and Left to spend is {after} again'
+        raise Failed(f'Undo was not hit, or did not work: {tried}')
+
+    def bought():
+        before = in_cents(r.left_to_spend()['Left to spend'])
+        ask('Smoke shoes', '60')
+        d.tap(text='I bought it')
+        d.wait(gone=True, id='sheet-panel')
+        rows, after = stored('wishes'), in_cents(r.left_to_spend()['Left to spend'])
+        if rows.get('Smoke shoes', ())[:1] != ('bought',) or rows['Smoke shoes'][2] or after != before - 6000:
+            raise Failed(f"Left to spend {euro(before)} and then {euro(after)}; stored: {rows.get('Smoke shoes')}")
+        figures['bought'] = after
+        return f'Left to spend went from {euro(before)} to {euro(after)}'
+
+    def asked():
+        """The bank brings the payment under the name of the shop, which says nothing of the thing: it counts twice until the owner answers in the Inbox (C-63)."""
+        before = database(d)['synced']
+        with edited(d) as db:
+            db.execute("insert into transactions (account_id, booking_date, amount_cents, description_raw, counterparty_name, merchant_key, source, dedupe_hash, created_at) "
+                       "values ((select id from accounts where iban = 'NL00SMOK0000000001'), ?, -6000, 'VAN HAREN', 'VAN HAREN', '', 'camt', 'smoke:shoes', ?)", (str(date.today()), f'{date.today()}T08:00:00.000Z'))
+        started(d, before)
+        twice = in_cents(r.left_to_spend()['Left to spend'])
+        r.top()
+        d.tap(starts='Inbox')
+        d.wait(30, id='screen-inbox')
+        question = d.scroll_to(starts='Is this payment to').text
+        r.row['shots'].append(r.shot('question-about-a-payment'))
+        d.tap(text='Yes')
+        d.wait(gone=True, text='Yes')
+        d.back()
+        d.wait(30, id='screen-today')
+        rows, after = stored('wishes'), in_cents(r.left_to_spend()['Left to spend'])
+        if 'Smoke shoes' not in question or twice != figures['bought'] - 6000 or after != figures['bought'] or not rows['Smoke shoes'][2]:
+            raise Failed(f"\"{question}\". Left to spend {euro(figures['bought'])}, with the payment {euro(twice)}, after Yes {euro(after)}; stored: {rows['Smoke shoes']}")
+        return f'"{question}" Yes: Left to spend {euro(twice)} is {euro(after)} again'
+
+    def wished():
+        """A thing that fits today is saved to be thought over: it comes up after a week, not tonight (C-64)."""
+        ask('Smoke tent', '40')
+        r.row['shots'].append(r.shot('save-as-wish-on-a-yes'))
+        d.tap(text='Save as wish')
+        d.wait(gone=True, id='sheet-panel')
+        row = stored('wishes').get('Smoke tent')
+        week = [str(date.today() + timedelta(days=n)) for n in (6, 7, 8)]  # the phone's day can be another one than this machine's
+        if not row or row[0] != 'parked' or row[1] not in week:
+            raise Failed(f'the wish is not stored as it should be: {row}')
+        now = planned(d)
+        if any(x.encode() in y for x in ('Smoke tent', LAMP) for y in now) or sum(WISH_NOTICE.encode() in x for x in now) < 2:
+            raise Failed(f'{len(now)} notices are planned, and not one for each of the two wishes, without a name')
+        r.tab('Plan', 'screen-plan')
+        d.scroll_to(text='Wishes')
+        d.tap(text='Wishes')
+        r.read(LAMP, 'Smoke tent', 'Fits now', id='screen-plan-wishlist', scroll=2)
+        return f'it comes up on {row[1]}, and the phone has a notice planned for it'
+
     sofa = 'Can I afford it? on real data, and a saving plan'
     step(sofa, afford, needs=(compared,))
     step('Due: what the saving plan puts aside is not free', due_with_plan, needs=(sofa,))
     step('Wishes: the plan is stopped from its wish', stop_saving, needs=(sofa,))
+    step('I bought it, and Undo', undone, needs=(sofa,))
+    shoes = 'I bought it: it comes off Left to spend'
+    step(shoes, bought, needs=(sofa,))
+    step('Inbox: is this payment what was bought?', asked, needs=(shoes,))
+    step('Save as wish on a yes', wished, needs=(sofa,))
 
     # --------------------------------------------------------------------------------------------------------- 2. demo
     def settings(label='Settings'):

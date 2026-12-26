@@ -15,7 +15,7 @@ a skipped step also makes the run red.
    cash payment are typed in through its screens. Then `put_data()` writes a household into its database, because nothing on an
    emulator can bring one in: eight months of payments, a salary that came five days early, a rent of payday that went off the
    day before, a goal with a monthly amount that was moved and filed under Savings, a quarterly bill, a yearly bill still due in
-   this period, two yearly costs that are only set aside for, an order paid later. The next payday lies in the coming week. Left to
+   this period, two yearly costs that are only set aside for, an order paid later, and a wish that is due in two days. The next payday lies in the coming week. Left to
    spend with the lines of its explanation, "Fixed costs still to pay", every row of Due and the notices are read. The new version
    is installed over it (`adb install -r`), starts, and shows the reminder and the fixed costs; the database has the columns of
    migration 0046, passes SQLite's integrity check and holds the same rows (the cash payment is checked there only: no page lists
@@ -24,6 +24,10 @@ a skipped step also makes the run red.
    Then "Can I afford it?" is opened from Today and asked for a thing of € 5.000: there is no answer before the amount, the answer
    starts from Today's own Left to spend, and the saving plan it offers is stored. After the rent of the next payday Due then
    leaves less by what the plan puts aside that day. The wish shows its plan, and the plan is stopped there.
+   A thing of € 45 is bought and undone, one of € 60 is bought: Left to spend falls by exactly that. Its payment is put in the database under the name of
+   a shop; the Inbox asks whether that was it, and after Yes it counts once. A thing that fits is saved as a wish and comes up after a week.
+   Of the notices the phone has planned, the file of expo-notifications is read: before the update the wish's notice has its name, after the first
+   start it has not. That they go off is not seen.
 2. **Demo.** Demo mode is switched on in Settings → Diagnostics. The main pages open and show texts and amounts of the
    demo data, and Android's back key returns from a pushed page to where it came from. Can I afford it?, Wishes, Due and the yearly
    fixed costs open once more at the largest text of Android's settings (200 %). A shopping list shows where its shops' prices come
