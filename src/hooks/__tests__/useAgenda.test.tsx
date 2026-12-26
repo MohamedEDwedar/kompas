@@ -19,6 +19,7 @@ beforeEach(() => {
   mockDb = makeTestDb().db;
   useSession.setState({ demo: false, state: null, lang: 'en', demoKnown: true });
 });
+afterEach(() => { jest.useRealTimers(); });
 afterAll(() => useSession.setState({ demo: false, state: null, lang: 'en' }));
 
 test('Past lists done to-dos and past appointments (closed on read), never an upcoming or dismissed one', async () => {
@@ -90,6 +91,8 @@ test('useAgendaItem reads one task fresh; the demo has item 2 and no item for a 
 });
 
 test('two renders with no data change return the same sections object', async () => {
+  // The markers go by the minute: with the real clock, a run in which the minute changes between the two renders rightly gets a new object.
+  jest.useFakeTimers({ now: new Date('2026-10-10T12:00:00+02:00'), doNotFake: ['nextTick', 'setImmediate', 'setTimeout', 'setInterval', 'queueMicrotask', 'clearTimeout', 'clearInterval'] });
   await mockDb.insert(tasks).values({ ...base, kind: 'action', title: 'Undated' });
   const client = new QueryClient({ defaultOptions: { queries: { retry: 0, gcTime: Infinity } } });
   const stable = ({ children }: { children: ReactNode }) => createElement(QueryClientProvider, { client }, children);
