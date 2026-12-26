@@ -1,6 +1,7 @@
 import { addDays, daysBetween } from '@/lib/dateMath';
 import { dueDates, ownDueDates } from './budget';
 import type { Cycle } from './cycle';
+import { debitPays } from './paidWindow';
 
 // Clarity C1, decision 7: what is owed, derived from the purchases and the payments, and the instalments that fall due in a cycle. Pure.
 export interface Instalment { due: string; amountCents: number }
@@ -140,7 +141,7 @@ export interface DueInstalment { liabilityId: number; label: string; date: strin
 
 /**
  * Every instalment due inside the cycle, paid or not (like the fixed costs due): the purchases' tables; for a liability with no table the
- * learned instalment on its due day, while something is owed or the balance is unknown. A table wins over the learned amount.
+ * learned instalment on its due day, while something is owed or the balance is unknown, and those still to be paid no more than what is owed (M-6). A table wins over the learned amount.
  */
 export function instalmentsDue(ls: LiabilityFacts[], cycle: Cycle): DueInstalment[] {
   const out: DueInstalment[] = [];
@@ -151,7 +152,13 @@ export function instalmentsDue(ls: LiabilityFacts[], cycle: Cycle): DueInstalmen
     }
     if (l.instalmentCents == null || l.dueDay == null || (l.balanceKnown && l.balanceCents <= 0)) continue;
     // Of two in a long period those that Left to spend takes of a fixed cost as well.
-    for (const date of ownDueDates(dueDates({ cadence: 'monthly', dueDay: l.dueDay, dueMonth: null }, cycle), cycle)) out.push({ liabilityId: l.id, label: l.label, date, amountCents: l.instalmentCents });
+    let owed = l.balanceKnown ? l.balanceCents : Infinity;
+    for (const date of ownDueDates(dueDates({ cadence: 'monthly', dueDay: l.dueDay, dueMonth: null }, cycle), cycle)) {
+      const paid = !!l.lastPaid && (date <= l.lastPaid || debitPays(l.lastPaid, date, 'monthly'));
+      const amountCents = paid ? l.instalmentCents : Math.min(l.instalmentCents, owed);
+      if (!paid) owed -= amountCents;
+      if (amountCents > 0) out.push({ liabilityId: l.id, label: l.label, date, amountCents });
+    }
   }
   return out.sort((a, b) => a.date.localeCompare(b.date) || a.label.localeCompare(b.label));
 }

@@ -63,7 +63,7 @@ function takenNote({ today, perDayCents, savings }: TakenAfter, lang: Lang): str
   const day = savings[0]?.day;
   if (!day && perDayCents <= 0) return undefined;
   const amount = (cents: number) => formatCents(cents, { lang });
-  return leftAfterTakes(amount(perDayCents), day ? { amount: amount(savings.reduce((a, s) => (s.day === day ? a + s.cents : a), 0)), ...(day > today && { day: formatDay(day, 'en') }) } : null, lang);
+  return leftAfterTakes(perDayCents > 0 ? amount(perDayCents) : null, day ? { amount: amount(savings.reduce((a, s) => (s.day === day ? a + s.cents : a), 0)), ...(day > today && { day: formatDay(day, 'en') }) } : null, lang);
 }
 
 /**

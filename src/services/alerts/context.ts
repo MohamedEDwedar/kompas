@@ -6,6 +6,7 @@ import { listSourceRows } from '@/data/repos/receiptSources';
 import { sourceById } from '@/integrations/receipts/registry';
 import { getSettings } from '@/data/repos/today';
 import { listSalaryDates, loadCycleInputs, savingsMoved } from '@/data/repos/engineInputs';
+import { loadReceived } from '@/data/repos/payments';
 import { listBudgetsWithSpend } from '@/data/repos/budgets';
 import { listConnections, oldestBankSync } from '@/data/repos/bankConnections';
 import { listClosedCycles } from '@/data/repos/cycles';
@@ -13,7 +14,7 @@ import { listWishlist } from '@/data/repos/wishlist';
 import { cycleLeaks, RECEIPT_KINDS_LEAK } from '@/data/repos/leaks';
 import { cycleFor, cycleForDay } from '@/engine/cycle';
 import { commitmentRisks, cycleQuantities, projection, type CommitmentRow } from '@/engine/budget';
-import { EARLY_DAYS, savingDays } from '@/engine/incomeDay';
+import { EARLY_DAYS, lateIncomeCents, savingDays } from '@/engine/incomeDay';
 import { occurrenceFrom } from '@/engine/occurrence';
 import { debitPays, nextInstalmentDay, paidWindowDays } from '@/engine/paidWindow';
 import { addDays, consentDay, daysBetween } from '@/lib/dateMath';
@@ -108,7 +109,9 @@ export async function buildAlertContext(db: Db, now: Date, extras: { newTransact
   const inputs = await loadCycleInputs(db, cycle);
   const q = cycleQuantities(inputs);
   const balance = inputs.balanceNowCents;
-  const risk = new Map(balance == null ? [] : commitmentRisks(q, balance).reverse().map((r) => [r.id, r.shortCents])); // of two bills in one period the first
+  // With a salary that is late: the warnings come when it has not come after some days, as in Due (M-1).
+  const counted = balance == null ? null : balance + lateIncomeCents(inputs.incomes, await loadReceived(db, today), today);
+  const risk = new Map(counted == null ? [] : commitmentRisks(q, counted).reverse().map((r) => [r.id, r.shortCents])); // of two bills in one period the first
   // For alerts a fixed cost's date is its next occurrence on or after today, and it counts as paid when a linked
   // debit lies within the cost's window (paidWindow.ts) of an occurrence — not the cycle's own boundaries: the rent due on payday is often
   // debited the day before, in the previous cycle (DECISIONS ruling C).
@@ -176,7 +179,7 @@ export async function buildAlertContext(db: Db, now: Date, extras: { newTransact
 
   // A liability's next instalment is its due day this or next month; "short" when the cycle's projection
   // (§11.4) ends below zero.
-  const projectedShort = balance != null && projection(q, balance).endBalanceCents < 0;
+  const projectedShort = counted != null && projection(q, counted).endBalanceCents < 0;
   // Phase 6c: an instalment table (a BNPL e-mail) gives the exact next date and amount.
   const liabilityRows = (await listLiabilities(db, now)).map((l) => {
     if (l.nextDue) return { id: l.id, label: l.label, nextInstalment: { date: l.nextDue.date, amountCents: l.nextDue.cents }, projectedShort };
@@ -212,7 +215,7 @@ export async function buildAlertContext(db: Db, now: Date, extras: { newTransact
     perDayEuros: Math.floor(q.perDayCents / 100),
     daysLeft: q.daysLeft,
     fixedRemainingCents: q.fixedRemainingCents,
-    fixedCoveredToday: balance != null && balance >= q.fixedRemainingCents,
+    fixedCoveredToday: counted != null && counted >= q.fixedRemainingCents,
     commitments: commitmentRows,
     primaryIncome: primary ? { expectedDay: primary.dayOfMonth ?? payday ?? 1, expectedCents: primary.amountCents, receivedThisCycle: receivedDate != null, receivedDate } : null,
     goal: buffer ? { label: buffer.label, monthlyCents: buffer.monthlyContributionCents, accountId: buffer.savingsAccountId, transferredSincePaydayCents: await savingsMoved(db, savingDays(cycle, payday == null ? [] : salaryDates)) } : null,

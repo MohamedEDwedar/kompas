@@ -13,6 +13,16 @@ import { EARLY_DAYS, LATE_DAYS, savingDays, SEEN_DAYS, type Received } from '@/e
 import { paidWindowDays } from '@/engine/paidWindow';
 import { addDays, amsterdamDay } from '@/lib/dateMath';
 
+type BankRow = [kind: 'debit' | 'income' | 'saved' | 'ahead', id: number, day: string, of: number | string | null, unlinked: string | null];
+/** One row per income that came in the last SEEN_DAYS: its newest credit, the payer's newest of any amount, and the newest that could be it and belongs to no income. */
+const incomeSeen = (today: string) => sql`select 'income', s.id, max(case when ${IS_INCOME} then t.booking_date end), max(t.booking_date),
+      (select max(o.booking_date) from transactions o where o.booking_date >= ${addDays(today, -(LATE_DAYS + EARLY_DAYS))} and o.booking_date <= ${today}
+        and o.amount_cents > 0 and o.amount_cents * 2 >= s.amount_cents and o.income_source_id is null and o.merchant_key <> 'transfer:own') from income_sources s join transactions t on t.income_source_id = s.id
+      where s.active = 1 and t.booking_date >= ${addDays(today, -SEEN_DAYS)} and t.booking_date <= ${today} and t.amount_cents > 0 group by s.id`;
+const receivedOf = (rows: readonly BankRow[]): Received[] => rows.flatMap(([kind, incomeId, day, of, unlinked]) => (kind === 'income' && day ? [{ incomeId, until: addDays(day, EARLY_DAYS), credited: String(of), ...(unlinked && { unlinked }) }] : []));
+/** The same on its own, for the notices (alerts/context.ts). */
+export const loadReceived = async (db: Db, today: string): Promise<Received[]> => receivedOf(await db.values<BankRow>(incomeSeen(today)));
+
 /**
  * What the bank has seen. `debitDays`: the booking days of each fixed cost's linked debits that can pay a day from 14 days ago on (a bill that passed and is
  * still open, and everything ahead). `received`: the incomes that came in the last SEEN_DAYS, each up to EARLY_DAYS after its newest credit.
@@ -21,25 +31,21 @@ import { addDays, amsterdamDay } from '@/lib/dateMath';
  */
 async function bankSide(db: Db, today: string, cycle: Cycle, salaryDates: readonly string[]): Promise<{ debitDays: Map<number, string[]>; received: Received[]; savedCents: number; aheadCents: number }> {
   const days = savingDays(cycle, salaryDates);
-  const rows = await db.values<[kind: 'debit' | 'income' | 'saved' | 'ahead', id: number, day: string, of: number | string | null, unlinked: string | null]>(sql`
+  const rows = await db.values<BankRow>(sql`
     select 'debit', commitment_id, booking_date, null, null from transactions where commitment_id is not null and booking_date >= ${addDays(today, -2 * paidWindowDays('yearly'))} and amount_cents < 0
-    union all select 'income', s.id, max(case when ${IS_INCOME} then t.booking_date end), max(t.booking_date),
-      (select max(o.booking_date) from transactions o where o.booking_date >= ${addDays(today, -(LATE_DAYS + EARLY_DAYS))} and o.booking_date <= ${today}
-        and o.amount_cents > 0 and o.amount_cents * 2 >= s.amount_cents and o.income_source_id is null and o.merchant_key <> 'transfer:own') from income_sources s join transactions t on t.income_source_id = s.id
-      where s.active = 1 and t.booking_date >= ${addDays(today, -SEEN_DAYS)} and t.booking_date <= ${today} and t.amount_cents > 0 group by s.id
+    union all ${incomeSeen(today)}
     union all select 'saved', 0, '', -sum(amount_cents), null from transactions where booking_date >= ${days.start} and booking_date <= ${days.end} and ${SAVED}
     union all select 'ahead', 0, '', -sum(amount_cents), null from transactions where booking_date > ${days.end} and booking_date <= ${cycle.end} and ${SAVED}`);
   const debitDays = new Map<number, string[]>();
-  const received: Received[] = [];
   let savedCents = 0, aheadCents = 0;
-  for (const [kind, id, day, of, unlinked] of rows) {
+  for (const [kind, id, day, of] of rows) {
     if (kind === 'saved') savedCents = Number(of ?? 0);
     else if (kind === 'ahead') aheadCents = Number(of ?? 0);
-    else if (kind === 'income') { if (day) received.push({ incomeId: id, until: addDays(day, EARLY_DAYS), credited: String(of), ...(unlinked && { unlinked }) }); }
+    else if (kind === 'income') continue;
     else if (debitDays.has(id)) debitDays.get(id)!.push(day);
     else debitDays.set(id, [day]);
   }
-  return { debitDays, received, savedCents, aheadCents };
+  return { debitDays, received: receivedOf(rows), savedCents, aheadCents };
 }
 
 /**

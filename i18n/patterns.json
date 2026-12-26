@@ -2273,5 +2273,15 @@
     "source": "/^Left after also takes off (€ [\\d.,]+) per day, and (€ [\\d.,]+) that has yet to go to savings\\.$/",
     "nl": "In Daarna over is ook $1 per dag afgetrokken, en $2 die nog naar sparen moet.",
     "ar": "«يتبقى بعده» يُخصم منه أيضًا $1 في اليوم، إضافةً إلى $2 لم تُنقل بعد إلى الادخار."
+  },
+  {
+    "source": "/^Left after also takes off (€ [\\d.,]+) for savings on (\\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec))\\.$/",
+    "nl": "In Daarna over is ook $1 afgetrokken voor sparen op $2.",
+    "ar": "«يتبقى بعده» يُخصم منه أيضًا $1 للادخار في $2."
+  },
+  {
+    "source": "/^Left after also takes off (€ [\\d.,]+) that has yet to go to savings\\.$/",
+    "nl": "In Daarna over is ook $1 afgetrokken die nog naar sparen moet.",
+    "ar": "«يتبقى بعده» يُخصم منه أيضًا $1 لم تُنقل بعد إلى الادخار."
   }
 ]

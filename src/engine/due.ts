@@ -3,7 +3,7 @@ import type { AgendaPayment, PaymentSource } from './agenda';
 import { cycleQuantities, incomeBetween, type CycleInputs, type CycleQuantities, type IncomeRow } from './budget';
 import { owedOn } from './agendaPayments';
 import type { Cycle } from './cycle';
-import { stillToCome, type Received } from './incomeDay';
+import { lateIncomeCents, type Received } from './incomeDay';
 import { instalmentsDue, type LiabilityFacts } from './outstanding';
 
 // Plan → Due (spec section 5): every coming payment in date order, certain or likely, with what is left after each. It dates
@@ -79,9 +79,9 @@ function leftWith(m: MoneyAhead, day: string, paidCents: number): number | null 
   if (m.balanceNowCents == null) return null;
   const tomorrow = addDays(m.today, 1);
   const income = m.incomes.reduce((sum, i) => {
-    const received = m.received.find((r) => r.incomeId === i.id), until = received?.until;
-    return sum + stillToCome(i, received, m.today) + incomeBetween([i], until && until >= tomorrow ? addDays(until, 1) : tomorrow, day);
-  }, 0);
+    const until = m.received.find((r) => r.incomeId === i.id)?.until;
+    return sum + incomeBetween([i], until && until >= tomorrow ? addDays(until, 1) : tomorrow, day);
+  }, lateIncomeCents(m.incomes, m.received, m.today));
   const saved = m.savings.reduce((sum, s) => (s.day <= day ? sum + s.cents : sum), 0);
   return m.balanceNowCents + income - m.openCents - paidCents - saved - spentBefore(m, day);
 }

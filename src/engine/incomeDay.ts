@@ -32,6 +32,10 @@ export function stillToCome(income: IncomeRow, received: Received | undefined, t
   return from > today ? 0 : incomeBetween([income], from, today);
 }
 
+/** All that is still to come of the paydays that have come: what Due and the notices add to the balance, so that the two never contradict each other (M-1). */
+export const lateIncomeCents = (incomes: readonly IncomeRow[], received: readonly Received[], today: string): number =>
+  incomes.reduce((sum, i) => sum + stillToCome(i, received.find((r) => r.incomeId === i.id), today), 0);
+
 /**
  * The days whose transfers to savings are those of the period: from the day its salary came, when that was 4 to 10 days early (up to three days early starts the period itself), and
  * up to the day before the next one comes. `salaryDates`: the main income's, newest first. A credit in the first days of the period is its salary; an earlier one was something else.
