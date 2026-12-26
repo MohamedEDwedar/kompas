@@ -181,6 +181,8 @@ export function codesFor(names: KnownNames): Codes {
   };
   const hideIn = (value: unknown, field = ''): unknown => {
     if (value instanceof PersonName) return code(value.name);
+    // A fixed cost that Kompas found is called as its payee, "mama" too. "Huur" is the word of a category (K-28).
+    if (field === 'label' && typeof value === 'string' && persons.has(keyOf(value)) && !nobody.has(keyOf(value))) return code(value);
     // The name of a shop stays as it is; only what reads as a code in it ("Parkeergarage P-1") gets one of its own, or it would come back as somebody's name.
     if (typeof value === 'string') return KEYS.has(field) ? value : !NAME_FIELDS.has(field) ? hide(value) : persons.has(keyOf(value)) ? code(value) : value.replace(codeLike(), (found) => code(found));
     if (Array.isArray(value)) return value.map((v) => hideIn(v, field));
