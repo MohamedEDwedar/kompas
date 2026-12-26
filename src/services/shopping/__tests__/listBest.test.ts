@@ -1,7 +1,7 @@
 import { and, eq } from 'drizzle-orm';
 import { makeTestDb } from '@/data/__tests__/testDb';
 import type { Db } from '@/data/db';
-import { deleteReceipt, insertReceipt } from '@/data/repos/receipts';
+import { cancelWaitingOrder, deleteReceipt, forgetCancelled, insertReceipt, uncancelOrder } from '@/data/repos/receipts';
 import { addItem, closeList, createList, deleteList, getList, listItems, listSignature, readListChecks, removeItem, saveQuotes, saveVerdicts, setListCheck, setPlannedDays, standingCheck, updateItem, updateList, type ListCheck } from '@/data/repos/shopping';
 import { priceQuotes, settings, shoppingItems } from '@/data/schema';
 import type { Offer } from '@/engine/priceTypes';
@@ -230,4 +230,29 @@ test('it goes with its list, and with the receipts it may have been worked out f
   }
   await deleteList(db, id, NOW);
   expect(await listItems(db, id)).toEqual([]);
+});
+
+// Ruling S-74: an order that was cancelled before it was paid is no price (sureLine), and one that goes on after all is one again. What a check kept of its lines, and what
+// that check came to, must not outlive either.
+test('an order that is cancelled, or goes on after all, takes the kept receipt prices and the outcomes of the checks along', async () => {
+  const { db, id } = await listOf();
+  const { id: order } = await insertReceipt(db, { source: 'mail', store: null, totalCents: 100, imagePath: null, rawJson: '{}', merchant: 'Lidl', purchasedAt: '2026-10-01' }, [{ name: 'melk', qty: 1, unitPriceCents: 100, lineTotalCents: 100, discountCents: 0 }]);
+  const line = (store: string, sourceId: string, kind: 'receipt' | 'app') => ({ queryNorm: 'melk', storeKey: store, sourceId, kind, title: 'melk', sizeNorm: 1, unit: 'pc' as const, priceCents: 100, unitPriceCents: null, offerJson: null, url: null, fetchedAt: NOW.toISOString(), cachedAt: NOW.toISOString() });
+  const kept = async () => [(await db.select().from(priceQuotes)).map((q) => q.sourceId).sort(), (await db.select().from(settings)).some((r) => r.key === `list.check.${id}`)];
+  const after = async (change: () => Promise<unknown>) => {
+    await db.delete(priceQuotes);
+    await saveQuotes(db, [line('lidl', 'receipts', 'receipt'), line('ah', 'ah', 'app')]);
+    await setListCheck(db, id, { complete: true, failed: {}, sig: 'x', until: later(5).toISOString(), best: lidl });
+    await change();
+    return kept();
+  };
+  const all = [['ah', 'receipts'], true], cleared = [['ah'], false];
+  expect(await after(async () => undefined)).toEqual(all);
+  expect(await after(() => cancelWaitingOrder(db, order, '2026-10-02', '2026-10-02T08:00:00.000Z'))).toEqual(cleared);
+  expect(await after(() => cancelWaitingOrder(db, order, '2026-10-02', '2026-10-02T08:00:00.000Z'))).toEqual(all); // it was struck before: nothing changed
+  expect(await after(() => uncancelOrder(db, order, '2026-10-01T08:00:00.000Z'))).toEqual(all); // an older mail says nothing
+  expect(await after(() => uncancelOrder(db, order, '2026-10-03T08:00:00.000Z'))).toEqual(cleared);
+  expect(await after(() => uncancelOrder(db, order))).toEqual(all); // it is not cancelled any more
+  await cancelWaitingOrder(db, order, '2026-10-04', '2026-10-04T08:00:00.000Z');
+  expect(await after(() => forgetCancelled(db, order))).toEqual(cleared); // its refund came, so it was paid: its lines are prices again
 });
