@@ -20,7 +20,7 @@ export interface SyncChanges {
   transactions: number; // new or re-categorised rows, linked fixed costs, matched receipts
   cycles: number; // periods closed
   alerts: number; // alerts raised
-  alertsClosed: boolean; // alert rows the sync settled, or a mail's refund or invoice wrote: the Inbox and badge refresh, nothing is rescheduled
+  alertsClosed: boolean; // alert rows the sync settled, or a mail's refund or invoice or a question about a wish wrote: the Inbox and badge refresh, nothing is rescheduled
   tasks: number; // "To do" items made or changed
   receipts: number; // receipts fetched or linked
   plan: boolean; // candidates, liabilities, wishes bought, medians
@@ -93,6 +93,7 @@ function bankStatus(r: SyncBankResult): StepStatus {
  */
 export function createOrchestrator(deps: SyncDeps) {
   let running = false;
+  let planned = false; // the phone's notices, since the app started
   async function runSync(trigger: SyncTrigger): Promise<SyncSummary> {
     const startedAt = deps.now().toISOString();
     if (running) return { startedAt, finishedAt: startedAt, steps: [] };
@@ -169,6 +170,7 @@ export function createOrchestrator(deps: SyncDeps) {
       changes.receipts += num(field(pp, 'receiptsLinked'));
       changes.transactions += num(field(pp, 'ruled')) + num(field(pp, 'llm'));
       const liab = field(pp, 'liabilities');
+      if (num(field(pp, 'wishesAsked'))) changes.alertsClosed = true; // a question in the Inbox, without a notification
       if (num(field(pp, 'candidates')) || num(field(pp, 'wishesBought')) || num(field(liab, 'created')) || num(field(liab, 'payments'))) changes.plan = true;
       if (deps.steps.settle) {
         const st = await run('settle', () => deps.steps.settle!(db, deps.now()));
@@ -202,12 +204,15 @@ export function createOrchestrator(deps: SyncDeps) {
         const st = await run('stores', () => deps.steps.refineStores!(db, deps.now()));
         if (num(field(st, 'merged')) || num(field(st, 'named')) || num(field(st, 'labelled')) || num(field(st, 'excluded'))) changes.stores = true;
       }
-      changes.alerts += num(await run('alerts', () => evaluateAlerts(db, deps.now(), { newTransactionIds: ids, onClosed: () => { changes.alertsClosed = true; } })));
+      let dropped = false;
+      changes.alerts += num(await run('alerts', () => evaluateAlerts(db, deps.now(), { newTransactionIds: ids, onClosed: () => { changes.alertsClosed = true; }, onDropped: () => { dropped = true; } })));
       // P6: the OS notifications follow the alerts. Edits and settings reschedule themselves (requestReschedule), so a sync
-      // only does it when it raised alerts (or the owner pulled to refresh), not cancel-and-recreate on every resume.
+      // only does it when it raised alerts or took a reminder away (or the owner pulled to refresh), not cancel-and-recreate on every resume.
+      // And once after the app starts (C7, C-61): what an older version planned, or a backup that was put back, is still on the phone.
       // Detached: it can wait on the permission prompt and then schedules one by one, so the sync (and "updating…") must not
       // wait for it. Scheduler serialises it; the step's ms is only the time to start it.
-      if (deps.steps.reschedule && (changes.alerts > 0 || trigger === 'manual')) {
+      if (deps.steps.reschedule && (changes.alerts > 0 || dropped || trigger === 'manual' || (!planned && trigger !== 'background'))) {
+        planned = true;
         const t0 = performance.now();
         Promise.resolve().then(() => deps.steps.reschedule!(db, deps.now())).catch((e) => log.warn('notifications.reschedule failed', String(e)));
         steps.push({ name: 'reschedule', status: 'ok', ms: Math.round(performance.now() - t0) });

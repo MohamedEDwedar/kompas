@@ -175,17 +175,25 @@ test('C1: postProcess changes count even without new bank ids', async () => {
   expect(s.changes?.transactions).toBe(3);
 });
 
-// Deep review P6: a sync that raised no alerts does not cancel and recreate every OS notification.
-test('P6: reschedule runs only when alerts were raised or on a manual refresh', async () => {
+// Deep review P6: a sync that raised no alerts does not cancel and recreate every OS notification. C7 (C-61): but the first one after the app starts does, for what
+// an older version planned is still on the phone; and so does one that takes a reminder away (wishNotices.test.ts).
+test('P6: reschedule runs only when alerts were raised, on a manual refresh, and once after the app starts', async () => {
   const { db } = makeTestDb();
   const calls: string[] = [];
   const d = deps(db, calls);
   const withR = { ...d, steps: { ...d.steps, reschedule: async () => { calls.push('reschedule'); } } };
-  await createOrchestrator(withR).runSync('open'); // the first run raises its alerts (and reschedules)
+  const app = createOrchestrator(withR);
+  await app.runSync('open'); // the first run raises its alerts (and reschedules)
   calls.length = 0;
-  await createOrchestrator(withR).runSync('open'); // the second raises none
+  await app.runSync('foreground'); // the second raises none
   expect(calls).not.toContain('reschedule');
-  await createOrchestrator(withR).runSync('manual');
+  await app.runSync('manual');
+  expect(calls).toContain('reschedule');
+  const again = createOrchestrator(withR);
+  calls.length = 0;
+  await again.runSync('background'); // Android starts the app for its own task: nothing new, so the phone is left alone
+  expect(calls).not.toContain('reschedule');
+  await again.runSync('open');
   expect(calls).toContain('reschedule');
 });
 
@@ -235,15 +243,25 @@ test('the agenda alert reconcile step: its fixes count as alerts, a failing step
 
 test('alert rows closed with nothing raised still refresh the alerts, without counting or rescheduling', async () => {
   const { db } = makeTestDb();
-  const spy = jest.spyOn(alertStep, 'evaluateAlerts').mockImplementation(async (_db, _now, extras) => { extras?.onClosed?.(); return 0; });
   const calls: string[] = [];
   const seen: unknown[] = [];
   const d = deps(db, calls);
-  const s = await createOrchestrator({ ...d, invalidate: (c) => seen.push(c), steps: { ...d.steps, reschedule: async () => { calls.push('reschedule'); } } }).runSync('open');
+  const app = createOrchestrator({ ...d, invalidate: (c) => seen.push(c), steps: { ...d.steps, reschedule: async () => { calls.push('reschedule'); } } });
+  await app.runSync('open');
+  calls.length = seen.length = 0;
+  const spy = jest.spyOn(alertStep, 'evaluateAlerts').mockImplementation(async (_db, _now, extras) => { extras?.onClosed?.(); return 0; });
+  const s = await app.runSync('foreground');
   expect(s.changes).toMatchObject({ alerts: 0, alertsClosed: true });
   expect(seen).toHaveLength(1);
   expect(calls).not.toContain('reschedule');
   spy.mockRestore();
+});
+
+test('a question about a wish that post-processing raised refreshes the Inbox (C7, C-63)', async () => {
+  const { db } = makeTestDb();
+  const d = deps(db, []);
+  const s = await createOrchestrator({ ...d, steps: { ...d.steps, postProcess: async () => ({ wishesAsked: 1 }) } }).runSync('open');
+  expect(s.changes).toMatchObject({ alertsClosed: true });
 });
 
 // The only bank refuses the session (or the phone is offline): no balance arrives, but Today and Sources read the

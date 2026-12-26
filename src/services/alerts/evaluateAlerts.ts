@@ -28,8 +28,8 @@ async function guarded<T>(what: string, fn: () => Promise<T>): Promise<T | undef
 
 // The sync's alert step (phone spec §12.1: every alert is evaluated at sync). Phase 5 introduced this entry point;
 // Phase 6a builds the rule context and runs the pure rules (rules.ts). Returns how many alerts were new;
-// onClosed is called when rows were closed instead (the screens refresh for that too).
-export async function evaluateAlerts(db: Db, now: Date, extras: { newTransactionIds: number[]; onClosed?: () => void } = { newTransactionIds: [] }): Promise<number> {
+// onClosed is called when rows were closed instead (the screens refresh for that too), onDropped when a reminder that the phone may have planned is gone.
+export async function evaluateAlerts(db: Db, now: Date, extras: { newTransactionIds: number[]; onClosed?: () => void; onDropped?: () => void } = { newTransactionIds: [] }): Promise<number> {
   const hour = amsterdamStamp(now).slice(0, 13);
   const before = await totalChanges(db);
   const last = lastRun.get(db);
@@ -39,7 +39,7 @@ export async function evaluateAlerts(db: Db, now: Date, extras: { newTransaction
     await guarded('alerts.link failed', () => linkRecurringTransactions(db));
     if (await guarded('alerts.settle failed', () => settleFixedCostAlerts(db, now))) extras.onClosed?.();
   }
-  const silentWishes = await guarded('alerts.wishes failed', () => refreshWishReminders(db, now));
+  const silentWishes = await guarded('alerts.wishes failed', () => refreshWishReminders(db, now, extras.onDropped));
   const inserted = (await evaluate(db, await buildAlertContext(db, now, { ...extras, silentWishes }))).inserted;
   lastRun.set(db, { changes: await totalChanges(db), hour });
   return inserted;

@@ -9,11 +9,13 @@ import { addDays, amsterdamDay } from '@/lib/dateMath';
 /**
  * Clarity C7 (P-8): the reminder of a wish saved from "Can I afford it?" stands on the day it is expected to fit, so it moves when that day does. Before every
  * run of the alert rules the live answer is taken, each wish by itself (P-18). A day of the owner's own ("7 more days", typed by hand) and that of a saving plan
- * stay. No answer to give: everything stays as it is (C-36). Returns the wishes about which nothing is said now, for they fit on no day that is known.
+ * stay. No answer to give: everything stays as it is (C-36). Returns the wishes about which nothing is said now, for they fit on no day that is known. `onDropped`: a
+ * reminder went, which the phone still has planned (C-61).
  */
-export async function refreshWishReminders(db: Db, now: Date): Promise<ReadonlySet<number>> {
+export async function refreshWishReminders(db: Db, now: Date, onDropped?: () => void): Promise<ReadonlySet<number>> {
   const silent = new Set<number>();
-  await dropClosedWishReminders(db, now);
+  const drop = async (id: number) => { if (await dropPendingAlerts(db, `wish_decide:${id}:`, now)) onDropped?.(); };
+  if (await dropClosedWishReminders(db, now)) onDropped?.();
   const wishes = (await listWishes(db)).flatMap((w) => (w.status === 'parked' && w.fitsOn && w.goalId == null ? [{ ...w, fitsOn: w.fitsOn }] : []));
   if (!wishes.length) return silent;
   const facts = await loadAffordFacts(db, now), view = affordView(facts, null);
@@ -33,10 +35,10 @@ export async function refreshWishReminders(db: Db, now: Date): Promise<ReadonlyS
     } else if (r?.fitsOn) day = r.fitsOn;
     else {
       silent.add(w.id);
-      await dropPendingAlerts(db, `wish_decide:${w.id}:`, now);
+      await drop(w.id);
     }
     if (day === w.fitsOn) continue;
-    await dropPendingAlerts(db, `wish_decide:${w.id}:`, now);
+    await drop(w.id);
     await moveWishDay(db, w.id, day, now);
   }
   return silent;
