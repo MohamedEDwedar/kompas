@@ -20,6 +20,9 @@ describe('an income that is not booked on its day is still to come, for five day
     ['less than half of it came on the day: that is what there is', '2027-01-25', seen('2026-12-24', '2027-01-24'), 0],
     ['an expense claim came before the day', '2027-01-24', seen('2026-12-24', '2027-01-20'), 300000],
     ['typed by hand: the bank never saw it', '2027-01-24', undefined, 0],
+    ['a payment like it that belongs to no income came on the day', '2027-01-25', { ...seen('2026-12-24'), unlinked: '2027-01-25' }, 0],
+    ['such a payment ten days early', '2027-01-24', { ...seen('2026-12-24'), unlinked: '2027-01-14' }, 0],
+    ['such a payment eleven days early: that was something else', '2027-01-24', { ...seen('2026-12-24'), unlinked: '2027-01-13' }, 300000],
   ])('%s', (_name, today, received, cents) => expect(stillToCome(salary, received, today)).toBe(cents));
 
   test('every four weeks, and the last day of a short month', () => {

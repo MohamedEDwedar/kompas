@@ -24,7 +24,7 @@ async function household(balanceCents: number) {
   const came = (day: string, cents = 300000) => booked(day, cents, { incomeSourceId: salary });
   const moved = (day: string, cents = 20000) => booked(day, -cents, { categoryId: cat.sparen });
   const rows = async (today: string) => Object.fromEntries((await loadDue(db, at(today))).items.map((i) => [i.day, i.leftAfterCents!])) as Record<string, number>;
-  return { db, came, moved, rows };
+  return { db, came, moved, booked, rows };
 }
 const less = (a: Record<string, number>, b: Record<string, number>) => Object.fromEntries(Object.keys(a).map((d) => [d, a[d] - b[d]]));
 
@@ -57,6 +57,34 @@ describe('payday, until the salary is booked (P-2)', () => {
   });
   test('last seen 45 days ago it does', async () => {
     expect(await waiting('2027-01-24', [['2026-12-10']])).toEqual(await booked('2027-01-24'));
+  });
+});
+
+// I-1: the salary is on the account, but Kompas does not know yet that it is the salary.
+describe('a payment of half a salary or more that belongs to no income', () => {
+  const rowsWith = async (today: string, o: { linked?: string; other?: [day: string, cents: number, merchantKey: string] }) => {
+    const s = await household(310000);
+    await s.came('2026-12-24');
+    if (o.linked) await s.came(o.linked);
+    if (o.other) await s.booked(o.other[0], o.other[1], { merchantKey: o.other[2] });
+    return s.rows(today);
+  };
+  test.each<[name: string, today: string, day: string, merchantKey: string]>([
+    ['a new account number, on the Monday after payday', '2027-01-25', '2027-01-25', 'iban:NL09TEST0000000009'],
+    ['four days later still', '2027-01-29', '2027-01-25', 'iban:NL09TEST0000000009'],
+    ['a new account number, two days early', '2027-01-24', '2027-01-22', 'iban:NL09TEST0000000009'],
+    ['a sync that is not ready: the row has no key and no income yet', '2027-01-25', '2027-01-25', ''],
+  ])('%s: the salary does not count twice', async (_name, today, day, merchantKey) => {
+    expect(await rowsWith(today, { other: [day, 300000, merchantKey] })).toEqual(await rowsWith(today, { linked: '2027-01-24' }));
+  });
+  test.each<[name: string, today: string, other: [string, number, string]]>([
+    ['a repayment eight days before payday, with the salary ahead', '2027-01-20', ['2027-01-16', 200000, 'iban:NL08TEST0000000008']],
+    ['less than half', '2027-01-25', ['2027-01-25', 140000, 'iban:NL08TEST0000000008']],
+    ['from an own account', '2027-01-25', ['2027-01-25', 300000, 'transfer:own']],
+  ])('%s: the salary is still to come', async (_name, today, other) => {
+    const rows = await rowsWith(today, { other });
+    expect(Object.keys(rows).length).toBeGreaterThan(1);
+    expect(rows['2027-02-01']).toBe((await rowsWith(today, {}))['2027-02-01']);
   });
 });
 
