@@ -37,4 +37,5 @@ test('text in a round shape of a fixed size grows with it only so far', async ()
   const { getByText } = await render(<><HeroNumber flat safeCents={30930} meta="x" ring={{ fraction: 0.5, days: 11, daysLabel: 'days', caption: 'day 21 of 31' }} /><IconButton name="bell" count={7} label="Inbox" onPress={() => {}} /></>);
   const H = { includeHiddenElements: true };
   for (const text of ['11', 'days', '7']) expect(getByText(text, H).props.maxFontSizeMultiplier).toBeLessThanOrEqual(1.3);
+  expect(getByText('7', H).props.allowFontScaling).toBe(false); // its line height neither
 });
