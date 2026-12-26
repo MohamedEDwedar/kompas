@@ -1,6 +1,6 @@
 # Kompas — work status and handoff
 
-Last updated: 25 Dec 2026 (Kompas Clarity: C0 to C6, C10, the refund task, the known problems with their part two, and steps 1 to 3 of C11 are in main). This file records where every piece of work stands so it can be
+Last updated: 26 Dec 2026 (Kompas Clarity: C0 to C6, C10, the refund task, the known problems with their part two, and steps 1 to 3 of C11 are in main; part three of the known problems, C7 and steps 4 to 8 of C11 come together on `closing-dec26`). This file records where every piece of work stands so it can be
 picked up later. Rules for all work: `AGENTS.md` (§3 English source and strings, §6 providers/adapters,
 §7 performance budgets).
 
@@ -85,7 +85,7 @@ C3 migrates the app and its tests; its gate must be fully green before the C2+C3
   - **The open price file (Checkjebon) has stood still since 12 December 2026.** For most of its shops it stopped long before: Albert Heijn, Plus, DekaMarkt and Hoogvliet over a year ago, Dirk and Vomar over half a year ago. Main dates every one of those prices today. Only Jumbo, SPAR and Poiesz still changed until 12 December, so only they count, and only while their prices are at most 14 days old: **after 26 December 2026 the file gives no price at all**, unless it changes again. Its issue #26 asks whether the updates have ended.
   - **The owner must be told with the release.** (1) Plus, Dirk, Hoogvliet, DekaMarkt and Vomar have no current prices any more, only what the owner paid there in the last 90 days, else "no price". Another source exists, but it would get every word of the list and its terms are no open licence. (2) For Aldi, Ekoplaza, Coop, Jan Linders and Lidl a price can now come from the owner's receipts: a receipt icon and its day stand beside it. (3) Totals and plans get smaller, a shop can disappear from them, and Albert Heijn no longer says "confirmed" or "prices differ": it was compared with prices of a year ago. (4) "Cheapest now" on a product's page compares prices of the last 90 days, before the discount, so its badge can move to another shop. (5) A check that finds nothing says so. (6) A plan chosen before the update keeps its old amounts until it is chosen again.
   - Not proven: nothing ran against the real file on a phone. The time to read it (`prices.file parsed` in the log) and whether Android hands "not changed" (304) to the app are to be seen there.
-- **C11, Shopping, steps 4 to 8 (the whole list per shop): built on `clarity-c11-totals`, not merged.** Totals per shop, a cheapest shop or two shops only where Kompas can stand for it, guesses and doubts said, "This is it" and "Not this", plans, the shop on the Shopping page; `kompas-ui-spec.md` 5.58. No migration.
+- **C11, Shopping, steps 4 to 8 (the whole list per shop): built, not merged; on `closing-dec26` together with part three of the known problems.** Totals per shop, a cheapest shop or two shops only where Kompas can stand for it, guesses and doubts said, "This is it" and "Not this", plans, the shop on the Shopping page; `kompas-ui-spec.md` 5.58. No migration.
   - **Not started: step 8b (weekly offers from PrijsProfeet, wished by the owner on 26 Dec) and steps 9 to 11.** What each needs, and every ruling in a sentence: `docs/superpowers/handoffs/2026-12-26-shopping-next.md`. Step 8b fetches whole lists of offers, so no word of a shopping list leaves the phone; that takes away the objection to this source named above.
 - **C7–C9, the rest of C11, C12: not merged.** Order: C7, known problems part two, C8, C9 with the translation of incoming text, C11, C12.
 - **Incoming-text translation plan: approved by the owner (11 Oct), 12 tasks, not started.** Before it is turned on, confirm Google's no-training terms for the Translation API.
@@ -146,6 +146,13 @@ Jumbo answer, names and size picks are right, plans choose the fewest stops; l1/
 visual gate passes for every shopping frame and sheet in en/nl/ar. Owner-gated and still open: one Lidl Plus coupon activated
 in the Lidl Plus app, to see the "activate" hint disappear on a real coupon.
 Known and left as it is (C11):
+- At Android's largest text (200 %) the names of products on a list are cut short ("Hal…", "Volkoren br…"), and on the card of a list "0 van 5"
+  breaks over two lines beside "producten afgevinkt".
+- For an item in kilos or litres every product without a size is a doubt, however dear it is (S-68): one of € 8,99 beside a kilo of € 1,29 gets the
+  chip "alternative?", and usually only "Not this". That is honest, for nobody knows what is in it, but it asks the owner more. To be looked at on a
+  phone.
+- "Without an AI key, Kompas counts few prices" stands on a list also when an AI model is set up: only TypeSafe judges whether a product is the one
+  on the list. The page its button opens says that without a TypeSafe key the model does the sorting, which is not so for these prices.
 - An item of "10 st" eggs is counted as ten packs of eggs, at every shop alike, so its amounts and what is saved on it are ten times too
   high. Kilos and litres are counted by what is in the pack; "4 kg" of apples that every shop sells by the number ("6 stuks") is counted as
   four bags.

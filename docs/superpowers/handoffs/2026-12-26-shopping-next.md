@@ -3,7 +3,7 @@
 26 December 2026. Work on the app stops here for now. This note is for whoever goes on: it needs no memory of the work before it.
 
 - **Steps 1 to 3** (honest prices) are in main (#74).
-- **Steps 4 to 8** (the whole list per shop) are built on `clarity-c11-totals` and reviewed. They go to the owner as one update, together with `clarity-c7` and `known-problems-3`.
+- **Steps 4 to 8** (the whole list per shop) are built and reviewed. They go to the owner as one update, together with `clarity-c7` and `known-problems-3`: branch `closing-dec26`.
 - **Not started:** step 8b (weekly offers from PrijsProfeet) and steps 9 to 11.
 
 The plan is `docs/superpowers/plans/2026-10-05-clarity-C11-shopping.md`. Its arithmetic, its price file rulings, its migration and its tests were corrected later; where it differs from this note, this note holds. Current texts and behaviour: `kompas-ui-spec.md` 5.58. Sources: `docs/stores.md` (Prices). The classifier: `docs/classifier.md`.
@@ -36,15 +36,23 @@ The owner wished this on 26 December 2026. It may be built; merging it needs the
 
 **Why.** The open price file has stood still since 12 December 2026, so from 27 December it gives no price at all (`fileMaxAgeDays` 14). Plus, Dirk, Hoogvliet, DekaMarkt, Vomar and Aldi then have only the owner's receipts.
 
-**What their terms say**, as the lead read them on 26 December 2026. Their site refused an automatic reader when this note was written, so **read the terms again before building**:
-- Fetching the current offers whole through the list endpoints is allowed (article 6).
-- Prices are kept for 24 hours at most (article 7).
-- Their name with a link stands on every page that shows one of their prices (article 6).
-- No copy of their rows in this public repository. Fixtures are made up.
+**What their terms say**: version 1.22 of 25 December 2026. Their site refuses automatic readers, but a copy with its history is on GitHub (the site's version is the one that binds). They change often, so **read them again before building**:
+
+    gh api repos/PrijsProfeet/supermarkt-api/contents/voorwaarden/api-voorwaarden.md -q .content | base64 -d
+
+- **Article 6, fetching.** Allowed: fetching all offers that run now or start soon, regularly and whole, through the list endpoints (`/api/v1/products` and `/api/v1/search`), page by page, per chain or all at once. Their data changes once a night, "a few times a day is ample". Not allowed: walking the catalogue product by product, or passing their data on as it is.
+- **Article 6, the name.** Free use needs "PrijsProfeet" as the source, with a link to `prijsprofeet.nl`, on every screen where their data stands. Nothing may suggest that a shop is behind it.
+- **Article 7, keeping.** A price that is shown as current is at most 24 hours old. When the use ends, what is stored goes within 14 days. Kompas is stricter: everything goes after 24 hours (S-70).
+- **Articles 6 and 7, this repository.** No row of theirs in a public repository. Fixtures are made up.
+- **Article 4, a key** may not be in an app that is given to others, nor in a public repository. So Kompas uses none; the limits are then 30 to 120 requests a minute per endpoint and IP address (article 3).
+- **Article 9:** prices can differ from the shop's, so the page says where they come from.
+- **Article 15:** the phone asks them directly, so they see its IP address. That belongs in the network table of `README.md`.
+
+**What was seen on 26 December 2026**, without a key: `/api/v1/retailers`, `/api/v1/products/promotional/all` and `/api/v1/search` answered; 15.800 current offers of about 1,2 kB each, so about 19 MB for all shops together. Fetch only the shops on the owner's lists, and measure it on mobile data. Some rows are nonsense, such as a price of € 0,01. Article 6 names `/products` and `/search` as the list endpoints, not `/products/promotional/all`: use those two, or ask.
 
 **How to build it** (S-70 to S-73)
 1. A price source of its own, `offers`, behind the registry (`src/integrations/prices/providers/`, `config/prices.json`), with a kind of its own beside `app`, `file` and `receipt`. `PriceKind` is text in the database, so no migration. `SOURCE` in `priceText.ts` needs its icon and words; every place that draws a source reads that one map.
-2. It fetches a shop's lists whole, for the shops on the owner's lists, at most twice a day, and searches them on the phone. **No word of a list ever leaves the phone.** No key. A User-Agent without the owner's name or address. A new row in the network table of `README.md`.
+2. It fetches a shop's lists whole, for the shops on the owner's lists, at most twice a day, and searches them on the phone. **No word of a list ever leaves the phone.** `/search` is there with a word as well: ask it for a shop only. No key. A User-Agent without the owner's name or address. A new row in the network table of `README.md`.
 3. Only offers of now and of the coming week. An offer is a price of that shop with its days, read by `src/engine/offers.ts` like every other offer.
 4. `original_price` is the shop's ordinary price only when it is higher than the offer and the row was read in the last 24 hours. `historical` never counts. A row without a size or an end day, or with a price like € 0,01, is a doubt or is left out.
 5. A shop known only from offers stays "without a price" for the rest of the list. So it is no rival, and all rules about doubts stand as they are.
@@ -99,6 +107,7 @@ export const near = (q: string, w: string): boolean =>
 - **The question to the classifier still asks for the size too.** Asking for the product alone brought nothing on made-up lists, and only a new recording with the owner's key can say more.
 - **At most three products a shop** stand under "Is this it?" at a time.
 - Sizes Kompas cannot read or compare: `docs/STATUS.md`, "Known and left as it is (C11)".
+- **"Without an AI key" on a list means the TypeSafe key.** With only an AI model set up it stands there too, and the page behind its button says that the model then does the sorting. The words need a ruling, in three languages.
 - **Never tried:** a real phone, real shop prices, a key together with the shops' apps. Nobody who reads Arabic has read the Arabic texts.
 
 ## The rulings, one sentence each
@@ -140,7 +149,7 @@ Struck ones were replaced later; the newer one is named.
 | S-10 | A doubted line stays in a product's history and never decides "Cheapest now". |
 | S-13 | A chosen plan keeps its prices and says their day. |
 
-(S-8 and S-9 were never given out.)
+(S-8 and S-9 are not in the ledger.)
 
 ### Steps 4 and 5: totals and what is named (S-14 to S-48)
 
@@ -177,7 +186,7 @@ Struck ones were replaced later; the newer one is named.
 | S-47 | For kilos and litres a product without a size counts as so many packs of the usual size. |
 | S-48 | A cent that is off is explained and repaired, not tolerated. |
 
-### Steps 6 to 8: words, screens, answers (S-49 to S-69)
+### Steps 6 to 8: words, screens, answers (S-49 to S-69, S-74)
 
 | | |
 |---|---|
@@ -202,6 +211,7 @@ Struck ones were replaced later; the newer one is named.
 | S-67 | "1 item without a price", not "1 item missing": the shop may well sell it. |
 | S-68 | For kilos and litres nothing that is said may lean on a pack of unknown content: not for an item, a list, two shops or a plan. |
 | S-69 | The same product from two sources is one question, and a yes holds for both. |
+| S-74 | An order that is cancelled, goes on after all, or turns out to be refunded takes the kept receipt prices and check outcomes along. |
 
 ### Step 8b, not built (S-70 to S-73)
 
