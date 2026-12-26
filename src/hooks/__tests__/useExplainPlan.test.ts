@@ -180,12 +180,13 @@ test("Due: what is still to pay before the period ends, with each payment's day 
 
 // K-12, P-1: "Left after" takes off more than the payments. The sheet behind the total says what, or nobody can follow the figure.
 describe('Due says what Left after takes off besides the payments', () => {
-  const noteOf = async (moved: string[], o: { lang?: 'en' | 'nl' | 'ar'; balance?: null; buffer?: boolean } = {}) => {
+  const noteOf = async (moved: string[], o: { lang?: 'en' | 'nl' | 'ar'; balance?: null; buffer?: boolean; spent?: number } = {}) => {
     const s = await start();
     await s.income();
     await s.cost('Odido', 2700, 20);
     if (o.buffer !== false) await s.buffer();
     for (const day of moved) await s.debit(day, 25000, { categoryId: s.cat.sparen });
+    if (o.spent) await s.debit('2026-09-01', o.spent);
     if (o.balance === null) await s.db.update(accounts).set({ balanceCents: null });
     const { q } = await loadDue(s.db, NOW);
     return { note: (await build('due', { lang: o.lang })).note, perDay: formatCents(q.perDayCents, { lang: o.lang ?? 'en' }) };
@@ -202,6 +203,15 @@ describe('Due says what Left after takes off besides the payments', () => {
     const r = await noteOf([], { buffer: false });
     expect(r.note).toBe(`Left after also takes off ${r.perDay} per day.`);
     expect((await noteOf([], { balance: null })).note).toBeUndefined();
+  });
+  test('nothing is left for daily life: the savings alone, and without those no line (M-3)', async () => {
+    const spent = 400000;
+    expect((await noteOf([], { spent })).note).toBe('Left after also takes off €250.00 that has yet to go to savings.');
+    expect((await noteOf(['2026-08-25'], { spent })).note).toBe('Left after also takes off €250.00 for savings on 24 Sep.');
+    expect((await noteOf([], { spent, buffer: false })).note).toBeUndefined();
+    expect((await noteOf([], { spent, lang: 'nl' })).note).toBe('In Daarna over is ook € 250,00 afgetrokken die nog naar sparen moet.');
+    expect((await noteOf(['2026-08-25'], { spent, lang: 'nl' })).note).toBe('In Daarna over is ook € 250,00 afgetrokken voor sparen op 24 sep.');
+    for (const moved of [[], ['2026-08-25']]) expect((await noteOf(moved, { spent, lang: 'ar' })).note).toMatch(/^«يتبقى بعده»[^A-Za-z]*$/);
   });
   test('in Dutch and in Arabic', async () => {
     const nl = await noteOf([], { lang: 'nl' }), later = await noteOf(['2026-08-25'], { lang: 'nl' });

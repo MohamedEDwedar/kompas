@@ -1,3 +1,4 @@
+import { eq } from 'drizzle-orm';
 import { makeTestDb } from '@/data/__tests__/testDb';
 import { savingsMovedMany } from '@/data/repos/cycleBatch';
 import { currentCycle, savingsMoved } from '@/data/repos/engineInputs';
@@ -63,6 +64,23 @@ test.each([['2026-12-24', false], ['2026-12-26', false], ['2026-12-23', true]])(
   const s = await household();
   await s.row(day, 90000, { income: true });
   expect((await s.kinds()).includes('income_missing')).toBe(missing);
+});
+
+// M-1 of part three: the notice counts on the salary as Due does, or the two contradict each other on the morning of payday. 100 is left, and the salary has not been booked.
+test.each<[day: string, atRisk: boolean]>([
+  ['2026-12-24', false], ['2026-12-26', false], ['2026-12-29', false],
+  ['2026-12-30', true], // it really does not come: from the sixth day on the warnings are there
+])('payday, and the salary is not booked: on %s a fixed cost is at risk: %s', async (day, atRisk) => {
+  const s = await household();
+  await s.db.update(accounts).set({ balanceCents: 10000 }).where(eq(accounts.iban, 'NL00TEST0000000001'));
+  await s.db.insert(commitments).values({ label: 'Energie', amountCents: 50000, cadence: 'monthly', dueDay: 31, categoryId: s.cat.wonen, confirmed: 1, active: 1 });
+  await s.row('2026-11-24', 300000, { income: true });
+  const now = new Date(`${day}T11:00:00Z`);
+  expect((await s.kinds(now)).includes('commitment_risk')).toBe(atRisk);
+  const context = await buildAlertContext(s.db, now, { newTransactionIds: [] });
+  expect([context.fixedCoveredToday, context.balanceCents]).toEqual([!atRisk, 10000]); // what is on the account stays what it is
+  expect((await loadDue(s.db, now)).items.some((i) => (i.leftAfterCents ?? 0) < 0)).toBe(atRisk);
+  expect((await s.kinds(now)).includes('income_missing')).toBe(day >= '2026-12-26'); // that notice comes meanwhile
 });
 
 // K-12, P-3: what is moved with a salary that came early is the new period's.

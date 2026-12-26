@@ -4,7 +4,7 @@ import { insertTransactions, upsertAccount } from '@/data/repos/import';
 import { explainFigures, moneyTotals } from '@/data/repos/money';
 import { insertMailReceipt, linkReceipt } from '@/data/repos/receipts';
 import { setSetting } from '@/data/repos/settings';
-import { categories, transactions } from '@/data/schema';
+import { categories, merchantRules, transactions } from '@/data/schema';
 import { seedTaxonomy } from '@/data/seed';
 import { resolvePeriod, THIS_PERIOD } from '@/engine/period';
 import type { Extraction } from '@/integrations/mail/extract';
@@ -30,8 +30,8 @@ async function shop() {
     accountId, bookingDate, amountCents, currency: 'EUR', descriptionRaw: 'x', displayName: 'Zalando', counterpartyName: 'Zalando', merchantKey: 'name:ZALANDO', categoryId: cat[category], categorySource: 'llm', source: 'camt', dedupeHash: `h${++n}`, needsReview: 0, createdAt: 't', ...o,
   }])).inserted[0];
   /** An order of a mail and its debit. */
-  const order = async (cents: number, day: string, o: { category?: string; merchant?: string; linked?: boolean; orderId?: string } = {}) => {
-    const debit = await row(day, -cents, o.category ?? 'kleding', { displayName: o.merchant ?? 'Zalando', counterpartyName: o.merchant ?? 'Zalando', merchantKey: `name:${(o.merchant ?? 'Zalando').toUpperCase()}` });
+  const order = async (cents: number, day: string, o: { category?: string; merchant?: string; linked?: boolean; orderId?: string; source?: null } = {}) => {
+    const debit = await row(day, -cents, o.category ?? 'kleding', { displayName: o.merchant ?? 'Zalando', counterpartyName: o.merchant ?? 'Zalando', merchantKey: `name:${(o.merchant ?? 'Zalando').toUpperCase()}`, ...(o.source === null && { categorySource: null }) });
     const receipt = (await insertMailReceipt(db, { merchant: o.merchant ?? 'Zalando', orderId: o.orderId ?? null, purchasedAt: day, totalCents: cents, paymentMethod: 'ideal', messageRef: `m${n}`, rawJson: '{}', items: [] }, NOW))!.id;
     if (o.linked !== false) await linkReceipt(db, receipt, debit, 1);
     return { debit, receipt };
@@ -84,12 +84,29 @@ test.each<[name: string, make: (s: Awaited<ReturnType<typeof shop>>) => Promise<
   ['from before the order', async (s) => { await s.order(8995, '2026-09-03'); return s.credit(8995, '2026-09-02'); }],
   ['no debit is tied to the order', async (s) => { await s.order(8995, '2026-09-03', { linked: false }); return s.credit(8995, '2026-09-21'); }],
   ['the order was a fixed cost', async (s) => { await s.order(8995, '2026-09-03', { category: 'verzekeringen' }); return s.credit(8995, '2026-09-21'); }],
+  ['nobody has sorted the order yet (M-4)', async (s) => { await s.order(8995, '2026-09-03', { category: 'overig', source: null }); return s.credit(8995, '2026-09-21'); }],
+  ['the owner files this payer under Refund (M-5)', async (s) => {
+    await s.order(8995, '2026-09-03');
+    await s.db.insert(merchantRules).values({ merchantKey: 'iban:NL00TEST0000000022', displayName: 'Zalando Payments GmbH', categoryId: s.cat.terugbetaling, confidence: 1, source: 'manual', createdAt: 't', updatedAt: 't' });
+    return s.credit(8995, '2026-09-21', { categorySource: 'rule' });
+  }],
 ])('it stays under Refund: %s', async (_name, make) => {
   const s = await shop();
   const back = await make(s);
   await applyRefund(s.db, mail(8995), NOW);
   expect(await fileRefunds(s.db)).toBe(0);
   expect(await s.category(back)).toBe('terugbetaling');
+});
+
+test('an order that is sorted later takes its refund along then (M-4)', async () => {
+  const s = await shop();
+  const { debit } = await s.order(8995, '2026-09-03', { category: 'overig', source: null });
+  const back = await s.credit(8995, '2026-09-21');
+  await applyRefund(s.db, mail(8995), NOW);
+  await fileRefunds(s.db);
+  await s.db.update(transactions).set({ categoryId: s.cat.kleding, categorySource: 'manual' }).where(eq(transactions.id, debit));
+  expect(await fileRefunds(s.db)).toBe(1);
+  expect(await s.category(back)).toBe('kleding');
 });
 
 test('through a payment service, which names no shop', async () => {

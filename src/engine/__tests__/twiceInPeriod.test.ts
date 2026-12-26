@@ -131,4 +131,16 @@ describe('a bill just before a payday at the end of the month', () => {
     expect(instalmentsDue([loan], on(30, '2027-02-10'))).toEqual([]);
     expect(instalmentsDue([loan], on(30, '2027-03-10')).map((x) => x.date)).toEqual(['2027-02-28', '2027-03-29']);
   });
+
+  // M-6: a loan that ends in such a period. What was debited counts in full: it is part of what the period pays.
+  test.each<[name: string, o: Partial<LiabilityFacts>, cents: number[]]>([
+    ['one instalment is left', { balanceCents: 10000 }, [10000]],
+    ['one and a half are left', { balanceCents: 15000 }, [10000, 5000]],
+    ['the last one but one was debited', { balanceCents: 10000, lastPaid: '2027-03-01' }, [10000, 10000]],
+    ['nobody knows what is owed', { balanceKnown: false, balanceCents: 0 }, [10000, 10000]],
+    ['a period that is long over, of a loan that is nearly paid now', { balanceCents: 10000, lastPaid: '2027-06-29' }, [10000, 10000]],
+  ])('no more comes off than a loan still has: %s', (_name, o, cents) => {
+    const loan: LiabilityFacts = { id: 9, label: 'Lening', balanceKnown: true, balanceCents: 500000, instalmentCents: 10000, dueDay: 29, schedule: [], ...o };
+    expect(instalmentsDue([loan], on(30, '2027-03-10')).map((x) => x.amountCents)).toEqual(cents);
+  });
 });
